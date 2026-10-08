@@ -1,0 +1,132 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../domain/entities/midi_device.dart';
+import '../../domain/entities/midi_event.dart';
+import '../../domain/entities/piano_range.dart';
+import '../../domain/usecases/get_midi_devices.dart';
+import '../../domain/usecases/listen_to_midi_device.dart';
+import '../../domain/usecases/perform_midi_event.dart';
+import '../../domain/usecases/prepare_instrument.dart';
+
+enum InstrumentStatus { loading, ready, failed }
+
+class PianoController extends ChangeNotifier {
+  PianoController({
+    required this._getMidiDevices,
+    required this._listenToMidiDevice,
+    required this._prepareInstrument,
+    required this._performMidiEvent,
+  });
+
+  static const _deviceScanInterval = Duration(seconds: 2);
+  static const double _pointerVelocity = 0.75;
+
+  final GetMidiDevices _getMidiDevices;
+  final ListenToMidiDevice _listenToMidiDevice;
+  final PrepareInstrument _prepareInstrument;
+  final PerformMidiEvent _performMidiEvent;
+
+  StreamSubscription<MidiEvent>? _midiSubscription;
+  Timer? _scanTimer;
+  bool _autoConnect = true;
+
+  InstrumentStatus status = InstrumentStatus.loading;
+  String? error;
+  List<MidiDevice> devices = const [];
+  MidiDevice? connectedDevice;
+  bool pedalDown = false;
+  final Set<int> pressedNotes = {};
+
+  Future<void> start() async {
+    try {
+      await _prepareInstrument();
+      status = InstrumentStatus.ready;
+    } catch (e) {
+      status = InstrumentStatus.failed;
+      error = 'Could not start audio: $e';
+    }
+    notifyListeners();
+
+    await refreshDevices();
+    _scanTimer = Timer.periodic(_deviceScanInterval, (_) => refreshDevices());
+  }
+
+  Future<void> refreshDevices() async {
+    final found = await _getMidiDevices();
+    if (!listEquals(found, devices)) {
+      devices = found;
+      notifyListeners();
+    }
+    if (connectedDevice == null && _autoConnect && found.isNotEmpty) {
+      connect(found.first);
+    }
+  }
+
+  void connect(MidiDevice device) {
+    _stopListening();
+    _autoConnect = true;
+    error = null;
+    connectedDevice = device;
+    _midiSubscription = _listenToMidiDevice(device).listen(
+      _handle,
+      onError: (Object e) {
+        // Don't retry in a loop against a port that refuses to open.
+        _autoConnect = false;
+        error = 'Could not read ${device.name}: $e';
+      },
+      onDone: () {
+        _stopListening();
+        notifyListeners();
+      },
+    );
+    notifyListeners();
+  }
+
+  void disconnect() {
+    _autoConnect = false;
+    _stopListening();
+    notifyListeners();
+  }
+
+  void pressKey(int note) => _handle(NoteOn(note, _pointerVelocity));
+
+  void releaseKey(int note) => _handle(NoteOff(note));
+
+  void setPedal({required bool pressed}) {
+    if (pressed != pedalDown) _handle(SustainPedal(pressed: pressed));
+  }
+
+  void _handle(MidiEvent event) {
+    if (status != InstrumentStatus.ready) return;
+    _performMidiEvent(event);
+    switch (event) {
+      case NoteOn(:final note):
+        if (PianoRange.contains(note)) pressedNotes.add(note);
+      case NoteOff(:final note):
+        pressedNotes.remove(note);
+      case SustainPedal(:final pressed):
+        pedalDown = pressed;
+    }
+    notifyListeners();
+  }
+
+  void _stopListening() {
+    _midiSubscription?.cancel();
+    _midiSubscription = null;
+    connectedDevice = null;
+    // Keys held on a device that vanished would otherwise ring forever.
+    for (final note in pressedNotes.toList()) {
+      _handle(NoteOff(note));
+    }
+    if (pedalDown) _handle(const SustainPedal(pressed: false));
+  }
+
+  @override
+  void dispose() {
+    _scanTimer?.cancel();
+    _midiSubscription?.cancel();
+    super.dispose();
+  }
+}
