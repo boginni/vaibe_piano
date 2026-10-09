@@ -59,6 +59,11 @@ class PianoController extends ChangeNotifier {
       devices = found;
       notifyListeners();
     }
+    // An unplugged device does not end its stream, it just leaves the list.
+    if (connectedDevice != null && !found.contains(connectedDevice)) {
+      _stopListening();
+      notifyListeners();
+    }
     if (connectedDevice == null && _autoConnect && found.isNotEmpty) {
       connect(found.first);
     }

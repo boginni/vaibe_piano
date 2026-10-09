@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'data/datasources/alsa_raw_midi_datasource.dart';
+import 'data/datasources/alsa_seq_midi_datasource.dart';
 import 'data/datasources/soloud_audio_datasource.dart';
 import 'data/repositories/midi_input_repository_impl.dart';
 import 'data/repositories/sound_repository_impl.dart';
@@ -15,7 +15,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Composition root: the only place that knows about concrete data classes.
-  final midiRepository = MidiInputRepositoryImpl(AlsaRawMidiDataSource());
+  final midiRepository = MidiInputRepositoryImpl(AlsaSeqMidiDataSource());
   final soundRepository = SoundRepositoryImpl(SoLoudAudioDataSource());
   final controller = PianoController(
     getMidiDevices: GetMidiDevices(midiRepository),
