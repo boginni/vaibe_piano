@@ -7,7 +7,9 @@ import 'data/repositories/sound_repository_impl.dart';
 import 'domain/usecases/get_midi_devices.dart';
 import 'domain/usecases/listen_to_midi_device.dart';
 import 'domain/usecases/perform_midi_event.dart';
+import 'domain/usecases/play_metronome_step.dart';
 import 'domain/usecases/prepare_instrument.dart';
+import 'presentation/controllers/metronome_controller.dart';
 import 'presentation/controllers/piano_controller.dart';
 import 'presentation/pages/piano_page.dart';
 
@@ -23,14 +25,22 @@ void main() {
     prepareInstrument: PrepareInstrument(soundRepository),
     performMidiEvent: PerformMidiEvent(soundRepository),
   )..start();
+  final metronome = MetronomeController(
+    playMetronomeStep: PlayMetronomeStep(soundRepository),
+  );
 
-  runApp(VaibePianoApp(controller: controller));
+  runApp(VaibePianoApp(controller: controller, metronome: metronome));
 }
 
 class VaibePianoApp extends StatelessWidget {
-  const VaibePianoApp({super.key, required this.controller});
+  const VaibePianoApp({
+    super.key,
+    required this.controller,
+    required this.metronome,
+  });
 
   final PianoController controller;
+  final MetronomeController metronome;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +53,7 @@ class VaibePianoApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      home: PianoPage(controller: controller),
+      home: PianoPage(controller: controller, metronome: metronome),
     );
   }
 }

@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../controllers/metronome_controller.dart';
 import '../controllers/piano_controller.dart';
+import '../widgets/metronome_bar.dart';
 import '../widgets/midi_device_bar.dart';
 import '../widgets/piano_keyboard.dart';
 
 class PianoPage extends StatelessWidget {
-  const PianoPage({super.key, required this.controller});
+  const PianoPage({
+    super.key,
+    required this.controller,
+    required this.metronome,
+  });
 
   final PianoController controller;
+  final MetronomeController metronome;
 
   /// Computer keys laid out like a piano octave, starting at middle C.
   static final Map<PhysicalKeyboardKey, int> _keyNotes = {
@@ -46,6 +53,10 @@ class PianoPage extends StatelessWidget {
       controller.setPedal(pressed: down);
       return KeyEventResult.handled;
     }
+    if (event.physicalKey == PhysicalKeyboardKey.keyM) {
+      if (down) metronome.toggle();
+      return KeyEventResult.handled;
+    }
     final note = _keyNotes[event.physicalKey];
     if (note == null) return KeyEventResult.ignored;
     down ? controller.pressKey(note) : controller.releaseKey(note);
@@ -65,6 +76,10 @@ class PianoPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                 child: MidiDeviceBar(controller: controller),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+                child: MetronomeBar(controller: metronome),
               ),
               Expanded(child: Center(child: _buildStatus(context))),
               LayoutBuilder(
@@ -111,7 +126,7 @@ class PianoPage extends StatelessWidget {
     if (controller.pressedNotes.isEmpty) {
       return Text(
         'Play your MIDI keyboard, click the keys, or use A–; on your '
-        'computer keyboard (space is the sustain pedal).',
+        'computer keyboard (space is the sustain pedal, M the metronome).',
         textAlign: TextAlign.center,
         style: theme.textTheme.bodyLarge?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
