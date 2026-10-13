@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/midi_device.dart';
 import '../../domain/entities/midi_event.dart';
+import '../../domain/entities/piano_control.dart';
 import '../../domain/entities/piano_range.dart';
 import '../../domain/usecases/get_midi_devices.dart';
 import '../../domain/usecases/listen_to_midi_device.dart';
@@ -38,6 +39,10 @@ class PianoController extends ChangeNotifier {
   MidiDevice? connectedDevice;
   bool pedalDown = false;
   final Set<int> pressedNotes = {};
+  final Map<PianoControl, double> controls = {
+    for (final control in PianoControl.values) control: control.initial,
+  };
+  double pitchBend = 0;
 
   Future<void> start() async {
     try {
@@ -103,6 +108,11 @@ class PianoController extends ChangeNotifier {
     if (pressed != pedalDown) _handle(SustainPedal(pressed: pressed));
   }
 
+  void setControl(PianoControl control, double value) =>
+      _handle(ControlChange(control, value));
+
+  void setPitchBend(double amount) => _handle(PitchBend(amount));
+
   void _handle(MidiEvent event) {
     if (status != InstrumentStatus.ready) return;
     _performMidiEvent(event);
@@ -113,6 +123,10 @@ class PianoController extends ChangeNotifier {
         pressedNotes.remove(note);
       case SustainPedal(:final pressed):
         pedalDown = pressed;
+      case ControlChange(:final control, :final value):
+        controls[control] = value;
+      case PitchBend(:final amount):
+        pitchBend = amount;
     }
     notifyListeners();
   }
@@ -126,6 +140,7 @@ class PianoController extends ChangeNotifier {
       _handle(NoteOff(note));
     }
     if (pedalDown) _handle(const SustainPedal(pressed: false));
+    if (pitchBend != 0) _handle(const PitchBend(0));
   }
 
   @override

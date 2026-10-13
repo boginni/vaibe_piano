@@ -1,3 +1,5 @@
+import 'piano_control.dart';
+
 /// Something the player did on a keyboard, whichever keyboard that is.
 sealed class MidiEvent {
   const MidiEvent();
@@ -23,4 +25,20 @@ class SustainPedal extends MidiEvent {
   const SustainPedal({required this.pressed});
 
   final bool pressed;
+}
+
+class ControlChange extends MidiEvent {
+  const ControlChange(this.control, this.value);
+
+  final PianoControl control;
+
+  /// Knob position from 0.0 to 1.0.
+  final double value;
+}
+
+class PitchBend extends MidiEvent {
+  const PitchBend(this.amount);
+
+  /// Wheel position from -1.0 (fully down) to 1.0 (fully up), 0.0 at rest.
+  final double amount;
 }

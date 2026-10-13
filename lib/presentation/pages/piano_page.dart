@@ -5,6 +5,7 @@ import '../controllers/metronome_controller.dart';
 import '../controllers/piano_controller.dart';
 import '../widgets/metronome_bar.dart';
 import '../widgets/midi_device_bar.dart';
+import '../widgets/piano_controls_bar.dart';
 import '../widgets/piano_keyboard.dart';
 
 class PianoPage extends StatelessWidget {
@@ -80,6 +81,10 @@ class PianoPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
                 child: MetronomeBar(controller: metronome),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                child: PianoControlsBar(controller: controller),
               ),
               Expanded(child: Center(child: _buildStatus(context))),
               LayoutBuilder(

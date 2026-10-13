@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/data/datasources/alsa_seq_midi_datasource.dart';
 import 'package:vaibe_piano/data/midi/aseqdump_line_parser.dart';
 import 'package:vaibe_piano/domain/entities/midi_event.dart';
+import 'package:vaibe_piano/domain/entities/piano_control.dart';
 
 void main() {
   test('decodes note on and note off', () {
@@ -38,6 +39,38 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('decodes the sound knobs', () {
+    ControlChange knob(int controller, int value) => AseqdumpLineParser.parse(
+      ' 40:0   Control change          0, controller $controller, '
+      'value $value',
+    ) as ControlChange;
+
+    const controllers = {
+      74: PianoControl.cutoff,
+      71: PianoControl.resonance,
+      73: PianoControl.attack,
+      93: PianoControl.chorus,
+      94: PianoControl.delay,
+      91: PianoControl.reverb,
+      1: PianoControl.modulation,
+    };
+    controllers.forEach((controller, control) {
+      expect(knob(controller, 0).control, control);
+    });
+    expect(knob(74, 0).value, 0.0);
+    expect(knob(74, 127).value, 1.0);
+  });
+
+  test('decodes pitch bend across its whole range', () {
+    PitchBend bend(int value) => AseqdumpLineParser.parse(
+      ' 40:0   Pitch bend              0, value $value',
+    ) as PitchBend;
+
+    expect(bend(0).amount, 0.0);
+    expect(bend(8191).amount, 1.0);
+    expect(bend(-8192).amount, -1.0);
   });
 
   test('ignores headers and other messages', () {

@@ -2,6 +2,7 @@ import 'dart:isolate';
 import 'dart:math' as math;
 
 import '../../domain/entities/percussion.dart';
+import '../../domain/entities/piano_control.dart';
 import '../../domain/entities/piano_range.dart';
 import '../../domain/repositories/percussion_repository.dart';
 import '../../domain/repositories/sound_repository.dart';
@@ -11,6 +12,12 @@ import '../synth/piano_tone_synthesizer.dart';
 
 class SoundRepositoryImpl implements SoundRepository, PercussionRepository {
   SoundRepositoryImpl(this._audio);
+
+  static const double _minCutoff = 150;
+  static const double _maxCutoff = 16000;
+  static const double _minResonance = 0.7;
+  static const double _maxResonance = 6;
+  static const double _bendRange = 2;
 
   final SoLoudAudioDataSource _audio;
 
@@ -43,6 +50,40 @@ class SoundRepositoryImpl implements SoundRepository, PercussionRepository {
 
   @override
   void noteOff(int note) => _audio.release(note);
+
+  @override
+  void setControl(PianoControl control, double value) {
+    final amount = value.clamp(0.0, 1.0);
+    switch (control) {
+      case .volume:
+        _audio.setPianoVolume(PianoControl.volumeGain(amount));
+      case .cutoff:
+        // Pitch is heard logarithmically, so sweep the filter that way too.
+        _audio.setCutoff(
+          _minCutoff * math.pow(_maxCutoff / _minCutoff, amount),
+        );
+      case .resonance:
+        _audio.setResonance(
+          _minResonance * math.pow(_maxResonance / _minResonance, amount),
+        );
+      case .attack:
+        _audio.attackTime = Duration(
+          milliseconds: (1500 * amount * amount).round(),
+        );
+      case .chorus:
+        _audio.setChorusMix(0.6 * amount);
+      case .delay:
+        _audio.setEchoMix(0.5 * amount);
+      case .reverb:
+        _audio.setReverbMix(0.5 * amount);
+      case .modulation:
+        _audio.setVibrato(0.5 * amount);
+    }
+  }
+
+  @override
+  void setPitchBend(double amount) =>
+      _audio.setPitchBend(_bendRange * amount.clamp(-1.0, 1.0));
 
   @override
   void hit(Percussion voice, double volume) =>

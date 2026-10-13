@@ -33,6 +33,10 @@ class PerformMidiEvent {
           _sustained.forEach(_sound.noteOff);
           _sustained.clear();
         }
+      case ControlChange(:final control, :final value):
+        _sound.setControl(control, value);
+      case PitchBend(:final amount):
+        _sound.setPitchBend(amount);
     }
   }
 }

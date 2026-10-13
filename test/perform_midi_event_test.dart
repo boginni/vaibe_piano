@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/domain/entities/midi_event.dart';
+import 'package:vaibe_piano/domain/entities/piano_control.dart';
 import 'package:vaibe_piano/domain/repositories/sound_repository.dart';
 import 'package:vaibe_piano/domain/usecases/perform_midi_event.dart';
 
@@ -14,6 +15,13 @@ class _FakeSound implements SoundRepository {
 
   @override
   void noteOff(int note) => calls.add('off $note');
+
+  @override
+  void setControl(PianoControl control, double value) =>
+      calls.add('${control.name} $value');
+
+  @override
+  void setPitchBend(double amount) => calls.add('bend $amount');
 
   @override
   Future<void> dispose() async {}
@@ -51,6 +59,13 @@ void main() {
     perform(const SustainPedal(pressed: false));
 
     expect(sound.calls, ['on 60']);
+  });
+
+  test('passes knobs and the pitch wheel on to the sound', () {
+    perform(const ControlChange(.reverb, 0.5));
+    perform(const PitchBend(-1));
+
+    expect(sound.calls, ['reverb 0.5', 'bend -1.0']);
   });
 
   test('ignores notes outside the piano range', () {
