@@ -29,7 +29,14 @@ class SoLoudAudioDataSource {
   Duration attackTime = Duration.zero;
 
   Future<void> init() async {
-    await _soloud.init(bufferSize: 512);
+    // PulseAudio names the outputs as the desktop's sound settings do. ALSA
+    // instead lists its plugins and the raw hardware, which bypasses the
+    // sound server and takes the card away from every other app.
+    try {
+      await _soloud.init(bufferSize: 512, linuxAudioBackend: .pulseAudio);
+    } on Exception {
+      await _soloud.init(bufferSize: 512);
+    }
     // Sustain pedal passages stack up far more than the default 16 voices.
     _soloud.setMaxActiveVoiceCount(96);
     _soloud.setGlobalVolume(0.6);
@@ -72,6 +79,13 @@ class SoLoudAudioDataSource {
   }
 
   void release(int key) => _fadeOut(key, _releaseTime);
+
+  List<PlaybackDevice> listDevices() => _soloud.listPlaybackDevices();
+
+  /// Switches to [device], or to the system default when null. Sounds that
+  /// are playing carry over.
+  Future<void> changeDevice(PlaybackDevice? device) =>
+      _soloud.changeDevice(newDevice: device);
 
   void setPianoVolume(double volume) =>
       _soloud.setVolume(_piano.soundHandle!, volume);

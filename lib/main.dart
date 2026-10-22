@@ -4,11 +4,13 @@ import 'data/datasources/alsa_seq_midi_datasource.dart';
 import 'data/datasources/soloud_audio_datasource.dart';
 import 'data/repositories/midi_input_repository_impl.dart';
 import 'data/repositories/sound_repository_impl.dart';
+import 'domain/usecases/get_audio_outputs.dart';
 import 'domain/usecases/get_midi_devices.dart';
 import 'domain/usecases/listen_to_midi_device.dart';
 import 'domain/usecases/perform_midi_event.dart';
 import 'domain/usecases/play_metronome_step.dart';
 import 'domain/usecases/prepare_instrument.dart';
+import 'domain/usecases/select_audio_output.dart';
 import 'presentation/controllers/metronome_controller.dart';
 import 'presentation/controllers/piano_controller.dart';
 import 'presentation/pages/piano_page.dart';
@@ -24,6 +26,8 @@ void main() {
     listenToMidiDevice: ListenToMidiDevice(midiRepository),
     prepareInstrument: PrepareInstrument(soundRepository),
     performMidiEvent: PerformMidiEvent(soundRepository),
+    getAudioOutputs: GetAudioOutputs(soundRepository),
+    selectAudioOutput: SelectAudioOutput(soundRepository),
   )..start();
   final metronome = MetronomeController(
     playMetronomeStep: PlayMetronomeStep(soundRepository),

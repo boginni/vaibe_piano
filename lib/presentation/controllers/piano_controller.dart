@@ -2,14 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../domain/entities/audio_output.dart';
 import '../../domain/entities/midi_device.dart';
 import '../../domain/entities/midi_event.dart';
 import '../../domain/entities/piano_control.dart';
 import '../../domain/entities/piano_range.dart';
+import '../../domain/usecases/get_audio_outputs.dart';
 import '../../domain/usecases/get_midi_devices.dart';
 import '../../domain/usecases/listen_to_midi_device.dart';
 import '../../domain/usecases/perform_midi_event.dart';
 import '../../domain/usecases/prepare_instrument.dart';
+import '../../domain/usecases/select_audio_output.dart';
 
 enum InstrumentStatus { loading, ready, failed }
 
@@ -19,6 +22,8 @@ class PianoController extends ChangeNotifier {
     required this._listenToMidiDevice,
     required this._prepareInstrument,
     required this._performMidiEvent,
+    required this._getAudioOutputs,
+    required this._selectAudioOutput,
   });
 
   static const _deviceScanInterval = Duration(seconds: 2);
@@ -28,6 +33,8 @@ class PianoController extends ChangeNotifier {
   final ListenToMidiDevice _listenToMidiDevice;
   final PrepareInstrument _prepareInstrument;
   final PerformMidiEvent _performMidiEvent;
+  final GetAudioOutputs _getAudioOutputs;
+  final SelectAudioOutput _selectAudioOutput;
 
   StreamSubscription<MidiEvent>? _midiSubscription;
   Timer? _scanTimer;
@@ -37,6 +44,10 @@ class PianoController extends ChangeNotifier {
   String? error;
   List<MidiDevice> devices = const [];
   MidiDevice? connectedDevice;
+  List<AudioOutput> outputs = const [];
+
+  /// Where the sound goes; null follows the system default.
+  AudioOutput? selectedOutput;
   bool pedalDown = false;
   final Set<int> pressedNotes = {};
   final Map<PianoControl, double> controls = {
@@ -53,6 +64,7 @@ class PianoController extends ChangeNotifier {
       error = 'Could not start audio: $e';
     }
     notifyListeners();
+    refreshOutputs();
 
     await refreshDevices();
     _scanTimer = Timer.periodic(_deviceScanInterval, (_) => refreshDevices());
@@ -71,6 +83,39 @@ class PianoController extends ChangeNotifier {
     }
     if (connectedDevice == null && _autoConnect && found.isNotEmpty) {
       connect(found.first);
+    }
+  }
+
+  /// Looks up the audio outputs again. Done on demand rather than on a
+  /// timer because asking the sound system can briefly stall playback.
+  void refreshOutputs() {
+    if (status != InstrumentStatus.ready) return;
+    try {
+      outputs = _getAudioOutputs();
+    } catch (e) {
+      error = 'Could not list audio outputs: $e';
+    }
+    notifyListeners();
+  }
+
+  Future<void> selectOutput(AudioOutput? output) async {
+    final previous = selectedOutput;
+    selectedOutput = output;
+    error = null;
+    notifyListeners();
+    try {
+      await _selectAudioOutput(output);
+    } catch (e) {
+      // A failed switch leaves the engine with no device at all, so go back
+      // to the one that worked.
+      selectedOutput = previous;
+      error = 'Could not use ${output?.name ?? 'the system default'}: $e';
+      try {
+        await _selectAudioOutput(previous);
+      } catch (_) {
+        selectedOutput = null;
+      }
+      notifyListeners();
     }
   }
 

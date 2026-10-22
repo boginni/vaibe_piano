@@ -1,13 +1,70 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/entities/audio_output.dart';
 import '../../domain/entities/midi_device.dart';
 import '../controllers/piano_controller.dart';
 
-/// Shows which MIDI keyboard is connected and lets the user switch.
+/// Shows which MIDI keyboard is connected and which audio output is in use,
+/// and lets the user switch either.
 class MidiDeviceBar extends StatelessWidget {
   const MidiDeviceBar({super.key, required this.controller});
 
   final PianoController controller;
+
+  static const _systemDefault = 'System default';
+
+  Widget _buildOutputMenu(ThemeData theme) {
+    // The menu carries names because null, the system default, would read
+    // as dismissing it.
+    return PopupMenuButton<String>(
+      tooltip: 'Audio output',
+      enabled: controller.status == InstrumentStatus.ready,
+      onSelected: (name) => controller.selectOutput(
+        name == _systemDefault
+            ? null
+            : controller.outputs.firstWhere((output) => output.name == name),
+      ),
+      itemBuilder: (context) {
+        // Outputs come and go, so look again each time the menu opens.
+        controller.refreshOutputs();
+        return [
+          for (final name in [
+            _systemDefault,
+            ...controller.outputs.map((AudioOutput output) => output.name),
+          ])
+            CheckedPopupMenuItem(
+              value: name,
+              checked:
+                  name == (controller.selectedOutput?.name ?? _systemDefault),
+              child: Text(name),
+            ),
+        ];
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.speaker,
+              size: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: Text(
+                controller.selectedOutput?.name ?? _systemDefault,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+            const Icon(Icons.arrow_drop_down),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +83,12 @@ class MidiDeviceBar extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         if (devices.isEmpty)
-          Text(
-            'No MIDI keyboard found. Plug one in, it connects automatically.',
-            style: theme.textTheme.bodyMedium,
+          Flexible(
+            child: Text(
+              'No MIDI keyboard found. Plug one in, it connects automatically.',
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium,
+            ),
           )
         else
           DropdownButton<MidiDevice?>(
@@ -45,6 +105,8 @@ class MidiDeviceBar extends StatelessWidget {
                 : controller.connect(device),
           ),
         const Spacer(),
+        _buildOutputMenu(theme),
+        const SizedBox(width: 12),
         AnimatedOpacity(
           opacity: controller.pedalDown ? 1 : 0.35,
           duration: const Duration(milliseconds: 80),

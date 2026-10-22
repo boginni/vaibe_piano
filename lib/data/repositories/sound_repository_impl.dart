@@ -1,16 +1,19 @@
 import 'dart:isolate';
 import 'dart:math' as math;
 
+import '../../domain/entities/audio_output.dart';
 import '../../domain/entities/percussion.dart';
 import '../../domain/entities/piano_control.dart';
 import '../../domain/entities/piano_range.dart';
+import '../../domain/repositories/audio_output_repository.dart';
 import '../../domain/repositories/percussion_repository.dart';
 import '../../domain/repositories/sound_repository.dart';
 import '../datasources/soloud_audio_datasource.dart';
 import '../synth/percussion_synthesizer.dart';
 import '../synth/piano_tone_synthesizer.dart';
 
-class SoundRepositoryImpl implements SoundRepository, PercussionRepository {
+class SoundRepositoryImpl
+    implements SoundRepository, PercussionRepository, AudioOutputRepository {
   SoundRepositoryImpl(this._audio);
 
   static const double _minCutoff = 150;
@@ -88,6 +91,24 @@ class SoundRepositoryImpl implements SoundRepository, PercussionRepository {
   @override
   void hit(Percussion voice, double volume) =>
       _audio.playOneShot(voice.name, volume.clamp(0.0, 1.0));
+
+  @override
+  List<AudioOutput> listOutputs() => [
+    for (final device in _audio.listDevices())
+      AudioOutput(id: device.id, name: device.name),
+  ];
+
+  @override
+  Future<void> selectOutput(AudioOutput? output) async {
+    if (output == null) return _audio.changeDevice(null);
+    // Match by name: ids shift when devices are plugged in or removed.
+    final devices = _audio.listDevices();
+    final device = devices.where((d) => d.name == output.name).firstOrNull;
+    if (device == null) {
+      throw StateError('${output.name} is no longer available');
+    }
+    await _audio.changeDevice(device);
+  }
 
   @override
   Future<void> dispose() => _audio.dispose();
