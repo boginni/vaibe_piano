@@ -1,0 +1,230 @@
+# CLAUDE.md
+
+Rules for changing code in this repository. They describe where the code is going, not
+only where it is: the app was vibe-coded and is due for a refactor toward the
+architecture of `music_transcriber` (`~/StudioProjects/music_transcriber`), which is the
+reference for the rules below. **Where the current code and these rules disagree, the
+rules describe the target. Don't fix that gap on the side of another task:** point it
+out and let the user decide (see "Refactor map").
+
+## Project
+
+Vaibe Piano is a desktop virtual piano.
+- **Input:** a MIDI keyboard, the computer keyboard (A–; as one octave from middle C,
+  space as the sustain pedal), or the mouse.
+- **Sound:** the FluidR3 SoundFont, rendered with `dart_melty_soundfont` and played
+  through `flutter_soloud`.
+- **Also:** a choice of audio output, a metronome, and recording of held notes.
+- **Platform:** Linux desktop only. MIDI comes from the ALSA sequencer through the
+  `aconnect`/`aseqdump` command-line tools, so no native library is needed.
+
+Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`, `sustain`,
+`pitch bend`, `control change`, `instrument`, `metronome`, `step`).
+
+## Commands
+
+```bash
+flutter pub get
+flutter analyze                 # clean today
+flutter test                    # 20 tests, all passing today
+flutter run -d linux
+./install.sh                    # build and install into ~/.local (app menu entry)
+./install.sh --uninstall
+```
+
+Verify every change with `flutter analyze` and the tests; say when a change isn't
+exercised by tests.
+
+## Real-time audio comes first
+
+A piano is judged by latency and by notes that never get stuck. These rules outrank the
+architecture rules where they conflict:
+- **The hot path stays synchronous:** a key press or MIDI event to `noteOn`. Don't put
+  `Future`s, `Result` wrapping, logging, allocation-heavy work or `notifyListeners`
+  storms between an event and the sound. Repository methods on that path return `void`
+  and can't fail in a way the caller handles. Their failures surface once, at
+  instrument load or output selection.
+- **No stuck notes:** losing a device, switching an instrument or an output, or closing
+  the app releases every held and sustained note, the pedal and the pitch bend. Keep
+  `_stopListening`'s guarantees in whatever replaces it.
+- **Slow work happens off the hot path:** listing audio outputs can stall playback, so
+  it runs on demand, never on a timer.
+- **Measure before keeping.** A change to the synth, the voices or the event path is
+  checked by playing it (a fast trill, a held chord with the pedal, an instrument switch
+  mid-chord), not just by tests.
+
+## Target architecture
+
+Same layers and patterns as `music_transcriber`. Read its `CLAUDE.md` and, for each
+pattern, the hand-written code it names as the reference (`ui/projects`, `ui/history`,
+`domain`, `external`, `packages/`).
+
+```
+lib/main.dart                      bootstrap only
+lib/src/domain/                    entities, params, repository interfaces, failures. Pure Dart.
+lib/src/external/                  datasources (aconnect/aseqdump, SoLoud, SoundFont), repository impls
+lib/src/ui/                        app/ (composition root, routes), one folder per feature
+packages/                          workspace packages, each exportable as is
+test/src/                          mirrors lib/src/
+```
+
+### Layer rules (non-negotiable)
+
+- `ui` imports only `domain` and workspace packages, never `external/`. Sole exception:
+  `ui/app/app_dependencies.dart` (composition root).
+- `domain` never imports `external/`, `ui/` or Flutter.
+- `external` implements domain contracts and is the only layer touching SDKs and I/O:
+  `Process` (aconnect/aseqdump), `flutter_soloud`, `dart_melty_soundfont`, files.
+  Static or singleton SDK calls (`SoLoud.instance`) go behind a class.
+- `dart:io` and platform specifics (ALSA, PipeWire) live only in `external/` datasources.
+- Constructor parameters are interface types, never `*Impl`.
+
+### Repository chain
+
+```
+domain/repositories/x_repository.dart          abstract interface class XRepository
+external/datasources/x_datasource.dart         class XDatasource { ... }   // throws
+external/repositories/x_repository_impl.dart   catches, returns Result<T>
+```
+- **Repositories own business logic and composition.** There is no use-case layer.
+  Today's `domain/usecases/` (`PerformMidiEvent`, `PlayMetronomeStep`, …) folds into
+  repositories. The sustain-pedal rules in `PerformMidiEvent` are the core business
+  logic: keep them in one place, pure and unit-tested.
+- **Datasources are the backend:** all I/O happens there and nowhere else.
+- **Failures:** methods off the hot path (load an instrument, list devices, pick an
+  output) return `Future<Result<T>>` from `error_handler_with_result`. New failures
+  extend `Failure` and set `isFatal`. Error text shown to the user comes from l10n,
+  never from `'Could not …: $e'` strings built in a controller.
+- **Streams** (MIDI events, device lists): the repository owns the subscription, as in
+  music_transcriber's `ServerRepositoryImpl.watchStatus`. It exposes
+  `watch(onEvent)` and `stopWatching()`, so controllers hold no subscriptions.
+
+### UI feature
+
+Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/`,
+`components/`. Likely features: `piano` (keyboard and controls), `metronome`, `devices`
+(MIDI and audio output), `recording`.
+- `XStore extends ChangeNotifier implements ValueListenable<XStoreState>`, with a
+  **sealed** `XStoreState` and a factory constructor per state. The store holds every
+  piece of state that affects what's shown: pressed notes, pedal, controls, the
+  selected instrument and output, errors.
+- **Controllers are `const`, stateless plain classes:** only `final` injected
+  dependencies. No mutable fields, timers or subscriptions: today's `PianoController`
+  (a `ChangeNotifier` with public mutable fields, a scan `Timer` and a MIDI
+  subscription) is the main thing to take apart. Timers (device scan, metronome) live
+  in a repository or datasource.
+- On failure: `store.state = XStoreState.failure(result.failure); result.failure.throwError();`.
+  Never swallow errors.
+- `XPage` is a `StatefulWidget` that calls `controller.init()` in a post-frame callback,
+  then switches exhaustively over the state, one component per state.
+- `StatefulWidget`s hold only framework plumbing (focus nodes, animation controllers).
+  Keyboard handling maps keys to controller calls; the key-to-note map is data, not
+  widget logic.
+- Naming: `XComponent` is a section owned by one page; `XWidget` is a small reusable
+  piece (`PianoKeyboardWidget` is a design-system candidate).
+
+### Routing and dependency injection
+
+- Typed routes over `go_router` (`custom_go_router` package): `XRouteConfig` and
+  `XRoute`, registered in `ui/app/app_routes.dart`. Every screen opens from its URL
+  alone; inputs are primitives in path and query params.
+- `get_it`: datasources and repositories are registered in `AppDependencies._init` as
+  `registerFactory<Interface>(() => Impl(i.get(), ...))`. The audio engine and the MIDI
+  reader are process-wide, so register them as lazy singletons and say why in a
+  one-line comment, as music_transcriber does for its server process.
+- Only routes use the service locator. Locator-resolved dependencies are positional
+  and typed by interface; everything the caller builds (stores, child controllers) is
+  `required` named.
+- Configuration is compile time only (`Environment`, `--dart-define-from-file=.env`);
+  keys go in `.env` and `example.env`.
+
+### Workspace packages
+
+Copy them from music_transcriber when the refactor reaches them, rather than writing new
+ones:
+
+| Package | Holds |
+| --- | --- |
+| `error_handler_with_result` | `Result<T>`, `Failure` hierarchy |
+| `custom_go_router` | typed routes |
+| `app_l10n` | strings (`intl_en.arb`, `intl_pt.arb`), `context.l10n` |
+| `app_assets` | the SoundFont and any other assets (the `.sf2` moves out of the app's `assets/`) |
+| `app_design_system` | design-system widgets |
+
+- A package never imports the app or another package's `lib/src`. Each has its own
+  `pubspec.yaml` (`resolution: workspace`), `README.md`, `CHANGELOG.md` and barrel file.
+- **Strings:** add each key to both `.arb` files. Name it after its English text in
+  snake_case ("Could not load the instrument" → `could_not_load_the_instrument`). Use
+  `x`, `y`, `z`, `w` for placeholders. Never prefix keys. The agent may move
+  hard-coded UI strings in its own diff into both files without asking.
+- Don't extract new packages unasked; suggest it when it clearly fits.
+
+### Tests
+
+- Mirror `lib/` under `test/src/`. Today's tests sit flat in `test/`: move them when
+  their code moves. Name tests `given ... when ... then ...`.
+- The sustain rules, the aseqdump parser, the metronome step and the note recorder are
+  pure logic: keep them fully unit-tested through every move.
+- Widget tests inject fake repositories and stores. No real MIDI device or audio
+  output.
+
+## Code style
+
+- `analysis_options.yaml` is still the Flutter default. Adopt music_transcriber's lints
+  (relative imports, single quotes, trailing commas, `prefer_final_locals`,
+  `unawaited_futures`, no `print`) as a refactor step of its own, not mixed into a
+  feature change.
+- **No `///` doc comments or explanatory comments**, except for something truly
+  non-obvious (an ALSA quirk, a measured latency, a workaround). Today's code is full of
+  doc comments: drop them as files are refactored, keeping the non-obvious ones as
+  `//` comments.
+- Small single-purpose classes; split rather than grow. Prefer `const` constructors and
+  immutable state.
+
+## Coupling and duplication
+
+- **Duplicate rather than tie together.** Extract only with a real purpose: a
+  meaningful named operation, hidden complexity, or a true single point of change.
+- No features reaching into each other's controllers, stores or components.
+- **Share what must have one source of truth** (domain contracts, `Result`/`Failure`,
+  routing, design system) through a domain contract or a package.
+
+## Refactor map (current → target)
+
+The order is a suggestion; each step should leave the app playable.
+1. **Layout:** `lib/{domain,data,presentation}` → `lib/src/{domain,external,ui}`.
+   `data/` becomes `external/`.
+2. **Use cases** fold into repositories. `PerformMidiEvent`'s sustain logic stays pure
+   and tested.
+3. **`PianoController`** splits into stores, sealed states and `const` controllers. The
+   device-scan timer and the MIDI subscription move into a repository.
+4. **Errors:** `Result`/`Failure` off the hot path, l10n messages.
+5. **Packages:** `error_handler_with_result`, `app_l10n`, `app_assets` (with the
+   SoundFont), then `custom_go_router` and `get_it` once there is more than one screen.
+6. **Lints, then comments.**
+
+## Don't touch without asking
+
+- `assets/fluid_r3_gm.sf2`. It is staged in git: at about 140 MB it needs Git LFS or
+  `.gitignore`, so ask before committing it.
+- `install.sh`'s install paths and app id. It writes to `~/.local`.
+- The version in `pubspec.yaml`.
+
+## Git
+
+- Commit only when the current request asks for it. Commit messages say what changed
+  (today's history is all `.`).
+
+## Sibling projects
+
+This is one of several music apps the user is building: `music_transcriber`
+(recording → sheet music, with a SoundFont player), `violin_app` (microphone → pitch
+and spectrum) and this piano. They keep validating the same pieces:
+- a SoundFont player (`dart_melty_soundfont` + FluidR3);
+- MIDI notes and note naming (letters and do re mi);
+- real-time audio output on Linux;
+- the same architecture and workspace packages.
+
+When one of these pieces is changed here, keep it easy to lift into a shared package
+later: no app imports inside it, and a constructor-injected interface. Don't create the
+shared package unasked; point out when one would fit.

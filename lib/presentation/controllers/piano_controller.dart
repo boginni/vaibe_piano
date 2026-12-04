@@ -3,16 +3,19 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/audio_output.dart';
+import '../../domain/entities/instrument.dart';
 import '../../domain/entities/midi_device.dart';
 import '../../domain/entities/midi_event.dart';
 import '../../domain/entities/piano_control.dart';
 import '../../domain/entities/piano_range.dart';
 import '../../domain/usecases/get_audio_outputs.dart';
+import '../../domain/usecases/get_instruments.dart';
 import '../../domain/usecases/get_midi_devices.dart';
 import '../../domain/usecases/listen_to_midi_device.dart';
 import '../../domain/usecases/perform_midi_event.dart';
 import '../../domain/usecases/prepare_instrument.dart';
 import '../../domain/usecases/select_audio_output.dart';
+import '../../domain/usecases/select_instrument.dart';
 
 enum InstrumentStatus { loading, ready, failed }
 
@@ -24,6 +27,8 @@ class PianoController extends ChangeNotifier {
     required this._performMidiEvent,
     required this._getAudioOutputs,
     required this._selectAudioOutput,
+    required this._getInstruments,
+    required this._selectInstrument,
   });
 
   static const _deviceScanInterval = Duration(seconds: 2);
@@ -35,6 +40,8 @@ class PianoController extends ChangeNotifier {
   final PerformMidiEvent _performMidiEvent;
   final GetAudioOutputs _getAudioOutputs;
   final SelectAudioOutput _selectAudioOutput;
+  final GetInstruments _getInstruments;
+  final SelectInstrument _selectInstrument;
 
   StreamSubscription<MidiEvent>? _midiSubscription;
   Timer? _scanTimer;
@@ -48,6 +55,11 @@ class PianoController extends ChangeNotifier {
 
   /// Where the sound goes; null follows the system default.
   AudioOutput? selectedOutput;
+  List<Instrument> instruments = const [];
+
+  /// What the keys play, or are about to once [switchingInstrument] ends.
+  Instrument? instrument;
+  bool switchingInstrument = false;
   bool pedalDown = false;
   final Set<int> pressedNotes = {};
   final Map<PianoControl, double> controls = {
@@ -58,6 +70,9 @@ class PianoController extends ChangeNotifier {
   Future<void> start() async {
     try {
       await _prepareInstrument();
+      instruments = _getInstruments();
+      instrument = instruments.first;
+      await _selectInstrument(instrument!);
       status = InstrumentStatus.ready;
     } catch (e) {
       status = InstrumentStatus.failed;
@@ -117,6 +132,28 @@ class PianoController extends ChangeNotifier {
       }
       notifyListeners();
     }
+  }
+
+  Future<void> selectInstrument(Instrument choice) async {
+    if (status != InstrumentStatus.ready || choice == instrument) return;
+    final previous = instrument;
+    instrument = choice;
+    switchingInstrument = true;
+    error = null;
+    notifyListeners();
+    try {
+      await _selectInstrument(choice);
+    } catch (e) {
+      if (instrument == choice) {
+        instrument = previous;
+        error = 'Could not load ${choice.name}: $e';
+      }
+    }
+    // A later pick is still loading; it clears the flag when done.
+    if (instrument == choice || instrument == previous) {
+      switchingInstrument = false;
+    }
+    notifyListeners();
   }
 
   void connect(MidiDevice device) {

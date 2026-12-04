@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/audio_output.dart';
 import '../../domain/entities/midi_device.dart';
 import '../controllers/piano_controller.dart';
+import 'instrument_menu.dart';
 
 /// Shows which MIDI keyboard is connected and which audio output is in use,
 /// and lets the user switch either.
@@ -105,6 +106,8 @@ class MidiDeviceBar extends StatelessWidget {
                 : controller.connect(device),
           ),
         const Spacer(),
+        InstrumentMenu(controller: controller),
+        const SizedBox(width: 4),
         _buildOutputMenu(theme),
         const SizedBox(width: 12),
         AnimatedOpacity(

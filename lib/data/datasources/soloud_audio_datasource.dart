@@ -4,6 +4,27 @@ import 'dart:typed_data';
 
 import 'package:flutter_soloud/flutter_soloud.dart';
 
+/// One sample per key, to load into the engine.
+class KeySample {
+  const KeySample(this.wav, {this.loopStart});
+
+  final Uint8List wav;
+
+  /// Frame to loop back to while the key is held; null plays it once.
+  final int? loopStart;
+}
+
+/// An instrument's samples, loaded into the engine.
+class LoadedInstrument {
+  LoadedInstrument._(this._sources, this._loops, {required this.letRing});
+
+  final Map<int, AudioSource> _sources;
+  final Map<int, int> _loops;
+
+  /// Whether keys that play once ring out when released, as drums do.
+  final bool letRing;
+}
+
 /// Thin wrapper over SoLoud: one loaded sample per key, one voice per
 /// sounding key, plus named one-shot samples that ring out on their own.
 /// The keys play through their own mixing bus so that their volume and
@@ -15,7 +36,8 @@ class SoLoudAudioDataSource {
   static const double _vibratoRate = 5.5;
 
   final SoLoud _soloud = SoLoud.instance;
-  final Map<int, AudioSource> _sources = {};
+  LoadedInstrument? _instrument;
+  int _loadCount = 0;
   final Map<int, SoundHandle> _voices = {};
   final Map<String, AudioSource> _oneShots = {};
 
@@ -58,19 +80,61 @@ class SoLoudAudioDataSource {
     setReverbMix(0);
   }
 
-  Future<void> loadSample(int key, Uint8List wav) async {
-    _sources[key] = await _soloud.loadMem('piano_$key.wav', wav);
+  /// Loads [samples], keyed by note, without playing them yet. Hand the
+  /// result to [useInstrument], or to [disposeInstrument] if it is no longer
+  /// wanted.
+  Future<LoadedInstrument> loadInstrument(
+    Map<int, KeySample> samples, {
+    bool letRing = false,
+  }) async {
+    // Every load gets fresh names: the engine recognizes sources by name.
+    final load = _loadCount++;
+    final sources = <int, AudioSource>{};
+    final loops = <int, int>{};
+    try {
+      for (final MapEntry(:key, :value) in samples.entries) {
+        sources[key] = await _soloud.loadMem('key_${load}_$key.wav', value.wav);
+        if (value.loopStart case final loopStart?) loops[key] = loopStart;
+      }
+    } catch (_) {
+      sources.values.forEach(_soloud.disposeSource);
+      rethrow;
+    }
+    return LoadedInstrument._(sources, loops, letRing: letRing);
+  }
+
+  /// Makes the keys play [instrument]. Notes still sounding from the
+  /// previous one fade out.
+  void useInstrument(LoadedInstrument instrument) {
+    final previous = _instrument;
+    _instrument = instrument;
+    if (previous == null) return;
+    for (final key in _voices.keys.toList()) {
+      _fadeOut(key, _releaseTime);
+    }
+    // Disposing a source silences it at once, so let the fades finish.
+    Timer(_releaseTime * 2, () => disposeInstrument(previous));
+  }
+
+  Future<void> disposeInstrument(LoadedInstrument instrument) async {
+    for (final source in instrument._sources.values) {
+      await _soloud.disposeSource(source);
+    }
   }
 
   void play(int key, double volume) {
-    final source = _sources[key];
+    final instrument = _instrument;
+    final source = instrument?._sources[key];
     if (source == null) return;
     _fadeOut(key, _retriggerTime);
-    final SoundHandle handle;
-    if (attackTime == Duration.zero) {
-      handle = _piano.play(source, volume: volume);
-    } else {
-      handle = _piano.play(source, volume: 0);
+    final loopStart = instrument!._loops[key];
+    final handle = _piano.play(
+      source,
+      volume: attackTime == Duration.zero ? volume : 0,
+      looping: loopStart != null,
+      loopingStartOffsetAt: loopStart,
+    );
+    if (attackTime != Duration.zero) {
       _soloud.fadeVolume(handle, volume, attackTime);
     }
     final speed = _playSpeed;
@@ -78,7 +142,16 @@ class SoLoudAudioDataSource {
     _voices[key] = handle;
   }
 
-  void release(int key) => _fadeOut(key, _releaseTime);
+  void release(int key) {
+    final instrument = _instrument;
+    // A drum hit rings out however briefly the key was pressed.
+    if (instrument != null &&
+        instrument.letRing &&
+        !instrument._loops.containsKey(key)) {
+      return;
+    }
+    _fadeOut(key, _releaseTime);
+  }
 
   List<PlaybackDevice> listDevices() => _soloud.listPlaybackDevices();
 
@@ -137,7 +210,7 @@ class SoLoudAudioDataSource {
   Future<void> dispose() async {
     _vibratoTimer?.cancel();
     _voices.clear();
-    _sources.clear();
+    _instrument = null;
     _oneShots.clear();
     if (_soloud.isInitialized) _soloud.deinit();
   }

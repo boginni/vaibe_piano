@@ -114,7 +114,7 @@ class PianoPage extends StatelessWidget {
         children: [
           CircularProgressIndicator(),
           SizedBox(height: 16),
-          Text('Tuning the piano…'),
+          Text('Loading instruments…'),
         ],
       );
     }

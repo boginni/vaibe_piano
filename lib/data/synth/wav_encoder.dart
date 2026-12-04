@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 /// Encodes [samples] (scaled by [gain]) as a 16-bit mono WAV file.
-Uint8List encodeWav(Float64List samples, double gain, int sampleRate) {
+Uint8List encodeWav(List<double> samples, double gain, int sampleRate) {
   const headerSize = 44;
   final dataSize = samples.length * 2;
   final bytes = ByteData(headerSize + dataSize);
