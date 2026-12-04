@@ -11,6 +11,10 @@ import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_controller.dar
 import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_store.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
+import 'package:sheet_music/sheet_music.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_controller.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_store.dart';
 
@@ -27,6 +31,7 @@ void main() {
   late FakeSoundRepository sound;
   late FakePianoRepository piano;
   late FakeMidiInputRepository midi;
+  late FakePlayAlongRepository playAlong;
   late PianoStore store;
   late PianoController controller;
 
@@ -34,6 +39,7 @@ void main() {
     sound = FakeSoundRepository();
     piano = FakePianoRepository();
     midi = FakeMidiInputRepository();
+    playAlong = FakePlayAlongRepository();
     store = PianoStore();
     controller = PianoController(
       sound,
@@ -47,6 +53,16 @@ void main() {
       metronomeController: MetronomeController(
         FakeMetronomeRepository(),
         store: MetronomeStore(),
+      ),
+      playAlongController: PlayAlongController(
+        FakeSongRepository(),
+        playAlong,
+        store: PlayAlongStore(),
+        cursor: PlayAlongCursorStore(),
+        scoreView: ScoreViewController(
+          store: ScoreViewStore(),
+          playback: ScorePlaybackStore(),
+        ),
       ),
     );
   });
@@ -139,4 +155,20 @@ void main() {
 
     expect(piano.performed, isEmpty);
   });
+
+  test(
+    'given a ready piano '
+    'when notes are struck and released '
+    'then only the strikes reach the play-along, after the sound',
+    () async {
+      await controller.init();
+
+      controller.pressKey(60);
+      controller.releaseKey(60);
+      controller.perform(const NoteOn(64, 0.5));
+
+      expect(playAlong.played, [60, 64]);
+      expect(piano.performed, hasLength(3));
+    },
+  );
 }

@@ -6,6 +6,7 @@ import '../../../domain/failures/audio_engine_failure.dart';
 import '../../../domain/failures/audio_output_failure.dart';
 import '../../../domain/failures/instrument_load_failure.dart';
 import '../../../domain/failures/midi_input_failure.dart';
+import '../../../domain/failures/song_failure.dart';
 import '../../../domain/failures/sound_font_failure.dart';
 import 'instrument_extensions.dart';
 
@@ -25,6 +26,10 @@ extension FailureL10n on Failure {
       ),
       MidiDevicesUnavailableFailure() => l10n.could_not_list_the_midi_devices,
       MidiDeviceFailure(:final device) => l10n.could_not_read_x(device.name),
+      SongPickFailure() => l10n.could_not_open_the_file_dialog,
+      SongLoadFailure(:final path) => l10n.could_not_open_x(
+        path.split('/').last,
+      ),
       _ => '${l10n.unknown_error}: $this',
     };
   }

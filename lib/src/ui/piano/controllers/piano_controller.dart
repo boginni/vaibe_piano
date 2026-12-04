@@ -7,6 +7,7 @@ import '../../../domain/repositories/sound_repository.dart';
 import '../../devices/controllers/audio_output_controller.dart';
 import '../../devices/controllers/midi_input_controller.dart';
 import '../../metronome/controllers/metronome_controller.dart';
+import '../../play_along/controllers/play_along_controller.dart';
 import 'piano_store.dart';
 
 class PianoController {
@@ -17,6 +18,7 @@ class PianoController {
     required this.midiInputController,
     required this.audioOutputController,
     required this.metronomeController,
+    required this.playAlongController,
   });
 
   static const double pointerVelocity = 0.75;
@@ -27,6 +29,7 @@ class PianoController {
   final MidiInputController midiInputController;
   final AudioOutputController audioOutputController;
   final MetronomeController metronomeController;
+  final PlayAlongController playAlongController;
 
   Future<void> init() async {
     if (store.state is! PianoStoreInitialState) {
@@ -68,6 +71,7 @@ class PianoController {
   void dispose() {
     midiInputController.stopWatching();
     metronomeController.stop();
+    playAlongController.stop();
     releaseAll();
   }
 
@@ -78,6 +82,9 @@ class PianoController {
     }
     pianoRepository.perform(event);
     store.state = state.after(event);
+    if (event is NoteOn) {
+      playAlongController.notePlayed(event.note);
+    }
   }
 
   void pressKey(int note) => perform(NoteOn(note, pointerVelocity));

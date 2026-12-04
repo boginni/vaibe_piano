@@ -451,6 +451,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown error'**
   String get unknown_error;
+
+  /// No description provided for @open_a_song.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a song'**
+  String get open_a_song;
+
+  /// No description provided for @scores.
+  ///
+  /// In en, this message translates to:
+  /// **'Scores'**
+  String get scores;
+
+  /// No description provided for @your_parts.
+  ///
+  /// In en, this message translates to:
+  /// **'Your parts'**
+  String get your_parts;
+
+  /// No description provided for @start_over.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get start_over;
+
+  /// No description provided for @close_the_song.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the song'**
+  String get close_the_song;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @you_played_it_all.
+  ///
+  /// In en, this message translates to:
+  /// **'You played it all!'**
+  String get you_played_it_all;
+
+  /// No description provided for @every_part_is_hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Every part is hidden'**
+  String get every_part_is_hidden;
+
+  /// No description provided for @could_not_open_the_file_dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the file dialog'**
+  String get could_not_open_the_file_dialog;
+
+  /// No description provided for @could_not_open_x.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open {x}'**
+  String could_not_open_x(String x);
 }
 
 class _AppLocalizationsDelegate

@@ -2,26 +2,35 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_store.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_controller.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_store.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
+import 'package:sheet_music/sheet_music.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_controller.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_store.dart';
 import 'package:vaibe_piano/src/ui/piano/pages/piano_page.dart';
 
 import '../../../fakes/fake_repositories.dart';
+import '../../../fixtures/song_fixture.dart';
 
 void main() {
   late FakePianoRepository piano;
   late FakeMetronomeRepository metronome;
+  late FakeSongRepository songs;
 
   Future<void> pumpPage(WidgetTester tester) async {
     piano = FakePianoRepository();
     metronome = FakeMetronomeRepository();
+    songs = FakeSongRepository();
     tester.view.physicalSize = const Size(1600, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -46,6 +55,16 @@ void main() {
             metronomeController: MetronomeController(
               metronome,
               store: MetronomeStore(),
+            ),
+            playAlongController: PlayAlongController(
+              songs,
+              PlayAlongRepositoryImpl(),
+              store: PlayAlongStore(),
+              cursor: PlayAlongCursorStore(),
+              scoreView: ScoreViewController(
+                store: ScoreViewStore(),
+                playback: ScorePlaybackStore(),
+              ),
             ),
           ),
         ),
@@ -97,5 +116,31 @@ void main() {
 
     expect(metronome.running, isTrue);
     expect(find.byTooltip('Stop metronome (M)'), findsOneWidget);
+  });
+
+  testWidgets('given a song picked '
+      'when it opens '
+      'then its sheet replaces the hint and its notes wait to be played', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    songs
+      ..picked = const Result.success('/songs/sheet.json')
+      ..song = Result.success(songFixture());
+
+    await tester.tap(find.byTooltip('Open a song'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(songs.loaded, ['/songs/sheet.json']);
+    expect(find.text('Fixture'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, 'Piano'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, 'Drums'), findsNothing);
+    expect(find.textContaining('Play your MIDI keyboard'), findsNothing);
+
+    await tester.tap(find.byTooltip('Close the song'));
+    await tester.pump();
+
+    expect(find.textContaining('Play your MIDI keyboard'), findsOneWidget);
   });
 }

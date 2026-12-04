@@ -201,4 +201,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unknown_error => 'Unknown error';
+
+  @override
+  String get open_a_song => 'Open a song';
+
+  @override
+  String get scores => 'Scores';
+
+  @override
+  String get your_parts => 'Your parts';
+
+  @override
+  String get start_over => 'Start over';
+
+  @override
+  String get close_the_song => 'Close the song';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get you_played_it_all => 'You played it all!';
+
+  @override
+  String get every_part_is_hidden => 'Every part is hidden';
+
+  @override
+  String get could_not_open_the_file_dialog => 'Could not open the file dialog';
+
+  @override
+  String could_not_open_x(String x) {
+    return 'Could not open $x';
+  }
 }

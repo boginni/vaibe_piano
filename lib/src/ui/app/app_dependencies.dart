@@ -7,17 +7,24 @@ import '../../domain/repositories/audio_output_repository.dart';
 import '../../domain/repositories/metronome_repository.dart';
 import '../../domain/repositories/midi_input_repository.dart';
 import '../../domain/repositories/piano_repository.dart';
+import '../../domain/repositories/play_along_repository.dart';
+import '../../domain/repositories/song_repository.dart';
 import '../../domain/repositories/sound_repository.dart';
 import '../../external/datasources/alsa_midi_datasource.dart';
 import '../../external/datasources/soloud_engine_datasource.dart';
 import '../../external/datasources/soloud_keys_datasource.dart';
 import '../../external/datasources/soloud_percussion_datasource.dart';
+import '../../external/datasources/song_file_datasource.dart';
 import '../../external/datasources/soundfont_datasource.dart';
 import '../../external/datasources/synth_piano_datasource.dart';
+import '../../external/dto/models/song_formats/music_xml_song_format.dart';
+import '../../external/dto/models/song_formats/sheet_json_song_format.dart';
 import '../../external/repositories/audio_output_repository_impl.dart';
 import '../../external/repositories/metronome_repository_impl.dart';
 import '../../external/repositories/midi_input_repository_impl.dart';
 import '../../external/repositories/piano_repository_impl.dart';
+import '../../external/repositories/play_along_repository_impl.dart';
+import '../../external/repositories/song_repository_impl.dart';
 import '../../external/repositories/sound_repository_impl.dart';
 
 class AppDependencies {
@@ -73,6 +80,19 @@ class AppDependencies {
     i.registerLazySingleton<MetronomeRepository>(
       () => MetronomeRepositoryImpl(i.get()),
     );
+
+    // --
+
+    i.registerFactory(() => const SongFileDatasource());
+    i.registerFactory<SongRepository>(
+      () => SongRepositoryImpl(i.get(), const [
+        MusicXmlSongFormat(),
+        SheetJsonSongFormat(),
+      ]),
+    );
+
+    // One play-along per process: the piano feeds it every note played.
+    i.registerLazySingleton<PlayAlongRepository>(PlayAlongRepositoryImpl.new);
   }
 
   static T get<T extends Object>() => _app.get<T>();

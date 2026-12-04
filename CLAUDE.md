@@ -13,7 +13,9 @@ Vaibe Piano is a desktop virtual piano.
   space as the sustain pedal), or the mouse.
 - **Sound:** the FluidR3 SoundFont, rendered with `dart_melty_soundfont` and played
   through `flutter_soloud`.
-- **Also:** a choice of audio output, a metronome, and recording of held notes.
+- **Also:** a choice of audio output, a metronome, recording of held notes, and a
+  play-along: a score waits on each note or chord until it is played. Scores come from
+  MusicXML (`.mxl`, `.musicxml`, `.xml`) or music_transcriber's `sheet.json`.
 - **Platform:** Linux desktop only. MIDI comes from the ALSA sequencer through the
   `aconnect`/`aseqdump` command-line tools, so no native library is needed.
 
@@ -25,7 +27,7 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 36 tests, all passing today
+flutter test                    # 71 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -120,8 +122,23 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - Naming: `XComponent` is a section owned by one page; `XWidget` is a small reusable
   piece (`PianoKeyboardWidget` is a design-system candidate).
 - Features: `piano` (the route, page and keyboard), `devices` (MIDI input and audio
-  output) and `metronome`. `PianoController` orchestrates the other two through child
-  controllers, as music_transcriber's `ProjectsController` does with `server_status`.
+  output), `metronome` and `play_along`. `PianoController` orchestrates the others
+  through child controllers, as music_transcriber's `ProjectsController` does with
+  `server_status`. It feeds every `NoteOn` to the play-along after the sound.
+- Play-along: `PlayAlongRepositoryImpl` holds the waiting rules (pure, unit-tested);
+  `PlayAlongStepModel` turns a score into steps. The cursor moves every frame, so it
+  lives in `PlayAlongCursorStore` (the sheet's `ScorePlayhead`), driven by a `Ticker` in
+  `PlayAlongSheetComponent`, never through `PlayAlongStore`.
+- Song files: one `SongFormat` strategy per file type
+  (`external/dto/models/song_formats/`), given to `SongRepositoryImpl` in order; the
+  first that takes the extension reads the file. A new type is a new `SongFormat` in
+  `AppDependencies`, nothing else.
+- `MusicXmlSongFormat` fits MusicXML to what `sheet_music` draws (see
+  `MusicXmlSongModel`): one line per staff, with the voices merged and tied
+  (`MergedStaffBar`); bars of the most common length, a pickup right-aligned, a cadenza
+  run over several bars; the first key and tempo; accidentals worked out again against
+  that key; tuplets drawn as plain values; repeats played straight through. Checked
+  against the 69 scores of github.com/musetrainer/library.
 
 ### Routing and dependency injection
 
@@ -149,6 +166,7 @@ new one:
 | `custom_go_router` | typed routes |
 | `app_l10n` | strings (`intl_en.arb`, `intl_pt.arb`), `context.l10n` |
 | `app_assets` | the SoundFont and any other assets |
+| `sheet_music` | the score model, its engraving and `ScoreView` (from music_transcriber) |
 | `app_design_system` | design-system widgets (not copied yet) |
 
 - A package never imports the app or another package's `lib/src`. Each has its own
@@ -163,8 +181,8 @@ new one:
 
 - Mirror `lib/` under `test/src/`. Name tests `given ... when ... then ...`. Shared
   fakes live in `test/src/fakes/`.
-- The sustain rules, the aseqdump parser, the metronome step and the note recorder are
-  pure logic: keep them fully unit-tested through every move.
+- The sustain rules, the aseqdump parser, the metronome step, the note recorder, the
+  play-along rules, the score-to-steps model and the song formats are pure logic: keep them fully unit-tested through every move.
 - Widget tests inject fake repositories and stores. No real MIDI device or audio
   output.
 
@@ -192,6 +210,14 @@ The refactor to this architecture is done. Left for the user to decide:
 - Releasing notes and stopping `aseqdump` on exit relies on
   `AppLifecycleListener.onExitRequested`: a killed process can still leave an
   `aseqdump` running.
+- MusicXML loses some notation to `sheet_music`'s model: one voice per staff, one bar
+  length, one key and no tuplets. Letting the model have voices and per-bar time and key
+  signatures would remove the workarounds in `MusicXmlSongModel`, but it changes the
+  package music_transcriber shares.
+- `sheet_music` was copied from music_transcriber before it was committed there. Keep
+  the two copies in step, or move them to one shared package.
+- `SongEntity` (domain) holds `sheet_music`'s `ScoreEntity`, so the domain depends on a
+  Flutter package, as music_transcriber's does.
 
 ## Don't touch without asking
 

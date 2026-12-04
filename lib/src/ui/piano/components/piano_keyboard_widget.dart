@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/note_name.dart';
@@ -8,11 +9,15 @@ class PianoKeyboardWidget extends StatefulWidget {
   const PianoKeyboardWidget({
     super.key,
     required this.pressedNotes,
+    this.expectedNotes = const {},
     required this.onKeyDown,
     required this.onKeyUp,
   });
 
   final Set<int> pressedNotes;
+
+  // Keys to play next, marked until they are pressed.
+  final Set<int> expectedNotes;
   final ValueChanged<int> onKeyDown;
   final ValueChanged<int> onKeyUp;
 
@@ -62,7 +67,9 @@ class _PianoKeyboardWidgetState extends State<PianoKeyboardWidget> {
             size: size,
             painter: _KeyboardPainter(
               pressedNotes: Set.of(widget.pressedNotes),
+              expectedNotes: Set.of(widget.expectedNotes),
               accent: Theme.of(context).colorScheme.primary,
+              expected: Theme.of(context).colorScheme.tertiary,
             ),
           ),
         );
@@ -122,10 +129,17 @@ class _KeyLayout {
 }
 
 class _KeyboardPainter extends CustomPainter {
-  _KeyboardPainter({required this.pressedNotes, required this.accent});
+  _KeyboardPainter({
+    required this.pressedNotes,
+    required this.expectedNotes,
+    required this.accent,
+    required this.expected,
+  });
 
   final Set<int> pressedNotes;
+  final Set<int> expectedNotes;
   final Color accent;
+  final Color expected;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -148,6 +162,8 @@ class _KeyboardPainter extends CustomPainter {
         Paint()
           ..color = pressed
               ? Color.lerp(Colors.white, accent, 0.65)!
+              : expectedNotes.contains(note)
+              ? Color.lerp(Colors.white, expected, 0.45)!
               : const Color(0xFFF7F5F0),
       );
       canvas.drawRRect(shape, outline);
@@ -167,6 +183,8 @@ class _KeyboardPainter extends CustomPainter {
         Paint()
           ..color = pressedNotes.contains(note)
               ? accent
+              : expectedNotes.contains(note)
+              ? Color.lerp(const Color(0xFF17171B), expected, 0.7)!
               : const Color(0xFF17171B),
       );
     }
@@ -192,6 +210,7 @@ class _KeyboardPainter extends CustomPainter {
   @override
   bool shouldRepaint(_KeyboardPainter old) =>
       old.accent != accent ||
-      old.pressedNotes.length != pressedNotes.length ||
-      !old.pressedNotes.containsAll(pressedNotes);
+      old.expected != expected ||
+      !setEquals(old.pressedNotes, pressedNotes) ||
+      !setEquals(old.expectedNotes, expectedNotes);
 }

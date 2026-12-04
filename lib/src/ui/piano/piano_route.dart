@@ -1,5 +1,6 @@
 import 'package:custom_go_router/custom_go_router.dart';
 import 'package:flutter/material.dart';
+import 'package:sheet_music/sheet_music.dart';
 
 import '../app/app_dependencies.dart';
 import '../devices/controllers/audio_output_controller.dart';
@@ -8,6 +9,9 @@ import '../devices/controllers/midi_input_controller.dart';
 import '../devices/controllers/midi_input_store.dart';
 import '../metronome/controllers/metronome_controller.dart';
 import '../metronome/controllers/metronome_store.dart';
+import '../play_along/controllers/play_along_controller.dart';
+import '../play_along/controllers/play_along_cursor_store.dart';
+import '../play_along/controllers/play_along_store.dart';
 import 'controllers/piano_controller.dart';
 import 'controllers/piano_store.dart';
 import 'pages/piano_page.dart';
@@ -36,6 +40,10 @@ class PianoRoute extends AppRoute {
   late final midiInputStore = MidiInputStore();
   late final audioOutputStore = AudioOutputStore();
   late final metronomeStore = MetronomeStore();
+  late final playAlongStore = PlayAlongStore();
+  late final playAlongCursorStore = PlayAlongCursorStore();
+  late final scoreViewStore = ScoreViewStore();
+  late final scorePlaybackStore = ScorePlaybackStore();
 
   @override
   String toPath() => Uri(
@@ -60,6 +68,16 @@ class PianoRoute extends AppRoute {
         metronomeController: MetronomeController(
           AppDependencies.get(),
           store: metronomeStore,
+        ),
+        playAlongController: PlayAlongController(
+          AppDependencies.get(),
+          AppDependencies.get(),
+          store: playAlongStore,
+          cursor: playAlongCursorStore,
+          scoreView: ScoreViewController(
+            store: scoreViewStore,
+            playback: scorePlaybackStore,
+          ),
         ),
       ),
     );

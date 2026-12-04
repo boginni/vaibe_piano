@@ -201,4 +201,37 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get unknown_error => 'Erro desconhecido';
+
+  @override
+  String get open_a_song => 'Abrir uma música';
+
+  @override
+  String get scores => 'Partituras';
+
+  @override
+  String get your_parts => 'Suas partes';
+
+  @override
+  String get start_over => 'Recomeçar';
+
+  @override
+  String get close_the_song => 'Fechar a música';
+
+  @override
+  String get close => 'Fechar';
+
+  @override
+  String get you_played_it_all => 'Você tocou tudo!';
+
+  @override
+  String get every_part_is_hidden => 'Todas as partes estão ocultas';
+
+  @override
+  String get could_not_open_the_file_dialog =>
+      'Não foi possível abrir a janela de arquivos';
+
+  @override
+  String could_not_open_x(String x) {
+    return 'Não foi possível abrir $x';
+  }
 }

@@ -57,5 +57,15 @@
   "could_not_list_the_audio_outputs": "Não foi possível listar as saídas de áudio",
   "could_not_read_x": "Não foi possível ler {x}",
   "could_not_list_the_midi_devices": "Não foi possível listar os dispositivos MIDI. O alsa-utils está instalado?",
-  "unknown_error": "Erro desconhecido"
+  "unknown_error": "Erro desconhecido",
+  "open_a_song": "Abrir uma música",
+  "scores": "Partituras",
+  "your_parts": "Suas partes",
+  "start_over": "Recomeçar",
+  "close_the_song": "Fechar a música",
+  "close": "Fechar",
+  "you_played_it_all": "Você tocou tudo!",
+  "every_part_is_hidden": "Todas as partes estão ocultas",
+  "could_not_open_the_file_dialog": "Não foi possível abrir a janela de arquivos",
+  "could_not_open_x": "Não foi possível abrir {x}"
 }

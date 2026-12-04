@@ -99,5 +99,22 @@
     }
   },
   "could_not_list_the_midi_devices": "Could not list the MIDI devices. Is alsa-utils installed?",
-  "unknown_error": "Unknown error"
+  "unknown_error": "Unknown error",
+  "open_a_song": "Open a song",
+  "scores": "Scores",
+  "your_parts": "Your parts",
+  "start_over": "Start over",
+  "close_the_song": "Close the song",
+  "close": "Close",
+  "you_played_it_all": "You played it all!",
+  "every_part_is_hidden": "Every part is hidden",
+  "could_not_open_the_file_dialog": "Could not open the file dialog",
+  "could_not_open_x": "Could not open {x}",
+  "@could_not_open_x": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  }
 }

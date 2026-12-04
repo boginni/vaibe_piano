@@ -1,0 +1,19 @@
+import '../dto/entities/play_along_step_entity.dart';
+import '../dto/entities/song_entity.dart';
+
+abstract interface class PlayAlongRepository {
+  // Waits for the notes of `parts` from the first step at or after `from`
+  // quarter notes. onStep gets each step as it becomes the one to play,
+  // then null once the song is played through.
+  void start(
+    SongEntity song, {
+    required Set<String> parts,
+    required double from,
+    required void Function(PlayAlongStepEntity? step) onStep,
+  });
+
+  // On the piano's hot path.
+  void notePlayed(int note);
+
+  void stop();
+}

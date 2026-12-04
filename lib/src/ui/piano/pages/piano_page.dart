@@ -1,3 +1,4 @@
+import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +8,10 @@ import '../../devices/controllers/audio_output_store.dart';
 import '../../devices/controllers/midi_input_store.dart';
 import '../../metronome/components/metronome_component.dart';
 import '../../metronome/controllers/metronome_store.dart';
+import '../../play_along/components/play_along_bar_component.dart';
+import '../../play_along/components/play_along_failure_component.dart';
+import '../../play_along/components/play_along_sheet_component.dart';
+import '../../play_along/controllers/play_along_store.dart';
 import '../components/computer_keyboard_map.dart';
 import '../components/instrument_menu_component.dart';
 import '../components/piano_controls_component.dart';
@@ -80,6 +85,7 @@ class _PianoPageState extends State<PianoPage> {
     final midiInput = controller.midiInputController;
     final audioOutput = controller.audioOutputController;
     final metronome = controller.metronomeController;
+    final playAlong = controller.playAlongController;
 
     return Scaffold(
       body: Focus(
@@ -111,6 +117,14 @@ class _PianoPageState extends State<PianoPage> {
                       },
                     ),
                   ),
+                  IconButton(
+                    tooltip: context.l10n.open_a_song,
+                    onPressed: () => playAlong.open(
+                      label: context.l10n.scores,
+                    ),
+                    icon: const Icon(Icons.library_music_outlined),
+                  ),
+                  const SizedBox(width: 4),
                   ValueListenableBuilder(
                     valueListenable: store,
                     builder: (context, state, child) => switch (state) {
@@ -210,16 +224,55 @@ class _PianoPageState extends State<PianoPage> {
                       },
                     ),
                     Expanded(
-                      child: Center(
-                        child: switch (state) {
-                          PianoStoreInitialState() ||
-                          PianoStoreLoadingState() =>
-                            const PianoLoadingComponent(),
-                          PianoStoreFailureState(:final failure) =>
-                            PianoFailureComponent(failure: failure),
-                          PianoStoreReadyState() => PianoReadyComponent(
-                            pressedNotes: state.pressedNotes,
-                            failure: state.failure,
+                      child: ValueListenableBuilder(
+                        valueListenable: playAlong.store,
+                        builder: (context, song, child) => switch (song) {
+                          PlayAlongStoreClosedState() => Center(
+                            child: switch (state) {
+                              PianoStoreInitialState() ||
+                              PianoStoreLoadingState() =>
+                                const PianoLoadingComponent(),
+                              PianoStoreFailureState(:final failure) =>
+                                PianoFailureComponent(failure: failure),
+                              PianoStoreReadyState() => PianoReadyComponent(
+                                pressedNotes: state.pressedNotes,
+                                failure: state.failure,
+                              ),
+                            },
+                          ),
+                          PlayAlongStoreLoadingState() => const Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                          PlayAlongStoreFailureState(:final failure) => Center(
+                            child: PlayAlongFailureComponent(
+                              failure: failure,
+                              onClose: playAlong.close,
+                            ),
+                          ),
+                          PlayAlongStoreReadyState() => Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+                            child: Column(
+                              children: [
+                                PlayAlongBarComponent(
+                                  song: song.song,
+                                  parts: song.parts,
+                                  finished: song.finished,
+                                  onTogglePart: playAlong.togglePart,
+                                  onStartOver: playAlong.startOver,
+                                  onClose: playAlong.close,
+                                ),
+                                const SizedBox(height: 8),
+                                Expanded(
+                                  child: PlayAlongSheetComponent(
+                                    scoreView: playAlong.scoreView,
+                                    playhead: playAlong.cursor,
+                                    parts: song.song.parts,
+                                    onAdvance: playAlong.advance,
+                                    onSeek: playAlong.seek,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         },
                       ),
@@ -230,13 +283,22 @@ class _PianoPageState extends State<PianoPage> {
                           120.0,
                           280.0,
                         ),
-                        child: PianoKeyboardWidget(
-                          pressedNotes: switch (state) {
-                            PianoStoreReadyState() => state.pressedNotes,
-                            _ => const {},
-                          },
-                          onKeyDown: controller.pressKey,
-                          onKeyUp: controller.releaseKey,
+                        child: ValueListenableBuilder(
+                          valueListenable: playAlong.store,
+                          builder: (context, song, child) =>
+                              PianoKeyboardWidget(
+                                pressedNotes: switch (state) {
+                                  PianoStoreReadyState() => state.pressedNotes,
+                                  _ => const {},
+                                },
+                                expectedNotes: switch (song) {
+                                  PlayAlongStoreReadyState() =>
+                                    song.expectedNotes,
+                                  _ => const {},
+                                },
+                                onKeyDown: controller.pressKey,
+                                onKeyUp: controller.releaseKey,
+                              ),
                         ),
                       ),
                     ),

@@ -5,10 +5,14 @@ import 'package:vaibe_piano/src/domain/dto/entities/metronome_settings_entity.da
 import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_input_status_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along_step_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/audio_output_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/metronome_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/midi_input_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/piano_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/play_along_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/song_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/sound_repository.dart';
 
 class FakeSoundRepository implements SoundRepository {
@@ -103,4 +107,38 @@ class FakeMetronomeRepository implements MetronomeRepository {
 
   @override
   void stop() => running = false;
+}
+
+class FakeSongRepository implements SongRepository {
+  Result<String?> picked = const Result.success(null);
+  Result<SongEntity>? song;
+  final List<String> loaded = [];
+
+  @override
+  Future<Result<String?>> pick({required String label}) async => picked;
+
+  @override
+  Future<Result<SongEntity>> load(String path) async {
+    loaded.add(path);
+    return song!;
+  }
+}
+
+class FakePlayAlongRepository implements PlayAlongRepository {
+  final List<int> played = [];
+  bool started = false;
+
+  @override
+  void start(
+    SongEntity song, {
+    required Set<String> parts,
+    required double from,
+    required void Function(PlayAlongStepEntity? step) onStep,
+  }) => started = true;
+
+  @override
+  void notePlayed(int note) => played.add(note);
+
+  @override
+  void stop() => started = false;
 }
