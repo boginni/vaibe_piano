@@ -1,0 +1,103 @@
+{
+  "locale_name": "English",
+  "locale": "EN",
+  "vaibe_piano": "Vaibe Piano",
+  "loading_instruments": "Loading instruments…",
+  "play_your_midi_keyboard_or_your_computer_keyboard": "Play your MIDI keyboard, click the keys, or use A–; on your computer keyboard (space is the sustain pedal, M the metronome).",
+  "no_midi_keyboard_found_plug_one_in": "No MIDI keyboard found. Plug one in, it connects automatically.",
+  "disconnected": "Disconnected",
+  "system_default": "System default",
+  "audio_output": "Audio output",
+  "instrument": "Instrument",
+  "sustain": "Sustain",
+  "start_metronome_m": "Start metronome (M)",
+  "stop_metronome_m": "Stop metronome (M)",
+  "slower": "Slower",
+  "faster": "Faster",
+  "x_bpm": "{x} BPM",
+  "@x_bpm": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      }
+    }
+  },
+  "x_4": "{x}/4",
+  "@x_4": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      }
+    }
+  },
+  "click": "Click",
+  "woodblock": "Woodblock",
+  "cowbell": "Cowbell",
+  "hi_hat": "Hi-hat",
+  "drum_kit": "Drum kit",
+  "volume": "Volume",
+  "volume_x": "Volume {x}%",
+  "@volume_x": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      }
+    }
+  },
+  "cutoff": "Cutoff",
+  "resonance": "Resonance",
+  "attack": "Attack",
+  "chorus": "Chorus",
+  "delay": "Delay",
+  "reverb": "Reverb",
+  "modulation": "Modulation",
+  "pitch_bend": "Pitch bend",
+  "synth_piano": "Synth piano",
+  "piano": "Piano",
+  "chromatic_percussion": "Chromatic percussion",
+  "organ": "Organ",
+  "guitar": "Guitar",
+  "bass": "Bass",
+  "strings": "Strings",
+  "ensemble": "Ensemble",
+  "brass": "Brass",
+  "reed": "Reed",
+  "pipe": "Pipe",
+  "synth_lead": "Synth lead",
+  "synth_pad": "Synth pad",
+  "synth_effects": "Synth effects",
+  "ethnic": "Ethnic",
+  "percussive": "Percussive",
+  "sound_effects": "Sound effects",
+  "drum_kits": "Drum kits",
+  "built_in": "Built-in",
+  "could_not_start_the_audio": "Could not start the audio",
+  "could_not_read_the_soundfont_only_the_synth_piano": "Could not read the SoundFont: only the synth piano is available.",
+  "could_not_load_x": "Could not load {x}",
+  "@could_not_load_x": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "could_not_use_x": "Could not use {x}",
+  "@could_not_use_x": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "could_not_list_the_audio_outputs": "Could not list the audio outputs",
+  "could_not_read_x": "Could not read {x}",
+  "@could_not_read_x": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "could_not_list_the_midi_devices": "Could not list the MIDI devices. Is alsa-utils installed?",
+  "unknown_error": "Unknown error"
+}

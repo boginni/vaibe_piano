@@ -1,0 +1,102 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/piano_control.dart';
+import 'package:vaibe_piano/src/external/dto/models/midi_event_model.dart';
+
+void main() {
+  MidiEvent? parse(String line) => MidiEventModel.fromAseqdumpLine(line);
+
+  test('given note on and note off lines '
+      'when parsed '
+      'then they become note events', () {
+    final on =
+        parse(
+              ' 40:0   Note on                 0, note 36, velocity 127',
+            )!
+            as NoteOn;
+    expect(on.note, 36);
+    expect(on.velocity, 1.0);
+
+    final off =
+        parse(
+              ' 40:0   Note off                0, note 36, velocity 101',
+            )!
+            as NoteOff;
+    expect(off.note, 36);
+  });
+
+  test('given a note on with zero velocity '
+      'when parsed '
+      'then it is a note off', () {
+    final event = parse(
+      ' 40:0   Note on                 0, note 64, velocity 0',
+    );
+
+    expect(event, isA<NoteOff>());
+  });
+
+  test('given controller lines '
+      'when parsed '
+      'then 64 is the sustain pedal and unknown ones are ignored', () {
+    SustainPedal pedal(int value) =>
+        parse(' 40:0   Control change          0, controller 64, value $value')!
+            as SustainPedal;
+
+    expect(pedal(127).pressed, isTrue);
+    expect(pedal(0).pressed, isFalse);
+    expect(
+      parse(' 40:0   Control change          0, controller 88, value 123'),
+      isNull,
+    );
+  });
+
+  test('given the sound knobs '
+      'when parsed '
+      'then each maps to its control', () {
+    ControlChange knob(int controller, int value) =>
+        parse(
+              ' 40:0   Control change          0, controller $controller, '
+              'value $value',
+            )!
+            as ControlChange;
+
+    const controllers = {
+      74: PianoControl.cutoff,
+      71: PianoControl.resonance,
+      73: PianoControl.attack,
+      93: PianoControl.chorus,
+      94: PianoControl.delay,
+      91: PianoControl.reverb,
+      1: PianoControl.modulation,
+    };
+    controllers.forEach((controller, control) {
+      expect(knob(controller, 0).control, control);
+    });
+    expect(knob(74, 0).value, 0.0);
+    expect(knob(74, 127).value, 1.0);
+  });
+
+  test('given the pitch wheel at its ends '
+      'when parsed '
+      'then it spans -1 to 1', () {
+    PitchBend bend(int value) =>
+        parse(' 40:0   Pitch bend              0, value $value')! as PitchBend;
+
+    expect(bend(0).amount, 0.0);
+    expect(bend(8191).amount, 1.0);
+    expect(bend(-8192).amount, -1.0);
+  });
+
+  test('given headers and other messages '
+      'when parsed '
+      'then they are ignored', () {
+    for (final line in [
+      'Waiting for data. Press Ctrl+C to end.',
+      'Source  Event                  Ch  Data',
+      '  0:1   Port subscribed            129:2 -> 130:0',
+      ' 40:0   Program change          0, program 5',
+    ]) {
+      expect(parse(line), isNull);
+    }
+  });
+}

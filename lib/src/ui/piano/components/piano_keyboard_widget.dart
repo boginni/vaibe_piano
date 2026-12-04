@@ -1,0 +1,197 @@
+import 'package:flutter/material.dart';
+
+import '../../../domain/dto/entities/note_name.dart';
+import '../../../domain/dto/entities/piano_range.dart';
+
+// A design-system candidate: it knows nothing of the app.
+class PianoKeyboardWidget extends StatefulWidget {
+  const PianoKeyboardWidget({
+    super.key,
+    required this.pressedNotes,
+    required this.onKeyDown,
+    required this.onKeyUp,
+  });
+
+  final Set<int> pressedNotes;
+  final ValueChanged<int> onKeyDown;
+  final ValueChanged<int> onKeyUp;
+
+  @override
+  State<PianoKeyboardWidget> createState() => _PianoKeyboardWidgetState();
+}
+
+class _PianoKeyboardWidgetState extends State<PianoKeyboardWidget> {
+  // Gesture plumbing: which key each finger or mouse button is on.
+  final Map<int, int> _pointerNotes = {};
+
+  void _track(PointerEvent event, Size size) {
+    final note = _KeyLayout(size).noteAt(event.localPosition);
+    final previous = _pointerNotes[event.pointer];
+    if (note == previous) {
+      return;
+    }
+    if (previous != null) {
+      widget.onKeyUp(previous);
+    }
+    if (note != null) {
+      _pointerNotes[event.pointer] = note;
+      widget.onKeyDown(note);
+    } else {
+      _pointerNotes.remove(event.pointer);
+    }
+  }
+
+  void _lift(PointerEvent event) {
+    final note = _pointerNotes.remove(event.pointer);
+    if (note != null) {
+      widget.onKeyUp(note);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        return Listener(
+          onPointerDown: (e) => _track(e, size),
+          onPointerMove: (e) => _track(e, size),
+          onPointerUp: _lift,
+          onPointerCancel: _lift,
+          child: CustomPaint(
+            size: size,
+            painter: _KeyboardPainter(
+              pressedNotes: Set.of(widget.pressedNotes),
+              accent: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _KeyLayout {
+  _KeyLayout(this.size) : whiteWidth = size.width / _whiteCount;
+
+  static const double _blackWidthRatio = 0.62;
+  static const double _blackHeightRatio = 0.63;
+
+  static final List<int> _whiteNotes = [
+    for (var n = PianoRange.lowest; n <= PianoRange.highest; n++)
+      if (!PianoRange.isBlack(n)) n,
+  ];
+  static final List<int> blackNotes = [
+    for (var n = PianoRange.lowest; n <= PianoRange.highest; n++)
+      if (PianoRange.isBlack(n)) n,
+  ];
+  static final int _whiteCount = _whiteNotes.length;
+
+  final Size size;
+  final double whiteWidth;
+
+  List<int> get whiteNotes => _whiteNotes;
+
+  Rect whiteRect(int note) {
+    final index = _whiteNotes.indexOf(note);
+    return Rect.fromLTWH(index * whiteWidth, 0, whiteWidth, size.height);
+  }
+
+  // A black key straddles the boundary after the white key below it.
+  Rect blackRect(int note) {
+    final boundary = (_whiteNotes.indexOf(note - 1) + 1) * whiteWidth;
+    final width = whiteWidth * _blackWidthRatio;
+    return Rect.fromLTWH(
+      boundary - width / 2,
+      0,
+      width,
+      size.height * _blackHeightRatio,
+    );
+  }
+
+  int? noteAt(Offset position) {
+    if (!(Offset.zero & size).contains(position)) return null;
+    for (final note in blackNotes) {
+      if (blackRect(note).contains(position)) {
+        return note;
+      }
+    }
+    final index = (position.dx / whiteWidth).floor();
+    return _whiteNotes[index.clamp(0, _whiteCount - 1)];
+  }
+}
+
+class _KeyboardPainter extends CustomPainter {
+  _KeyboardPainter({required this.pressedNotes, required this.accent});
+
+  final Set<int> pressedNotes;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final layout = _KeyLayout(size);
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = const Color(0xFF2A2A30);
+    const radius = Radius.circular(4);
+
+    for (final note in layout.whiteNotes) {
+      final rect = layout.whiteRect(note);
+      final shape = RRect.fromRectAndCorners(
+        rect,
+        bottomLeft: radius,
+        bottomRight: radius,
+      );
+      final pressed = pressedNotes.contains(note);
+      canvas.drawRRect(
+        shape,
+        Paint()
+          ..color = pressed
+              ? Color.lerp(Colors.white, accent, 0.65)!
+              : const Color(0xFFF7F5F0),
+      );
+      canvas.drawRRect(shape, outline);
+      if (note % 12 == 0) {
+        _paintOctaveLabel(canvas, rect, note);
+      }
+    }
+
+    for (final note in _KeyLayout.blackNotes) {
+      final shape = RRect.fromRectAndCorners(
+        layout.blackRect(note),
+        bottomLeft: radius,
+        bottomRight: radius,
+      );
+      canvas.drawRRect(
+        shape,
+        Paint()
+          ..color = pressedNotes.contains(note)
+              ? accent
+              : const Color(0xFF17171B),
+      );
+    }
+  }
+
+  void _paintOctaveLabel(Canvas canvas, Rect key, int note) {
+    final label = TextPainter(
+      text: TextSpan(
+        text: NoteName.letter(note),
+        style: TextStyle(
+          color: const Color(0xFF8A8A92),
+          fontSize: (key.width * 0.42).clamp(7.0, 12.0),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    label.paint(
+      canvas,
+      Offset(key.center.dx - label.width / 2, key.bottom - label.height - 6),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_KeyboardPainter old) =>
+      old.accent != accent ||
+      old.pressedNotes.length != pressedNotes.length ||
+      !old.pressedNotes.containsAll(pressedNotes);
+}

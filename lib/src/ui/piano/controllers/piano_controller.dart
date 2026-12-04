@@ -1,0 +1,136 @@
+import '../../../domain/dto/entities/audio_output_entity.dart';
+import '../../../domain/dto/entities/instrument_entity.dart';
+import '../../../domain/dto/entities/midi_event.dart';
+import '../../../domain/dto/entities/piano_control.dart';
+import '../../../domain/repositories/piano_repository.dart';
+import '../../../domain/repositories/sound_repository.dart';
+import '../../devices/controllers/audio_output_controller.dart';
+import '../../devices/controllers/midi_input_controller.dart';
+import '../../metronome/controllers/metronome_controller.dart';
+import 'piano_store.dart';
+
+class PianoController {
+  const PianoController(
+    this.soundRepository,
+    this.pianoRepository, {
+    required this.store,
+    required this.midiInputController,
+    required this.audioOutputController,
+    required this.metronomeController,
+  });
+
+  static const double pointerVelocity = 0.75;
+
+  final SoundRepository soundRepository;
+  final PianoRepository pianoRepository;
+  final PianoStore store;
+  final MidiInputController midiInputController;
+  final AudioOutputController audioOutputController;
+  final MetronomeController metronomeController;
+
+  Future<void> init() async {
+    if (store.state is! PianoStoreInitialState) {
+      return;
+    }
+    store.state = PianoStoreState.loading();
+
+    final started = await soundRepository.start();
+    if (started.isFailure) {
+      store.state = PianoStoreState.failure(started.failure);
+      started.failure.throwError();
+    }
+
+    final listed = await soundRepository.listInstruments();
+    final instruments = listed.isSuccess
+        ? listed.success
+        : const [InstrumentEntity.synthPiano];
+    final instrument = instruments.first;
+
+    final selected = await soundRepository.selectInstrument(instrument);
+    if (selected.isFailure) {
+      store.state = PianoStoreState.failure(selected.failure);
+      selected.failure.throwError();
+    }
+
+    store.state = PianoStoreState.ready(
+      instruments: instruments,
+      instrument: instrument,
+      failure: listed.isFailure ? listed.failure : null,
+    );
+    midiInputController.watch(onEvent: perform, onStopped: releaseAll);
+    await audioOutputController.refresh();
+
+    if (listed.isFailure) {
+      listed.failure.throwError();
+    }
+  }
+
+  void dispose() {
+    midiInputController.stopWatching();
+    metronomeController.stop();
+    releaseAll();
+  }
+
+  void perform(MidiEvent event) {
+    final state = store.state;
+    if (state is! PianoStoreReadyState) {
+      return;
+    }
+    pianoRepository.perform(event);
+    store.state = state.after(event);
+  }
+
+  void pressKey(int note) => perform(NoteOn(note, pointerVelocity));
+
+  void releaseKey(int note) => perform(NoteOff(note));
+
+  void setPedal({required bool pressed}) =>
+      perform(SustainPedal(pressed: pressed));
+
+  void setControl(PianoControl control, double value) =>
+      perform(ControlChange(control, value));
+
+  void setPitchBend(double amount) => perform(PitchBend(amount));
+
+  void releaseAll() {
+    pianoRepository.releaseAll();
+    final state = store.state;
+    if (state is PianoStoreReadyState) {
+      store.state = state.released();
+    }
+  }
+
+  Future<void> selectInstrument(InstrumentEntity choice) async {
+    final state = store.state;
+    if (state is! PianoStoreReadyState ||
+        choice == (state.loadingInstrument ?? state.instrument)) {
+      return;
+    }
+    releaseAll();
+    store.state = (store.state as PianoStoreReadyState).copyWith(
+      loadingInstrument: choice,
+      failure: null,
+    );
+
+    final result = await soundRepository.selectInstrument(choice);
+
+    final current = store.state;
+    if (current is! PianoStoreReadyState ||
+        current.loadingInstrument != choice) {
+      return;
+    }
+    if (result.isFailure) {
+      store.state = current.copyWith(
+        loadingInstrument: null,
+        failure: result.failure,
+      );
+      result.failure.throwError();
+    }
+    store.state = current.copyWith(instrument: choice, loadingInstrument: null);
+  }
+
+  Future<void> selectOutput(AudioOutputEntity? output) async {
+    releaseAll();
+    await audioOutputController.select(output);
+  }
+}

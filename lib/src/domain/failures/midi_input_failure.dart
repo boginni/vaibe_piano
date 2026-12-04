@@ -1,0 +1,28 @@
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+
+import '../dto/entities/midi_device_entity.dart';
+
+class MidiDevicesUnavailableFailure extends Failure {
+  const MidiDevicesUnavailableFailure(this.error, super.stackTrace);
+
+  final Object error;
+
+  @override
+  bool get isFatal => false;
+
+  @override
+  String toString() => 'MidiDevicesUnavailableFailure: $error';
+}
+
+class MidiDeviceFailure extends Failure {
+  const MidiDeviceFailure(this.device, this.error, super.stackTrace);
+
+  final MidiDeviceEntity device;
+  final Object error;
+
+  @override
+  bool get isFatal => false;
+
+  @override
+  String toString() => 'MidiDeviceFailure: ${device.name}: $error';
+}

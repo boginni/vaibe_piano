@@ -1,11 +1,10 @@
 # CLAUDE.md
 
-Rules for changing code in this repository. They describe where the code is going, not
-only where it is: the app was vibe-coded and is due for a refactor toward the
-architecture of `music_transcriber` (`~/StudioProjects/music_transcriber`), which is the
-reference for the rules below. **Where the current code and these rules disagree, the
-rules describe the target. Don't fix that gap on the side of another task:** point it
-out and let the user decide (see "Refactor map").
+Rules for changing code in this repository. The app follows the architecture of
+`music_transcriber` (`~/StudioProjects/music_transcriber`), which is the reference for
+the rules below. **Where the code and these rules disagree, the rules win. Don't fix
+that gap on the side of another task:** point it out and let the user decide (see
+"Open follow-ups").
 
 ## Project
 
@@ -24,10 +23,11 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ## Commands
 
 ```bash
-flutter pub get
+flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 20 tests, all passing today
+flutter test                    # 36 tests, all passing today
 flutter run -d linux
+cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
 ./install.sh --uninstall
 ```
@@ -45,8 +45,9 @@ architecture rules where they conflict:
   and can't fail in a way the caller handles. Their failures surface once, at
   instrument load or output selection.
 - **No stuck notes:** losing a device, switching an instrument or an output, or closing
-  the app releases every held and sustained note, the pedal and the pitch bend. Keep
-  `_stopListening`'s guarantees in whatever replaces it.
+  the app releases every held and sustained note, the pedal and the pitch bend
+  (`PianoRepository.releaseAll`, called from `PianoController.releaseAll` and
+  `AppController.close`).
 - **Slow work happens off the hot path:** listing audio outputs can stall playback, so
   it runs on demand, never on a timer.
 - **Measure before keeping.** A change to the synth, the voices or the event path is
@@ -87,9 +88,8 @@ external/datasources/x_datasource.dart         class XDatasource { ... }   // th
 external/repositories/x_repository_impl.dart   catches, returns Result<T>
 ```
 - **Repositories own business logic and composition.** There is no use-case layer.
-  Today's `domain/usecases/` (`PerformMidiEvent`, `PlayMetronomeStep`, …) folds into
-  repositories. The sustain-pedal rules in `PerformMidiEvent` are the core business
-  logic: keep them in one place, pure and unit-tested.
+  The sustain-pedal rules in `PianoRepositoryImpl` are the core business logic: keep
+  them in one place, pure and unit-tested.
 - **Datasources are the backend:** all I/O happens there and nowhere else.
 - **Failures:** methods off the hot path (load an instrument, list devices, pick an
   output) return `Future<Result<T>>` from `error_handler_with_result`. New failures
@@ -102,17 +102,14 @@ external/repositories/x_repository_impl.dart   catches, returns Result<T>
 ### UI feature
 
 Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/`,
-`components/`. Likely features: `piano` (keyboard and controls), `metronome`, `devices`
-(MIDI and audio output), `recording`.
+`components/`.
 - `XStore extends ChangeNotifier implements ValueListenable<XStoreState>`, with a
   **sealed** `XStoreState` and a factory constructor per state. The store holds every
   piece of state that affects what's shown: pressed notes, pedal, controls, the
   selected instrument and output, errors.
 - **Controllers are `const`, stateless plain classes:** only `final` injected
-  dependencies. No mutable fields, timers or subscriptions: today's `PianoController`
-  (a `ChangeNotifier` with public mutable fields, a scan `Timer` and a MIDI
-  subscription) is the main thing to take apart. Timers (device scan, metronome) live
-  in a repository or datasource.
+  dependencies. No mutable fields, timers or subscriptions. Timers (device scan,
+  metronome) live in a repository or datasource.
 - On failure: `store.state = XStoreState.failure(result.failure); result.failure.throwError();`.
   Never swallow errors.
 - `XPage` is a `StatefulWidget` that calls `controller.init()` in a post-frame callback,
@@ -122,6 +119,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   widget logic.
 - Naming: `XComponent` is a section owned by one page; `XWidget` is a small reusable
   piece (`PianoKeyboardWidget` is a design-system candidate).
+- Features: `piano` (the route, page and keyboard), `devices` (MIDI input and audio
+  output) and `metronome`. `PianoController` orchestrates the other two through child
+  controllers, as music_transcriber's `ProjectsController` does with `server_status`.
 
 ### Routing and dependency injection
 
@@ -140,16 +140,16 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 
 ### Workspace packages
 
-Copy them from music_transcriber when the refactor reaches them, rather than writing new
-ones:
+Copied from music_transcriber; copy any other one from there too rather than writing a
+new one:
 
 | Package | Holds |
 | --- | --- |
 | `error_handler_with_result` | `Result<T>`, `Failure` hierarchy |
 | `custom_go_router` | typed routes |
 | `app_l10n` | strings (`intl_en.arb`, `intl_pt.arb`), `context.l10n` |
-| `app_assets` | the SoundFont and any other assets (the `.sf2` moves out of the app's `assets/`) |
-| `app_design_system` | design-system widgets |
+| `app_assets` | the SoundFont and any other assets |
+| `app_design_system` | design-system widgets (not copied yet) |
 
 - A package never imports the app or another package's `lib/src`. Each has its own
   `pubspec.yaml` (`resolution: workspace`), `README.md`, `CHANGELOG.md` and barrel file.
@@ -161,8 +161,8 @@ ones:
 
 ### Tests
 
-- Mirror `lib/` under `test/src/`. Today's tests sit flat in `test/`: move them when
-  their code moves. Name tests `given ... when ... then ...`.
+- Mirror `lib/` under `test/src/`. Name tests `given ... when ... then ...`. Shared
+  fakes live in `test/src/fakes/`.
 - The sustain rules, the aseqdump parser, the metronome step and the note recorder are
   pure logic: keep them fully unit-tested through every move.
 - Widget tests inject fake repositories and stores. No real MIDI device or audio
@@ -170,14 +170,10 @@ ones:
 
 ## Code style
 
-- `analysis_options.yaml` is still the Flutter default. Adopt music_transcriber's lints
-  (relative imports, single quotes, trailing commas, `prefer_final_locals`,
-  `unawaited_futures`, no `print`) as a refactor step of its own, not mixed into a
-  feature change.
+- Follow `analysis_options.yaml`: music_transcriber's lints (relative imports, single
+  quotes, trailing commas, `prefer_final_locals`, `unawaited_futures`, no `print`).
 - **No `///` doc comments or explanatory comments**, except for something truly
-  non-obvious (an ALSA quirk, a measured latency, a workaround). Today's code is full of
-  doc comments: drop them as files are refactored, keeping the non-obvious ones as
-  `//` comments.
+  non-obvious (an ALSA quirk, a measured latency, a workaround), as `//` comments.
 - Small single-purpose classes; split rather than grow. Prefer `const` constructors and
   immutable state.
 
@@ -189,24 +185,18 @@ ones:
 - **Share what must have one source of truth** (domain contracts, `Result`/`Failure`,
   routing, design system) through a domain contract or a package.
 
-## Refactor map (current → target)
+## Open follow-ups
 
-The order is a suggestion; each step should leave the app playable.
-1. **Layout:** `lib/{domain,data,presentation}` → `lib/src/{domain,external,ui}`.
-   `data/` becomes `external/`.
-2. **Use cases** fold into repositories. `PerformMidiEvent`'s sustain logic stays pure
-   and tested.
-3. **`PianoController`** splits into stores, sealed states and `const` controllers. The
-   device-scan timer and the MIDI subscription move into a repository.
-4. **Errors:** `Result`/`Failure` off the hot path, l10n messages.
-5. **Packages:** `error_handler_with_result`, `app_l10n`, `app_assets` (with the
-   SoundFont), then `custom_go_router` and `get_it` once there is more than one screen.
-6. **Lints, then comments.**
+The refactor to this architecture is done. Left for the user to decide:
+- `app_design_system`, with `PianoKeyboardWidget` as its first widget.
+- Releasing notes and stopping `aseqdump` on exit relies on
+  `AppLifecycleListener.onExitRequested`: a killed process can still leave an
+  `aseqdump` running.
 
 ## Don't touch without asking
 
-- `assets/fluid_r3_gm.sf2`. It is staged in git: at about 140 MB it needs Git LFS or
-  `.gitignore`, so ask before committing it.
+- `packages/app_assets/assets/resources/fluid_r3_gm.sf2`. At about 140 MB it is
+  git-ignored (`*.sf2`); ask before committing it (it would need Git LFS).
 - `install.sh`'s install paths and app id. It writes to `~/.local`.
 - The version in `pubspec.yaml`.
 

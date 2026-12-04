@@ -1,0 +1,109 @@
+import 'dart:async';
+
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_input_status_entity.dart';
+import 'package:vaibe_piano/src/domain/failures/midi_input_failure.dart';
+import 'package:vaibe_piano/src/external/datasources/alsa_midi_datasource.dart';
+import 'package:vaibe_piano/src/external/repositories/midi_input_repository_impl.dart';
+
+class _FakeAlsa implements AlsaMidiDatasource {
+  List<MidiDeviceEntity> devices = [];
+  final Map<String, StreamController<MidiEvent>> ports = {};
+
+  @override
+  Future<List<MidiDeviceEntity>> listDevices() async => devices;
+
+  @override
+  Stream<MidiEvent> events(String deviceId) =>
+      (ports[deviceId] = StreamController<MidiEvent>()).stream;
+}
+
+void main() {
+  const casio = MidiDeviceEntity(id: '40:0', name: 'CASIO');
+  const korg = MidiDeviceEntity(id: '41:0', name: 'KORG');
+  const scan = Duration(milliseconds: 5);
+
+  late _FakeAlsa alsa;
+  late MidiInputRepositoryImpl repository;
+  late List<MidiInputStatusEntity> statuses;
+  late List<MidiEvent> events;
+  late List<Failure> failures;
+
+  Future<void> nextScan() => Future<void>.delayed(scan * 3);
+
+  setUp(() {
+    alsa = _FakeAlsa();
+    repository = MidiInputRepositoryImpl(alsa, scanInterval: scan);
+    statuses = [];
+    events = [];
+    failures = [];
+  });
+
+  tearDown(() => repository.stopWatching());
+
+  void watch() => repository.watch(
+    onStatus: statuses.add,
+    onEvent: events.add,
+    onFailure: failures.add,
+  );
+
+  test('given a keyboard plugged in '
+      'when the devices are scanned '
+      'then it connects by itself and its events come through', () async {
+    alsa.devices = [casio];
+    watch();
+    await nextScan();
+
+    expect(statuses.last.connected, casio);
+    alsa.ports[casio.id]!.add(const NoteOn(60, 1));
+    await nextScan();
+    expect(events, hasLength(1));
+  });
+
+  test('given a connected keyboard '
+      'when it is unplugged '
+      'then it is no longer connected', () async {
+    alsa.devices = [casio];
+    watch();
+    await nextScan();
+
+    alsa.devices = [];
+    await nextScan();
+
+    expect(statuses.last.connected, isNull);
+    expect(alsa.ports[casio.id]!.hasListener, isFalse);
+  });
+
+  test('given the player disconnected '
+      'when the devices are scanned again '
+      'then it stays disconnected until they pick one', () async {
+    alsa.devices = [casio, korg];
+    watch();
+    await nextScan();
+
+    repository.disconnect();
+    await nextScan();
+    expect(statuses.last.connected, isNull);
+
+    repository.connect(korg);
+    expect(statuses.last.connected, korg);
+  });
+
+  test('given a port that refuses to open '
+      'when it fails '
+      'then the failure is reported and it is not retried', () async {
+    alsa.devices = [casio];
+    watch();
+    await nextScan();
+
+    alsa.ports[casio.id]!.addError(StateError('busy'));
+    await nextScan();
+
+    expect(failures.single, isA<MidiDeviceFailure>());
+    expect(statuses.last.connected, isNull);
+    expect(alsa.ports, hasLength(1));
+  });
+}

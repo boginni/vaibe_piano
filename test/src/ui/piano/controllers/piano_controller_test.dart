@@ -1,0 +1,142 @@
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/instrument_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/instrument_family.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_store.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_controller.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_store.dart';
+import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.dart';
+import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
+import 'package:vaibe_piano/src/ui/piano/controllers/piano_controller.dart';
+import 'package:vaibe_piano/src/ui/piano/controllers/piano_store.dart';
+
+import '../../../fakes/fake_repositories.dart';
+
+void main() {
+  const organ = InstrumentEntity(
+    id: 'sf2:1',
+    name: 'Organ',
+    family: InstrumentFamily.organ,
+  );
+  const casio = MidiDeviceEntity(id: '40:0', name: 'CASIO');
+
+  late FakeSoundRepository sound;
+  late FakePianoRepository piano;
+  late FakeMidiInputRepository midi;
+  late PianoStore store;
+  late PianoController controller;
+
+  setUp(() {
+    sound = FakeSoundRepository();
+    piano = FakePianoRepository();
+    midi = FakeMidiInputRepository();
+    store = PianoStore();
+    controller = PianoController(
+      sound,
+      piano,
+      store: store,
+      midiInputController: MidiInputController(midi, store: MidiInputStore()),
+      audioOutputController: AudioOutputController(
+        FakeAudioOutputRepository(),
+        store: AudioOutputStore(),
+      ),
+      metronomeController: MetronomeController(
+        FakeMetronomeRepository(),
+        store: MetronomeStore(),
+      ),
+    );
+  });
+
+  PianoStoreReadyState ready() => store.state as PianoStoreReadyState;
+
+  test(
+    'given the audio starts '
+    'when the piano initializes '
+    'then the first instrument is loaded and the MIDI input watched',
+    () async {
+      sound.instruments = const Result.success([
+        organ,
+        InstrumentEntity.synthPiano,
+      ]);
+
+      await controller.init();
+
+      expect(ready().instrument, organ);
+      expect(sound.selected, [organ]);
+      expect(midi.onEvent, isNotNull);
+      expect(
+        controller.audioOutputController.store.state,
+        isA<AudioOutputStoreReadyState>(),
+      );
+    },
+  );
+
+  test('given the SoundFont cannot be read '
+      'when the piano initializes '
+      'then the synth piano plays and the failure is shown', () async {
+    sound.instruments = const Result.failure(
+      SoundFontFailure('missing', StackTrace.empty),
+    );
+
+    await expectLater(controller.init(), throwsA(isA<SoundFontFailure>()));
+
+    expect(ready().instrument, InstrumentEntity.synthPiano);
+    expect(ready().failure, isA<SoundFontFailure>());
+  });
+
+  test('given a ready piano '
+      'when a MIDI key is played '
+      'then it sounds and shows as pressed', () async {
+    await controller.init();
+
+    midi.onEvent!(const NoteOn(60, 1));
+
+    expect(piano.performed.single, isA<NoteOn>());
+    expect(ready().pressedNotes, {60});
+  });
+
+  test('given keys held on a MIDI keyboard '
+      'when the keyboard goes away '
+      'then every note is released', () async {
+    await controller.init();
+    midi.connect(casio);
+    midi.onEvent!(const NoteOn(60, 1));
+    midi.onEvent!(const SustainPedal(pressed: true));
+
+    midi.disconnect();
+
+    expect(piano.releases, 1);
+    expect(ready().pressedNotes, isEmpty);
+    expect(ready().pedalDown, isFalse);
+  });
+
+  test('given a ready piano '
+      'when another instrument is picked '
+      'then held notes are released and it plays the new one', () async {
+    sound.instruments = const Result.success([
+      InstrumentEntity.synthPiano,
+      organ,
+    ]);
+    await controller.init();
+    controller.pressKey(60);
+
+    await controller.selectInstrument(organ);
+
+    expect(piano.releases, 1);
+    expect(ready().instrument, organ);
+    expect(ready().loadingInstrument, isNull);
+    expect(ready().pressedNotes, isEmpty);
+  });
+
+  test('given the piano is still loading '
+      'when a key is pressed '
+      'then nothing plays', () {
+    controller.pressKey(60);
+
+    expect(piano.performed, isEmpty);
+  });
+}
