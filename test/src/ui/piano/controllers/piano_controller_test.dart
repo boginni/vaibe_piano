@@ -4,6 +4,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/instrument_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/instrument_family.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_store.dart';
@@ -15,10 +16,12 @@ import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_controller.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_store.dart';
 
 import '../../../fakes/fake_repositories.dart';
+import '../../../fixtures/song_fixture.dart';
 
 void main() {
   const organ = InstrumentEntity(
@@ -55,10 +58,11 @@ void main() {
         store: MetronomeStore(),
       ),
       playAlongController: PlayAlongController(
-        FakeSongRepository(),
+        FakeSongRepository()..song = Result.success(songFixture()),
         playAlong,
         store: PlayAlongStore(),
         cursor: PlayAlongCursorStore(),
+        viewStore: PlayAlongViewStore(),
         scoreView: ScoreViewController(
           store: ScoreViewStore(),
           playback: ScorePlaybackStore(),
@@ -169,6 +173,29 @@ void main() {
 
       expect(playAlong.played, [60, 64]);
       expect(piano.performed, hasLength(3));
+    },
+  );
+
+  test(
+    'given a song being listened to '
+    'when its notes come and the song is closed '
+    'then they sound through the piano, light up, and are let go',
+    () async {
+      playAlong.notes = const [PlayAlongNoteEntity(note: 60, start: 0, end: 8)];
+      await controller.init();
+      await controller.playAlongController.load('/songs/sheet.json');
+
+      controller
+        ..toggleListening()
+        ..advancePlayAlong(const Duration(milliseconds: 100));
+
+      expect((piano.performed.last as NoteOn).note, 60);
+      expect(ready().pressedNotes, {60});
+
+      controller.closeSong();
+
+      expect((piano.performed.last as NoteOff).note, 60);
+      expect(ready().pressedNotes, isEmpty);
     },
   );
 }

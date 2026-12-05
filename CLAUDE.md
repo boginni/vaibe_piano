@@ -27,7 +27,7 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 71 tests, all passing today
+flutter test                    # 82 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -128,7 +128,15 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - Play-along: `PlayAlongRepositoryImpl` holds the waiting rules (pure, unit-tested);
   `PlayAlongStepModel` turns a score into steps. The cursor moves every frame, so it
   lives in `PlayAlongCursorStore` (the sheet's `ScorePlayhead`), driven by a `Ticker` in
-  `PlayAlongSheetComponent`, never through `PlayAlongStore`.
+  `PlayAlongSheetComponent`, never through `PlayAlongStore`. How the sheet is shown
+  (note names, as letters or do re mi, and zoom with Ctrl +/−/0) is in
+  `PlayAlongViewStore` and lasts across
+  songs, as music_transcriber's `SheetViewStore` does.
+- Listening: the song plays the chosen parts from the cursor through
+  `PianoController.perform`, so they sound and light up like the player's notes.
+  `PlayAlongController.advance` returns the notes to play each frame, and every way out
+  of listening (stop, close, opening another song) goes through `PianoController`, so
+  that what sounds is let go (the no-stuck-notes rule).
 - Song files: one `SongFormat` strategy per file type
   (`external/dto/models/song_formats/`), given to `SongRepositoryImpl` in order; the
   first that takes the extension reads the file. A new type is a new `SongFormat` in
@@ -166,8 +174,17 @@ new one:
 | `custom_go_router` | typed routes |
 | `app_l10n` | strings (`intl_en.arb`, `intl_pt.arb`), `context.l10n` |
 | `app_assets` | the SoundFont and any other assets |
-| `sheet_music` | the score model, its engraving and `ScoreView` (from music_transcriber) |
 | `app_design_system` | design-system widgets (not copied yet) |
+
+Shared with the other music apps from `../music_lib` (its own repository and
+CLAUDE.md), as a path dependency:
+
+| Package | Holds |
+| --- | --- |
+| `sheet_music` | the score model, its engraving and `ScoreView` |
+
+- Change `sheet_music` in `../music_lib`, following its CLAUDE.md. After changing its
+  API, run `flutter analyze` and the tests in music_lib, here and in music_transcriber.
 
 - A package never imports the app or another package's `lib/src`. Each has its own
   `pubspec.yaml` (`resolution: workspace`), `README.md`, `CHANGELOG.md` and barrel file.
@@ -214,8 +231,6 @@ The refactor to this architecture is done. Left for the user to decide:
   length, one key and no tuplets. Letting the model have voices and per-bar time and key
   signatures would remove the workarounds in `MusicXmlSongModel`, but it changes the
   package music_transcriber shares.
-- `sheet_music` was copied from music_transcriber before it was committed there. Keep
-  the two copies in step, or move them to one shared package.
 - `SongEntity` (domain) holds `sheet_music`'s `ScoreEntity`, so the domain depends on a
   Flutter package, as music_transcriber's does.
 

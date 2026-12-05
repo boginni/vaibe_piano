@@ -46,6 +46,11 @@ class _PianoPageState extends State<PianoPage> {
   }
 
   Future<void> init() async {
+    final l10n = context.l10n;
+    controller.playAlongController.init(
+      letterNames: l10n.c_d_e_f_g_a_b.split(','),
+      solfegeNames: l10n.do_re_mi_fa_sol_la_si.split(','),
+    );
     await controller.init();
   }
 
@@ -61,6 +66,23 @@ class _PianoPageState extends State<PianoPage> {
     }
     final down = event is KeyDownEvent;
     final key = event.physicalKey;
+
+    if (HardwareKeyboard.instance.isControlPressed) {
+      final zoom = switch (event.logicalKey) {
+        LogicalKeyboardKey.equal ||
+        LogicalKeyboardKey.numpadAdd => controller.playAlongController.zoomIn,
+        LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract =>
+          controller.playAlongController.zoomOut,
+        LogicalKeyboardKey.digit0 => controller.playAlongController.resetZoom,
+        _ => null,
+      };
+      if (zoom != null) {
+        if (down) {
+          zoom();
+        }
+        return KeyEventResult.handled;
+      }
+    }
 
     if (key == ComputerKeyboardMap.pedal) {
       controller.setPedal(pressed: down);
@@ -119,9 +141,8 @@ class _PianoPageState extends State<PianoPage> {
                   ),
                   IconButton(
                     tooltip: context.l10n.open_a_song,
-                    onPressed: () => playAlong.open(
-                      label: context.l10n.scores,
-                    ),
+                    onPressed: () =>
+                        controller.openSong(label: context.l10n.scores),
                     icon: const Icon(Icons.library_music_outlined),
                   ),
                   const SizedBox(width: 4),
@@ -246,20 +267,32 @@ class _PianoPageState extends State<PianoPage> {
                           PlayAlongStoreFailureState(:final failure) => Center(
                             child: PlayAlongFailureComponent(
                               failure: failure,
-                              onClose: playAlong.close,
+                              onClose: controller.closeSong,
                             ),
                           ),
                           PlayAlongStoreReadyState() => Padding(
                             padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
                             child: Column(
                               children: [
-                                PlayAlongBarComponent(
-                                  song: song.song,
-                                  parts: song.parts,
-                                  finished: song.finished,
-                                  onTogglePart: playAlong.togglePart,
-                                  onStartOver: playAlong.startOver,
-                                  onClose: playAlong.close,
+                                ValueListenableBuilder(
+                                  valueListenable: playAlong.viewStore,
+                                  builder: (context, view, child) =>
+                                      PlayAlongBarComponent(
+                                        song: song.song,
+                                        parts: song.parts,
+                                        finished: song.finished,
+                                        listening: song.listening,
+                                        view: view,
+                                        onTogglePart: playAlong.togglePart,
+                                        onListen: controller.toggleListening,
+                                        onNoteNames: playAlong.setNoteNames,
+                                        onNaming: playAlong.setNaming,
+                                        onZoomIn: playAlong.zoomIn,
+                                        onZoomOut: playAlong.zoomOut,
+                                        onResetZoom: playAlong.resetZoom,
+                                        onStartOver: playAlong.startOver,
+                                        onClose: controller.closeSong,
+                                      ),
                                 ),
                                 const SizedBox(height: 8),
                                 Expanded(
@@ -267,7 +300,7 @@ class _PianoPageState extends State<PianoPage> {
                                     scoreView: playAlong.scoreView,
                                     playhead: playAlong.cursor,
                                     parts: song.song.parts,
-                                    onAdvance: playAlong.advance,
+                                    onAdvance: controller.advancePlayAlong,
                                     onSeek: playAlong.seek,
                                   ),
                                 ),

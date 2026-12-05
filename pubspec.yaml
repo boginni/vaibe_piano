@@ -12,7 +12,6 @@ workspace:
   - packages/app_l10n
   - packages/custom_go_router
   - packages/error_handler_with_result
-  - packages/sheet_music
 
 dependencies:
   flutter:
@@ -31,7 +30,7 @@ dependencies:
     path: packages/error_handler_with_result
 
   sheet_music:
-    path: packages/sheet_music
+    path: ../music_lib/packages/sheet_music
 
   dart_melty_soundfont: ^2.0.0
   file_selector: ^1.1.0

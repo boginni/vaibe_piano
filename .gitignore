@@ -46,5 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
-*.sf2*.g.dart
+*.sf2
+*.g.dart
 untranslated.txt

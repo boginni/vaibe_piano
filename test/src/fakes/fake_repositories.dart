@@ -5,6 +5,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/metronome_settings_entity.da
 import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_input_status_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_step_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/audio_output_repository.dart';
@@ -141,4 +142,12 @@ class FakePlayAlongRepository implements PlayAlongRepository {
 
   @override
   void stop() => started = false;
+
+  List<PlayAlongNoteEntity> notes = const [];
+
+  @override
+  List<PlayAlongNoteEntity> notesOf(
+    SongEntity song, {
+    required Set<String> parts,
+  }) => notes;
 }

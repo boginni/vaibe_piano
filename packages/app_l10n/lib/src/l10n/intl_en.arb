@@ -116,5 +116,16 @@
         "type": "String"
       }
     }
-  }
+  },
+  "note_names": "Note names",
+  "write_each_notes_name_above_its_staff": "Write each note's name above its staff",
+  "c_d_e_f_g_a_b": "C,D,E,F,G,A,B",
+  "do_re_mi_fa_sol_la_si": "Do,Re,Mi,Fa,Sol,La,Si",
+  "c_d_e": "C D E",
+  "do_re_mi": "Do Re Mi",
+  "zoom_in": "Zoom in (Ctrl +)",
+  "zoom_out": "Zoom out (Ctrl −)",
+  "listen": "Listen",
+  "stop": "Stop",
+  "hear_your_parts_from_the_cursor": "Hear your parts from the cursor"
 }

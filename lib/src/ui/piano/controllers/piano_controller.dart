@@ -87,6 +87,29 @@ class PianoController {
     }
   }
 
+  // The play-along plays through the piano while listening, so its notes
+  // sound and light up like the player's, and are let go the same way.
+  void advancePlayAlong(Duration by) =>
+      _performAll(playAlongController.advance(by));
+
+  void toggleListening() => _performAll(playAlongController.toggleListening());
+
+  Future<void> openSong({required String label}) async {
+    _performAll(playAlongController.stopListening());
+    await playAlongController.open(label: label);
+  }
+
+  void closeSong() {
+    _performAll(playAlongController.stopListening());
+    playAlongController.close();
+  }
+
+  void _performAll(List<MidiEvent> events) {
+    for (final event in events) {
+      perform(event);
+    }
+  }
+
   void pressKey(int note) => perform(NoteOn(note, pointerVelocity));
 
   void releaseKey(int note) => perform(NoteOff(note));

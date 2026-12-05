@@ -67,5 +67,16 @@
   "you_played_it_all": "Você tocou tudo!",
   "every_part_is_hidden": "Todas as partes estão ocultas",
   "could_not_open_the_file_dialog": "Não foi possível abrir a janela de arquivos",
-  "could_not_open_x": "Não foi possível abrir {x}"
+  "could_not_open_x": "Não foi possível abrir {x}",
+  "note_names": "Nomes das notas",
+  "write_each_notes_name_above_its_staff": "Escrever o nome de cada nota acima da pauta",
+  "c_d_e_f_g_a_b": "C,D,E,F,G,A,B",
+  "do_re_mi_fa_sol_la_si": "Dó,Ré,Mi,Fá,Sol,Lá,Si",
+  "c_d_e": "C D E",
+  "do_re_mi": "Dó Ré Mi",
+  "zoom_in": "Aumentar (Ctrl +)",
+  "zoom_out": "Diminuir (Ctrl −)",
+  "listen": "Ouvir",
+  "stop": "Parar",
+  "hear_your_parts_from_the_cursor": "Ouvir as suas partes a partir do cursor"
 }

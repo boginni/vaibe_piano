@@ -1,3 +1,4 @@
+import '../dto/entities/play_along_note_entity.dart';
 import '../dto/entities/play_along_step_entity.dart';
 import '../dto/entities/song_entity.dart';
 
@@ -16,4 +17,10 @@ abstract interface class PlayAlongRepository {
   void notePlayed(int note);
 
   void stop();
+
+  // The notes of `parts` to hear, in the order they start.
+  List<PlayAlongNoteEntity> notesOf(
+    SongEntity song, {
+    required Set<String> parts,
+  });
 }

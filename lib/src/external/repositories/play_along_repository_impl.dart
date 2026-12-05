@@ -1,6 +1,8 @@
+import '../../domain/dto/entities/play_along_note_entity.dart';
 import '../../domain/dto/entities/play_along_step_entity.dart';
 import '../../domain/dto/entities/song_entity.dart';
 import '../../domain/repositories/play_along_repository.dart';
+import '../dto/models/play_along_note_model.dart';
 import '../dto/models/play_along_step_model.dart';
 
 // Waits on each step until every one of its notes is struck. Wrong notes are
@@ -50,4 +52,10 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     _struck.clear();
     _onStep = null;
   }
+
+  @override
+  List<PlayAlongNoteEntity> notesOf(
+    SongEntity song, {
+    required Set<String> parts,
+  }) => PlayAlongNoteModel.fromScore(song.score, parts: parts);
 }

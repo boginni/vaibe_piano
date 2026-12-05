@@ -15,6 +15,7 @@ import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_controller.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_store.dart';
 import 'package:vaibe_piano/src/ui/piano/pages/piano_page.dart';
@@ -61,6 +62,7 @@ void main() {
               PlayAlongRepositoryImpl(),
               store: PlayAlongStore(),
               cursor: PlayAlongCursorStore(),
+              viewStore: PlayAlongViewStore(),
               scoreView: ScoreViewController(
                 store: ScoreViewStore(),
                 playback: ScorePlaybackStore(),
@@ -142,5 +144,45 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('Play your MIDI keyboard'), findsOneWidget);
+  });
+
+  testWidgets('given a song open '
+      'when note names are turned on '
+      'then the choice of letters or do re mi appears', (tester) async {
+    await pumpPage(tester);
+    songs
+      ..picked = const Result.success('/songs/sheet.json')
+      ..song = Result.success(songFixture());
+    await tester.tap(find.byTooltip('Open a song'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Do Re Mi'), findsNothing);
+
+    await tester.tap(find.widgetWithText(FilterChip, 'Note names'));
+    await tester.pump();
+
+    expect(find.text('C D E'), findsOneWidget);
+    expect(find.text('Do Re Mi'), findsOneWidget);
+  });
+
+  testWidgets('given a song open '
+      'when Ctrl + is pressed '
+      'then the sheet zooms in, and no note plays', (tester) async {
+    await pumpPage(tester);
+    songs
+      ..picked = const Result.success('/songs/sheet.json')
+      ..song = Result.success(songFixture());
+    await tester.tap(find.byTooltip('Open a song'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('100%'), findsOneWidget);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+
+    expect(find.text('125%'), findsOneWidget);
+    expect(piano.performed, isEmpty);
   });
 }
