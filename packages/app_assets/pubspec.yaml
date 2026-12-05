@@ -1,6 +1,6 @@
 name: app_assets
 description: "The assets packages for the app"
-version: 0.0.1
+version: 0.0.2
 publish_to: 'none'
 
 environment:
@@ -11,7 +11,3 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-
-flutter:
-  assets:
-    - assets/resources/

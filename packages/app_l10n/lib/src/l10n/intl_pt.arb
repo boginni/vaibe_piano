@@ -9,6 +9,8 @@
   "system_default": "Padrão do sistema",
   "audio_output": "Saída de áudio",
   "instrument": "Instrumento",
+  "choose_a_soundfont": "Escolher um SoundFont…",
+  "soundfonts": "SoundFonts",
   "sustain": "Sustain",
   "start_metronome_m": "Iniciar metrônomo (M)",
   "stop_metronome_m": "Parar metrônomo (M)",

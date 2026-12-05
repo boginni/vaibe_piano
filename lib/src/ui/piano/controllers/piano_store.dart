@@ -118,6 +118,7 @@ class PianoStoreReadyState extends PianoStoreState {
   );
 
   PianoStoreReadyState copyWith({
+    List<InstrumentEntity>? instruments,
     InstrumentEntity? instrument,
     Object? loadingInstrument = _unchanged,
     Set<int>? pressedNotes,
@@ -127,7 +128,7 @@ class PianoStoreReadyState extends PianoStoreState {
     Object? failure = _unchanged,
   }) {
     return PianoStoreReadyState(
-      instruments: instruments,
+      instruments: instruments ?? this.instruments,
       instrument: instrument ?? this.instrument,
       loadingInstrument: identical(loadingInstrument, _unchanged)
           ? this.loadingInstrument

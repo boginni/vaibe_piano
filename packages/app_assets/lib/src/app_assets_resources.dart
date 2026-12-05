@@ -8,10 +8,5 @@ class AppAssetsResources {
 
   static String path() => '$_prefix/assets/resources/';
 
-  static const String fluidR3GmSf2 =
-      '$_prefix/assets/resources/fluid_r3_gm.sf2';
-
-  static List<String> values() => [
-    fluidR3GmSf2,
-  ];
+  static List<String> values() => [];
 }

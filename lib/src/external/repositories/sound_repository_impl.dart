@@ -10,6 +10,7 @@ import '../../domain/repositories/sound_repository.dart';
 import '../datasources/soloud_engine_datasource.dart';
 import '../datasources/soloud_keys_datasource.dart';
 import '../datasources/soloud_percussion_datasource.dart';
+import '../datasources/sound_font_file_datasource.dart';
 import '../datasources/soundfont_datasource.dart';
 import '../datasources/synth_piano_datasource.dart';
 
@@ -19,6 +20,7 @@ class SoundRepositoryImpl implements SoundRepository {
     this.keys,
     this.percussion,
     this.soundFont,
+    this.soundFontFile,
     this.synthPiano,
   );
 
@@ -28,6 +30,7 @@ class SoundRepositoryImpl implements SoundRepository {
   final SoloudKeysDatasource keys;
   final SoloudPercussionDatasource percussion;
   final SoundFontDatasource soundFont;
+  final SoundFontFileDatasource soundFontFile;
   final SynthPianoDatasource synthPiano;
 
   final Map<String, SoundFontPreset> _presets = {};
@@ -52,7 +55,8 @@ class SoundRepositoryImpl implements SoundRepository {
   Future<Result<List<InstrumentEntity>>> listInstruments() async {
     final List<SoundFontPreset> presets;
     try {
-      presets = [...await soundFont.presets()];
+      final path = await soundFontFile.read();
+      presets = path == null ? [] : [...await soundFont.open(path)];
     } catch (e, s) {
       return Result.failure(SoundFontFailure(e, s));
     }
@@ -79,6 +83,21 @@ class SoundRepositoryImpl implements SoundRepository {
         ),
       InstrumentEntity.synthPiano,
     ]);
+  }
+
+  @override
+  Future<Result<bool>> chooseSoundFont({required String label}) async {
+    try {
+      final path = await soundFontFile.pick(label: label);
+      if (path == null) {
+        return const Result.success(false);
+      }
+      await soundFont.open(path);
+      await soundFontFile.write(path);
+      return const Result.success(true);
+    } catch (e, s) {
+      return Result.failure(SoundFontFailure(e, s));
+    }
   }
 
   @override

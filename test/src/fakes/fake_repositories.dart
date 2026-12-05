@@ -37,6 +37,14 @@ class FakeSoundRepository implements SoundRepository {
     InstrumentEntity.synthPiano,
   ]);
   final List<InstrumentEntity> selected = [];
+  Result<bool> chosen = const Result.success(false);
+  final List<String> chooseLabels = [];
+
+  @override
+  Future<Result<bool>> chooseSoundFont({required String label}) async {
+    chooseLabels.add(label);
+    return chosen;
+  }
 
   @override
   Future<Result<void>> start() async => const Result.success();

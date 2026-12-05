@@ -204,12 +204,16 @@ class _PianoPageState extends State<PianoPage> {
                         current: state.loadingInstrument ?? state.instrument,
                         loading: state.loadingInstrument != null,
                         onSelect: controller.selectInstrument,
+                        onChooseSoundFont: () => controller.chooseSoundFont(
+                          label: context.l10n.soundfonts,
+                        ),
                       ),
                       _ => const InstrumentMenuComponent(
                         instruments: [],
                         current: null,
                         loading: false,
                         onSelect: null,
+                        onChooseSoundFont: null,
                       ),
                     },
                   ),

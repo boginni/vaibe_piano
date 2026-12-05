@@ -1,5 +1,3 @@
-import 'package:app_assets/app_assets.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 
@@ -35,6 +33,7 @@ import '../../external/datasources/soloud_percussion_datasource.dart';
 import '../../external/datasources/midi_shortcuts_datasource.dart';
 import '../../external/datasources/recent_songs_datasource.dart';
 import '../../external/datasources/song_file_datasource.dart';
+import '../../external/datasources/sound_font_file_datasource.dart';
 import '../../external/datasources/soundfont_datasource.dart';
 import '../../external/datasources/synth_piano_datasource.dart';
 import '../../external/dto/models/song_formats/music_xml_song_format.dart';
@@ -63,18 +62,21 @@ class AppDependencies {
     i.registerLazySingleton(() => SoloudPercussionDatasource(SoLoud.instance));
 
     // Parsing the SoundFont takes seconds; one worker keeps it parsed.
-    i.registerLazySingleton(
-      () => SoundFontDatasource(
-        rootBundle,
-        soundFontKey: AppAssetsResources.fluidR3GmSf2,
-      ),
-    );
+    i.registerLazySingleton(SoundFontDatasource.new);
+    i.registerFactory(() => SoundFontFileDatasource(SharedPreferencesAsync()));
 
     i.registerFactory(() => const SynthPianoDatasource());
 
     // One instrument selection in flight at a time, whoever asks.
     i.registerLazySingleton<SoundRepository>(
-      () => SoundRepositoryImpl(i.get(), i.get(), i.get(), i.get(), i.get()),
+      () => SoundRepositoryImpl(
+        i.get(),
+        i.get(),
+        i.get(),
+        i.get(),
+        i.get(),
+        i.get(),
+      ),
     );
 
     // One set of held and sustained notes, so nothing is left ringing.
@@ -91,7 +93,8 @@ class AppDependencies {
     i.registerFactory<MidiDatasource>(MidiDatasource.forThisPlatform);
 
     // One MIDI reader per process, so closing the app can let go of the
-    // device (stop aseqdump on Linux, close it in WinMM on Windows).
+    // device (stop aseqdump on Linux, close it in WinMM on Windows and in
+    // CoreMIDI on macOS).
     i.registerLazySingleton<MidiInputRepository>(
       () => MidiInputRepositoryImpl(i.get()),
     );

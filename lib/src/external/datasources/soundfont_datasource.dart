@@ -1,9 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:dart_melty_soundfont/dart_melty_soundfont.dart';
-import 'package:flutter/services.dart';
 
 import '../audio/held_note_recorder.dart';
 import '../audio/wav_encoder.dart';
@@ -38,33 +38,34 @@ class SoundFontNote {
   final int? loopStart;
 }
 
-// Records the SoundFont's instruments one key at a time. Parsing the file
-// takes seconds, so one worker isolate keeps it parsed: keep this datasource
-// a singleton.
+// Records a SoundFont file's instruments one key at a time. Parsing the file
+// takes seconds, so one worker isolate keeps the latest file parsed: keep this
+// datasource a singleton.
 class SoundFontDatasource {
-  SoundFontDatasource(this.bundle, {required this.soundFontKey});
+  SoundFontDatasource();
 
   static const int sampleRate = 44100;
 
   // Playback scales from this strike strength.
   static const int _velocity = 100;
 
-  final AssetBundle bundle;
-  final String soundFontKey;
-
+  String? _path;
+  Isolate? _isolate;
   SendPort? _worker;
   List<SoundFontPreset> _presets = const [];
 
-  Future<List<SoundFontPreset>> presets() async {
-    if (_worker == null) {
-      await _open();
+  // Parses the file unless it is the one already open. A file that fails to
+  // parse leaves the one open before in place.
+  Future<List<SoundFontPreset>> open(String path) async {
+    if (path != _path || _worker == null) {
+      await _open(path);
     }
     return _presets;
   }
 
-  Future<void> _open() async {
-    final data = await bundle.load(soundFontKey);
-    final bytes = TransferableTypedData.fromList([Uint8List.sublistView(data)]);
+  Future<void> _open(String path) async {
+    final data = await File(path).readAsBytes();
+    final bytes = TransferableTypedData.fromList([data]);
 
     final replies = ReceivePort();
     final errors = ReceivePort();
@@ -74,7 +75,7 @@ class SoundFontDatasource {
       onError: errors.sendPort,
       debugName: 'soundfont',
     );
-    final ready = Completer<void>();
+    final ready = Completer<(SendPort, List<SoundFontPreset>)>();
     errors.listen((error) {
       if (!ready.isCompleted) ready.completeError(StateError('$error'));
     });
@@ -84,15 +85,18 @@ class SoundFontDatasource {
       }
       switch (message) {
         case (final SendPort worker, final List<SoundFontPreset> presets):
-          _worker = worker;
-          _presets = presets;
-          ready.complete();
+          ready.complete((worker, presets));
         case final String error:
           ready.completeError(StateError(error));
       }
     });
     try {
-      await ready.future;
+      final (worker, presets) = await ready.future;
+      _isolate?.kill();
+      _isolate = isolate;
+      _worker = worker;
+      _presets = presets;
+      _path = path;
     } catch (_) {
       isolate.kill();
       rethrow;

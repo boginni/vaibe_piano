@@ -13,6 +13,7 @@ class InstrumentMenuComponent extends StatelessWidget {
     required this.current,
     required this.loading,
     required this.onSelect,
+    required this.onChooseSoundFont,
   });
 
   final List<InstrumentEntity> instruments;
@@ -21,6 +22,7 @@ class InstrumentMenuComponent extends StatelessWidget {
 
   // Null while the piano is not ready.
   final ValueChanged<InstrumentEntity>? onSelect;
+  final VoidCallback? onChooseSoundFont;
 
   @override
   Widget build(BuildContext context) {
@@ -48,10 +50,16 @@ class InstrumentMenuComponent extends StatelessWidget {
             ],
             child: Text(family.label(context)),
           ),
+        const Divider(height: 1),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.folder_open, size: 18),
+          onPressed: onChooseSoundFont,
+          child: Text(context.l10n.choose_a_soundfont),
+        ),
       ],
       builder: (context, menu, _) => InkWell(
         borderRadius: BorderRadius.circular(4),
-        onTap: onSelect != null && instruments.length > 1
+        onTap: onSelect != null
             ? () => menu.isOpen ? menu.close() : menu.open()
             : null,
         child: Padding(

@@ -241,6 +241,11 @@ class PianoController {
         choice == (state.loadingInstrument ?? state.instrument)) {
       return;
     }
+    await _loadInstrument(choice);
+  }
+
+  // Loads it even when it is the one playing: a new SoundFont reuses ids.
+  Future<void> _loadInstrument(InstrumentEntity choice) async {
     releaseAll();
     store.state = (store.state as PianoStoreReadyState).copyWith(
       loadingInstrument: choice,
@@ -262,6 +267,34 @@ class PianoController {
       result.failure.throwError();
     }
     store.state = current.copyWith(instrument: choice, loadingInstrument: null);
+  }
+
+  // A SoundFont that reads replaces the instruments, and its first one plays.
+  Future<void> chooseSoundFont({required String label}) async {
+    if (store.state is! PianoStoreReadyState) {
+      return;
+    }
+    final chosen = await soundRepository.chooseSoundFont(label: label);
+    final listed = chosen.isSuccess && chosen.success
+        ? await soundRepository.listInstruments()
+        : null;
+    final state = store.state;
+    if (state is! PianoStoreReadyState) {
+      return;
+    }
+    if (chosen.isFailure) {
+      store.state = state.copyWith(failure: chosen.failure);
+      chosen.failure.throwError();
+    }
+    if (listed == null) {
+      return;
+    }
+    if (listed.isFailure) {
+      store.state = state.copyWith(failure: listed.failure);
+      listed.failure.throwError();
+    }
+    store.state = state.copyWith(instruments: listed.success, failure: null);
+    await _loadInstrument(listed.success.first);
   }
 
   Future<void> selectOutput(AudioOutputEntity? output) async {

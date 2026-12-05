@@ -11,16 +11,22 @@ that gap on the side of another task:** point it out and let the user decide (se
 Vaibe Piano is a desktop virtual piano.
 - **Input:** a MIDI keyboard, the computer keyboard (A–; as one octave from middle C,
   space as the sustain pedal), or the mouse.
-- **Sound:** the FluidR3 SoundFont, rendered with `dart_melty_soundfont` and played
-  through `flutter_soloud`.
+- **Sound:** a SoundFont (`.sf2`, e.g. FluidR3) the player chooses from the instrument
+  menu and that is kept between runs (`SoundFontFileDatasource`, `shared_preferences`),
+  rendered with `dart_melty_soundfont` and played through `flutter_soloud`. Until one
+  is chosen, or when it can't be read, only the built-in synth piano plays.
 - **Also:** a choice of audio output, a metronome, recording of held notes, and a
   play-along: a score waits on each note or chord until it is played. Scores come from
   MusicXML (`.mxl`, `.musicxml`, `.xml`) or music_transcriber's `sheet.json`.
-- **Platform:** Linux and Windows desktop. MIDI comes, behind `MidiDatasource`
+- **Platform:** Linux, Windows and macOS desktop. MIDI comes, behind `MidiDatasource`
   (`forThisPlatform`), from the ALSA sequencer through the `aconnect`/`aseqdump`
-  command-line tools on Linux, and from WinMM through FFI (`win32`) on Windows, so no
-  native library or plugin is needed. The Windows build can only be made on Windows
-  (`flutter build windows`); `install.sh` is Linux only.
+  command-line tools on Linux, from WinMM through FFI (`win32`) on Windows, and from
+  CoreMIDI on macOS, read in the runner (`macos/Runner/CoreMidiInput.swift`, as WinMM
+  short messages over a platform channel: CoreMIDI's callback can't go through FFI).
+  No plugin is needed. The Windows build can only be made on Windows
+  (`flutter build windows`), the macOS one on a Mac; `install.sh` is Linux only,
+  `install_macos.sh` installs into `~/Applications` or makes a `.dmg`. The macOS app
+  isn't sandboxed, so recent songs reopen by path.
 
 Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`, `sustain`,
 `pitch bend`, `control change`, `instrument`, `metronome`, `step`).
@@ -30,11 +36,15 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 154 tests, all passing today
+flutter test                    # 158 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
 ./install.sh --uninstall
+flutter run -d macos
+./install_macos.sh              # build and install into ~/Applications
+./install_macos.sh --dmg        # build/Vaibe Piano.dmg, to install on another Mac
+./install_macos.sh --uninstall
 ```
 
 Verify every change with `flutter analyze` and the tests; say when a change isn't
@@ -250,7 +260,7 @@ new one:
 | `error_handler_with_result` | `Result<T>`, `Failure` hierarchy |
 | `custom_go_router` | typed routes |
 | `app_l10n` | strings (`intl_en.arb`, `intl_pt.arb`), `context.l10n` |
-| `app_assets` | the SoundFont and any other assets |
+| `app_assets` | bundled assets (none today: the SoundFont is chosen at run time) |
 | `app_design_system` | design-system widgets (not copied yet) |
 
 Shared with the other music apps from `../music_lib` (its own repository and
@@ -315,8 +325,8 @@ The refactor to this architecture is done. Left for the user to decide:
 
 ## Don't touch without asking
 
-- `packages/app_assets/assets/resources/fluid_r3_gm.sf2`. At about 140 MB it is
-  git-ignored (`*.sf2`); ask before committing it (it would need Git LFS).
+- Bundling a SoundFont again. At about 140 MB FluidR3 is git-ignored (`*.sf2`); ask
+  before committing one (it would need Git LFS).
 - `install.sh`'s install paths and app id. It writes to `~/.local`.
 - The version in `pubspec.yaml`.
 

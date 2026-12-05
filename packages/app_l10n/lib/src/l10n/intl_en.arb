@@ -9,6 +9,8 @@
   "system_default": "System default",
   "audio_output": "Audio output",
   "instrument": "Instrument",
+  "choose_a_soundfont": "Choose a SoundFont…",
+  "soundfonts": "SoundFonts",
   "sustain": "Sustain",
   "start_metronome_m": "Start metronome (M)",
   "stop_metronome_m": "Stop metronome (M)",

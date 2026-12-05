@@ -134,6 +134,70 @@ void main() {
     expect(ready().failure, isA<SoundFontFailure>());
   });
 
+  test(
+    'given a ready piano with the synth piano '
+    'when a SoundFont is chosen '
+    'then its instruments replace the list and the first one plays',
+    () async {
+      await controller.init();
+      sound.chosen = const Result.success(true);
+      sound.instruments = const Result.success([
+        organ,
+        InstrumentEntity.synthPiano,
+      ]);
+      final releases = piano.releases;
+
+      await controller.chooseSoundFont(label: 'SoundFonts');
+
+      expect(sound.chooseLabels, ['SoundFonts']);
+      expect(ready().instruments, [organ, InstrumentEntity.synthPiano]);
+      expect(ready().instrument, organ);
+      expect(sound.selected.last, organ);
+      expect(piano.releases, greaterThan(releases));
+    },
+  );
+
+  test('given a SoundFont whose first instrument is the one playing '
+      'when another SoundFont is chosen '
+      'then that instrument is loaded again from it', () async {
+    sound.instruments = const Result.success([organ]);
+    await controller.init();
+    sound.chosen = const Result.success(true);
+
+    await controller.chooseSoundFont(label: 'SoundFonts');
+
+    expect(sound.selected, [organ, organ]);
+    expect(ready().loadingInstrument, isNull);
+  });
+
+  test('given a ready piano '
+      'when choosing a SoundFont is cancelled '
+      'then nothing changes', () async {
+    await controller.init();
+
+    await controller.chooseSoundFont(label: 'SoundFonts');
+
+    expect(ready().instruments, [InstrumentEntity.synthPiano]);
+    expect(sound.selected, [InstrumentEntity.synthPiano]);
+  });
+
+  test('given a ready piano '
+      'when the chosen SoundFont cannot be read '
+      'then the instruments stay and the failure is shown', () async {
+    await controller.init();
+    sound.chosen = const Result.failure(
+      SoundFontFailure('bad file', StackTrace.empty),
+    );
+
+    await expectLater(
+      controller.chooseSoundFont(label: 'SoundFonts'),
+      throwsA(isA<SoundFontFailure>()),
+    );
+
+    expect(ready().instruments, [InstrumentEntity.synthPiano]);
+    expect(ready().failure, isA<SoundFontFailure>());
+  });
+
   test('given a ready piano '
       'when a MIDI key is played '
       'then it sounds and shows as pressed', () async {
