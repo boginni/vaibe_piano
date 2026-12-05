@@ -101,4 +101,29 @@ void main() {
       expect(parse(line), isNull);
     }
   });
+
+  test(
+    'given WinMM short messages on any channel '
+    'when they are read '
+    'then they map as aseqdump lines do',
+    () {
+      MidiEvent? read(int status, int data1, [int data2 = 0]) =>
+          MidiEventModel.fromShortMessage(status | data1 << 8 | data2 << 16);
+      T event<T>(int status, int data1, [int data2 = 0]) =>
+          read(status, data1, data2)! as T;
+
+      expect(event<NoteOn>(0x90, 60, 127).velocity, 1.0);
+      expect(event<NoteOn>(0x93, 60, 64).note, 60);
+      expect(read(0x90, 60), isA<NoteOff>());
+      expect(event<NoteOff>(0x80, 62, 40).note, 62);
+      expect(event<SustainPedal>(0xB0, 64, 127).pressed, isTrue);
+      expect(event<SustainPedal>(0xB0, 64, 10).pressed, isFalse);
+      expect(event<ControlChange>(0xB0, 91, 127).value, 2.0);
+      expect(event<PitchBend>(0xE0, 0, 0).amount, -1.0);
+      expect(event<PitchBend>(0xE0, 0, 64).amount, 0.0);
+      expect(event<PitchBend>(0xE0, 127, 127).amount, 1.0);
+      expect(read(0xC0, 5), isNull);
+      expect(read(0xF8, 0), isNull);
+    },
+  );
 }

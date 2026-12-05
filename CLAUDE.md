@@ -16,8 +16,11 @@ Vaibe Piano is a desktop virtual piano.
 - **Also:** a choice of audio output, a metronome, recording of held notes, and a
   play-along: a score waits on each note or chord until it is played. Scores come from
   MusicXML (`.mxl`, `.musicxml`, `.xml`) or music_transcriber's `sheet.json`.
-- **Platform:** Linux desktop only. MIDI comes from the ALSA sequencer through the
-  `aconnect`/`aseqdump` command-line tools, so no native library is needed.
+- **Platform:** Linux and Windows desktop. MIDI comes, behind `MidiDatasource`
+  (`forThisPlatform`), from the ALSA sequencer through the `aconnect`/`aseqdump`
+  command-line tools on Linux, and from WinMM through FFI (`win32`) on Windows, so no
+  native library or plugin is needed. The Windows build can only be made on Windows
+  (`flutter build windows`); `install.sh` is Linux only.
 
 Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`, `sustain`,
 `pitch bend`, `control change`, `instrument`, `metronome`, `step`).
@@ -27,7 +30,7 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 152 tests, all passing today
+flutter test                    # 154 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -65,7 +68,7 @@ pattern, the hand-written code it names as the reference (`ui/projects`, `ui/his
 ```
 lib/main.dart                      bootstrap only
 lib/src/domain/                    entities, params, repository interfaces, failures. Pure Dart.
-lib/src/external/                  datasources (aconnect/aseqdump, SoLoud, SoundFont), repository impls
+lib/src/external/                  datasources (aconnect/aseqdump, WinMM, SoLoud, SoundFont), repository impls
 lib/src/ui/                        app/ (composition root, routes), one folder per feature
 packages/                          workspace packages, each exportable as is
 test/src/                          mirrors lib/src/
@@ -77,9 +80,10 @@ test/src/                          mirrors lib/src/
   `ui/app/app_dependencies.dart` (composition root).
 - `domain` never imports `external/`, `ui/` or Flutter.
 - `external` implements domain contracts and is the only layer touching SDKs and I/O:
-  `Process` (aconnect/aseqdump), `flutter_soloud`, `dart_melty_soundfont`, files.
+  `Process` (aconnect/aseqdump), WinMM (`win32`), `flutter_soloud`, `dart_melty_soundfont`, files.
   Static or singleton SDK calls (`SoLoud.instance`) go behind a class.
-- `dart:io` and platform specifics (ALSA, PipeWire) live only in `external/` datasources.
+- `dart:io` and platform specifics (ALSA, PipeWire, WinMM) live only in `external/`
+  datasources. Paths may use `/` or `\`.
 - Constructor parameters are interface types, never `*Impl`.
 
 ### Repository chain
@@ -271,10 +275,10 @@ CLAUDE.md), as a path dependency:
 
 - Mirror `lib/` under `test/src/`. Name tests `given ... when ... then ...`. Shared
   fakes live in `test/src/fakes/`.
-- The sustain rules, the aseqdump parser, the metronome step, the note recorder, the
-  play-along rules, the score-to-steps model, the song formats, the selection
-  formats and the fingering lines are pure logic: keep them fully unit-tested
-  through every move.
+- The sustain rules, the MIDI parsers (aseqdump lines, WinMM short messages), the
+  metronome step, the note recorder, the play-along rules, the score-to-steps model,
+  the song formats, the selection formats and the fingering lines are pure logic:
+  keep them fully unit-tested through every move.
 - Widget tests inject fake repositories and stores. No real MIDI device or audio
   output.
 

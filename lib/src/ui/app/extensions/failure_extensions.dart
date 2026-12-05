@@ -38,7 +38,7 @@ extension FailureL10n on Failure {
       FingeringFailure() => l10n.could_not_keep_the_fingering,
       SongPlaceFailure() => l10n.could_not_keep_where_you_left_the_song,
       SongLoadFailure(:final path) => l10n.could_not_open_x(
-        path.split('/').last,
+        path.split(RegExp(r'[/\\]')).last,
       ),
       _ => '${l10n.unknown_error}: $this',
     };

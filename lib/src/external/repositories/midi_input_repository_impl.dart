@@ -8,7 +8,7 @@ import '../../domain/dto/entities/midi_event.dart';
 import '../../domain/dto/entities/midi_input_status_entity.dart';
 import '../../domain/failures/midi_input_failure.dart';
 import '../../domain/repositories/midi_input_repository.dart';
-import '../datasources/alsa_midi_datasource.dart';
+import '../datasources/midi_datasource.dart';
 
 class MidiInputRepositoryImpl implements MidiInputRepository {
   MidiInputRepositoryImpl(
@@ -16,7 +16,7 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
     this.scanInterval = const Duration(seconds: 2),
   });
 
-  final AlsaMidiDatasource datasource;
+  final MidiDatasource datasource;
   final Duration scanInterval;
 
   void Function(MidiInputStatusEntity status)? _onStatus;

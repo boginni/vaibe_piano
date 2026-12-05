@@ -37,7 +37,7 @@ class SongRepositoryImpl implements SongRepository {
 
   @override
   Future<Result<SongEntity>> load(String path) async {
-    final name = path.split('/').last;
+    final name = path.split(RegExp(r'[/\\]')).last;
     final extension = name.contains('.')
         ? name.split('.').last.toLowerCase()
         : '';

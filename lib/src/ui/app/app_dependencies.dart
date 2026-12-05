@@ -28,7 +28,7 @@ import '../../domain/repositories/piano_repository.dart';
 import '../../domain/repositories/play_along_repository.dart';
 import '../../domain/repositories/song_repository.dart';
 import '../../domain/repositories/sound_repository.dart';
-import '../../external/datasources/alsa_midi_datasource.dart';
+import '../../external/datasources/midi_datasource.dart';
 import '../../external/datasources/soloud_engine_datasource.dart';
 import '../../external/datasources/soloud_keys_datasource.dart';
 import '../../external/datasources/soloud_percussion_datasource.dart';
@@ -88,9 +88,10 @@ class AppDependencies {
 
     // --
 
-    i.registerFactory(() => const AlsaMidiDatasource());
+    i.registerFactory<MidiDatasource>(MidiDatasource.forThisPlatform);
 
-    // One MIDI reader per process, so closing the app can stop aseqdump.
+    // One MIDI reader per process, so closing the app can let go of the
+    // device (stop aseqdump on Linux, close it in WinMM on Windows).
     i.registerLazySingleton<MidiInputRepository>(
       () => MidiInputRepositoryImpl(i.get()),
     );

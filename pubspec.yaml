@@ -40,6 +40,8 @@ dependencies:
   archive: ^4.0.0
   xml: ^6.6.1
   shared_preferences: ^2.5.0
+  win32: ^5.15.0
+  ffi: ^2.1.0
 
 dev_dependencies:
   flutter_test:
