@@ -1,4 +1,5 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/fingering_paste_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/fingering_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/audio_output_entity.dart';
@@ -249,11 +250,28 @@ class FakeFingeringRepository implements FingeringRepository {
   // What pasting puts on the song; the song as it was when null.
   SongEntity? pasted;
   int notes = 0;
-  int unmatched = 0;
+  int failed = 0;
+  int cleared = 0;
+  final List<(SheetSelectionEntity, bool, bool, FingeringRequestMode)>
+  requests = [];
 
   @override
   Future<Result<SongEntity>> apply(String path, SongEntity song) async =>
       Result.success(song);
+
+  @override
+  Future<Result<void>> request(
+    String path,
+    SongEntity song,
+    SheetSelectionEntity selection, {
+    required bool right,
+    required bool left,
+    required FingeringRequestMode mode,
+    required bool explain,
+  }) async {
+    requests.add((selection, right, left, mode));
+    return const Result.success();
+  }
 
   @override
   Future<Result<FingeringPasteEntity>> paste(
@@ -262,12 +280,20 @@ class FakeFingeringRepository implements FingeringRepository {
   ) async => Result.success(
     FingeringPasteEntity(
       song: pasted ?? song,
+      asked: true,
+      found: notes,
       notes: notes,
-      unmatched: unmatched,
+      failed: failed,
+      canRetry: failed > 0,
     ),
   );
 
   @override
-  Future<Result<SongEntity>> clear(String path, SongEntity song) async =>
-      Result.success(song);
+  Future<Result<void>> retry() async => const Result.success();
+
+  @override
+  Future<Result<SongEntity>> clear(String path, SongEntity song) async {
+    cleared++;
+    return Result.success(song);
+  }
 }

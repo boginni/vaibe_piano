@@ -5,7 +5,6 @@ import 'package:get_it/get_it.dart';
 
 import '../../domain/repositories/fingering_repository.dart';
 import '../../external/datasources/fingerings_datasource.dart';
-import '../../external/dto/models/selection_formats/fingering_request_selection_format.dart';
 import '../../external/repositories/fingering_repository_impl.dart';
 import '../../external/datasources/sound_presets_datasource.dart';
 import '../../external/repositories/sound_preset_repository_impl.dart';
@@ -120,7 +119,6 @@ class AppDependencies {
     i.registerFactory<SelectionExportRepository>(
       () => SelectionExportRepositoryImpl(i.get(), const [
         TextSelectionFormat(),
-        FingeringRequestSelectionFormat(TextSelectionFormat()),
       ]),
     );
 

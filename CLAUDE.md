@@ -27,7 +27,7 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 137 tests, all passing today
+flutter test                    # 144 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -170,15 +170,21 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   selection_formats/`), to the clipboard. A new way out is a new `SelectionFormat` and
   enum value; other ways to select build the same entity. `TextSelectionFormat` writes
   English text bar by bar and hand by hand, to paste into a chat.
-- Fingering: `SelectionExport.fingeringRequest` copies the selection's text and asks a
-  chat assistant for fingering in fixed lines (`RH bar 3 beat 2 E4+G4: 2 4`, after a
-  `FINGERING` line). `FingeringRepository.paste` reads them from the clipboard
-  (`FingeringTextModel`; a line names a note by hand, bar, beat and written pitch) and
-  keeps them per song file with `shared_preferences`, a later paste replacing only
-  the notes it names. They go on the score's notes (`ScoreNoteEntity.fingering`,
-  `FingeringScoreModel`), so the sheet draws them, the text export lists them, and the
-  steps carry them (`PlayAlongStepEntity.fingers`) for the keyboard to write on the
-  keys to play next.
+- Fingering is asked of a chat assistant in a compact format that saves tokens
+  (`FingeringRequestModel`): the selection a beat per line, `bar.beat: notes` under
+  each hand asked for, lengths only where a beat isn't split evenly. In normal mode
+  the answer holds only fingers in the request's order; safe mode (hard passages)
+  writes each note with its finger. `FingeringRepository.request` copies it and keeps
+  it, so `paste` checks the answer against it (`FingeringAnswerModel`: one answer per
+  line, an item per note or chord, a finger per chord note, 1 to 5, the notes in safe
+  mode). The lines that pass are kept per song file with `shared_preferences`, a
+  later paste replacing only the notes it names; the failing ones can be asked again
+  once, in safe mode (`retry`), then are an error. Fingers go on the score's notes
+  (`ScoreNoteEntity.fingering`, `FingeringScoreModel`), so the sheet draws them, the
+  text export lists them, and the steps carry them (`PlayAlongStepEntity.fingers`)
+  for the keyboard to write on the keys to play next. `PlayAlongViewStore.fingering`
+  shows or hides them (`ScoreViewOptionsEntity.fingering`); asking, pasting and
+  clearing (asked first) sit beside it in the bar.
 - MIDI shortcuts (`ui/midi_shortcuts`): a key of the MIDI keyboard can be given an
   action (`MidiShortcut`, today start over), learnt from the next key pressed and kept
   with `shared_preferences`. `PianoController` asks `MidiShortcutsController.handle`

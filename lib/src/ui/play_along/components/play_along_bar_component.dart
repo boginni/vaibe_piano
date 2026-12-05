@@ -1,11 +1,14 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/fingering_paste_entity.dart';
+import '../../../domain/dto/entities/fingering_request_mode.dart';
 import '../../../domain/dto/entities/play_along_hands.dart';
 import '../../../domain/dto/entities/selection_export.dart';
 import '../../../domain/dto/entities/song_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../controllers/play_along_view_store.dart';
+import 'play_along_fingering_component.dart';
 import 'play_along_loop_component.dart';
 
 // Two rows: how the song goes (listen, speed, metronome, loop, start over,
@@ -30,7 +33,11 @@ class PlayAlongBarComponent extends StatelessWidget {
     required this.onClearLoop,
     required this.onExport,
     required this.hasFingering,
+    required this.onFingering,
+    required this.onFingeringExplanation,
+    required this.onAskFingering,
     required this.onPasteFingering,
+    required this.onRetryFingering,
     required this.onClearFingering,
     required this.onListen,
     required this.onSpeed,
@@ -62,7 +69,11 @@ class PlayAlongBarComponent extends StatelessWidget {
   final VoidCallback onClearLoop;
   final ValueChanged<SelectionExport> onExport;
   final bool hasFingering;
-  final VoidCallback onPasteFingering;
+  final ValueChanged<bool> onFingering;
+  final ValueChanged<bool> onFingeringExplanation;
+  final Future<void> Function(FingeringRequestMode mode) onAskFingering;
+  final Future<FingeringPasteEntity?> Function() onPasteFingering;
+  final Future<void> Function() onRetryFingering;
   final VoidCallback onClearFingering;
   final VoidCallback onListen;
   final ValueChanged<double> onSpeed;
@@ -143,9 +154,18 @@ class PlayAlongBarComponent extends StatelessWidget {
               onEnd: onLoopEnd,
               onClear: onClearLoop,
               onExport: onExport,
+            ),
+            const SizedBox(width: 8),
+            PlayAlongFingeringComponent(
+              shown: view.fingering,
               hasFingering: hasFingering,
-              onPasteFingering: onPasteFingering,
-              onClearFingering: onClearFingering,
+              explain: view.fingeringExplanation,
+              onShown: onFingering,
+              onExplain: onFingeringExplanation,
+              onAsk: onAskFingering,
+              onPaste: onPasteFingering,
+              onRetry: onRetryFingering,
+              onClear: onClearFingering,
             ),
             const Spacer(),
             if (finished)

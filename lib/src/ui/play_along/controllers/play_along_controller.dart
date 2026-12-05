@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:sheet_music/sheet_music.dart';
 
+import '../../../domain/dto/entities/fingering_request_mode.dart';
 import '../../../domain/dto/entities/fingering_paste_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/play_along_hands.dart';
@@ -56,6 +57,45 @@ class PlayAlongController {
   }
 
   void setNoteNames(bool on) => _updateView((s) => s.copyWith(noteNames: on));
+
+  void setFingering(bool on) => _updateView((s) => s.copyWith(fingering: on));
+
+  void setFingeringExplanation(bool on) =>
+      _updateView((s) => s.copyWith(fingeringExplanation: on));
+
+  // A request for the fingering of the loop (the whole song without one),
+  // your parts, the hand practised (both without one), onto the clipboard.
+  Future<void> askFingering(FingeringRequestMode mode) async {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    final hands = viewStore.state.hands;
+    final result = await fingeringRepository.request(
+      state.path,
+      state.song,
+      SheetSelectionEntity(
+        from: state.from,
+        until: state.until,
+        parts: state.parts,
+      ),
+      right: hands != PlayAlongHands.left,
+      left: hands != PlayAlongHands.right,
+      mode: mode,
+      explain: viewStore.state.fingeringExplanation,
+    );
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+  }
+
+  // The lines the last answer got wrong, asked again in safe mode.
+  Future<void> copyFingeringRetry() async {
+    final result = await fingeringRepository.retry();
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+  }
 
   void setNaming(NoteNaming naming) =>
       _updateView((s) => s.copyWith(naming: naming));
@@ -135,8 +175,8 @@ class PlayAlongController {
     }
   }
 
-  // Fingering lines from the clipboard (a chat assistant's answer to
-  // SelectionExport.fingeringRequest) onto the song, kept for its file.
+  // A chat assistant's answer to the last fingering request, from the
+  // clipboard: the lines that fit go onto the song and are kept.
   Future<FingeringPasteEntity?> pasteFingering() async {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -547,6 +587,7 @@ class PlayAlongController {
   static ScoreViewOptionsEntity _scoreOptions(PlayAlongViewStoreState view) =>
       ScoreViewOptionsEntity(
         noteNames: view.shownNoteNames,
+        fingering: view.fingering,
         staffSpace: view.staffSpace,
       );
 

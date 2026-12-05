@@ -220,7 +220,6 @@
   "could_not_keep_the_sound_presets": "Could not keep the sound presets",
   "restart_on_mistakes": "Restart on mistakes",
   "a_wrong_note_sounds_letting_go_of_it_goes_back": "A wrong note sounds; letting go of it goes back to the loop's start, or the bar's",
-  "copy_as_text_asking_for_fingering": "Copy as text, asking for fingering",
   "paste_fingering": "Paste fingering",
   "clear_fingering": "Clear fingering",
   "no_fingering_found_on_the_clipboard": "No fingering found on the clipboard",
@@ -232,8 +231,19 @@
       }
     }
   },
-  "fingering_for_x_notes_y_lines_matched_no_note": "Fingering for {x} notes; {y} lines matched no note",
-  "@fingering_for_x_notes_y_lines_matched_no_note": {
+  "could_not_keep_the_fingering": "Could not keep the fingering",
+  "fingering": "Fingering",
+  "show_the_fingering_on_the_sheet_and_the_keys": "Show the fingering on the sheet and the keys",
+  "every_finger_of_this_song_is_removed": "Every finger of this song is removed.",
+  "clear": "Clear",
+  "copy_a_fingering_request": "Copy a fingering request",
+  "copy_a_fingering_request_in_safe_mode": "Copy a fingering request in safe mode, for hard passages",
+  "ask_for_a_short_explanation": "Ask for a short explanation",
+  "ask_a_chat_for_fingering": "Ask a chat for fingering",
+  "copied_paste_it_into_the_chat": "Copied: paste it into the chat",
+  "copy_a_fingering_request_for_this_song_first": "Copy a fingering request for this song first",
+  "fingering_for_x_notes_y_lines_did_not_fit": "Fingering for {x} notes; {y} lines did not fit",
+  "@fingering_for_x_notes_y_lines_did_not_fit": {
     "placeholders": {
       "x": {
         "type": "int"
@@ -243,5 +253,13 @@
       }
     }
   },
-  "could_not_keep_the_fingering": "Could not keep the fingering"
+  "x_lines_still_did_not_fit_their_fingering_was_not_kept": "{x} lines still did not fit; their fingering was not kept",
+  "@x_lines_still_did_not_fit_their_fingering_was_not_kept": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      }
+    }
+  },
+  "copy_a_retry": "Copy a retry"
 }

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:vaibe_piano/src/ui/piano/components/piano_keyboard_widget.dart';
+import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_score_model.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/piano_control.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
@@ -36,12 +39,14 @@ void main() {
   late FakeMetronomeRepository metronome;
   late FakeMidiShortcutRepository shortcuts;
   late FakeSongRepository songs;
+  late FakeFingeringRepository fingerings;
 
   Future<void> pumpPage(WidgetTester tester) async {
     piano = FakePianoRepository();
     metronome = FakeMetronomeRepository();
     shortcuts = FakeMidiShortcutRepository();
     songs = FakeSongRepository();
+    fingerings = FakeFingeringRepository();
     tester.view.physicalSize = const Size(1600, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -80,7 +85,7 @@ void main() {
               songs,
               PlayAlongRepositoryImpl(),
               FakeSelectionExportRepository(),
-              FakeFingeringRepository(),
+              fingerings,
               store: PlayAlongStore(),
               cursor: PlayAlongCursorStore(),
               viewStore: PlayAlongViewStore(),
@@ -280,5 +285,45 @@ void main() {
       piano.performed.whereType<ControlChange>().map((c) => c.control),
       containsAll(PianoControl.values),
     );
+  });
+
+  testWidgets('given a song with fingering on its first note '
+      'when fingering is hidden, then cleared '
+      'then the key loses its finger, and clearing asks first', (tester) async {
+    await pumpPage(tester);
+    final plain = songFixture();
+    songs
+      ..picked = const Result.success('/songs/sheet.json')
+      ..song = Result.success(
+        SongEntity(
+          title: plain.title,
+          timing: plain.timing,
+          score: FingeringScoreModel.apply(plain.score, {
+            FingeringScoreModel.key(
+              0,
+              0,
+              plain.score.staves[0].measures[0][0].notes.single,
+            ): '1',
+          }),
+        ),
+      );
+    await tester.tap(find.byTooltip('Open a song'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    PianoKeyboardWidget keyboard() =>
+        tester.widget(find.byType(PianoKeyboardWidget));
+    expect(keyboard().fingers, {60: '1'});
+
+    await tester.tap(find.widgetWithText(FilterChip, 'Fingering'));
+    await tester.pump();
+    expect(keyboard().fingers, isEmpty);
+
+    await tester.tap(find.byTooltip('Clear fingering'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(fingerings.cleared, 0);
+    await tester.tap(find.widgetWithText(FilledButton, 'Clear'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(fingerings.cleared, 1);
   });
 }

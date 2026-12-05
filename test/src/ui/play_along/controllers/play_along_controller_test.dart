@@ -1,6 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode.dart';
 import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_score_model.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
@@ -743,6 +744,27 @@ void main() {
         sheet.score!.staves[0].measures[0][0].notes.single.fingering,
         '1',
       );
+    },
+  );
+
+  test(
+    'given a loop and the left hand practised '
+    'when fingering is asked for '
+    'then the request covers the loop, your parts and the left hand only',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..seek(const Duration(milliseconds: 500))
+        ..setLoopStart()
+        ..setHands(PlayAlongHands.left);
+
+      await controller.askFingering(FingeringRequestMode.safe);
+
+      final (selection, right, left, mode) = fingerings.requests.single;
+      expect(selection.from, 1);
+      expect(selection.parts, {'piano'});
+      expect((right, left), (false, true));
+      expect(mode, FingeringRequestMode.safe);
     },
   );
 }

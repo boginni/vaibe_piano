@@ -15,9 +15,6 @@ class PlayAlongLoopComponent extends StatelessWidget {
     required this.onEnd,
     required this.onClear,
     required this.onExport,
-    required this.hasFingering,
-    required this.onPasteFingering,
-    required this.onClearFingering,
   });
 
   final double? loopStart;
@@ -27,9 +24,6 @@ class PlayAlongLoopComponent extends StatelessWidget {
   final VoidCallback onEnd;
   final VoidCallback onClear;
   final ValueChanged<SelectionExport> onExport;
-  final bool hasFingering;
-  final VoidCallback onPasteFingering;
-  final VoidCallback onClearFingering;
 
   @override
   Widget build(BuildContext context) {
@@ -95,21 +89,7 @@ class PlayAlongLoopComponent extends StatelessWidget {
                   child: Text(switch (export) {
                     SelectionExport.text =>
                       l10n.copy_as_text_to_paste_into_a_chat,
-                    SelectionExport.fingeringRequest =>
-                      l10n.copy_as_text_asking_for_fingering,
                   }),
-                ),
-              const Divider(),
-              MenuItemButton(
-                leadingIcon: const Icon(Icons.content_paste),
-                onPressed: onPasteFingering,
-                child: Text(l10n.paste_fingering),
-              ),
-              if (hasFingering)
-                MenuItemButton(
-                  leadingIcon: const Icon(Icons.backspace_outlined),
-                  onPressed: onClearFingering,
-                  child: Text(l10n.clear_fingering),
                 ),
             ],
             builder: (context, menu, child) => IconButton(

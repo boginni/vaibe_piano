@@ -30,6 +30,8 @@ final class PlayAlongViewStoreState {
     this.hands = PlayAlongHands.both,
     this.otherHand = false,
     this.restartOnMistakes = false,
+    this.fingering = true,
+    this.fingeringExplanation = true,
     this.letterNames = const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
     this.solfegeNames = const ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
   });
@@ -60,6 +62,12 @@ final class PlayAlongViewStoreState {
   // (the bar's, without a loop).
   final bool restartOnMistakes;
 
+  // Whether fingering is shown, on the sheet and on the keys.
+  final bool fingering;
+
+  // Whether a fingering request asks for hand positions explained first.
+  final bool fingeringExplanation;
+
   // The seven note names, C to B, in the app's language.
   final List<String> letterNames;
   final List<String> solfegeNames;
@@ -87,6 +95,8 @@ final class PlayAlongViewStoreState {
     PlayAlongHands? hands,
     bool? otherHand,
     bool? restartOnMistakes,
+    bool? fingering,
+    bool? fingeringExplanation,
     List<String>? letterNames,
     List<String>? solfegeNames,
   }) {
@@ -98,6 +108,8 @@ final class PlayAlongViewStoreState {
       hands: hands ?? this.hands,
       otherHand: otherHand ?? this.otherHand,
       restartOnMistakes: restartOnMistakes ?? this.restartOnMistakes,
+      fingering: fingering ?? this.fingering,
+      fingeringExplanation: fingeringExplanation ?? this.fingeringExplanation,
       letterNames: letterNames ?? this.letterNames,
       solfegeNames: solfegeNames ?? this.solfegeNames,
     );
