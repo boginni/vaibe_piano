@@ -12,6 +12,9 @@ final class CoreMidiInput: NSObject, FlutterStreamHandler {
 
   static func register(with messenger: FlutterBinaryMessenger) {
     let input = CoreMidiInput()
+    // A process sees devices plugged in after launch only once it is a
+    // CoreMIDI client, so the client lives as long as the app.
+    MIDIClientCreateWithBlock("Vaibe Piano" as CFString, &input.client, nil)
     FlutterMethodChannel(name: "vaibe_piano/midi", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
         switch call.method {
@@ -59,7 +62,7 @@ final class CoreMidiInput: NSObject, FlutterStreamHandler {
     }
     source = object
 
-    var status = MIDIClientCreateWithBlock("Vaibe Piano" as CFString, &client, nil)
+    var status = client == 0 ? kMIDINotPermitted : noErr
     if status == noErr {
       status = MIDIInputPortCreateWithProtocol(
         client, "Vaibe Piano input" as CFString, ._1_0, &port
@@ -91,10 +94,6 @@ final class CoreMidiInput: NSObject, FlutterStreamHandler {
       MIDIPortDisconnectSource(port, source)
       MIDIPortDispose(port)
       port = 0
-    }
-    if client != 0 {
-      MIDIClientDispose(client)
-      client = 0
     }
     source = 0
   }
