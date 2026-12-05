@@ -80,6 +80,7 @@ void main() {
               songs,
               PlayAlongRepositoryImpl(),
               FakeSelectionExportRepository(),
+              FakeFingeringRepository(),
               store: PlayAlongStore(),
               cursor: PlayAlongCursorStore(),
               viewStore: PlayAlongViewStore(),

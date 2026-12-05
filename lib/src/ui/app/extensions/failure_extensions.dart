@@ -2,6 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../domain/failures/fingering_failure.dart';
 import '../../../domain/failures/midi_shortcut_failure.dart';
 import '../../../domain/failures/sound_preset_failure.dart';
 import '../../../domain/failures/audio_engine_failure.dart';
@@ -33,6 +34,7 @@ extension FailureL10n on Failure {
       SelectionExportFailure() => l10n.could_not_export_the_loop,
       MidiShortcutFailure() => l10n.could_not_keep_the_midi_shortcuts,
       SoundPresetFailure() => l10n.could_not_keep_the_sound_presets,
+      FingeringFailure() => l10n.could_not_keep_the_fingering,
       SongLoadFailure(:final path) => l10n.could_not_open_x(
         path.split('/').last,
       ),

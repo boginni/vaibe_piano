@@ -1,6 +1,8 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
+import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_score_model.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
@@ -25,6 +27,7 @@ void main() {
   late ScoreViewStore sheet;
   late PlayAlongController controller;
   late FakeSelectionExportRepository exports;
+  late FakeFingeringRepository fingerings;
 
   setUp(() {
     songs = FakeSongRepository()..song = Result.success(songFixture());
@@ -37,6 +40,7 @@ void main() {
       songs,
       PlayAlongRepositoryImpl(),
       exports = FakeSelectionExportRepository(),
+      fingerings = FakeFingeringRepository(),
       store: store,
       cursor: cursor,
       viewStore: view,
@@ -663,6 +667,82 @@ void main() {
 
       expect(ready().wrongNotes, isEmpty);
       expect(ready().expectedNotes, {60, 48});
+    },
+  );
+
+  test(
+    'given restarting on mistakes with either hand '
+    'when the left hand lands just after the right hand moved the song on '
+    'then it is no mistake',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..setRestartOnMistakes(true)
+        ..setHands(PlayAlongHands.either)
+        ..notePlayed(60);
+      expect(ready().expectedNotes, {62});
+
+      controller
+        ..notePlayed(48)
+        ..noteReleased(48);
+
+      expect(ready().wrongNotes, isEmpty);
+      expect(ready().expectedNotes, {62});
+    },
+  );
+
+  test(
+    'given restarting on mistakes '
+    'when the chord just played is struck again '
+    'then it is no mistake, but a note from neither step is',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..setRestartOnMistakes(true)
+        ..notePlayed(60)
+        ..notePlayed(48)
+        ..notePlayed(60)
+        ..notePlayed(65);
+
+      expect(ready().wrongNotes, {65});
+    },
+  );
+
+  test(
+    'given fingering pasted for the first chord '
+    'when the song waits on it '
+    'then its fingers are shown on its keys',
+    () async {
+      await controller.load('/songs/sheet.json');
+      final song = ready().song;
+      fingerings
+        ..pasted = SongEntity(
+          title: song.title,
+          timing: song.timing,
+          score: FingeringScoreModel.apply(song.score, {
+            FingeringScoreModel.key(
+              0,
+              0,
+              song.score.staves[0].measures[0][0].notes.single,
+            ): '1',
+            FingeringScoreModel.key(
+              1,
+              0,
+              song.score.staves[1].measures[0][0].notes.single,
+            ): '5',
+          }),
+        )
+        ..notes = 2;
+
+      final pasted = await controller.pasteFingering();
+
+      expect(pasted!.notes, 2);
+      expect(ready().hasFingering, isTrue);
+      expect(ready().expectedFingers, {60: '1', 48: '5'});
+      expect(
+        sheet.score!.staves[0].measures[0][0].notes.single.fingering,
+        '1',
+      );
     },
   );
 }

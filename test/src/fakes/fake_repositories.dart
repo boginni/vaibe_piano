@@ -1,4 +1,6 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/fingering_paste_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/fingering_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/audio_output_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/instrument_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/metronome_settings_entity.dart';
@@ -241,4 +243,31 @@ class FakeSoundPresetRepository implements SoundPresetRepository {
     saved.remove(name);
     return const Result.success();
   }
+}
+
+class FakeFingeringRepository implements FingeringRepository {
+  // What pasting puts on the song; the song as it was when null.
+  SongEntity? pasted;
+  int notes = 0;
+  int unmatched = 0;
+
+  @override
+  Future<Result<SongEntity>> apply(String path, SongEntity song) async =>
+      Result.success(song);
+
+  @override
+  Future<Result<FingeringPasteEntity>> paste(
+    String path,
+    SongEntity song,
+  ) async => Result.success(
+    FingeringPasteEntity(
+      song: pasted ?? song,
+      notes: notes,
+      unmatched: unmatched,
+    ),
+  );
+
+  @override
+  Future<Result<SongEntity>> clear(String path, SongEntity song) async =>
+      Result.success(song);
 }

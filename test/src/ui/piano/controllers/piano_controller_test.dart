@@ -83,6 +83,7 @@ void main() {
         FakeSongRepository()..song = Result.success(songFixture()),
         playAlong,
         FakeSelectionExportRepository(),
+        FakeFingeringRepository(),
         store: PlayAlongStore(),
         cursor: PlayAlongCursorStore(),
         viewStore: PlayAlongViewStore(),

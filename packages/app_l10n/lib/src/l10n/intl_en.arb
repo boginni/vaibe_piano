@@ -219,5 +219,29 @@
   "save": "Save",
   "could_not_keep_the_sound_presets": "Could not keep the sound presets",
   "restart_on_mistakes": "Restart on mistakes",
-  "a_wrong_note_sounds_letting_go_of_it_goes_back": "A wrong note sounds; letting go of it goes back to the loop's start, or the bar's"
+  "a_wrong_note_sounds_letting_go_of_it_goes_back": "A wrong note sounds; letting go of it goes back to the loop's start, or the bar's",
+  "copy_as_text_asking_for_fingering": "Copy as text, asking for fingering",
+  "paste_fingering": "Paste fingering",
+  "clear_fingering": "Clear fingering",
+  "no_fingering_found_on_the_clipboard": "No fingering found on the clipboard",
+  "fingering_for_x_notes": "Fingering for {x} notes",
+  "@fingering_for_x_notes": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      }
+    }
+  },
+  "fingering_for_x_notes_y_lines_matched_no_note": "Fingering for {x} notes; {y} lines matched no note",
+  "@fingering_for_x_notes_y_lines_matched_no_note": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
+      }
+    }
+  },
+  "could_not_keep_the_fingering": "Could not keep the fingering"
 }

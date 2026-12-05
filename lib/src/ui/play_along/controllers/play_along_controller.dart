@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:sheet_music/sheet_music.dart';
 
+import '../../../domain/dto/entities/fingering_paste_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/play_along_hands.dart';
 import '../../../domain/dto/entities/play_along_note_entity.dart';
@@ -9,6 +10,7 @@ import '../../../domain/dto/entities/play_along_step_entity.dart';
 import '../../../domain/dto/entities/selection_export.dart';
 import '../../../domain/dto/entities/sheet_selection_entity.dart';
 import '../../../domain/dto/entities/song_entity.dart';
+import '../../../domain/repositories/fingering_repository.dart';
 import '../../../domain/repositories/play_along_repository.dart';
 import '../../../domain/repositories/selection_export_repository.dart';
 import '../../../domain/repositories/song_repository.dart';
@@ -21,7 +23,8 @@ class PlayAlongController {
   const PlayAlongController(
     this.songRepository,
     this.playAlongRepository,
-    this.selectionExportRepository, {
+    this.selectionExportRepository,
+    this.fingeringRepository, {
     required this.store,
     required this.cursor,
     required this.viewStore,
@@ -32,6 +35,7 @@ class PlayAlongController {
   final SongRepository songRepository;
   final PlayAlongRepository playAlongRepository;
   final SelectionExportRepository selectionExportRepository;
+  final FingeringRepository fingeringRepository;
   final PlayAlongStore store;
   final PlayAlongCursorStore cursor;
   final PlayAlongViewStore viewStore;
@@ -110,7 +114,9 @@ class PlayAlongController {
       result.failure.throwError();
     }
 
-    final song = result.success;
+    // The song shows without its fingering when that can't be read.
+    final fingered = await fingeringRepository.apply(path, result.success);
+    final song = fingered.isFailure ? result.success : fingered.success;
     scoreView.load(
       song.score,
       song.timing,
@@ -118,11 +124,59 @@ class PlayAlongController {
     );
     final parts = _yours(song);
     store.state = PlayAlongStoreState.ready(
+      path: path,
       song: song,
       parts: parts,
       notes: playAlongRepository.notesOf(song, parts: parts),
     );
     startFrom(0);
+    if (fingered.isFailure) {
+      fingered.failure.throwError();
+    }
+  }
+
+  // Fingering lines from the clipboard (a chat assistant's answer to
+  // SelectionExport.fingeringRequest) onto the song, kept for its file.
+  Future<FingeringPasteEntity?> pasteFingering() async {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return null;
+    }
+    final result = await fingeringRepository.paste(state.path, state.song);
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+    _showSong(result.success.song);
+    return result.success;
+  }
+
+  Future<void> clearFingering() async {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    final result = await fingeringRepository.clear(state.path, state.song);
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+    _showSong(result.success);
+  }
+
+  // The same song drawn anew (with other fingering), waiting where it was.
+  void _showSong(SongEntity song) {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    scoreView.load(
+      song.score,
+      song.timing,
+      options: _scoreOptions(viewStore.state),
+    );
+    store.state = state.copyWith(song: song);
+    if (!state.listening) {
+      startFrom(state.step?.quarters ?? cursor.quarters);
+    }
   }
 
   // Anywhere, also outside the loop: playing goes back to the loop's start
@@ -270,7 +324,8 @@ class PlayAlongController {
         state is PlayAlongStoreReadyState &&
         !state.listening &&
         state.step != null &&
-        !state.step!.notes.contains(note)) {
+        !state.step!.notes.contains(note) &&
+        !state.justPlayed.contains(note)) {
       store.state = state.copyWith(wrongNotes: {...state.wrongNotes, note});
       return;
     }
@@ -523,6 +578,9 @@ class PlayAlongController {
       quarters: quarters,
       until: step?.quarters ?? _stop(state, quarters),
     );
-    store.state = state.copyWith(step: step);
+    store.state = state.copyWith(
+      step: step,
+      justPlayed: played?.notes ?? const {},
+    );
   }
 }

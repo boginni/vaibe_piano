@@ -80,6 +80,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
           PlayAlongStepEntity(
             quarters: step.quarters,
             notes: _hand(step, hands),
+            fingers: step.fingers,
           ),
     ],
   };

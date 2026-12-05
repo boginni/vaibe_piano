@@ -131,6 +131,11 @@ class TextSelectionFormat implements SelectionFormat {
       notes.length > 1 ? 'chord $names' : names,
       length,
       ...tied,
+      if (notes.any((n) => n.fingering != null))
+        [
+          notes.length > 1 ? 'fingers' : 'finger',
+          for (final n in notes) n.fingering ?? '?',
+        ].join(' '),
     ].join(', ');
   }
 

@@ -2,6 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../domain/dto/entities/fingering_paste_entity.dart';
 import '../../../domain/dto/entities/midi_shortcut.dart';
 import '../../../domain/dto/entities/note_name.dart';
 import '../../devices/components/audio_output_menu_component.dart';
@@ -352,69 +353,99 @@ class _PianoPageState extends State<PianoPage> {
                                     playAlong.viewStore,
                                     metronome.store,
                                   ]),
-                                  builder: (context, child) =>
-                                      PlayAlongBarComponent(
-                                        song: song.song,
-                                        parts: song.parts,
-                                        finished: song.finished,
-                                        listening: song.listening,
-                                        metronomeFollows: metronome.following,
-                                        loopStart: song.loopStart,
-                                        loopEnd: song.loopEnd,
-                                        view: playAlong.viewStore.state,
-                                        onTogglePart: playAlong.togglePart,
-                                        onHands: playAlong.setHands,
-                                        onOtherHand: playAlong.setOtherHand,
-                                        onRestartOnMistakes:
-                                            playAlong.setRestartOnMistakes,
-                                        onLoopStart: playAlong.setLoopStart,
-                                        onLoopEnd: playAlong.setLoopEnd,
-                                        onClearLoop: playAlong.clearLoop,
-                                        onExport: (export) async {
-                                          final copied = context
-                                              .l10n
-                                              .copied_paste_it_where_you_like;
-                                          final messenger =
-                                              ScaffoldMessenger.of(context);
-                                          await playAlong.exportLoop(export);
-                                          messenger.showSnackBar(
-                                            SnackBar(content: Text(copied)),
-                                          );
-                                        },
-                                        onListen: controller.toggleListening,
-                                        onSpeed: controller.setPlayAlongSpeed,
-                                        onMetronome:
-                                            controller.toggleMetronomeSync,
-                                        onNoteNames: playAlong.setNoteNames,
-                                        onNaming: playAlong.setNaming,
-                                        onZoomIn: playAlong.zoomIn,
-                                        onZoomOut: playAlong.zoomOut,
-                                        onResetZoom: playAlong.resetZoom,
-                                        onStartOver: playAlong.startOver,
-                                        startOverKey: ValueListenableBuilder(
-                                          valueListenable: shortcuts.store,
-                                          builder: (context, keys, child) =>
-                                              MidiShortcutKeyComponent(
-                                                keyName: switch (keys
-                                                    .keys[MidiShortcut
-                                                    .startOver]) {
-                                                  final note? =>
-                                                    NoteName.letter(note),
-                                                  null => null,
-                                                },
-                                                learning:
-                                                    keys.learning ==
-                                                    MidiShortcut.startOver,
-                                                onLearn: () => shortcuts.learn(
-                                                  MidiShortcut.startOver,
-                                                ),
-                                                onClear: () => shortcuts.clear(
-                                                  MidiShortcut.startOver,
-                                                ),
+                                  builder: (context, child) => PlayAlongBarComponent(
+                                    song: song.song,
+                                    parts: song.parts,
+                                    finished: song.finished,
+                                    listening: song.listening,
+                                    metronomeFollows: metronome.following,
+                                    loopStart: song.loopStart,
+                                    loopEnd: song.loopEnd,
+                                    view: playAlong.viewStore.state,
+                                    onTogglePart: playAlong.togglePart,
+                                    onHands: playAlong.setHands,
+                                    onOtherHand: playAlong.setOtherHand,
+                                    onRestartOnMistakes:
+                                        playAlong.setRestartOnMistakes,
+                                    onLoopStart: playAlong.setLoopStart,
+                                    onLoopEnd: playAlong.setLoopEnd,
+                                    onClearLoop: playAlong.clearLoop,
+                                    onExport: (export) async {
+                                      final copied = context
+                                          .l10n
+                                          .copied_paste_it_where_you_like;
+                                      final messenger = ScaffoldMessenger.of(
+                                        context,
+                                      );
+                                      await playAlong.exportLoop(export);
+                                      messenger.showSnackBar(
+                                        SnackBar(content: Text(copied)),
+                                      );
+                                    },
+                                    hasFingering: song.hasFingering,
+                                    onPasteFingering: () async {
+                                      final l10n = context.l10n;
+                                      final messenger = ScaffoldMessenger.of(
+                                        context,
+                                      );
+                                      final pasted = await playAlong
+                                          .pasteFingering();
+                                      if (pasted == null) {
+                                        return;
+                                      }
+                                      final text = switch (pasted) {
+                                        FingeringPasteEntity(notes: 0) =>
+                                          l10n.no_fingering_found_on_the_clipboard,
+                                        FingeringPasteEntity(
+                                          unmatched: 0,
+                                        ) =>
+                                          l10n.fingering_for_x_notes(
+                                            pasted.notes,
+                                          ),
+                                        _ =>
+                                          l10n.fingering_for_x_notes_y_lines_matched_no_note(
+                                            pasted.notes,
+                                            pasted.unmatched,
+                                          ),
+                                      };
+                                      messenger.showSnackBar(
+                                        SnackBar(content: Text(text)),
+                                      );
+                                    },
+                                    onClearFingering: playAlong.clearFingering,
+                                    onListen: controller.toggleListening,
+                                    onSpeed: controller.setPlayAlongSpeed,
+                                    onMetronome: controller.toggleMetronomeSync,
+                                    onNoteNames: playAlong.setNoteNames,
+                                    onNaming: playAlong.setNaming,
+                                    onZoomIn: playAlong.zoomIn,
+                                    onZoomOut: playAlong.zoomOut,
+                                    onResetZoom: playAlong.resetZoom,
+                                    onStartOver: playAlong.startOver,
+                                    startOverKey: ValueListenableBuilder(
+                                      valueListenable: shortcuts.store,
+                                      builder: (context, keys, child) =>
+                                          MidiShortcutKeyComponent(
+                                            keyName: switch (keys
+                                                .keys[MidiShortcut.startOver]) {
+                                              final note? => NoteName.letter(
+                                                note,
                                               ),
-                                        ),
-                                        onClose: controller.closeSong,
-                                      ),
+                                              null => null,
+                                            },
+                                            learning:
+                                                keys.learning ==
+                                                MidiShortcut.startOver,
+                                            onLearn: () => shortcuts.learn(
+                                              MidiShortcut.startOver,
+                                            ),
+                                            onClear: () => shortcuts.clear(
+                                              MidiShortcut.startOver,
+                                            ),
+                                          ),
+                                    ),
+                                    onClose: controller.closeSong,
+                                  ),
                                 ),
                                 const SizedBox(height: 8),
                                 Expanded(
@@ -455,6 +486,11 @@ class _PianoPageState extends State<PianoPage> {
                                 },
                                 wrongNotes: switch (song) {
                                   PlayAlongStoreReadyState() => song.wrongNotes,
+                                  _ => const {},
+                                },
+                                fingers: switch (song) {
+                                  PlayAlongStoreReadyState() =>
+                                    song.expectedFingers,
                                   _ => const {},
                                 },
                                 onKeyDown: controller.pressKey,

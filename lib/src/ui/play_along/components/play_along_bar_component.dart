@@ -29,6 +29,9 @@ class PlayAlongBarComponent extends StatelessWidget {
     required this.onLoopEnd,
     required this.onClearLoop,
     required this.onExport,
+    required this.hasFingering,
+    required this.onPasteFingering,
+    required this.onClearFingering,
     required this.onListen,
     required this.onSpeed,
     required this.onMetronome,
@@ -58,6 +61,9 @@ class PlayAlongBarComponent extends StatelessWidget {
   final VoidCallback onLoopEnd;
   final VoidCallback onClearLoop;
   final ValueChanged<SelectionExport> onExport;
+  final bool hasFingering;
+  final VoidCallback onPasteFingering;
+  final VoidCallback onClearFingering;
   final VoidCallback onListen;
   final ValueChanged<double> onSpeed;
   final VoidCallback onMetronome;
@@ -137,6 +143,9 @@ class PlayAlongBarComponent extends StatelessWidget {
               onEnd: onLoopEnd,
               onClear: onClearLoop,
               onExport: onExport,
+              hasFingering: hasFingering,
+              onPasteFingering: onPasteFingering,
+              onClearFingering: onClearFingering,
             ),
             const Spacer(),
             if (finished)

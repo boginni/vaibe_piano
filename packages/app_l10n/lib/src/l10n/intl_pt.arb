@@ -126,5 +126,12 @@
   "save": "Salvar",
   "could_not_keep_the_sound_presets": "Não foi possível guardar as predefinições de som",
   "restart_on_mistakes": "Recomeçar ao errar",
-  "a_wrong_note_sounds_letting_go_of_it_goes_back": "A nota errada soa; ao soltá-la, volta ao início da repetição, ou do compasso"
+  "a_wrong_note_sounds_letting_go_of_it_goes_back": "A nota errada soa; ao soltá-la, volta ao início da repetição, ou do compasso",
+  "copy_as_text_asking_for_fingering": "Copiar como texto, pedindo o dedilhado",
+  "paste_fingering": "Colar dedilhado",
+  "clear_fingering": "Limpar dedilhado",
+  "no_fingering_found_on_the_clipboard": "Nenhum dedilhado encontrado na área de transferência",
+  "fingering_for_x_notes": "Dedilhado para {x} notas",
+  "fingering_for_x_notes_y_lines_matched_no_note": "Dedilhado para {x} notas; {y} linhas não correspondem a nenhuma nota",
+  "could_not_keep_the_fingering": "Não foi possível guardar o dedilhado"
 }

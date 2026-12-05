@@ -3,6 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../domain/repositories/fingering_repository.dart';
+import '../../external/datasources/fingerings_datasource.dart';
+import '../../external/dto/models/selection_formats/fingering_request_selection_format.dart';
+import '../../external/repositories/fingering_repository_impl.dart';
 import '../../external/datasources/sound_presets_datasource.dart';
 import '../../external/repositories/sound_preset_repository_impl.dart';
 import '../../domain/repositories/sound_preset_repository.dart';
@@ -116,7 +120,13 @@ class AppDependencies {
     i.registerFactory<SelectionExportRepository>(
       () => SelectionExportRepositoryImpl(i.get(), const [
         TextSelectionFormat(),
+        FingeringRequestSelectionFormat(TextSelectionFormat()),
       ]),
+    );
+
+    i.registerFactory(() => FingeringsDatasource(SharedPreferencesAsync()));
+    i.registerFactory<FingeringRepository>(
+      () => FingeringRepositoryImpl(i.get(), i.get()),
     );
 
     i.registerFactory(() => SoundPresetsDatasource(SharedPreferencesAsync()));

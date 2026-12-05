@@ -6,6 +6,7 @@ class PlayAlongStepEntity {
     required this.notes,
     Set<int>? right,
     Set<int>? left,
+    this.fingers = const {},
   }) : right = right ?? notes,
        left = left ?? notes;
 
@@ -16,4 +17,7 @@ class PlayAlongStepEntity {
   // notes are in both.
   final Set<int> right;
   final Set<int> left;
+
+  // The finger for each note that has one ('1' thumb to '5' little finger).
+  final Map<int, String> fingers;
 }

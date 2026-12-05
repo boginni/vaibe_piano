@@ -8,6 +8,7 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
     required super.notes,
     super.right,
     super.left,
+    super.fingers,
   });
 
   static const _semitones = [0, 2, 4, 5, 7, 9, 11];
@@ -20,6 +21,7 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
   }) {
     // Per onset, the notes of each hand: right (0) and left (1).
     final onsets = <double, List<Set<int>>>{};
+    final fingers = <double, Map<int, String>>{};
     final handsOf = staffHands(score);
     for (final (index, staff) in score.staves.indexed) {
       if (!parts.contains(staff.part) || staff.clef == ClefEntity.percussion) {
@@ -34,6 +36,10 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
           }
           for (final note in element.notes) {
             if (!note.tiedFromBefore) {
+              if (note.fingering case final finger?) {
+                (fingers[element.start] ??= {})[midi(note, staff.clef)] =
+                    finger;
+              }
               for (final hand in hands) {
                 (onsets[element.start] ??= [{}, {}])[hand].add(
                   midi(note, staff.clef),
@@ -52,6 +58,7 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
           notes: {...onsets[start]![0], ...onsets[start]![1]},
           right: onsets[start]![0],
           left: onsets[start]![1],
+          fingers: fingers[start] ?? const {},
         ),
     ];
   }

@@ -34,10 +34,12 @@ sealed class PlayAlongStoreState {
       PlayAlongStoreFailureState;
 
   factory PlayAlongStoreState.ready({
+    required String path,
     required SongEntity song,
     required Set<String> parts,
     required List<PlayAlongNoteEntity> notes,
   }) => PlayAlongStoreReadyState(
+    path: path,
     song: song,
     parts: parts,
     notes: notes,
@@ -46,6 +48,7 @@ sealed class PlayAlongStoreState {
     loopStart: null,
     loopEnd: null,
     wrongNotes: const {},
+    justPlayed: const {},
   );
 }
 
@@ -65,6 +68,7 @@ class PlayAlongStoreFailureState extends PlayAlongStoreState {
 
 class PlayAlongStoreReadyState extends PlayAlongStoreState {
   const PlayAlongStoreReadyState({
+    required this.path,
     required this.song,
     required this.parts,
     required this.notes,
@@ -73,9 +77,13 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     required this.loopStart,
     required this.loopEnd,
     required this.wrongNotes,
+    required this.justPlayed,
   });
 
   static const _unchanged = Object();
+
+  // The song's file.
+  final String path;
 
   final SongEntity song;
 
@@ -100,6 +108,10 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
 
   // Keys held that were not the step's, while restarting on mistakes.
   final Set<int> wrongNotes;
+
+  // The notes of the step played last: struck late or again, they are part
+  // of that moment, not mistakes.
+  final Set<int> justPlayed;
 
   double get end => (song.score.bars * song.score.beatsPerBar).toDouble();
 
@@ -126,7 +138,17 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
 
   Set<int> get expectedNotes => listening ? const {} : step?.notes ?? const {};
 
+  Map<int, String> get expectedFingers =>
+      listening ? const {} : step?.fingers ?? const {};
+
+  bool get hasFingering => song.score.staves.any(
+    (staff) => staff.measures.any(
+      (bar) => bar.any((el) => el.notes.any((n) => n.fingering != null)),
+    ),
+  );
+
   PlayAlongStoreReadyState copyWith({
+    SongEntity? song,
     Set<String>? parts,
     List<PlayAlongNoteEntity>? notes,
     Object? step = _unchanged,
@@ -134,9 +156,11 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     Object? loopStart = _unchanged,
     Object? loopEnd = _unchanged,
     Set<int>? wrongNotes,
+    Set<int>? justPlayed,
   }) {
     return PlayAlongStoreReadyState(
-      song: song,
+      path: path,
+      song: song ?? this.song,
       parts: parts ?? this.parts,
       notes: notes ?? this.notes,
       listening: listening ?? this.listening,
@@ -150,6 +174,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
           ? this.loopEnd
           : loopEnd as double?,
       wrongNotes: wrongNotes ?? this.wrongNotes,
+      justPlayed: justPlayed ?? this.justPlayed,
     );
   }
 }

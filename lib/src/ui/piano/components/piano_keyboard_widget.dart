@@ -11,6 +11,7 @@ class PianoKeyboardWidget extends StatefulWidget {
     required this.pressedNotes,
     this.expectedNotes = const {},
     this.wrongNotes = const {},
+    this.fingers = const {},
     required this.onKeyDown,
     required this.onKeyUp,
   });
@@ -22,6 +23,9 @@ class PianoKeyboardWidget extends StatefulWidget {
 
   // Keys pressed that were not to be played, marked while held.
   final Set<int> wrongNotes;
+
+  // A finger to write on a key ('1' thumb to '5' little finger).
+  final Map<int, String> fingers;
   final ValueChanged<int> onKeyDown;
   final ValueChanged<int> onKeyUp;
 
@@ -73,6 +77,7 @@ class _PianoKeyboardWidgetState extends State<PianoKeyboardWidget> {
               pressedNotes: Set.of(widget.pressedNotes),
               expectedNotes: Set.of(widget.expectedNotes),
               wrongNotes: Set.of(widget.wrongNotes),
+              fingers: Map.of(widget.fingers),
               accent: Theme.of(context).colorScheme.primary,
               expected: Theme.of(context).colorScheme.tertiary,
               wrong: Theme.of(context).colorScheme.error,
@@ -139,6 +144,7 @@ class _KeyboardPainter extends CustomPainter {
     required this.pressedNotes,
     required this.expectedNotes,
     required this.wrongNotes,
+    required this.fingers,
     required this.accent,
     required this.expected,
     required this.wrong,
@@ -147,6 +153,7 @@ class _KeyboardPainter extends CustomPainter {
   final Set<int> pressedNotes;
   final Set<int> expectedNotes;
   final Set<int> wrongNotes;
+  final Map<int, String> fingers;
   final Color accent;
   final Color expected;
   final Color wrong;
@@ -182,6 +189,7 @@ class _KeyboardPainter extends CustomPainter {
       if (note % 12 == 0) {
         _paintOctaveLabel(canvas, rect, note);
       }
+      _paintFinger(canvas, rect, note, const Color(0xFF17171B));
     }
 
     for (final note in _KeyLayout.blackNotes) {
@@ -201,7 +209,34 @@ class _KeyboardPainter extends CustomPainter {
               ? Color.lerp(const Color(0xFF17171B), expected, 0.7)!
               : const Color(0xFF17171B),
       );
+      _paintFinger(canvas, layout.blackRect(note), note, Colors.white);
     }
+  }
+
+  // Low on the key, over the octave's label, where the finger rests.
+  void _paintFinger(Canvas canvas, Rect key, int note, Color color) {
+    final finger = fingers[note];
+    if (finger == null) {
+      return;
+    }
+    final label = TextPainter(
+      text: TextSpan(
+        text: finger,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w800,
+          fontSize: (key.width * 0.7).clamp(9.0, 18.0),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    label.paint(
+      canvas,
+      Offset(
+        key.center.dx - label.width / 2,
+        key.bottom - key.height * 0.38 - label.height / 2,
+      ),
+    );
   }
 
   void _paintOctaveLabel(Canvas canvas, Rect key, int note) {
@@ -227,6 +262,7 @@ class _KeyboardPainter extends CustomPainter {
       old.expected != expected ||
       old.wrong != wrong ||
       !setEquals(old.wrongNotes, wrongNotes) ||
+      !mapEquals(old.fingers, fingers) ||
       !setEquals(old.pressedNotes, pressedNotes) ||
       !setEquals(old.expectedNotes, expectedNotes);
 }

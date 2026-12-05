@@ -27,7 +27,7 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 128 tests, all passing today
+flutter test                    # 137 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -154,8 +154,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `advance` plays the other hand's notes as the cursor passes them, as listening does
   (`PlayAlongNoteEntity.right`/`left`).
 - Restart on mistakes (`PlayAlongViewStore.restartOnMistakes`): a note that isn't the
-  step's still sounds and is held as wrong (red on the keyboard); letting go of the
-  last one goes back to the loop's start, or the bar's without a loop. The piano feeds
+  step's (nor of the step just played: a late or repeated note of that moment)
+  still sounds and is held as wrong (red on the keyboard); letting go of the last one
+  goes back to the loop's start, or the bar's without a loop. The piano feeds
   the play-along only the player's notes and releases (`perform`); what the song plays
   itself only sounds (`_performAll`).
 - Sound presets (`ui/sound_presets`): built in (`SoundPresetRepositoryImpl.builtIn`) and
@@ -169,6 +170,15 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   selection_formats/`), to the clipboard. A new way out is a new `SelectionFormat` and
   enum value; other ways to select build the same entity. `TextSelectionFormat` writes
   English text bar by bar and hand by hand, to paste into a chat.
+- Fingering: `SelectionExport.fingeringRequest` copies the selection's text and asks a
+  chat assistant for fingering in fixed lines (`RH bar 3 beat 2 E4+G4: 2 4`, after a
+  `FINGERING` line). `FingeringRepository.paste` reads them from the clipboard
+  (`FingeringTextModel`; a line names a note by hand, bar, beat and written pitch) and
+  keeps them per song file with `shared_preferences`, a later paste replacing only
+  the notes it names. They go on the score's notes (`ScoreNoteEntity.fingering`,
+  `FingeringScoreModel`), so the sheet draws them, the text export lists them, and the
+  steps carry them (`PlayAlongStepEntity.fingers`) for the keyboard to write on the
+  keys to play next.
 - MIDI shortcuts (`ui/midi_shortcuts`): a key of the MIDI keyboard can be given an
   action (`MidiShortcut`, today start over), learnt from the next key pressed and kept
   with `shared_preferences`. `PianoController` asks `MidiShortcutsController.handle`
@@ -246,8 +256,9 @@ CLAUDE.md), as a path dependency:
 - Mirror `lib/` under `test/src/`. Name tests `given ... when ... then ...`. Shared
   fakes live in `test/src/fakes/`.
 - The sustain rules, the aseqdump parser, the metronome step, the note recorder, the
-  play-along rules, the score-to-steps model, the song formats and the selection
-  formats are pure logic: keep them fully unit-tested through every move.
+  play-along rules, the score-to-steps model, the song formats, the selection
+  formats and the fingering lines are pure logic: keep them fully unit-tested
+  through every move.
 - Widget tests inject fake repositories and stores. No real MIDI device or audio
   output.
 
