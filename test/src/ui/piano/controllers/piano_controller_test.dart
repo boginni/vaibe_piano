@@ -5,6 +5,8 @@ import 'package:vaibe_piano/src/domain/dto/entities/instrument_family.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/piano_control.dart';
+import 'package:vaibe_piano/src/external/repositories/sound_preset_repository_impl.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
@@ -15,6 +17,8 @@ import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.da
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_controller.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_store.dart';
+import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
+import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_store.dart';
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
@@ -66,6 +70,10 @@ void main() {
       metronomeController: MetronomeController(
         metronome,
         store: MetronomeStore(),
+      ),
+      soundPresetsController: SoundPresetsController(
+        FakeSoundPresetRepository(),
+        store: SoundPresetsStore(),
       ),
       midiShortcutsController: MidiShortcutsController(
         shortcuts,
@@ -280,6 +288,42 @@ void main() {
 
       controller.pressKey(21);
       expect((piano.performed.single as NoteOn).note, 21);
+    },
+  );
+
+  test(
+    'given the controls set for an organ '
+    'when the clean piano preset is applied '
+    'then every control goes back to where it starts',
+    () async {
+      await controller.init();
+      controller
+        ..setControl(PianoControl.reverb, 1.7)
+        ..setControl(PianoControl.delay, 0.4);
+
+      controller.applyPreset(SoundPresetRepositoryImpl.builtIn.first);
+
+      expect(controller.controls, {
+        for (final control in PianoControl.values) control: control.initial,
+      });
+    },
+  );
+
+  test(
+    'given a song being listened to '
+    'when its notes play '
+    'then the play-along does not take them for notes the player played',
+    () async {
+      playAlong.notes = const [PlayAlongNoteEntity(note: 60, start: 0, end: 8)];
+      await controller.init();
+      await controller.playAlongController.load('/songs/sheet.json');
+
+      controller
+        ..toggleListening()
+        ..advancePlayAlong(const Duration(milliseconds: 100));
+
+      expect((piano.performed.last as NoteOn).note, 60);
+      expect(playAlong.played, isEmpty);
     },
   );
 }

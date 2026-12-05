@@ -11,6 +11,10 @@ import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
 import 'package:vaibe_piano/src/domain/repositories/midi_shortcut_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/selection_export_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/sound_preset_repository.dart';
+import 'package:vaibe_piano/src/external/repositories/sound_preset_repository_impl.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/piano_control.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_preset_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/selection_export.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sheet_selection_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
@@ -209,6 +213,32 @@ class FakeSelectionExportRepository implements SelectionExportRepository {
     required SelectionExport export,
   }) async {
     copied.add((selection, export));
+    return const Result.success();
+  }
+}
+
+class FakeSoundPresetRepository implements SoundPresetRepository {
+  final Map<String, Map<PianoControl, double>> saved = {};
+
+  @override
+  Future<Result<List<SoundPresetEntity>>> list() async => Result.success([
+    ...SoundPresetRepositoryImpl.builtIn,
+    for (final MapEntry(:key, :value) in saved.entries)
+      SoundPresetEntity(name: key, controls: value),
+  ]);
+
+  @override
+  Future<Result<void>> save(
+    String name,
+    Map<PianoControl, double> controls,
+  ) async {
+    saved[name] = controls;
+    return const Result.success();
+  }
+
+  @override
+  Future<Result<void>> delete(String name) async {
+    saved.remove(name);
     return const Result.success();
   }
 }

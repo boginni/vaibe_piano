@@ -19,6 +19,10 @@ class FakeKeysDatasource implements SoloudKeysDatasource {
   void setReverbMix(double wet) => calls.add('reverb $wet');
 
   @override
+  void setReverbRoom({required double size, required double damp}) =>
+      calls.add('room ${size.toStringAsFixed(3)} ${damp.toStringAsFixed(2)}');
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       calls.add('${invocation.memberName}');
 }

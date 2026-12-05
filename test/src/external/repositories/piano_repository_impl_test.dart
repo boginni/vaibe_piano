@@ -62,7 +62,22 @@ void main() {
     piano.perform(const ControlChange(.reverb, 0.5));
     piano.perform(const PitchBend(-1));
 
-    expect(keys.calls, ['reverb 0.25', 'bend -2.0']);
+    expect(keys.calls, ['reverb 0.25', 'room 0.750 0.50', 'bend -2.0']);
+  });
+
+  test('given the reverb past 100% '
+      'when it is turned up to 150% and beyond its top '
+      'then the mix and the room grow, up to all reverb at 200%', () {
+    piano
+      ..perform(const ControlChange(.reverb, 1.5))
+      ..perform(const ControlChange(.reverb, 3));
+
+    expect(keys.calls, [
+      'reverb 0.75',
+      'room 0.865 0.35',
+      'reverb 1.0',
+      'room 0.980 0.20',
+    ]);
   });
 
   test('given notes outside the piano '

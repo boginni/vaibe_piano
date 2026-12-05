@@ -16,6 +16,8 @@ import '../play_along/controllers/play_along_recent_store.dart';
 import '../play_along/controllers/play_along_view_store.dart';
 import '../midi_shortcuts/controllers/midi_shortcuts_controller.dart';
 import '../midi_shortcuts/controllers/midi_shortcuts_store.dart';
+import '../sound_presets/controllers/sound_presets_controller.dart';
+import '../sound_presets/controllers/sound_presets_store.dart';
 import 'controllers/piano_controller.dart';
 import 'controllers/piano_store.dart';
 import 'controllers/piano_view_store.dart';
@@ -44,6 +46,7 @@ class PianoRoute extends AppRoute {
   late final store = PianoStore();
   late final viewStore = PianoViewStore();
   late final midiShortcutsStore = MidiShortcutsStore();
+  late final soundPresetsStore = SoundPresetsStore();
   late final midiInputStore = MidiInputStore();
   late final audioOutputStore = AudioOutputStore();
   late final metronomeStore = MetronomeStore();
@@ -78,6 +81,10 @@ class PianoRoute extends AppRoute {
         metronomeController: MetronomeController(
           AppDependencies.get(),
           store: metronomeStore,
+        ),
+        soundPresetsController: SoundPresetsController(
+          AppDependencies.get(),
+          store: soundPresetsStore,
         ),
         midiShortcutsController: MidiShortcutsController(
           AppDependencies.get(),

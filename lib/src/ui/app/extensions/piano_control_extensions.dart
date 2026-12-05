@@ -9,11 +9,17 @@ extension PianoControlL10n on PianoControl {
       (PianoControl.volumeGain(value) * 100).round(),
     ),
     .cutoff => context.l10n.cutoff,
-    .resonance => context.l10n.resonance,
+    .resonance => context.l10n.x_y_percent(
+      context.l10n.resonance,
+      (value * 100).round(),
+    ),
     .attack => context.l10n.attack,
     .chorus => context.l10n.chorus,
     .delay => context.l10n.delay,
-    .reverb => context.l10n.reverb,
+    .reverb => context.l10n.x_y_percent(
+      context.l10n.reverb,
+      (value * 100).round(),
+    ),
     .modulation => context.l10n.modulation,
   };
 }

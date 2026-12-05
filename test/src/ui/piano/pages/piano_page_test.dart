@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/piano_control.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
@@ -14,6 +15,8 @@ import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.da
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_controller.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_store.dart';
+import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
+import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_store.dart';
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
@@ -64,6 +67,10 @@ void main() {
             metronomeController: MetronomeController(
               metronome,
               store: MetronomeStore(),
+            ),
+            soundPresetsController: SoundPresetsController(
+              FakeSoundPresetRepository(),
+              store: SoundPresetsStore(),
             ),
             midiShortcutsController: MidiShortcutsController(
               shortcuts,
@@ -253,5 +260,24 @@ void main() {
     expect(songs.loaded, ['/songs/sheet.json', '/songs/sheet.json']);
     expect(find.text('Fixture'), findsOneWidget);
     expect(find.byType(Drawer), findsNothing);
+  });
+
+  testWidgets('given the sound controls open '
+      'when the cathedral organ preset is picked '
+      'then the reverb goes past 100%', (tester) async {
+    await pumpPage(tester);
+    await tester.tap(find.byTooltip('Sound controls'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Presets'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cathedral organ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reverb 170%'), findsOneWidget);
+    expect(
+      piano.performed.whereType<ControlChange>().map((c) => c.control),
+      containsAll(PianoControl.values),
+    );
   });
 }

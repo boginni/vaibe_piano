@@ -24,6 +24,7 @@ class PlayAlongBarComponent extends StatelessWidget {
     required this.onTogglePart,
     required this.onHands,
     required this.onOtherHand,
+    required this.onRestartOnMistakes,
     required this.onLoopStart,
     required this.onLoopEnd,
     required this.onClearLoop,
@@ -52,6 +53,7 @@ class PlayAlongBarComponent extends StatelessWidget {
   final ValueChanged<String> onTogglePart;
   final ValueChanged<PlayAlongHands> onHands;
   final ValueChanged<bool> onOtherHand;
+  final ValueChanged<bool> onRestartOnMistakes;
   final VoidCallback onLoopStart;
   final VoidCallback onLoopEnd;
   final VoidCallback onClearLoop;
@@ -216,6 +218,14 @@ class PlayAlongBarComponent extends StatelessWidget {
                       selected: view.otherHand,
                       onSelected: onOtherHand,
                     ),
+                  FilterChip(
+                    avatar: const Icon(Icons.replay),
+                    label: Text(l10n.restart_on_mistakes),
+                    tooltip:
+                        l10n.a_wrong_note_sounds_letting_go_of_it_goes_back,
+                    selected: view.restartOnMistakes,
+                    onSelected: onRestartOnMistakes,
+                  ),
                 ],
               ),
             ),

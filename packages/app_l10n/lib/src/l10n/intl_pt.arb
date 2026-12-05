@@ -112,5 +112,19 @@
   "export_the_song": "Exportar a música",
   "copy_as_text_to_paste_into_a_chat": "Copiar como texto (para colar num chat)",
   "copied_paste_it_where_you_like": "Copiado: cole onde quiser",
-  "could_not_export_the_loop": "Não foi possível exportar a repetição"
+  "could_not_export_the_loop": "Não foi possível exportar a repetição",
+  "x_y_percent": "{x} {y}%",
+  "presets": "Predefinições",
+  "clean_piano": "Piano limpo",
+  "concert_hall": "Sala de concerto",
+  "cathedral_organ": "Órgão de catedral",
+  "soft_pad": "Pad suave",
+  "save_these_settings": "Salvar estas configurações…",
+  "delete_this_preset": "Apagar esta predefinição",
+  "name": "Nome",
+  "cancel": "Cancelar",
+  "save": "Salvar",
+  "could_not_keep_the_sound_presets": "Não foi possível guardar as predefinições de som",
+  "restart_on_mistakes": "Recomeçar ao errar",
+  "a_wrong_note_sounds_letting_go_of_it_goes_back": "A nota errada soa; ao soltá-la, volta ao início da repetição, ou do compasso"
 }

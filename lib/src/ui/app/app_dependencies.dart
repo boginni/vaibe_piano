@@ -3,6 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../external/datasources/sound_presets_datasource.dart';
+import '../../external/repositories/sound_preset_repository_impl.dart';
+import '../../domain/repositories/sound_preset_repository.dart';
+
 import '../../external/dto/models/selection_formats/text_selection_format.dart';
 import '../../external/datasources/clipboard_datasource.dart';
 import '../../external/repositories/selection_export_repository_impl.dart';
@@ -113,6 +117,11 @@ class AppDependencies {
       () => SelectionExportRepositoryImpl(i.get(), const [
         TextSelectionFormat(),
       ]),
+    );
+
+    i.registerFactory(() => SoundPresetsDatasource(SharedPreferencesAsync()));
+    i.registerFactory<SoundPresetRepository>(
+      () => SoundPresetRepositoryImpl(i.get()),
     );
 
     // One play-along per process: the piano feeds it every note played.

@@ -262,8 +262,59 @@ class PlayAlongController {
     }
   }
 
-  // On the piano's hot path.
-  void notePlayed(int note) => playAlongRepository.notePlayed(note);
+  // On the piano's hot path, after the sound. Restarting on mistakes, a
+  // note that isn't the step's is held as wrong until it is let go.
+  void notePlayed(int note) {
+    final state = store.state;
+    if (viewStore.state.restartOnMistakes &&
+        state is PlayAlongStoreReadyState &&
+        !state.listening &&
+        state.step != null &&
+        !state.step!.notes.contains(note)) {
+      store.state = state.copyWith(wrongNotes: {...state.wrongNotes, note});
+      return;
+    }
+    playAlongRepository.notePlayed(note);
+  }
+
+  // On the piano's hot path, after the sound: letting go of the last wrong
+  // note held goes back (see _restart).
+  void noteReleased(int note) {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState ||
+        !state.wrongNotes.contains(note)) {
+      return;
+    }
+    final wrong = {...state.wrongNotes}..remove(note);
+    store.state = state.copyWith(wrongNotes: wrong);
+    if (wrong.isEmpty) {
+      _restart();
+    }
+  }
+
+  void setRestartOnMistakes(bool on) {
+    _updateView((s) => s.copyWith(restartOnMistakes: on));
+    final state = store.state;
+    if (!on && state is PlayAlongStoreReadyState) {
+      store.state = state.copyWith(wrongNotes: const {});
+    }
+  }
+
+  // To the loop's start, or without a loop, the start of the bar the
+  // mistake was in.
+  void _restart() {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    if (state.loopStart != null || state.loopEnd != null) {
+      startFrom(state.from);
+      return;
+    }
+    final beats = state.song.score.beatsPerBar;
+    final at = state.step?.quarters ?? cursor.quarters;
+    startFrom(((at + 1e-6) / beats).floor() * beats.toDouble());
+  }
 
   // The song plays its parts from the cursor, through the piano: advance
   // returns the notes to play.

@@ -174,6 +174,15 @@ class SoloudKeysDatasource {
   void setReverbMix(double wet) =>
       _bus?.filters.freeverbFilter.wet().value = wet;
 
+  void setReverbRoom({required double size, required double damp}) {
+    final reverb = _bus?.filters.freeverbFilter;
+    if (reverb == null) {
+      return;
+    }
+    reverb.roomSize().value = size;
+    reverb.damp().value = damp;
+  }
+
   void setPitchBend(double semitones) {
     _bendSemitones = semitones;
     _applyPitch();

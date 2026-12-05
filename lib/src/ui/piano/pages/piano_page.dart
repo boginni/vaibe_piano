@@ -6,6 +6,7 @@ import '../../../domain/dto/entities/midi_shortcut.dart';
 import '../../../domain/dto/entities/note_name.dart';
 import '../../devices/components/audio_output_menu_component.dart';
 import '../../midi_shortcuts/components/midi_shortcut_key_component.dart';
+import '../../sound_presets/components/sound_presets_component.dart';
 import '../../devices/components/midi_input_component.dart';
 import '../../devices/controllers/audio_output_store.dart';
 import '../../devices/controllers/midi_input_store.dart';
@@ -268,22 +269,44 @@ class _PianoPageState extends State<PianoPage> {
                   ),
                   PianoPanel.controls => Padding(
                     padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
-                    child: ValueListenableBuilder(
-                      valueListenable: store,
-                      builder: (context, state, child) => switch (state) {
-                        PianoStoreReadyState() => PianoControlsComponent(
-                          controls: state.controls,
-                          pitchBend: state.pitchBend,
-                          onControl: controller.setControl,
-                          onPitchBend: controller.setPitchBend,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: ValueListenableBuilder(
+                            valueListenable: store,
+                            builder: (context, state, child) => switch (state) {
+                              PianoStoreReadyState() => PianoControlsComponent(
+                                controls: state.controls,
+                                pitchBend: state.pitchBend,
+                                onControl: controller.setControl,
+                                onPitchBend: controller.setPitchBend,
+                              ),
+                              _ => const PianoControlsComponent(
+                                controls: {},
+                                pitchBend: 0,
+                                onControl: null,
+                                onPitchBend: null,
+                              ),
+                            },
+                          ),
                         ),
-                        _ => const PianoControlsComponent(
-                          controls: {},
-                          pitchBend: 0,
-                          onControl: null,
-                          onPitchBend: null,
+                        const SizedBox(width: 12),
+                        ValueListenableBuilder(
+                          valueListenable:
+                              controller.soundPresetsController.store,
+                          builder: (context, presets, child) =>
+                              SoundPresetsComponent(
+                                presets: presets,
+                                onApply: controller.applyPreset,
+                                onSave: (name) => controller
+                                    .soundPresetsController
+                                    .save(name, controller.controls),
+                                onDelete:
+                                    controller.soundPresetsController.delete,
+                              ),
                         ),
-                      },
+                      ],
                     ),
                   ),
                 },
@@ -342,6 +365,8 @@ class _PianoPageState extends State<PianoPage> {
                                         onTogglePart: playAlong.togglePart,
                                         onHands: playAlong.setHands,
                                         onOtherHand: playAlong.setOtherHand,
+                                        onRestartOnMistakes:
+                                            playAlong.setRestartOnMistakes,
                                         onLoopStart: playAlong.setLoopStart,
                                         onLoopEnd: playAlong.setLoopEnd,
                                         onClearLoop: playAlong.clearLoop,
@@ -426,6 +451,10 @@ class _PianoPageState extends State<PianoPage> {
                                 expectedNotes: switch (song) {
                                   PlayAlongStoreReadyState() =>
                                     song.expectedNotes,
+                                  _ => const {},
+                                },
+                                wrongNotes: switch (song) {
+                                  PlayAlongStoreReadyState() => song.wrongNotes,
                                   _ => const {},
                                 },
                                 onKeyDown: controller.pressKey,

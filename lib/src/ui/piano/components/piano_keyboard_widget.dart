@@ -10,6 +10,7 @@ class PianoKeyboardWidget extends StatefulWidget {
     super.key,
     required this.pressedNotes,
     this.expectedNotes = const {},
+    this.wrongNotes = const {},
     required this.onKeyDown,
     required this.onKeyUp,
   });
@@ -18,6 +19,9 @@ class PianoKeyboardWidget extends StatefulWidget {
 
   // Keys to play next, marked until they are pressed.
   final Set<int> expectedNotes;
+
+  // Keys pressed that were not to be played, marked while held.
+  final Set<int> wrongNotes;
   final ValueChanged<int> onKeyDown;
   final ValueChanged<int> onKeyUp;
 
@@ -68,8 +72,10 @@ class _PianoKeyboardWidgetState extends State<PianoKeyboardWidget> {
             painter: _KeyboardPainter(
               pressedNotes: Set.of(widget.pressedNotes),
               expectedNotes: Set.of(widget.expectedNotes),
+              wrongNotes: Set.of(widget.wrongNotes),
               accent: Theme.of(context).colorScheme.primary,
               expected: Theme.of(context).colorScheme.tertiary,
+              wrong: Theme.of(context).colorScheme.error,
             ),
           ),
         );
@@ -132,14 +138,18 @@ class _KeyboardPainter extends CustomPainter {
   _KeyboardPainter({
     required this.pressedNotes,
     required this.expectedNotes,
+    required this.wrongNotes,
     required this.accent,
     required this.expected,
+    required this.wrong,
   });
 
   final Set<int> pressedNotes;
   final Set<int> expectedNotes;
+  final Set<int> wrongNotes;
   final Color accent;
   final Color expected;
+  final Color wrong;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -160,7 +170,9 @@ class _KeyboardPainter extends CustomPainter {
       canvas.drawRRect(
         shape,
         Paint()
-          ..color = pressed
+          ..color = wrongNotes.contains(note)
+              ? Color.lerp(Colors.white, wrong, 0.7)!
+              : pressed
               ? Color.lerp(Colors.white, accent, 0.65)!
               : expectedNotes.contains(note)
               ? Color.lerp(Colors.white, expected, 0.45)!
@@ -181,7 +193,9 @@ class _KeyboardPainter extends CustomPainter {
       canvas.drawRRect(
         shape,
         Paint()
-          ..color = pressedNotes.contains(note)
+          ..color = wrongNotes.contains(note)
+              ? wrong
+              : pressedNotes.contains(note)
               ? accent
               : expectedNotes.contains(note)
               ? Color.lerp(const Color(0xFF17171B), expected, 0.7)!
@@ -211,6 +225,8 @@ class _KeyboardPainter extends CustomPainter {
   bool shouldRepaint(_KeyboardPainter old) =>
       old.accent != accent ||
       old.expected != expected ||
+      old.wrong != wrong ||
+      !setEquals(old.wrongNotes, wrongNotes) ||
       !setEquals(old.pressedNotes, pressedNotes) ||
       !setEquals(old.expectedNotes, expectedNotes);
 }

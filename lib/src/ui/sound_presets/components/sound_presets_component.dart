@@ -1,0 +1,103 @@
+import 'package:app_l10n/app_l10n.dart';
+import 'package:flutter/material.dart';
+
+import '../../../domain/dto/entities/sound_preset_entity.dart';
+
+// A menu of the presets: built in first, then the saved ones (each can be
+// deleted), and saving the controls as they are now under a name.
+class SoundPresetsComponent extends StatelessWidget {
+  const SoundPresetsComponent({
+    super.key,
+    required this.presets,
+    required this.onApply,
+    required this.onSave,
+    required this.onDelete,
+  });
+
+  final List<SoundPresetEntity> presets;
+  final ValueChanged<SoundPresetEntity> onApply;
+  final ValueChanged<String> onSave;
+  final ValueChanged<String> onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final saved = [
+      for (final preset in presets)
+        if (preset.name != null) preset,
+    ];
+    return MenuAnchor(
+      menuChildren: [
+        for (final preset in presets)
+          if (preset.builtIn case final builtIn?)
+            MenuItemButton(
+              onPressed: () => onApply(preset),
+              child: Text(_builtInName(context, builtIn)),
+            ),
+        if (saved.isNotEmpty) const Divider(),
+        for (final preset in saved)
+          MenuItemButton(
+            onPressed: () => onApply(preset),
+            trailingIcon: IconButton(
+              tooltip: l10n.delete_this_preset,
+              icon: const Icon(Icons.close, size: 18),
+              onPressed: () => onDelete(preset.name!),
+            ),
+            child: Text(preset.name!),
+          ),
+        const Divider(),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.save_outlined),
+          onPressed: () => _askName(context),
+          child: Text(l10n.save_these_settings),
+        ),
+      ],
+      builder: (context, menu, child) => OutlinedButton.icon(
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+        icon: const Icon(Icons.tune),
+        label: Text(l10n.presets),
+      ),
+    );
+  }
+
+  Future<void> _askName(BuildContext context) async {
+    final l10n = context.l10n;
+    final field = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.save_these_settings),
+        content: TextField(
+          controller: field,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.name),
+          onSubmitted: (name) => Navigator.of(context).pop(name),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(field.text),
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    field.dispose();
+    if (name != null && name.trim().isNotEmpty) {
+      onSave(name);
+    }
+  }
+
+  static String _builtInName(
+    BuildContext context,
+    BuiltInSoundPreset preset,
+  ) => switch (preset) {
+    BuiltInSoundPreset.piano => context.l10n.clean_piano,
+    BuiltInSoundPreset.concertHall => context.l10n.concert_hall,
+    BuiltInSoundPreset.cathedralOrgan => context.l10n.cathedral_organ,
+    BuiltInSoundPreset.softPad => context.l10n.soft_pad,
+  };
+}

@@ -14,6 +14,8 @@ class PianoRepositoryImpl implements PianoRepository {
   static const double _maxCutoff = 16000;
   static const double _minResonance = 0.7;
   static const double _maxResonance = 6;
+  // The filter's own ceiling.
+  static const double _topResonance = 20;
   static const double _bendRange = 2;
 
   final SoloudKeysDatasource keys;
@@ -48,7 +50,7 @@ class PianoRepositoryImpl implements PianoRepository {
           _sustained.clear();
         }
       case ControlChange(:final control, :final value):
-        _setControl(control, value.clamp(0.0, 1.0));
+        _setControl(control, value.clamp(0.0, control.max));
       case PitchBend(:final amount):
         keys.setPitchBend(_bendRange * amount.clamp(-1.0, 1.0));
     }
@@ -76,8 +78,12 @@ class PianoRepositoryImpl implements PianoRepository {
         // Pitch is heard logarithmically, so sweep the filter that way too.
         keys.setCutoff(_minCutoff * math.pow(_maxCutoff / _minCutoff, amount));
       case .resonance:
+        // Past 100% it goes on up to the filter's own limit.
         keys.setResonance(
-          _minResonance * math.pow(_maxResonance / _minResonance, amount),
+          amount <= 1
+              ? _minResonance * math.pow(_maxResonance / _minResonance, amount)
+              : _maxResonance *
+                    math.pow(_topResonance / _maxResonance, amount - 1),
         );
       case .attack:
         keys.attackTime = Duration(
@@ -88,7 +94,12 @@ class PianoRepositoryImpl implements PianoRepository {
       case .delay:
         keys.setEchoMix(0.5 * amount);
       case .reverb:
-        keys.setReverbMix(0.5 * amount);
+        // Past 100% the mix goes on to all reverb, and the room grows larger
+        // and brighter: a cathedral.
+        final beyond = math.max(0.0, amount - 1);
+        keys
+          ..setReverbMix(0.5 * amount)
+          ..setReverbRoom(size: 0.75 + 0.23 * beyond, damp: 0.5 - 0.3 * beyond);
       case .modulation:
         keys.setVibrato(0.5 * amount);
     }

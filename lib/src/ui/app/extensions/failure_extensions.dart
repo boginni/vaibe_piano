@@ -3,6 +3,7 @@ import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../domain/failures/midi_shortcut_failure.dart';
+import '../../../domain/failures/sound_preset_failure.dart';
 import '../../../domain/failures/audio_engine_failure.dart';
 import '../../../domain/failures/audio_output_failure.dart';
 import '../../../domain/failures/instrument_load_failure.dart';
@@ -31,6 +32,7 @@ extension FailureL10n on Failure {
       RecentSongsFailure() => l10n.could_not_read_the_recent_songs,
       SelectionExportFailure() => l10n.could_not_export_the_loop,
       MidiShortcutFailure() => l10n.could_not_keep_the_midi_shortcuts,
+      SoundPresetFailure() => l10n.could_not_keep_the_sound_presets,
       SongLoadFailure(:final path) => l10n.could_not_open_x(
         path.split('/').last,
       ),

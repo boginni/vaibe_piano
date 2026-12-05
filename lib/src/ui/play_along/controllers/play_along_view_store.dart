@@ -29,6 +29,7 @@ final class PlayAlongViewStoreState {
     this.speed = 1,
     this.hands = PlayAlongHands.both,
     this.otherHand = false,
+    this.restartOnMistakes = false,
     this.letterNames = const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
     this.solfegeNames = const ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
   });
@@ -54,6 +55,10 @@ final class PlayAlongViewStoreState {
 
   // With one hand practised, the song plays the other one.
   final bool otherHand;
+
+  // A wrong note sounds, and letting go of it goes back to the loop's start
+  // (the bar's, without a loop).
+  final bool restartOnMistakes;
 
   // The seven note names, C to B, in the app's language.
   final List<String> letterNames;
@@ -81,6 +86,7 @@ final class PlayAlongViewStoreState {
     double? speed,
     PlayAlongHands? hands,
     bool? otherHand,
+    bool? restartOnMistakes,
     List<String>? letterNames,
     List<String>? solfegeNames,
   }) {
@@ -91,6 +97,7 @@ final class PlayAlongViewStoreState {
       speed: speed ?? this.speed,
       hands: hands ?? this.hands,
       otherHand: otherHand ?? this.otherHand,
+      restartOnMistakes: restartOnMistakes ?? this.restartOnMistakes,
       letterNames: letterNames ?? this.letterNames,
       solfegeNames: solfegeNames ?? this.solfegeNames,
     );

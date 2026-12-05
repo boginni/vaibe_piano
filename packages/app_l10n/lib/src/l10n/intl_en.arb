@@ -195,5 +195,29 @@
   "export_the_song": "Export the song",
   "copy_as_text_to_paste_into_a_chat": "Copy as text (to paste into a chat)",
   "copied_paste_it_where_you_like": "Copied: paste it where you like",
-  "could_not_export_the_loop": "Could not export the loop"
+  "could_not_export_the_loop": "Could not export the loop",
+  "x_y_percent": "{x} {y}%",
+  "@x_y_percent": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "int"
+      }
+    }
+  },
+  "presets": "Presets",
+  "clean_piano": "Clean piano",
+  "concert_hall": "Concert hall",
+  "cathedral_organ": "Cathedral organ",
+  "soft_pad": "Soft pad",
+  "save_these_settings": "Save these settings…",
+  "delete_this_preset": "Delete this preset",
+  "name": "Name",
+  "cancel": "Cancel",
+  "save": "Save",
+  "could_not_keep_the_sound_presets": "Could not keep the sound presets",
+  "restart_on_mistakes": "Restart on mistakes",
+  "a_wrong_note_sounds_letting_go_of_it_goes_back": "A wrong note sounds; letting go of it goes back to the loop's start, or the bar's"
 }

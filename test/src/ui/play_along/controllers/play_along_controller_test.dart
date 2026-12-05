@@ -601,4 +601,68 @@ void main() {
       expect(export, SelectionExport.text);
     },
   );
+
+  test(
+    'given restarting on mistakes, no loop, waiting on the chord on beat 3 '
+    'when a wrong note is struck and let go '
+    'then nothing moves while it is held, then it goes back to the bar',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..setRestartOnMistakes(true)
+        ..notePlayed(60)
+        ..notePlayed(48)
+        ..notePlayed(62);
+      run(2000);
+      expect(ready().expectedNotes, {64, 67});
+
+      controller.notePlayed(65);
+      expect(ready().wrongNotes, {65});
+      expect(ready().expectedNotes, {64, 67});
+
+      controller.noteReleased(65);
+
+      expect(ready().wrongNotes, isEmpty);
+      expect(cursor.quarters, 0);
+      expect(ready().expectedNotes, {60, 48});
+    },
+  );
+
+  test(
+    'given restarting on mistakes and a loop from the second note '
+    'when two wrong notes are struck '
+    'then it goes back to the loop when the last of them is let go',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..setRestartOnMistakes(true)
+        ..seek(const Duration(milliseconds: 500))
+        ..setLoopStart()
+        ..notePlayed(62)
+        ..notePlayed(65)
+        ..notePlayed(66)
+        ..noteReleased(65);
+      expect(ready().wrongNotes, {66});
+      expect(ready().expectedNotes, {64, 67});
+
+      controller.noteReleased(66);
+
+      expect(cursor.quarters, 1);
+      expect(ready().expectedNotes, {62});
+    },
+  );
+
+  test(
+    'given restarting on mistakes off '
+    'when a wrong note is struck '
+    'then it is let go as before',
+    () async {
+      await controller.load('/songs/sheet.json');
+
+      controller.notePlayed(65);
+
+      expect(ready().wrongNotes, isEmpty);
+      expect(ready().expectedNotes, {60, 48});
+    },
+  );
 }

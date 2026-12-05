@@ -45,6 +45,7 @@ sealed class PlayAlongStoreState {
     listening: false,
     loopStart: null,
     loopEnd: null,
+    wrongNotes: const {},
   );
 }
 
@@ -71,6 +72,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     required this.listening,
     required this.loopStart,
     required this.loopEnd,
+    required this.wrongNotes,
   });
 
   static const _unchanged = Object();
@@ -95,6 +97,9 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
 
   // When its last note starts; null for no loop.
   final double? loopEnd;
+
+  // Keys held that were not the step's, while restarting on mistakes.
+  final Set<int> wrongNotes;
 
   double get end => (song.score.bars * song.score.beatsPerBar).toDouble();
 
@@ -128,6 +133,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     bool? listening,
     Object? loopStart = _unchanged,
     Object? loopEnd = _unchanged,
+    Set<int>? wrongNotes,
   }) {
     return PlayAlongStoreReadyState(
       song: song,
@@ -143,6 +149,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
       loopEnd: identical(loopEnd, _unchanged)
           ? this.loopEnd
           : loopEnd as double?,
+      wrongNotes: wrongNotes ?? this.wrongNotes,
     );
   }
 }

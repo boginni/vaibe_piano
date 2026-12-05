@@ -37,6 +37,7 @@ class PianoControlsComponent extends StatelessWidget {
               controls[control] ?? control.initial,
             ),
             value: controls[control] ?? control.initial,
+            max: control.max,
             onChanged: onControl == null
                 ? null
                 : (value) => onControl(control, value),
@@ -61,11 +62,13 @@ class _LabelledSlider extends StatelessWidget {
     required this.onChanged,
     this.onChangeEnd,
     this.min = 0,
+    this.max = 1,
   });
 
   final String label;
   final double value;
   final double min;
+  final double max;
   final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onChangeEnd;
 
@@ -84,7 +87,8 @@ class _LabelledSlider extends StatelessWidget {
           ),
           Slider(
             min: min,
-            value: value.clamp(min, 1.0),
+            max: max,
+            value: value.clamp(min, max),
             onChanged: onChanged,
             onChangeEnd: onChangeEnd,
           ),

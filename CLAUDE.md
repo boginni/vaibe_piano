@@ -27,7 +27,7 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 106 tests, all passing today
+flutter test                    # 128 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -122,10 +122,10 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - Naming: `XComponent` is a section owned by one page; `XWidget` is a small reusable
   piece (`PianoKeyboardWidget` is a design-system candidate).
 - Features: `piano` (the route, page and keyboard), `devices` (MIDI input and audio
-  output), `metronome`, `play_along` and `midi_shortcuts`. `PianoController`
-  orchestrates the others through child controllers, as music_transcriber's
-  `ProjectsController` does with `server_status`. It feeds every `NoteOn` to the
-  play-along after the sound.
+  output), `metronome`, `play_along`, `midi_shortcuts` and `sound_presets`.
+  `PianoController` orchestrates the others through child controllers, as
+  music_transcriber's `ProjectsController` does with `server_status`. It feeds the
+  player's notes and releases to the play-along after the sound.
 - Play-along: `PlayAlongRepositoryImpl` holds the waiting rules (pure, unit-tested);
   `PlayAlongStepModel` turns a score into steps. The cursor moves every frame, so it
   lives in `PlayAlongCursorStore` (the sheet's `ScorePlayhead`), driven by a `Ticker` in
@@ -153,6 +153,16 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - The other hand: with one hand practised and `otherHand` on (`PlayAlongViewStore`),
   `advance` plays the other hand's notes as the cursor passes them, as listening does
   (`PlayAlongNoteEntity.right`/`left`).
+- Restart on mistakes (`PlayAlongViewStore.restartOnMistakes`): a note that isn't the
+  step's still sounds and is held as wrong (red on the keyboard); letting go of the
+  last one goes back to the loop's start, or the bar's without a loop. The piano feeds
+  the play-along only the player's notes and releases (`perform`); what the song plays
+  itself only sounds (`_performAll`).
+- Sound presets (`ui/sound_presets`): built in (`SoundPresetRepositoryImpl.builtIn`) and
+  saved by name with `shared_preferences`; `PianoController.applyPreset` sets every
+  control. Reverb and resonance reach 200% (`PianoControl.max`): past 100% the reverb
+  is all wet in a larger room, the resonance goes on to the filter's limit; a knob's
+  whole turn covers a control's whole range.
 - Export: a `SheetSelectionEntity` (a span of the song and its parts; today the loop,
   or the whole song without one) goes out through `SelectionExportRepository`, one
   `SelectionFormat` strategy per `SelectionExport` (`external/dto/models/

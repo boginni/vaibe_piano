@@ -3,12 +3,14 @@ import '../../../domain/dto/entities/instrument_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/midi_shortcut.dart';
 import '../../../domain/dto/entities/piano_control.dart';
+import '../../../domain/dto/entities/sound_preset_entity.dart';
 import '../../../domain/repositories/piano_repository.dart';
 import '../../../domain/repositories/sound_repository.dart';
 import '../../devices/controllers/audio_output_controller.dart';
 import '../../devices/controllers/midi_input_controller.dart';
 import '../../metronome/controllers/metronome_controller.dart';
 import '../../midi_shortcuts/controllers/midi_shortcuts_controller.dart';
+import '../../sound_presets/controllers/sound_presets_controller.dart';
 import '../../play_along/controllers/play_along_controller.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import 'piano_store.dart';
@@ -25,6 +27,7 @@ class PianoController {
     required this.metronomeController,
     required this.playAlongController,
     required this.midiShortcutsController,
+    required this.soundPresetsController,
   });
 
   static const double pointerVelocity = 0.75;
@@ -38,6 +41,7 @@ class PianoController {
   final MetronomeController metronomeController;
   final PlayAlongController playAlongController;
   final MidiShortcutsController midiShortcutsController;
+  final SoundPresetsController soundPresetsController;
 
   Future<void> init() async {
     if (store.state is! PianoStoreInitialState) {
@@ -72,6 +76,7 @@ class PianoController {
     await Future.wait([
       audioOutputController.refresh(),
       midiShortcutsController.init(),
+      soundPresetsController.init(),
     ]);
 
     if (listed.isFailure) {
@@ -86,16 +91,29 @@ class PianoController {
     releaseAll();
   }
 
+  // What the player plays: it sounds, then the play-along hears it.
   void perform(MidiEvent event) {
+    if (!_sound(event)) {
+      return;
+    }
+    switch (event) {
+      case NoteOn(:final note):
+        playAlongController.notePlayed(note);
+      case NoteOff(:final note):
+        playAlongController.noteReleased(note);
+      default:
+    }
+  }
+
+  // Whether it sounded: nothing does until the piano is ready.
+  bool _sound(MidiEvent event) {
     final state = store.state;
     if (state is! PianoStoreReadyState) {
-      return;
+      return false;
     }
     pianoRepository.perform(event);
     store.state = state.after(event);
-    if (event is NoteOn) {
-      playAlongController.notePlayed(event.note);
-    }
+    return true;
   }
 
   // A key given a shortcut does its action instead of sounding.
@@ -169,9 +187,11 @@ class PianoController {
     }
   }
 
+  // What the song plays itself (listening, the other hand): it sounds and
+  // lights up, but isn't the player's, so the play-along doesn't hear it.
   void _performAll(List<MidiEvent> events) {
     for (final event in events) {
-      perform(event);
+      _sound(event);
     }
   }
 
@@ -185,6 +205,19 @@ class PianoController {
 
   void setPedal({required bool pressed}) =>
       perform(SustainPedal(pressed: pressed));
+
+  // Every control at once, as the preset has it.
+  void applyPreset(SoundPresetEntity preset) {
+    for (final MapEntry(:key, :value) in preset.controls.entries) {
+      setControl(key, value);
+    }
+  }
+
+  // The controls as they are now, to save as a preset.
+  Map<PianoControl, double> get controls => switch (store.state) {
+    PianoStoreReadyState(:final controls) => controls,
+    _ => {for (final control in PianoControl.values) control: control.initial},
+  };
 
   void setControl(PianoControl control, double value) =>
       perform(ControlChange(control, value));

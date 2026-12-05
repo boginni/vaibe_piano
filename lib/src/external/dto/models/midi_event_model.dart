@@ -42,7 +42,10 @@ abstract final class MidiEventModel {
         return SustainPedal(pressed: value >= 64);
       }
       final control = _controls[number];
-      return control == null ? null : ControlChange(control, value / 127);
+      // A knob's whole turn is the control's whole range, past 100% too.
+      return control == null
+          ? null
+          : ControlChange(control, value / 127 * control.max);
     }
 
     final pitchBend = _pitchBend.firstMatch(line);
