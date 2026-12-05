@@ -35,6 +35,7 @@ class PlayAlongBarComponent extends StatelessWidget {
     required this.onZoomOut,
     required this.onResetZoom,
     required this.onStartOver,
+    this.startOverKey,
     required this.onClose,
   });
 
@@ -61,6 +62,9 @@ class PlayAlongBarComponent extends StatelessWidget {
   final VoidCallback onZoomOut;
   final VoidCallback onResetZoom;
   final VoidCallback onStartOver;
+
+  // The MIDI key that starts over, set beside the button.
+  final Widget? startOverKey;
   final VoidCallback onClose;
 
   @override
@@ -136,6 +140,7 @@ class PlayAlongBarComponent extends StatelessWidget {
                   color: context.colorScheme.primary,
                 ),
               ),
+            ?startOverKey,
             IconButton(
               tooltip: l10n.start_over,
               onPressed: onStartOver,

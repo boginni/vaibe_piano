@@ -12,6 +12,8 @@ import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_controller.dar
 import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_store.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
+import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_controller.dart';
+import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_store.dart';
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
@@ -29,11 +31,13 @@ import '../../../fixtures/song_fixture.dart';
 void main() {
   late FakePianoRepository piano;
   late FakeMetronomeRepository metronome;
+  late FakeMidiShortcutRepository shortcuts;
   late FakeSongRepository songs;
 
   Future<void> pumpPage(WidgetTester tester) async {
     piano = FakePianoRepository();
     metronome = FakeMetronomeRepository();
+    shortcuts = FakeMidiShortcutRepository();
     songs = FakeSongRepository();
     tester.view.physicalSize = const Size(1600, 900);
     tester.view.devicePixelRatio = 1;
@@ -60,6 +64,10 @@ void main() {
             metronomeController: MetronomeController(
               metronome,
               store: MetronomeStore(),
+            ),
+            midiShortcutsController: MidiShortcutsController(
+              shortcuts,
+              store: MidiShortcutsStore(),
             ),
             playAlongController: PlayAlongController(
               songs,

@@ -7,7 +7,9 @@ import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_input_status_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_step_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
+import 'package:vaibe_piano/src/domain/repositories/midi_shortcut_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/audio_output_repository.dart';
@@ -158,7 +160,12 @@ class FakePlayAlongRepository implements PlayAlongRepository {
     required double from,
     double? until,
     required void Function(PlayAlongStepEntity? step) onStep,
-  }) => started = true;
+  }) {
+    started = true;
+    startedFrom.add(from);
+  }
+
+  final List<double> startedFrom = [];
 
   @override
   void notePlayed(int note) => played.add(note);
@@ -173,4 +180,18 @@ class FakePlayAlongRepository implements PlayAlongRepository {
     SongEntity song, {
     required Set<String> parts,
   }) => notes;
+}
+
+class FakeMidiShortcutRepository implements MidiShortcutRepository {
+  Result<Map<MidiShortcut, int>> loaded = const Result.success({});
+  final List<Map<MidiShortcut, int>> saved = [];
+
+  @override
+  Future<Result<Map<MidiShortcut, int>>> load() async => loaded;
+
+  @override
+  Future<Result<void>> save(Map<MidiShortcut, int> shortcuts) async {
+    saved.add(shortcuts);
+    return const Result.success();
+  }
 }

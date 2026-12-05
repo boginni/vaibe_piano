@@ -122,9 +122,10 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - Naming: `XComponent` is a section owned by one page; `XWidget` is a small reusable
   piece (`PianoKeyboardWidget` is a design-system candidate).
 - Features: `piano` (the route, page and keyboard), `devices` (MIDI input and audio
-  output), `metronome` and `play_along`. `PianoController` orchestrates the others
-  through child controllers, as music_transcriber's `ProjectsController` does with
-  `server_status`. It feeds every `NoteOn` to the play-along after the sound.
+  output), `metronome`, `play_along` and `midi_shortcuts`. `PianoController`
+  orchestrates the others through child controllers, as music_transcriber's
+  `ProjectsController` does with `server_status`. It feeds every `NoteOn` to the
+  play-along after the sound.
 - Play-along: `PlayAlongRepositoryImpl` holds the waiting rules (pure, unit-tested);
   `PlayAlongStepModel` turns a score into steps. The cursor moves every frame, so it
   lives in `PlayAlongCursorStore` (the sheet's `ScorePlayhead`), driven by a `Ticker` in
@@ -150,6 +151,11 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - The other hand: with one hand practised and `otherHand` on (`PlayAlongViewStore`),
   `advance` plays the other hand's notes as the cursor passes them, as listening does
   (`PlayAlongNoteEntity.right`/`left`).
+- MIDI shortcuts (`ui/midi_shortcuts`): a key of the MIDI keyboard can be given an
+  action (`MidiShortcut`, today start over), learnt from the next key pressed and kept
+  with `shared_preferences`. `PianoController` asks `MidiShortcutsController.handle`
+  before sounding a MIDI event (a map lookup, on the hot path): a shortcut's key fires
+  its action and never sounds; the mouse and computer keyboard still play it.
 - Speed (in `PlayAlongViewStore`) paces both listening and the cursor. A metronome
   following the song (`MetronomeController.follow`) stops its own clock: the piano
   controller sounds the steps the cursor passes (`clickBetween`), so the clicks land on

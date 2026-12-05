@@ -103,5 +103,9 @@
   "the_song_plays_the_hand_you_are_not_practising": "A música toca a mão que você não está praticando",
   "bar_x": "Compasso {x}",
   "start_the_loop_at_the_cursors_note": "Começar a repetição na nota do cursor",
-  "end_the_loop_with_the_cursors_note": "Terminar a repetição na nota do cursor"
+  "end_the_loop_with_the_cursors_note": "Terminar a repetição na nota do cursor",
+  "press_a_midi_key": "Aperte uma tecla MIDI…",
+  "set_a_midi_key_that_starts_over": "Escolher uma tecla MIDI que recomeça",
+  "the_midi_key_that_starts_over_tap_to_change_it": "A tecla MIDI que recomeça: toque para trocar",
+  "could_not_keep_the_midi_shortcuts": "Não foi possível guardar os atalhos MIDI"
 }

@@ -4,6 +4,7 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../domain/repositories/midi_shortcut_repository.dart';
 import '../../domain/repositories/audio_output_repository.dart';
 import '../../domain/repositories/metronome_repository.dart';
 import '../../domain/repositories/midi_input_repository.dart';
@@ -15,12 +16,14 @@ import '../../external/datasources/alsa_midi_datasource.dart';
 import '../../external/datasources/soloud_engine_datasource.dart';
 import '../../external/datasources/soloud_keys_datasource.dart';
 import '../../external/datasources/soloud_percussion_datasource.dart';
+import '../../external/datasources/midi_shortcuts_datasource.dart';
 import '../../external/datasources/recent_songs_datasource.dart';
 import '../../external/datasources/song_file_datasource.dart';
 import '../../external/datasources/soundfont_datasource.dart';
 import '../../external/datasources/synth_piano_datasource.dart';
 import '../../external/dto/models/song_formats/music_xml_song_format.dart';
 import '../../external/dto/models/song_formats/sheet_json_song_format.dart';
+import '../../external/repositories/midi_shortcut_repository_impl.dart';
 import '../../external/repositories/audio_output_repository_impl.dart';
 import '../../external/repositories/metronome_repository_impl.dart';
 import '../../external/repositories/midi_input_repository_impl.dart';
@@ -92,6 +95,11 @@ class AppDependencies {
         MusicXmlSongFormat(),
         SheetJsonSongFormat(),
       ]),
+    );
+
+    i.registerFactory(() => MidiShortcutsDatasource(SharedPreferencesAsync()));
+    i.registerFactory<MidiShortcutRepository>(
+      () => MidiShortcutRepositoryImpl(i.get()),
     );
 
     // One play-along per process: the piano feeds it every note played.

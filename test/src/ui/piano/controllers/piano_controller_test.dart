@@ -4,6 +4,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/instrument_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/instrument_family.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
@@ -12,6 +13,8 @@ import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_controller.dar
 import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_store.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
+import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_controller.dart';
+import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_store.dart';
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
@@ -38,6 +41,7 @@ void main() {
   late FakeMidiInputRepository midi;
   late FakePlayAlongRepository playAlong;
   late FakeMetronomeRepository metronome;
+  late FakeMidiShortcutRepository shortcuts;
   late PianoStore store;
   late PianoController controller;
 
@@ -47,6 +51,7 @@ void main() {
     midi = FakeMidiInputRepository();
     playAlong = FakePlayAlongRepository();
     metronome = FakeMetronomeRepository();
+    shortcuts = FakeMidiShortcutRepository();
     store = PianoStore();
     controller = PianoController(
       sound,
@@ -61,6 +66,10 @@ void main() {
       metronomeController: MetronomeController(
         metronome,
         store: MetronomeStore(),
+      ),
+      midiShortcutsController: MidiShortcutsController(
+        shortcuts,
+        store: MidiShortcutsStore(),
       ),
       playAlongController: PlayAlongController(
         FakeSongRepository()..song = Result.success(songFixture()),
@@ -244,6 +253,32 @@ void main() {
         controller.metronomeController.store.state,
         isA<MetronomeStoreStoppedState>(),
       );
+    },
+  );
+
+  test(
+    'given the lowest key learnt as the start-over shortcut '
+    'when it is pressed on the MIDI keyboard during a song '
+    'then the song starts over and the key never sounds, '
+    'while the mouse still plays it',
+    () async {
+      await controller.init();
+      await controller.playAlongController.load('/songs/sheet.json');
+      controller.midiShortcutsController.learn(MidiShortcut.startOver);
+      midi.onEvent!(const NoteOn(21, 1));
+      midi.onEvent!(const NoteOff(21));
+      expect(shortcuts.saved.last, {MidiShortcut.startOver: 21});
+      playAlong.startedFrom.clear();
+
+      midi.onEvent!(const NoteOn(21, 1));
+      midi.onEvent!(const NoteOff(21));
+
+      expect(playAlong.startedFrom, [0]);
+      expect(piano.performed, isEmpty);
+      expect(playAlong.played, isEmpty);
+
+      controller.pressKey(21);
+      expect((piano.performed.single as NoteOn).note, 21);
     },
   );
 }

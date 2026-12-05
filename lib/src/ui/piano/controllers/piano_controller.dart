@@ -1,12 +1,14 @@
 import '../../../domain/dto/entities/audio_output_entity.dart';
 import '../../../domain/dto/entities/instrument_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
+import '../../../domain/dto/entities/midi_shortcut.dart';
 import '../../../domain/dto/entities/piano_control.dart';
 import '../../../domain/repositories/piano_repository.dart';
 import '../../../domain/repositories/sound_repository.dart';
 import '../../devices/controllers/audio_output_controller.dart';
 import '../../devices/controllers/midi_input_controller.dart';
 import '../../metronome/controllers/metronome_controller.dart';
+import '../../midi_shortcuts/controllers/midi_shortcuts_controller.dart';
 import '../../play_along/controllers/play_along_controller.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import 'piano_store.dart';
@@ -22,6 +24,7 @@ class PianoController {
     required this.audioOutputController,
     required this.metronomeController,
     required this.playAlongController,
+    required this.midiShortcutsController,
   });
 
   static const double pointerVelocity = 0.75;
@@ -34,6 +37,7 @@ class PianoController {
   final AudioOutputController audioOutputController;
   final MetronomeController metronomeController;
   final PlayAlongController playAlongController;
+  final MidiShortcutsController midiShortcutsController;
 
   Future<void> init() async {
     if (store.state is! PianoStoreInitialState) {
@@ -64,8 +68,11 @@ class PianoController {
       instrument: instrument,
       failure: listed.isFailure ? listed.failure : null,
     );
-    midiInputController.watch(onEvent: perform, onStopped: releaseAll);
-    await audioOutputController.refresh();
+    midiInputController.watch(onEvent: _performMidi, onStopped: releaseAll);
+    await Future.wait([
+      audioOutputController.refresh(),
+      midiShortcutsController.init(),
+    ]);
 
     if (listed.isFailure) {
       listed.failure.throwError();
@@ -90,6 +97,17 @@ class PianoController {
       playAlongController.notePlayed(event.note);
     }
   }
+
+  // A key given a shortcut does its action instead of sounding.
+  void _performMidi(MidiEvent event) {
+    if (!midiShortcutsController.handle(event, _shortcut)) {
+      perform(event);
+    }
+  }
+
+  void _shortcut(MidiShortcut shortcut) => switch (shortcut) {
+    MidiShortcut.startOver => playAlongController.startOver(),
+  };
 
   // The play-along plays through the piano while listening, so its notes
   // sound and light up like the player's, and are let go the same way. A

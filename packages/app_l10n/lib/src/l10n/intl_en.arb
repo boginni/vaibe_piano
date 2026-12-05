@@ -186,5 +186,9 @@
     }
   },
   "start_the_loop_at_the_cursors_note": "Start the loop at the note at the cursor",
-  "end_the_loop_with_the_cursors_note": "End the loop with the note at the cursor"
+  "end_the_loop_with_the_cursors_note": "End the loop with the note at the cursor",
+  "press_a_midi_key": "Press a MIDI key…",
+  "set_a_midi_key_that_starts_over": "Set a MIDI key that starts over",
+  "the_midi_key_that_starts_over_tap_to_change_it": "The MIDI key that starts over: tap to change it",
+  "could_not_keep_the_midi_shortcuts": "Could not keep the MIDI shortcuts"
 }

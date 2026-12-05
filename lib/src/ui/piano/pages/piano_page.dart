@@ -2,7 +2,10 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../domain/dto/entities/midi_shortcut.dart';
+import '../../../domain/dto/entities/note_name.dart';
 import '../../devices/components/audio_output_menu_component.dart';
+import '../../midi_shortcuts/components/midi_shortcut_key_component.dart';
 import '../../devices/components/midi_input_component.dart';
 import '../../devices/controllers/audio_output_store.dart';
 import '../../devices/controllers/midi_input_store.dart';
@@ -113,6 +116,7 @@ class _PianoPageState extends State<PianoPage> {
     final audioOutput = controller.audioOutputController;
     final metronome = controller.metronomeController;
     final playAlong = controller.playAlongController;
+    final shortcuts = controller.midiShortcutsController;
 
     return Scaffold(
       drawer: ValueListenableBuilder(
@@ -351,6 +355,28 @@ class _PianoPageState extends State<PianoPage> {
                                         onZoomOut: playAlong.zoomOut,
                                         onResetZoom: playAlong.resetZoom,
                                         onStartOver: playAlong.startOver,
+                                        startOverKey: ValueListenableBuilder(
+                                          valueListenable: shortcuts.store,
+                                          builder: (context, keys, child) =>
+                                              MidiShortcutKeyComponent(
+                                                keyName: switch (keys
+                                                    .keys[MidiShortcut
+                                                    .startOver]) {
+                                                  final note? =>
+                                                    NoteName.letter(note),
+                                                  null => null,
+                                                },
+                                                learning:
+                                                    keys.learning ==
+                                                    MidiShortcut.startOver,
+                                                onLearn: () => shortcuts.learn(
+                                                  MidiShortcut.startOver,
+                                                ),
+                                                onClear: () => shortcuts.clear(
+                                                  MidiShortcut.startOver,
+                                                ),
+                                              ),
+                                        ),
                                         onClose: controller.closeSong,
                                       ),
                                 ),
