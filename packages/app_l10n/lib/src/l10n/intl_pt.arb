@@ -107,5 +107,10 @@
   "press_a_midi_key": "Aperte uma tecla MIDI…",
   "set_a_midi_key_that_starts_over": "Escolher uma tecla MIDI que recomeça",
   "the_midi_key_that_starts_over_tap_to_change_it": "A tecla MIDI que recomeça: toque para trocar",
-  "could_not_keep_the_midi_shortcuts": "Não foi possível guardar os atalhos MIDI"
+  "could_not_keep_the_midi_shortcuts": "Não foi possível guardar os atalhos MIDI",
+  "export_the_loop": "Exportar a repetição",
+  "export_the_song": "Exportar a música",
+  "copy_as_text_to_paste_into_a_chat": "Copiar como texto (para colar num chat)",
+  "copied_paste_it_where_you_like": "Copiado: cole onde quiser",
+  "could_not_export_the_loop": "Não foi possível exportar a repetição"
 }

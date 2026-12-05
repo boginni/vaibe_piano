@@ -190,5 +190,10 @@
   "press_a_midi_key": "Press a MIDI key…",
   "set_a_midi_key_that_starts_over": "Set a MIDI key that starts over",
   "the_midi_key_that_starts_over_tap_to_change_it": "The MIDI key that starts over: tap to change it",
-  "could_not_keep_the_midi_shortcuts": "Could not keep the MIDI shortcuts"
+  "could_not_keep_the_midi_shortcuts": "Could not keep the MIDI shortcuts",
+  "export_the_loop": "Export the loop",
+  "export_the_song": "Export the song",
+  "copy_as_text_to_paste_into_a_chat": "Copy as text (to paste into a chat)",
+  "copied_paste_it_where_you_like": "Copied: paste it where you like",
+  "could_not_export_the_loop": "Could not export the loop"
 }

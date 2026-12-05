@@ -6,8 +6,11 @@ import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/play_along_hands.dart';
 import '../../../domain/dto/entities/play_along_note_entity.dart';
 import '../../../domain/dto/entities/play_along_step_entity.dart';
+import '../../../domain/dto/entities/selection_export.dart';
+import '../../../domain/dto/entities/sheet_selection_entity.dart';
 import '../../../domain/dto/entities/song_entity.dart';
 import '../../../domain/repositories/play_along_repository.dart';
+import '../../../domain/repositories/selection_export_repository.dart';
 import '../../../domain/repositories/song_repository.dart';
 import 'play_along_cursor_store.dart';
 import 'play_along_recent_store.dart';
@@ -17,7 +20,8 @@ import 'play_along_view_store.dart';
 class PlayAlongController {
   const PlayAlongController(
     this.songRepository,
-    this.playAlongRepository, {
+    this.playAlongRepository,
+    this.selectionExportRepository, {
     required this.store,
     required this.cursor,
     required this.viewStore,
@@ -27,6 +31,7 @@ class PlayAlongController {
 
   final SongRepository songRepository;
   final PlayAlongRepository playAlongRepository;
+  final SelectionExportRepository selectionExportRepository;
   final PlayAlongStore store;
   final PlayAlongCursorStore cursor;
   final PlayAlongViewStore viewStore;
@@ -120,17 +125,19 @@ class PlayAlongController {
     startFrom(0);
   }
 
-  // Kept within the loop, when there is one.
-  void startFrom(double at) {
+  // Anywhere, also outside the loop: playing goes back to the loop's start
+  // where it stops (see _stop).
+  void startFrom(double quarters) {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
       return;
     }
-    final quarters = state.loopEnd == null
-        ? at
-        : at.clamp(state.from, state.until - _beforeEnd);
     if (state.listening) {
-      cursor.update(quarters: quarters, until: state.until, playing: true);
+      cursor.update(
+        quarters: quarters,
+        until: _stop(state, quarters),
+        playing: true,
+      );
       return;
     }
     store.state = state.copyWith(step: null);
@@ -146,7 +153,7 @@ class PlayAlongController {
       parts: state.parts,
       hands: viewStore.state.hands,
       from: quarters,
-      until: state.loopEnd == null ? null : state.until,
+      until: _stop(state, quarters),
       onStep: _reach,
     );
   }
@@ -187,6 +194,27 @@ class PlayAlongController {
         ? state.copyWith(loopStart: note, loopEnd: start)
         : state.copyWith(loopStart: start, loopEnd: note);
     startOver();
+  }
+
+  // The loop (the whole song when there is none), your parts only, onto the
+  // clipboard as `export`.
+  Future<void> exportLoop(SelectionExport export) async {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    final result = await selectionExportRepository.copy(
+      state.song,
+      SheetSelectionEntity(
+        from: state.from,
+        until: state.until,
+        parts: state.parts,
+      ),
+      export: export,
+    );
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
   }
 
   // The song plays through again, from where the cursor is.
@@ -246,7 +274,7 @@ class PlayAlongController {
     }
     playAlongRepository.stop();
     store.state = state.copyWith(listening: true, step: null);
-    cursor.update(until: state.until, playing: true);
+    cursor.update(until: _stop(state, cursor.quarters), playing: true);
   }
 
   // Back to waiting, from where the cursor is. Returns the notes to let go.
@@ -309,7 +337,7 @@ class PlayAlongController {
     }
     cursor.update(quarters: to);
 
-    if (to < state.until) {
+    if (to < _stop(state, from)) {
       return events;
     }
     if (state.listening) {
@@ -382,8 +410,10 @@ class PlayAlongController {
     return released;
   }
 
-  // A cursor exactly on the loop's end would be past it.
-  static const _beforeEnd = 1e-9;
+  // Where playing from `quarters` stops (and goes back to the loop's start,
+  // when there is one): the loop's end, or the song's from past it.
+  static double _stop(PlayAlongStoreReadyState state, double quarters) =>
+      state.loopEnd != null && quarters < state.until ? state.until : state.end;
 
   // When the note at the cursor starts: the step waiting, or the last note
   // the cursor has reached.
@@ -438,7 +468,10 @@ class PlayAlongController {
     final quarters = played != null && cursor.quarters < played.quarters
         ? played.quarters
         : cursor.quarters;
-    cursor.update(quarters: quarters, until: step?.quarters ?? state.until);
+    cursor.update(
+      quarters: quarters,
+      until: step?.quarters ?? _stop(state, quarters),
+    );
     store.state = state.copyWith(step: step);
   }
 }

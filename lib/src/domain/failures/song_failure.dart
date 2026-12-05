@@ -36,3 +36,15 @@ class RecentSongsFailure extends Failure {
   @override
   String toString() => 'RecentSongsFailure: $error';
 }
+
+class SelectionExportFailure extends Failure {
+  const SelectionExportFailure(this.error, super.stackTrace);
+
+  final Object error;
+
+  @override
+  bool get isFatal => false;
+
+  @override
+  String toString() => 'SelectionExportFailure: $error';
+}

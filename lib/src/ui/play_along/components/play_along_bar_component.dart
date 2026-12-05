@@ -2,6 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/play_along_hands.dart';
+import '../../../domain/dto/entities/selection_export.dart';
 import '../../../domain/dto/entities/song_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../controllers/play_along_view_store.dart';
@@ -26,6 +27,7 @@ class PlayAlongBarComponent extends StatelessWidget {
     required this.onLoopStart,
     required this.onLoopEnd,
     required this.onClearLoop,
+    required this.onExport,
     required this.onListen,
     required this.onSpeed,
     required this.onMetronome,
@@ -53,6 +55,7 @@ class PlayAlongBarComponent extends StatelessWidget {
   final VoidCallback onLoopStart;
   final VoidCallback onLoopEnd;
   final VoidCallback onClearLoop;
+  final ValueChanged<SelectionExport> onExport;
   final VoidCallback onListen;
   final ValueChanged<double> onSpeed;
   final VoidCallback onMetronome;
@@ -131,6 +134,7 @@ class PlayAlongBarComponent extends StatelessWidget {
               onStart: onLoopStart,
               onEnd: onLoopEnd,
               onClear: onClearLoop,
+              onExport: onExport,
             ),
             const Spacer(),
             if (finished)

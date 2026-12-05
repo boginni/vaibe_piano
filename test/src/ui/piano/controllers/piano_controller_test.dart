@@ -74,6 +74,7 @@ void main() {
       playAlongController: PlayAlongController(
         FakeSongRepository()..song = Result.success(songFixture()),
         playAlong,
+        FakeSelectionExportRepository(),
         store: PlayAlongStore(),
         cursor: PlayAlongCursorStore(),
         viewStore: PlayAlongViewStore(),

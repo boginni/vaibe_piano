@@ -146,11 +146,19 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - Loop: `loopStart`/`loopEnd` in `PlayAlongStoreReadyState` are when its first and last
   notes start, set at the note at the cursor. Playing goes back at the next note after
   the last (`until`): the waiting stops there (`PlayAlongRepository.start`'s `until`),
-  listening loops too, and taps on the sheet stay inside the loop. The sheet marks the
+  listening loops too. A tap outside the loop moves the cursor there: from before it,
+  playing goes on to the loop's end; from after it, to the song's; then back to its
+  start. The sheet marks the
   two notes (`ScoreMarkerEntity`, in the sheet scheme's `onSurface` and `error`).
 - The other hand: with one hand practised and `otherHand` on (`PlayAlongViewStore`),
   `advance` plays the other hand's notes as the cursor passes them, as listening does
   (`PlayAlongNoteEntity.right`/`left`).
+- Export: a `SheetSelectionEntity` (a span of the song and its parts; today the loop,
+  or the whole song without one) goes out through `SelectionExportRepository`, one
+  `SelectionFormat` strategy per `SelectionExport` (`external/dto/models/
+  selection_formats/`), to the clipboard. A new way out is a new `SelectionFormat` and
+  enum value; other ways to select build the same entity. `TextSelectionFormat` writes
+  English text bar by bar and hand by hand, to paste into a chat.
 - MIDI shortcuts (`ui/midi_shortcuts`): a key of the MIDI keyboard can be given an
   action (`MidiShortcut`, today start over), learnt from the next key pressed and kept
   with `shared_preferences`. `PianoController` asks `MidiShortcutsController.handle`
@@ -228,7 +236,8 @@ CLAUDE.md), as a path dependency:
 - Mirror `lib/` under `test/src/`. Name tests `given ... when ... then ...`. Shared
   fakes live in `test/src/fakes/`.
 - The sustain rules, the aseqdump parser, the metronome step, the note recorder, the
-  play-along rules, the score-to-steps model and the song formats are pure logic: keep them fully unit-tested through every move.
+  play-along rules, the score-to-steps model, the song formats and the selection
+  formats are pure logic: keep them fully unit-tested through every move.
 - Widget tests inject fake repositories and stores. No real MIDI device or audio
   output.
 

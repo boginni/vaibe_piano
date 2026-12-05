@@ -345,6 +345,17 @@ class _PianoPageState extends State<PianoPage> {
                                         onLoopStart: playAlong.setLoopStart,
                                         onLoopEnd: playAlong.setLoopEnd,
                                         onClearLoop: playAlong.clearLoop,
+                                        onExport: (export) async {
+                                          final copied = context
+                                              .l10n
+                                              .copied_paste_it_where_you_like;
+                                          final messenger =
+                                              ScaffoldMessenger.of(context);
+                                          await playAlong.exportLoop(export);
+                                          messenger.showSnackBar(
+                                            SnackBar(content: Text(copied)),
+                                          );
+                                        },
                                         onListen: controller.toggleListening,
                                         onSpeed: controller.setPlayAlongSpeed,
                                         onMetronome:

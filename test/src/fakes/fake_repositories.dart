@@ -10,6 +10,9 @@ import 'package:vaibe_piano/src/domain/dto/entities/play_along_step_entity.dart'
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
 import 'package:vaibe_piano/src/domain/repositories/midi_shortcut_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/selection_export_repository.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/selection_export.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sheet_selection_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/audio_output_repository.dart';
@@ -192,6 +195,20 @@ class FakeMidiShortcutRepository implements MidiShortcutRepository {
   @override
   Future<Result<void>> save(Map<MidiShortcut, int> shortcuts) async {
     saved.add(shortcuts);
+    return const Result.success();
+  }
+}
+
+class FakeSelectionExportRepository implements SelectionExportRepository {
+  final List<(SheetSelectionEntity, SelectionExport)> copied = [];
+
+  @override
+  Future<Result<void>> copy(
+    SongEntity song,
+    SheetSelectionEntity selection, {
+    required SelectionExport export,
+  }) async {
+    copied.add((selection, export));
     return const Result.success();
   }
 }

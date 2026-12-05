@@ -1,6 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/selection_export.dart';
 import '../../app/extensions/context_extensions.dart';
 
 // A first and a last note, set at the cursor (tap a note on the sheet).
@@ -13,6 +14,7 @@ class PlayAlongLoopComponent extends StatelessWidget {
     required this.onStart,
     required this.onEnd,
     required this.onClear,
+    required this.onExport,
   });
 
   final double? loopStart;
@@ -21,6 +23,7 @@ class PlayAlongLoopComponent extends StatelessWidget {
   final VoidCallback onStart;
   final VoidCallback onEnd;
   final VoidCallback onClear;
+  final ValueChanged<SelectionExport> onExport;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +79,25 @@ class PlayAlongLoopComponent extends StatelessWidget {
             tooltip: l10n.end_the_loop_with_the_cursors_note,
             onPressed: onEnd,
             icon: const Icon(Icons.last_page),
+          ),
+          MenuAnchor(
+            menuChildren: [
+              for (final export in SelectionExport.values)
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.content_copy),
+                  onPressed: () => onExport(export),
+                  child: Text(switch (export) {
+                    SelectionExport.text =>
+                      l10n.copy_as_text_to_paste_into_a_chat,
+                  }),
+                ),
+            ],
+            builder: (context, menu, child) => IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: set ? l10n.export_the_loop : l10n.export_the_song,
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              icon: const Icon(Icons.ios_share, size: 18),
+            ),
           ),
           if (set)
             IconButton(

@@ -86,6 +86,7 @@ class PianoRoute extends AppRoute {
         playAlongController: PlayAlongController(
           AppDependencies.get(),
           AppDependencies.get(),
+          AppDependencies.get(),
           store: playAlongStore,
           cursor: playAlongCursorStore,
           viewStore: playAlongViewStore,

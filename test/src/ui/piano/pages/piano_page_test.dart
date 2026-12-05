@@ -72,6 +72,7 @@ void main() {
             playAlongController: PlayAlongController(
               songs,
               PlayAlongRepositoryImpl(),
+              FakeSelectionExportRepository(),
               store: PlayAlongStore(),
               cursor: PlayAlongCursorStore(),
               viewStore: PlayAlongViewStore(),

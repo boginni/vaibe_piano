@@ -2,6 +2,12 @@ import 'package:app_assets/app_assets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
+
+import '../../external/dto/models/selection_formats/text_selection_format.dart';
+import '../../external/datasources/clipboard_datasource.dart';
+import '../../external/repositories/selection_export_repository_impl.dart';
+import '../../domain/repositories/selection_export_repository.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/repositories/midi_shortcut_repository.dart';
@@ -100,6 +106,13 @@ class AppDependencies {
     i.registerFactory(() => MidiShortcutsDatasource(SharedPreferencesAsync()));
     i.registerFactory<MidiShortcutRepository>(
       () => MidiShortcutRepositoryImpl(i.get()),
+    );
+
+    i.registerFactory(() => const ClipboardDatasource());
+    i.registerFactory<SelectionExportRepository>(
+      () => SelectionExportRepositoryImpl(i.get(), const [
+        TextSelectionFormat(),
+      ]),
     );
 
     // One play-along per process: the piano feeds it every note played.

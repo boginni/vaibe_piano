@@ -29,6 +29,7 @@ extension FailureL10n on Failure {
       MidiDeviceFailure(:final device) => l10n.could_not_read_x(device.name),
       SongPickFailure() => l10n.could_not_open_the_file_dialog,
       RecentSongsFailure() => l10n.could_not_read_the_recent_songs,
+      SelectionExportFailure() => l10n.could_not_export_the_loop,
       MidiShortcutFailure() => l10n.could_not_keep_the_midi_shortcuts,
       SongLoadFailure(:final path) => l10n.could_not_open_x(
         path.split('/').last,

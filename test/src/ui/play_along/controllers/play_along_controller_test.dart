@@ -4,6 +4,7 @@ import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/selection_export.dart';
 import 'package:vaibe_piano/src/domain/failures/song_failure.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
@@ -23,6 +24,7 @@ void main() {
   late PlayAlongRecentStore recent;
   late ScoreViewStore sheet;
   late PlayAlongController controller;
+  late FakeSelectionExportRepository exports;
 
   setUp(() {
     songs = FakeSongRepository()..song = Result.success(songFixture());
@@ -34,6 +36,7 @@ void main() {
     controller = PlayAlongController(
       songs,
       PlayAlongRepositoryImpl(),
+      exports = FakeSelectionExportRepository(),
       store: store,
       cursor: cursor,
       viewStore: view,
@@ -465,7 +468,7 @@ void main() {
   test(
     'given a loop start '
     'when its end is set on an earlier note '
-    'then the two swap, and taps outside the loop stay in it',
+    'then the two swap',
     () async {
       await controller.load('/songs/sheet.json');
       controller
@@ -475,11 +478,58 @@ void main() {
         ..setLoopEnd();
       expect((ready().loopStart, ready().loopEnd), (0.0, 2.0));
 
-      controller.seek(const Duration(seconds: 3));
-      expect(cursor.quarters, lessThan(4));
-
       controller.clearLoop();
       expect((ready().loopStart, ready().loopEnd), (null, null));
+    },
+  );
+
+  test(
+    'given a loop from the second note to the third '
+    'when the sheet is tapped before it and played through '
+    'then the cursor goes there, and back to the loop at its end',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..seek(const Duration(milliseconds: 500))
+        ..setLoopStart()
+        ..seek(const Duration(seconds: 1))
+        ..setLoopEnd()
+        ..seek(Duration.zero);
+
+      expect(cursor.quarters, 0);
+      expect(ready().expectedNotes, {60, 48});
+
+      for (final note in [60, 48, 62, 64, 67]) {
+        controller.notePlayed(note);
+      }
+      run(2000);
+
+      expect(cursor.quarters, 1);
+      expect(ready().expectedNotes, {62});
+    },
+  );
+
+  test(
+    'given a loop from the second note to the third '
+    'when the sheet is tapped after it and played through '
+    'then the song plays to its end, then back to the loop',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..seek(const Duration(milliseconds: 500))
+        ..setLoopStart()
+        ..seek(const Duration(seconds: 1))
+        ..setLoopEnd()
+        ..seek(const Duration(seconds: 2));
+
+      expect(cursor.quarters, 4);
+      expect(ready().expectedNotes, {43});
+
+      controller.notePlayed(43);
+      run(2500);
+
+      expect(cursor.quarters, 1);
+      expect(ready().expectedNotes, {62});
     },
   );
 
@@ -528,6 +578,27 @@ void main() {
       expect(sounds(controller.advance(const Duration(milliseconds: 10))), {
         '-48',
       });
+    },
+  );
+
+  test(
+    'given a loop from the second note to the third '
+    'when it is exported '
+    'then your parts from its first note to the one after its last go out',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..seek(const Duration(milliseconds: 500))
+        ..setLoopStart()
+        ..seek(const Duration(seconds: 1))
+        ..setLoopEnd();
+
+      await controller.exportLoop(SelectionExport.text);
+
+      final (selection, export) = exports.copied.single;
+      expect((selection.from, selection.until), (1.0, 4.0));
+      expect(selection.parts, {'piano'});
+      expect(export, SelectionExport.text);
     },
   );
 }
