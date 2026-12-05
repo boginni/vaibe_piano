@@ -1,4 +1,6 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/song_place_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/song_place_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/fingering_paste_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/fingering_repository.dart';
@@ -295,5 +297,21 @@ class FakeFingeringRepository implements FingeringRepository {
   Future<Result<SongEntity>> clear(String path, SongEntity song) async {
     cleared++;
     return Result.success(song);
+  }
+}
+
+class FakeSongPlaceRepository implements SongPlaceRepository {
+  final Map<String, SongPlaceEntity> places = {};
+  int saves = 0;
+
+  @override
+  Future<Result<SongPlaceEntity?>> read(String path) async =>
+      Result.success(places[path]);
+
+  @override
+  Future<Result<void>> save(String path, SongPlaceEntity place) async {
+    saves++;
+    places[path] = place;
+    return const Result.success();
   }
 }

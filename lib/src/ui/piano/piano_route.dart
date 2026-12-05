@@ -95,6 +95,7 @@ class PianoRoute extends AppRoute {
           AppDependencies.get(),
           AppDependencies.get(),
           AppDependencies.get(),
+          AppDependencies.get(),
           store: playAlongStore,
           cursor: playAlongCursorStore,
           viewStore: playAlongViewStore,

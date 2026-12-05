@@ -1,3 +1,5 @@
+import 'dart:ui' show AppExitResponse;
+
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -44,9 +46,18 @@ class _PianoPageState extends State<PianoPage> {
 
   PianoStore get store => controller.store;
 
+  // Where practice is gets kept before the app quits.
+  late final AppLifecycleListener lifecycle;
+
   @override
   void initState() {
     super.initState();
+    lifecycle = AppLifecycleListener(
+      onExitRequested: () async {
+        await controller.playAlongController.keepPlace();
+        return AppExitResponse.exit;
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
       init();
     });
@@ -65,6 +76,7 @@ class _PianoPageState extends State<PianoPage> {
 
   @override
   void dispose() {
+    lifecycle.dispose();
     controller.dispose();
     super.dispose();
   }

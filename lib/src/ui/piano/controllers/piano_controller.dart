@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../domain/dto/entities/audio_output_entity.dart';
 import '../../../domain/dto/entities/instrument_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
@@ -158,6 +160,7 @@ class PianoController {
   }
 
   void closeSong() {
+    unawaited(playAlongController.keepPlace());
     _performAll(playAlongController.stopListening());
     if (metronomeController.following) {
       metronomeController.stop();

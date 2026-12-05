@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:sheet_music/sheet_music.dart';
 
+import '../../../domain/dto/entities/note_naming.dart';
 import '../../../domain/dto/entities/fingering_request_mode.dart';
 import '../../../domain/dto/entities/fingering_paste_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
@@ -11,9 +13,11 @@ import '../../../domain/dto/entities/play_along_step_entity.dart';
 import '../../../domain/dto/entities/selection_export.dart';
 import '../../../domain/dto/entities/sheet_selection_entity.dart';
 import '../../../domain/dto/entities/song_entity.dart';
+import '../../../domain/dto/entities/song_place_entity.dart';
 import '../../../domain/repositories/fingering_repository.dart';
 import '../../../domain/repositories/play_along_repository.dart';
 import '../../../domain/repositories/selection_export_repository.dart';
+import '../../../domain/repositories/song_place_repository.dart';
 import '../../../domain/repositories/song_repository.dart';
 import 'play_along_cursor_store.dart';
 import 'play_along_recent_store.dart';
@@ -25,7 +29,8 @@ class PlayAlongController {
     this.songRepository,
     this.playAlongRepository,
     this.selectionExportRepository,
-    this.fingeringRepository, {
+    this.fingeringRepository,
+    this.songPlaceRepository, {
     required this.store,
     required this.cursor,
     required this.viewStore,
@@ -37,6 +42,7 @@ class PlayAlongController {
   final PlayAlongRepository playAlongRepository;
   final SelectionExportRepository selectionExportRepository;
   final FingeringRepository fingeringRepository;
+  final SongPlaceRepository songPlaceRepository;
   final PlayAlongStore store;
   final PlayAlongCursorStore cursor;
   final PlayAlongViewStore viewStore;
@@ -54,6 +60,11 @@ class PlayAlongController {
       (s) => s.copyWith(letterNames: letterNames, solfegeNames: solfegeNames),
     );
     await _showRecent();
+    // Practice goes on with the song played last, where it was left.
+    final last = recentStore.songs.firstOrNull;
+    if (last != null && store.state is PlayAlongStoreClosedState) {
+      await load(last.path);
+    }
   }
 
   void setNoteNames(bool on) => _updateView((s) => s.copyWith(noteNames: on));
@@ -143,6 +154,7 @@ class PlayAlongController {
   }
 
   Future<void> load(String path) async {
+    await keepPlace();
     stop();
     store.state = PlayAlongStoreState.loading();
 
@@ -157,22 +169,102 @@ class PlayAlongController {
     // The song shows without its fingering when that can't be read.
     final fingered = await fingeringRepository.apply(path, result.success);
     final song = fingered.isFailure ? result.success : fingered.success;
+    // Where its practice was left, and how it was shown, when it was; from
+    // the start otherwise.
+    final placed = await songPlaceRepository.read(path);
+    final place = placed.isFailure ? null : placed.success;
+    if (place != null) {
+      viewStore.state = viewStore.state.copyWith(
+        hands: place.hands,
+        speed: place.speed,
+        noteNames: place.noteNames,
+        naming: place.naming,
+        zoomIndex: PlayAlongViewStoreState.zoomIndexOf(place.zoom),
+      );
+    }
     scoreView.load(
       song.score,
       song.timing,
       options: _scoreOptions(viewStore.state),
     );
-    final parts = _yours(song);
-    store.state = PlayAlongStoreState.ready(
+    final kept = {...?place?.parts}
+      ..retainAll(song.parts.where(song.isPitched));
+    final parts = kept.isEmpty ? _yours(song) : kept;
+    final ready = PlayAlongStoreState.ready(
       path: path,
       song: song,
       parts: parts,
       notes: playAlongRepository.notesOf(song, parts: parts),
-    );
-    startFrom(0);
+    ) as PlayAlongStoreReadyState;
+    store.state = place == null
+        ? ready
+        : ready.copyWith(
+            loopStart: place.loopStart,
+            loopEnd: place.loopEnd,
+            savedPlace: place,
+          );
+    final at = place?.quarters ?? 0;
+    startFrom(at < ready.end ? at : 0);
     if (fingered.isFailure) {
       fingered.failure.throwError();
     }
+    if (placed.isFailure) {
+      placed.failure.throwError();
+    }
+  }
+
+  // Keeps where practice of the open song is: the step waited on (where
+  // listening is), the loop, the parts, the hands, the speed, the note names
+  // and the zoom. Before the song closes, another opens or the app quits.
+  Future<void> keepPlace() async {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    final place = _place(state);
+    store.state = state.copyWith(savedPlace: place);
+    final result = await songPlaceRepository.save(state.path, place);
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+  }
+
+  SongPlaceEntity _place(PlayAlongStoreReadyState state) => SongPlaceEntity(
+    quarters: state.listening
+        ? cursor.quarters
+        : state.step?.quarters ?? state.from,
+    loopStart: state.loopStart,
+    loopEnd: state.loopEnd,
+    parts: state.parts,
+    hands: viewStore.state.hands,
+    speed: viewStore.state.speed,
+    noteNames: viewStore.state.noteNames,
+    naming: viewStore.state.naming,
+    zoom: viewStore.state.zoom,
+  );
+
+  // Once a frame, off the notes' path: the place is kept as practice moves
+  // on to another bar, or the loop or the parts change (and exactly, by
+  // keepPlace, when the song closes).
+  void _keepWhenMoved(PlayAlongStoreReadyState state) {
+    final saved = state.savedPlace;
+    final place = _place(state);
+    final beats = state.song.score.beatsPerBar;
+    int bar(double quarters) => (quarters / beats + 1e-6).floor();
+    if (saved != null &&
+        saved.loopStart == place.loopStart &&
+        saved.loopEnd == place.loopEnd &&
+        saved.parts.length == place.parts.length &&
+        saved.parts.containsAll(place.parts) &&
+        saved.hands == place.hands &&
+        saved.speed == place.speed &&
+        saved.noteNames == place.noteNames &&
+        saved.naming == place.naming &&
+        saved.zoom == place.zoom &&
+        bar(saved.quarters) == bar(place.quarters)) {
+      return;
+    }
+    unawaited(keepPlace());
   }
 
   // A chat assistant's answer to the last fingering request, from the
@@ -453,6 +545,7 @@ class PlayAlongController {
     if (timing == null || state is! PlayAlongStoreReadyState) {
       return const [];
     }
+    _keepWhenMoved(state);
     final heard = _heard(state);
     final events = <MidiEvent>[];
     _letGo(events, cursor.quarters, all: heard == null);

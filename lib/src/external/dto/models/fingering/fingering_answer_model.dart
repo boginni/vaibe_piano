@@ -38,13 +38,13 @@ class FingeringAnswerModel {
   ) {
     final lines = answer.split('\n');
     final header = lines.lastIndexWhere(_header.hasMatch);
-    final answers = <String, String>{};
+    // Per answer key, every answer given: exactly one is needed.
+    final answers = <String, List<String>>{};
     for (final line in header < 0 ? lines : lines.sublist(header + 1)) {
       final match = _line.firstMatch(line);
       if (match != null) {
-        answers.putIfAbsent(
-          match[1]!.trim().replaceAll(RegExp(r'\s+'), ' '),
-          () => match[2]!,
+        (answers[match[1]!.trim().replaceAll(RegExp(r'\s+'), ' ')] ??= []).add(
+          match[2]!,
         );
       }
     }
@@ -56,7 +56,9 @@ class FingeringAnswerModel {
       if (given != null) {
         found++;
       }
-      final read = given == null ? null : _read(given, line, request.mode);
+      final read = given == null || given.length != 1
+          ? null
+          : _read(given.single, line, request.mode);
       if (read == null) {
         failed.add(line);
       } else {

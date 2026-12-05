@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../domain/dto/entities/play_along_note_entity.dart';
 import '../../../domain/dto/entities/play_along_step_entity.dart';
 import '../../../domain/dto/entities/song_entity.dart';
+import '../../../domain/dto/entities/song_place_entity.dart';
 
 class PlayAlongStore extends ChangeNotifier
     implements ValueListenable<PlayAlongStoreState> {
@@ -49,6 +50,7 @@ sealed class PlayAlongStoreState {
     loopEnd: null,
     wrongNotes: const {},
     justPlayed: const {},
+    savedPlace: null,
   );
 }
 
@@ -78,6 +80,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     required this.loopEnd,
     required this.wrongNotes,
     required this.justPlayed,
+    required this.savedPlace,
   });
 
   static const _unchanged = Object();
@@ -112,6 +115,10 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
   // The notes of the step played last: struck late or again, they are part
   // of that moment, not mistakes.
   final Set<int> justPlayed;
+
+  // Where practice was last kept: the place is kept again once it moves on
+  // to another bar, or the loop or the parts change.
+  final SongPlaceEntity? savedPlace;
 
   double get end => (song.score.bars * song.score.beatsPerBar).toDouble();
 
@@ -157,6 +164,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     Object? loopEnd = _unchanged,
     Set<int>? wrongNotes,
     Set<int>? justPlayed,
+    SongPlaceEntity? savedPlace,
   }) {
     return PlayAlongStoreReadyState(
       path: path,
@@ -175,6 +183,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
           : loopEnd as double?,
       wrongNotes: wrongNotes ?? this.wrongNotes,
       justPlayed: justPlayed ?? this.justPlayed,
+      savedPlace: savedPlace ?? this.savedPlace,
     );
   }
 }

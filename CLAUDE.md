@@ -27,7 +27,7 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 144 tests, all passing today
+flutter test                    # 152 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -131,8 +131,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   lives in `PlayAlongCursorStore` (the sheet's `ScorePlayhead`), driven by a `Ticker` in
   `PlayAlongSheetComponent`, never through `PlayAlongStore`. How the sheet is shown
   (note names, as letters or do re mi, and zoom with Ctrl +/−/0) is in
-  `PlayAlongViewStore` and lasts across
-  songs, as music_transcriber's `SheetViewStore` does.
+  `PlayAlongViewStore`, as music_transcriber's `SheetViewStore` does; each song
+  keeps its own (see "Where practice was left").
 - Listening: the song plays the chosen parts from the cursor through
   `PianoController.perform`, so they sound and light up like the player's notes.
   `PlayAlongController.advance` returns the notes to play each frame, and every way out
@@ -172,14 +172,16 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   English text bar by bar and hand by hand, to paste into a chat.
 - Fingering is asked of a chat assistant in a compact format that saves tokens
   (`FingeringRequestModel`): the selection a beat per line, `bar.beat: notes` under
-  each hand asked for, lengths only where a beat isn't split evenly. In normal mode
+  each hand asked for, lengths only where a beat isn't split evenly (within 0.01
+  beats: scores store rounded positions). In normal mode
   the answer holds only fingers in the request's order; safe mode (hard passages)
   writes each note with its finger. `FingeringRepository.request` copies it and keeps
   it, so `paste` checks the answer against it (`FingeringAnswerModel`: one answer per
   line, an item per note or chord, a finger per chord note, 1 to 5, the notes in safe
   mode). The lines that pass are kept per song file with `shared_preferences`, a
   later paste replacing only the notes it names; the failing ones can be asked again
-  once, in safe mode (`retry`), then are an error. Fingers go on the score's notes
+  once, in safe mode (`retry`), also after a safe request, then are an error. A line
+  answered twice fails. Fingers go on the score's notes
   (`ScoreNoteEntity.fingering`, `FingeringScoreModel`), so the sheet draws them, the
   text export lists them, and the steps carry them (`PlayAlongStepEntity.fingers`)
   for the keyboard to write on the keys to play next. `PlayAlongViewStore.fingering`
@@ -200,6 +202,14 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   first, at most 10, a missing file forgotten), kept with `shared_preferences`
   (`RecentSongsDatasource`). The file dialog opens in the latest song's folder. The list is
   in a side drawer (`PlayAlongRecentStore`), opened from the top bar.
+- Where practice was left (`SongPlaceRepository`): per song file, the step waited on,
+  the loop, the parts, the hands, the speed, the note names and the zoom, kept with
+  `shared_preferences` (all but the first three sit in `PlayAlongViewStore`, set from
+  the place when a song opens). Opening a song goes on from there, and the play-along
+  opens the latest recent song when it starts. It is kept from
+  `PlayAlongController.advance` (a frame, never the notes' path) when practice moves
+  to another bar or anything else kept changes, and exactly by `keepPlace` before the
+  song closes, another opens or the app quits.
 - Song files: one `SongFormat` strategy per file type
   (`external/dto/models/song_formats/`), given to `SongRepositoryImpl` in order; the
   first that takes the extension reads the file. A new type is a new `SongFormat` in

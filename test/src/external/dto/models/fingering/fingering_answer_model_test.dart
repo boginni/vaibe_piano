@@ -90,4 +90,21 @@ LH 2.1: G2=1
       expect(answer.notes, 5);
     },
   );
+
+  test(
+    'given a line answered twice '
+    'when it is checked '
+    'then it fails, even when both answers agree',
+    () {
+      final answer = FingeringAnswerModel.check('''
+FINGERING
+RH 1.1: 1
+RH 1.1: 1
+RH 1.2: 2
+''', normal);
+
+      expect(answer.failed.first.answerKey, 'RH 1.1');
+      expect(answer.fingers.values, ['2']);
+    },
+  );
 }

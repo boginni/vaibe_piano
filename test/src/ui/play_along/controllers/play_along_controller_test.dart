@@ -1,6 +1,8 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/note_naming.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/song_place_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode.dart';
 import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_score_model.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
@@ -29,6 +31,7 @@ void main() {
   late PlayAlongController controller;
   late FakeSelectionExportRepository exports;
   late FakeFingeringRepository fingerings;
+  late FakeSongPlaceRepository places;
 
   setUp(() {
     songs = FakeSongRepository()..song = Result.success(songFixture());
@@ -42,6 +45,7 @@ void main() {
       PlayAlongRepositoryImpl(),
       exports = FakeSelectionExportRepository(),
       fingerings = FakeFingeringRepository(),
+      places = FakeSongPlaceRepository(),
       store: store,
       cursor: cursor,
       viewStore: view,
@@ -765,6 +769,104 @@ void main() {
       expect(selection.parts, {'piano'});
       expect((right, left), (false, true));
       expect(mode, FingeringRequestMode.safe);
+    },
+  );
+
+  test(
+    'given a song left on beat 3 with a loop from beat 2 and only the piano '
+    'when it is opened again '
+    'then it waits on that chord, with that loop',
+    () async {
+      places.places['/songs/sheet.json'] = const SongPlaceEntity(
+        quarters: 2,
+        loopStart: 1,
+        loopEnd: 2,
+        parts: {'piano'},
+        hands: PlayAlongHands.right,
+        speed: 0.5,
+        noteNames: true,
+        naming: NoteNaming.solfege,
+        zoom: 1.5,
+      );
+
+      await controller.load('/songs/sheet.json');
+
+      expect(ready().expectedNotes, {64, 67});
+      expect((ready().loopStart, ready().loopEnd), (1.0, 2.0));
+      expect(ready().parts, {'piano'});
+      expect((view.state.hands, view.state.speed), (PlayAlongHands.right, 0.5));
+      expect(cursor.speed, 0.5);
+      expect(
+        (view.state.noteNames, view.state.naming, view.state.zoom),
+        (
+          true,
+          NoteNaming.solfege,
+          1.5,
+        ),
+      );
+      expect(sheet.options.noteNames, view.state.solfegeNames);
+      expect(sheet.options.staffSpace, view.state.staffSpace);
+    },
+  );
+
+  test(
+    'given a song being practised '
+    'when frames pass in one bar, then the loop is set, then another song opens '
+    'then it is kept once, again for the loop, and exactly before leaving',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller.advance(const Duration(milliseconds: 16));
+      final first = places.saves;
+      controller
+        ..advance(const Duration(milliseconds: 16))
+        ..notePlayed(60)
+        ..notePlayed(48)
+        ..advance(const Duration(milliseconds: 16));
+      expect(places.saves, first);
+
+      controller
+        ..setLoopStart()
+        ..advance(const Duration(milliseconds: 16));
+      expect(places.saves, first + 1);
+
+      controller
+        ..notePlayed(62)
+        ..advance(const Duration(milliseconds: 16));
+      expect(places.saves, first + 1);
+      controller
+        ..setSpeed(0.75)
+        ..advance(const Duration(milliseconds: 16));
+      expect(places.saves, first + 2);
+      expect(places.places['/songs/sheet.json']!.speed, 0.75);
+      controller
+        ..zoomIn()
+        ..advance(const Duration(milliseconds: 16));
+      expect(places.saves, first + 3);
+      expect(places.places['/songs/sheet.json']!.zoom, 1.25);
+      await controller.load('/songs/sheet.json');
+
+      expect(places.saves, greaterThanOrEqualTo(first + 4));
+      expect(ready().expectedNotes, {64, 67});
+    },
+  );
+
+  test(
+    'given recent songs '
+    'when the play-along starts '
+    'then the latest one opens',
+    () async {
+      songs.recentSongs = [
+        RecentSongEntity(
+          path: '/songs/sheet.json',
+          title: 'Fixture',
+          openedAt: DateTime(2026),
+        ),
+      ];
+
+      await controller.init();
+
+      expect(songs.loaded, ['/songs/sheet.json']);
+      expect(store.state, isA<PlayAlongStoreReadyState>());
     },
   );
 }

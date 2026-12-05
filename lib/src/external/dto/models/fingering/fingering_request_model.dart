@@ -75,6 +75,7 @@ class FingeringRequestModel {
     required this.mode,
     required this.explain,
     required this.lines,
+    this.isRetry = false,
   });
 
   factory FingeringRequestModel.fromJson(Map<String, dynamic> json) =>
@@ -88,6 +89,7 @@ class FingeringRequestModel {
           for (final line in json['lines'] as List)
             FingeringLineModel.fromJson(line as Map<String, dynamic>),
         ],
+        isRetry: json['isRetry'] as bool? ?? false,
       );
 
   // The song file it was asked for.
@@ -102,7 +104,14 @@ class FingeringRequestModel {
   final bool explain;
   final List<FingeringLineModel> lines;
 
+  // Asking again for lines that failed: they aren't asked a third time.
+  final bool isRetry;
+
   static const _sameTime = 1e-6;
+
+  // Scores store positions rounded (1.167, lengths of 0.17): within this,
+  // in beats, notes count as at the same time.
+  static const _rounding = 0.01;
 
   Map<String, dynamic> toJson() => {
     'path': path,
@@ -111,6 +120,7 @@ class FingeringRequestModel {
     'mode': mode.name,
     'explain': explain,
     'lines': [for (final line in lines) line.toJson()],
+    'isRetry': isRetry,
   };
 
   // The same request for only `lines`, in safe mode, without explanation.
@@ -122,6 +132,7 @@ class FingeringRequestModel {
         mode: FingeringRequestMode.safe,
         explain: false,
         lines: lines,
+        isRetry: true,
       );
 
   factory FingeringRequestModel.fromSong(
@@ -185,9 +196,9 @@ class FingeringRequestModel {
         continue;
       }
       final start = elements[i].start;
-      final nextBeat = (start + _sameTime).floor() + 1;
+      final nextBeat = (start + _rounding).floor() + 1;
       final group = <ScoreElementEntity>[];
-      while (i < elements.length && elements[i].start < nextBeat - _sameTime) {
+      while (i < elements.length && elements[i].start < nextBeat - _rounding) {
         group.add(elements[i++]);
       }
       while (!_struck(group.last)) {
@@ -208,20 +219,22 @@ class FingeringRequestModel {
     List<ScoreElementEntity> group,
   ) {
     final start = group.first.start;
-    final duration = group.first.duration;
+    final each = 1 / group.length;
     // Evenly across the one beat it starts on: no lengths needed.
     final even =
-        (start - start.roundToDouble()).abs() < _sameTime &&
+        (start - start.roundToDouble()).abs() < _rounding &&
         group.every(_struck) &&
-        group.every((el) => (el.duration - duration).abs() < _sameTime) &&
-        (group.last.end - start - 1).abs() < _sameTime &&
-        _contiguous(group);
+        [
+          for (final (i, el) in group.indexed)
+            (el.start - start - i * each).abs() < _rounding &&
+                (el.duration - each).abs() < _rounding,
+        ].every((fits) => fits);
     final words = <String>[];
     final items = <FingeringItemModel>[];
     for (final (i, el) in group.indexed) {
       if (i > 0 && !even) {
         final gap = el.start - group[i - 1].end;
-        if (gap > _sameTime) {
+        if (gap > _rounding) {
           words.add('r(${_fraction(gap)})');
         }
       }
@@ -257,17 +270,8 @@ class FingeringRequestModel {
     );
   }
 
-  static bool _contiguous(List<ScoreElementEntity> group) {
-    for (var i = 1; i < group.length; i++) {
-      if ((group[i].start - group[i - 1].end).abs() > _sameTime) {
-        return false;
-      }
-    }
-    return true;
-  }
-
   static int bar(double quarters, int beats) =>
-      (quarters / beats + _sameTime).floor() + 1;
+      ((quarters + _rounding) / beats).floor() + 1;
 
   static String _place(double quarters, int beats) {
     final b = bar(quarters, beats);
@@ -275,16 +279,17 @@ class FingeringRequestModel {
   }
 
   static String _number(double value) =>
-      (value - value.round()).abs() < _sameTime
+      (value - value.round()).abs() < _rounding / 10
       ? '${value.round()}'
       : '${(value * 1000).round() / 1000}';
 
   static const _denominators = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48];
 
+  // The simplest fraction within rounding of `beats`.
   static String _fraction(double beats) {
     for (final d in _denominators) {
       final n = (beats * d).round();
-      if ((beats * d - n).abs() < 1e-3 && n > 0) {
+      if ((beats - n / d).abs() < _rounding && n > 0) {
         final g = n.gcd(d);
         return d ~/ g == 1 ? '${n ~/ g}' : '${n ~/ g}/${d ~/ g}';
       }
@@ -303,18 +308,14 @@ class FingeringRequestModel {
     return '${'CDEFGAB'[n.step]}$accidental${n.octave}';
   }
 
-  static const _majors = {
-    -7: 'Cb', -6: 'Gb', -5: 'Db', -4: 'Ab', -3: 'Eb', -2: 'Bb', -1: 'F', //
-    0: 'C', 1: 'G', 2: 'D', 3: 'A', 4: 'E', 5: 'B', 6: 'F#', 7: 'C#',
+  // All the answer needs: which notes are sharp or flat is already written.
+  static String _key(int sharps) => switch (sharps) {
+    0 => 'no sharps or flats',
+    1 => '1 sharp',
+    -1 => '1 flat',
+    > 0 => '$sharps sharps',
+    _ => '${-sharps} flats',
   };
-
-  static const _minors = {
-    -7: 'Ab', -6: 'Eb', -5: 'Bb', -4: 'F', -3: 'C', -2: 'G', -1: 'D', //
-    0: 'A', 1: 'E', 2: 'B', 3: 'F#', 4: 'C#', 5: 'G#', 6: 'D#', 7: 'A#',
-  };
-
-  static String _key(int sharps) =>
-      '${_majors[sharps]} major / ${_minors[sharps]} minor';
 
   // The prompt to paste into the chat.
   String write() {

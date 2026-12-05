@@ -26,6 +26,6 @@ class FingeringPasteEntity {
   // How many lines of the request got no answer that fits.
   final int failed;
 
-  // Whether they can be asked for again in safe mode (they weren't yet).
+  // Whether they can be asked for again in safe mode (once).
   final bool canRetry;
 }

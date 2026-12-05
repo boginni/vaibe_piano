@@ -1,0 +1,43 @@
+import '../../../domain/dto/entities/note_naming.dart';
+import '../../../domain/dto/entities/play_along_hands.dart';
+import '../../../domain/dto/entities/song_place_entity.dart';
+
+class SongPlaceModel extends SongPlaceEntity {
+  const SongPlaceModel({
+    required super.quarters,
+    required super.loopStart,
+    required super.loopEnd,
+    required super.parts,
+    required super.hands,
+    required super.speed,
+    required super.noteNames,
+    required super.naming,
+    required super.zoom,
+  });
+
+  factory SongPlaceModel.fromJson(Map<String, dynamic> json) => SongPlaceModel(
+    quarters: (json['quarters'] as num).toDouble(),
+    loopStart: (json['loopStart'] as num?)?.toDouble(),
+    loopEnd: (json['loopEnd'] as num?)?.toDouble(),
+    parts: {...(json['parts'] as List).cast<String>()},
+    // Kept before these were: as the app starts.
+    hands:
+        PlayAlongHands.values.asNameMap()[json['hands']] ?? PlayAlongHands.both,
+    speed: (json['speed'] as num?)?.toDouble() ?? 1,
+    noteNames: json['noteNames'] as bool? ?? false,
+    naming: NoteNaming.values.asNameMap()[json['naming']] ?? NoteNaming.letters,
+    zoom: (json['zoom'] as num?)?.toDouble() ?? 1,
+  );
+
+  static Map<String, dynamic> toJson(SongPlaceEntity place) => {
+    'quarters': place.quarters,
+    'loopStart': place.loopStart,
+    'loopEnd': place.loopEnd,
+    'parts': place.parts.toList(),
+    'hands': place.hands.name,
+    'speed': place.speed,
+    'noteNames': place.noteNames,
+    'naming': place.naming.name,
+    'zoom': place.zoom,
+  };
+}

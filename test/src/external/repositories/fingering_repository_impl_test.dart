@@ -168,4 +168,27 @@ LH 2.1: 1
       );
     },
   );
+
+  test(
+    'given a request in safe mode answered with a line wrong '
+    'when it is pasted '
+    'then that line can still be asked again once',
+    () async {
+      await repository.request(
+        '/a.mxl',
+        songFixture(),
+        const SheetSelectionEntity(from: 0, until: 4, parts: {'piano'}),
+        right: true,
+        left: false,
+        mode: FingeringRequestMode.safe,
+        explain: false,
+      );
+      clipboard.text =
+          'FINGERING\nRH 1.1: C4=1\nRH 1.2: E4=2\nRH 1.3: E4+G4=2+4';
+
+      final pasted = (await repository.paste('/a.mxl', songFixture())).success;
+
+      expect((pasted.failed, pasted.canRetry), (1, true));
+    },
+  );
 }

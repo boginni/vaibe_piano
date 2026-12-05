@@ -261,5 +261,6 @@
       }
     }
   },
-  "copy_a_retry": "Copy a retry"
+  "copy_a_retry": "Copy a retry",
+  "could_not_keep_where_you_left_the_song": "Could not keep where you left the song"
 }

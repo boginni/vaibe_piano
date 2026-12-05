@@ -1,11 +1,10 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/dto/entities/note_naming.dart';
 import '../../../domain/dto/entities/play_along_hands.dart';
 
-enum NoteNaming { letters, solfege }
-
-// How the sheet is shown and how fast it goes, kept from one song to the
-// next.
+// How the sheet is shown and how fast it goes. A song opens with its own
+// (its place), or keeps the last song's when it has none.
 class PlayAlongViewStore extends ChangeNotifier
     implements ValueListenable<PlayAlongViewStoreState> {
   PlayAlongViewStoreState _state = const PlayAlongViewStoreState();
@@ -73,6 +72,17 @@ final class PlayAlongViewStoreState {
   final List<String> solfegeNames;
 
   double get zoom => zooms[zoomIndex];
+
+  // The zoom closest to `zoom`.
+  static int zoomIndexOf(double zoom) {
+    var best = defaultZoomIndex;
+    for (final (i, z) in zooms.indexed) {
+      if ((z - zoom).abs() < (zooms[best] - zoom).abs()) {
+        best = i;
+      }
+    }
+    return best;
+  }
 
   double get staffSpace => baseStaffSpace * zoom;
 

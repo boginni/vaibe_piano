@@ -85,9 +85,7 @@ class FingeringRepositoryImpl implements FingeringRepository {
         await fingerings.write(path, kept);
       }
       final canRetry =
-          request.mode == FingeringRequestMode.normal &&
-          answer.found > 0 &&
-          answer.failed.isNotEmpty;
+          !request.isRetry && answer.found > 0 && answer.failed.isNotEmpty;
       await fingerings.writeRetry(
         canRetry ? request.retry(answer.failed).toJson() : null,
       );

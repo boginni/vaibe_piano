@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../domain/repositories/song_place_repository.dart';
+import '../../external/datasources/song_places_datasource.dart';
+import '../../external/repositories/song_place_repository_impl.dart';
 import '../../domain/repositories/fingering_repository.dart';
 import '../../external/datasources/fingerings_datasource.dart';
 import '../../external/repositories/fingering_repository_impl.dart';
@@ -120,6 +123,11 @@ class AppDependencies {
       () => SelectionExportRepositoryImpl(i.get(), const [
         TextSelectionFormat(),
       ]),
+    );
+
+    i.registerFactory(() => SongPlacesDatasource(SharedPreferencesAsync()));
+    i.registerFactory<SongPlaceRepository>(
+      () => SongPlaceRepositoryImpl(i.get()),
     );
 
     i.registerFactory(() => FingeringsDatasource(SharedPreferencesAsync()));

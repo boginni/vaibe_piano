@@ -144,5 +144,6 @@
   "copy_a_fingering_request_for_this_song_first": "Copie um pedido de dedilhado para esta música antes",
   "fingering_for_x_notes_y_lines_did_not_fit": "Dedilhado para {x} notas; {y} linhas não se encaixaram",
   "x_lines_still_did_not_fit_their_fingering_was_not_kept": "{x} linhas ainda não se encaixaram; o dedilhado delas não foi guardado",
-  "copy_a_retry": "Copiar nova tentativa"
+  "copy_a_retry": "Copiar nova tentativa",
+  "could_not_keep_where_you_left_the_song": "Não foi possível guardar onde você parou na música"
 }

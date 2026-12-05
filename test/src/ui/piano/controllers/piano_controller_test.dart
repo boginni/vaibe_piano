@@ -84,6 +84,7 @@ void main() {
         playAlong,
         FakeSelectionExportRepository(),
         FakeFingeringRepository(),
+        FakeSongPlaceRepository(),
         store: PlayAlongStore(),
         cursor: PlayAlongCursorStore(),
         viewStore: PlayAlongViewStore(),

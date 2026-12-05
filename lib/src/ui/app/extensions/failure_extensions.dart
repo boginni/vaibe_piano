@@ -2,6 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../domain/failures/song_place_failure.dart';
 import '../../../domain/failures/fingering_failure.dart';
 import '../../../domain/failures/midi_shortcut_failure.dart';
 import '../../../domain/failures/sound_preset_failure.dart';
@@ -35,6 +36,7 @@ extension FailureL10n on Failure {
       MidiShortcutFailure() => l10n.could_not_keep_the_midi_shortcuts,
       SoundPresetFailure() => l10n.could_not_keep_the_sound_presets,
       FingeringFailure() => l10n.could_not_keep_the_fingering,
+      SongPlaceFailure() => l10n.could_not_keep_where_you_left_the_song,
       SongLoadFailure(:final path) => l10n.could_not_open_x(
         path.split('/').last,
       ),

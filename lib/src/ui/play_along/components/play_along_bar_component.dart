@@ -1,6 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/note_naming.dart';
 import '../../../domain/dto/entities/fingering_paste_entity.dart';
 import '../../../domain/dto/entities/fingering_request_mode.dart';
 import '../../../domain/dto/entities/play_along_hands.dart';
