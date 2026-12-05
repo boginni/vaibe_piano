@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vaibe_piano/src/domain/failures/song_failure.dart';
+import 'package:vaibe_piano/src/external/datasources/recent_songs_datasource.dart';
 import 'package:vaibe_piano/src/external/datasources/song_file_datasource.dart';
 import 'package:vaibe_piano/src/external/dto/models/song_formats/music_xml_song_format.dart';
 import 'package:vaibe_piano/src/external/dto/models/song_formats/sheet_json_song_format.dart';
@@ -12,31 +14,62 @@ import '../../fixtures/music_xml_fixture.dart';
 
 class _FakeSongFileDatasource implements SongFileDatasource {
   List<String>? offered;
+  String? openedIn;
+  final Set<String> missing = {};
 
   @override
   Future<String?> pick({
     required String label,
     required List<String> extensions,
+    String? initialDirectory,
   }) async {
     offered = extensions;
+    openedIn = initialDirectory;
     return '/scores/minuet.MUSICXML';
   }
 
   @override
-  Future<Uint8List> read(String path) async => utf8.encode(musicXmlFixture());
+  Future<Uint8List> read(String path) async => missing.contains(path)
+      ? throw Exception('No such file: $path')
+      : utf8.encode(musicXmlFixture());
+
+  @override
+  bool exists(String path) => !missing.contains(path);
+
+  @override
+  bool folderExists(String path) => !missing.contains(path);
+}
+
+class _FakeRecentSongsDatasource implements RecentSongsDatasource {
+  List<Map<String, dynamic>> saved = [];
+
+  @override
+  SharedPreferencesAsync get preferences => throw UnimplementedError();
+
+  @override
+  Future<List<Map<String, dynamic>>> read() async => saved;
+
+  @override
+  Future<void> write(List<Map<String, dynamic>> songs) async => saved = songs;
 }
 
 void main() {
   late _FakeSongFileDatasource files;
+  late _FakeRecentSongsDatasource recentSongs;
   late SongRepositoryImpl repository;
 
   setUp(() {
     files = _FakeSongFileDatasource();
-    repository = SongRepositoryImpl(files, const [
+    recentSongs = _FakeRecentSongsDatasource();
+    repository = SongRepositoryImpl(files, recentSongs, const [
       MusicXmlSongFormat(),
       SheetJsonSongFormat(),
     ]);
   });
+
+  Future<List<String>> recentPaths() async => [
+    for (final s in (await repository.recent()).success) s.path,
+  ];
 
   test(
     'given two formats '
@@ -67,10 +100,82 @@ void main() {
     () async {
       final result = await repository.load('/scores/minuet.pdf');
 
-      expect(
-        (result.failure as SongLoadFailure).path,
-        '/scores/minuet.pdf',
-      );
+      expect((result.failure as SongLoadFailure).path, '/scores/minuet.pdf');
+    },
+  );
+
+  test(
+    'given songs opened one after another, one twice '
+    'when the recent songs are read '
+    'then the latest comes first, once each',
+    () async {
+      await repository.load('/a/one.musicxml');
+      await repository.load('/b/two.musicxml');
+      await repository.load('/a/one.musicxml');
+
+      expect(await recentPaths(), ['/a/one.musicxml', '/b/two.musicxml']);
+      expect((await repository.recent()).success.first.title, 'Minuet');
+    },
+  );
+
+  test(
+    'given more songs than are kept '
+    'when they are opened '
+    'then only the latest ones are remembered',
+    () async {
+      for (var i = 0; i < SongRepositoryImpl.recentLimit + 3; i++) {
+        await repository.load('/s/$i.musicxml');
+      }
+
+      final paths = await recentPaths();
+      expect(paths, hasLength(SongRepositoryImpl.recentLimit));
+      expect(paths.first, '/s/${SongRepositoryImpl.recentLimit + 2}.musicxml');
+    },
+  );
+
+  test(
+    'given a song opened before '
+    'when the file dialog opens '
+    'then it opens in the folder of that song, or the next one still there',
+    () async {
+      await repository.load('/old/one.musicxml');
+      await repository.load('/new/two.musicxml');
+
+      await repository.pick(label: 'Scores');
+      expect(files.openedIn, '/new');
+
+      files.missing.add('/new');
+      await repository.pick(label: 'Scores');
+      expect(files.openedIn, '/old');
+    },
+  );
+
+  test(
+    'given a recent song whose file is gone '
+    'when it is opened '
+    'then it fails and leaves the recent songs',
+    () async {
+      await repository.load('/a/one.musicxml');
+      files.missing.add('/a/one.musicxml');
+
+      final result = await repository.load('/a/one.musicxml');
+
+      expect(result.isFailure, isTrue);
+      expect(await recentPaths(), isEmpty);
+    },
+  );
+
+  test(
+    'given a recent song '
+    'when it is forgotten '
+    'then the others stay',
+    () async {
+      await repository.load('/a/one.musicxml');
+      await repository.load('/b/two.musicxml');
+
+      await repository.forget('/a/one.musicxml');
+
+      expect(await recentPaths(), ['/b/two.musicxml']);
     },
   );
 }

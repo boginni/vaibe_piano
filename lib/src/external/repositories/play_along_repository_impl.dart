@@ -1,3 +1,4 @@
+import '../../domain/dto/entities/play_along_hands.dart';
 import '../../domain/dto/entities/play_along_note_entity.dart';
 import '../../domain/dto/entities/play_along_step_entity.dart';
 import '../../domain/dto/entities/song_entity.dart';
@@ -5,22 +6,37 @@ import '../../domain/repositories/play_along_repository.dart';
 import '../dto/models/play_along_note_model.dart';
 import '../dto/models/play_along_step_model.dart';
 
-// Waits on each step until every one of its notes is struck. Wrong notes are
-// let go; a note held from before has to be struck again.
+// Waits on each step until every one of its notes is struck; with either
+// hand, all of one hand's; with one hand, only the steps that hand plays,
+// for its notes. Wrong notes are let go; a note held from before has to be
+// struck again.
 class PlayAlongRepositoryImpl implements PlayAlongRepository {
   List<PlayAlongStepEntity> _steps = const [];
   int _next = 0;
   final Set<int> _struck = {};
+  PlayAlongHands _hands = PlayAlongHands.both;
   void Function(PlayAlongStepEntity? step)? _onStep;
 
   @override
   void start(
     SongEntity song, {
     required Set<String> parts,
+    required PlayAlongHands hands,
     required double from,
+    double? until,
     required void Function(PlayAlongStepEntity? step) onStep,
   }) {
-    _steps = PlayAlongStepModel.fromScore(song.score, parts: parts);
+    _steps = _forHands(
+      [
+        for (final step in PlayAlongStepModel.fromScore(
+          song.score,
+          parts: parts,
+        ))
+          if (until == null || step.quarters < until) step,
+      ],
+      hands,
+    );
+    _hands = hands;
     _next = _steps.indexWhere((step) => step.quarters >= from);
     if (_next < 0) {
       _next = _steps.length;
@@ -37,13 +53,39 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       return;
     }
     _struck.add(note);
-    if (_struck.length < step.notes.length) {
+    final done = switch (_hands) {
+      PlayAlongHands.both => _struck.length == step.notes.length,
+      PlayAlongHands.either => [step.right, step.left].any(
+        (hand) => hand.isNotEmpty && _struck.containsAll(hand),
+      ),
+      PlayAlongHands.right ||
+      PlayAlongHands.left => _struck.length == step.notes.length,
+    };
+    if (!done) {
       return;
     }
     _next++;
     _struck.clear();
     _onStep?.call(_steps.elementAtOrNull(_next));
   }
+
+  static List<PlayAlongStepEntity> _forHands(
+    List<PlayAlongStepEntity> steps,
+    PlayAlongHands hands,
+  ) => switch (hands) {
+    PlayAlongHands.both || PlayAlongHands.either => steps,
+    PlayAlongHands.right || PlayAlongHands.left => [
+      for (final step in steps)
+        if (_hand(step, hands).isNotEmpty)
+          PlayAlongStepEntity(
+            quarters: step.quarters,
+            notes: _hand(step, hands),
+          ),
+    ],
+  };
+
+  static Set<int> _hand(PlayAlongStepEntity step, PlayAlongHands hands) =>
+      hands == PlayAlongHands.right ? step.right : step.left;
 
   @override
   void stop() {

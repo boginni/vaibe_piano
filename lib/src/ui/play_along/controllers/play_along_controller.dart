@@ -3,11 +3,14 @@ import 'dart:math' as math;
 import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/midi_event.dart';
+import '../../../domain/dto/entities/play_along_hands.dart';
+import '../../../domain/dto/entities/play_along_note_entity.dart';
 import '../../../domain/dto/entities/play_along_step_entity.dart';
 import '../../../domain/dto/entities/song_entity.dart';
 import '../../../domain/repositories/play_along_repository.dart';
 import '../../../domain/repositories/song_repository.dart';
 import 'play_along_cursor_store.dart';
+import 'play_along_recent_store.dart';
 import 'play_along_store.dart';
 import 'play_along_view_store.dart';
 
@@ -18,6 +21,7 @@ class PlayAlongController {
     required this.store,
     required this.cursor,
     required this.viewStore,
+    required this.recentStore,
     required this.scoreView,
   });
 
@@ -26,20 +30,39 @@ class PlayAlongController {
   final PlayAlongStore store;
   final PlayAlongCursorStore cursor;
   final PlayAlongViewStore viewStore;
+  final PlayAlongRecentStore recentStore;
   final ScoreViewController scoreView;
 
   static const listeningVelocity = 0.7;
 
   // The note names come in the app's language, from the page.
-  void init({List<String>? letterNames, List<String>? solfegeNames}) =>
-      _updateView(
-        (s) => s.copyWith(letterNames: letterNames, solfegeNames: solfegeNames),
-      );
+  Future<void> init({
+    List<String>? letterNames,
+    List<String>? solfegeNames,
+  }) async {
+    _updateView(
+      (s) => s.copyWith(letterNames: letterNames, solfegeNames: solfegeNames),
+    );
+    await _showRecent();
+  }
 
   void setNoteNames(bool on) => _updateView((s) => s.copyWith(noteNames: on));
 
   void setNaming(NoteNaming naming) =>
       _updateView((s) => s.copyWith(naming: naming));
+
+  void setSpeed(double speed) {
+    _updateView((s) => s.copyWith(speed: speed));
+    cursor.update(speed: speed);
+  }
+
+  // The song's tempo at the chosen speed, in whole BPM; null with no song.
+  int? get bpm => switch (store.state) {
+    PlayAlongStoreReadyState(:final song) => song.timing.bpmAt(
+      viewStore.state.speed,
+    ),
+    _ => null,
+  };
 
   void zoomIn() => _updateView((s) => s.copyWith(zoomIndex: s.zoomIndex + 1));
 
@@ -62,11 +85,21 @@ class PlayAlongController {
     }
   }
 
+  Future<void> forget(String path) async {
+    final result = await songRepository.forget(path);
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+    await _showRecent();
+  }
+
   Future<void> load(String path) async {
     stop();
     store.state = PlayAlongStoreState.loading();
 
     final result = await songRepository.load(path);
+    // Loading remembers the song, or forgets it when its file is gone.
+    await _showRecent();
     if (result.isFailure) {
       store.state = PlayAlongStoreState.failure(result.failure);
       result.failure.throwError();
@@ -87,13 +120,17 @@ class PlayAlongController {
     startFrom(0);
   }
 
-  void startFrom(double quarters) {
+  // Kept within the loop, when there is one.
+  void startFrom(double at) {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
       return;
     }
+    final quarters = state.loopEnd == null
+        ? at
+        : at.clamp(state.from, state.until - _beforeEnd);
     if (state.listening) {
-      cursor.update(quarters: quarters, until: _end(state), playing: true);
+      cursor.update(quarters: quarters, until: state.until, playing: true);
       return;
     }
     store.state = state.copyWith(step: null);
@@ -102,16 +139,68 @@ class PlayAlongController {
       quarters: quarters,
       until: quarters,
       playing: true,
+      speed: viewStore.state.speed,
     );
     playAlongRepository.start(
       state.song,
       parts: state.parts,
+      hands: viewStore.state.hands,
       from: quarters,
+      until: state.loopEnd == null ? null : state.until,
       onStep: _reach,
     );
   }
 
-  void startOver() => startFrom(0);
+  void startOver() {
+    final state = store.state;
+    if (state is PlayAlongStoreReadyState) {
+      startFrom(state.from);
+    }
+  }
+
+  // The loop starts at the note at the cursor (tap one on the sheet), and
+  // plays from there.
+  void setLoopStart() {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    final start = _noteAt(state);
+    final end = state.loopEnd;
+    store.state = state.copyWith(
+      loopStart: start,
+      loopEnd: end != null && end >= start ? end : null,
+    );
+    startFrom(start);
+  }
+
+  // The loop ends with the note at the cursor, and plays from its start.
+  // Set before the start, the two swap.
+  void setLoopEnd() {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    final note = _noteAt(state);
+    final start = state.from;
+    store.state = note < start
+        ? state.copyWith(loopStart: note, loopEnd: start)
+        : state.copyWith(loopStart: start, loopEnd: note);
+    startOver();
+  }
+
+  // The song plays through again, from where the cursor is.
+  void clearLoop() {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    store.state = state.copyWith(loopStart: null, loopEnd: null);
+    startFrom(state.step?.quarters ?? cursor.quarters);
+  }
+
+  // With one hand practised, the song plays the other.
+  void setOtherHand(bool on) => _updateView((s) => s.copyWith(otherHand: on));
 
   void seek(Duration at) {
     final timing = cursor.timing;
@@ -136,6 +225,15 @@ class PlayAlongController {
     startFrom(state.step?.quarters ?? cursor.quarters);
   }
 
+  // From the step waiting now on.
+  void setHands(PlayAlongHands hands) {
+    _updateView((s) => s.copyWith(hands: hands));
+    final state = store.state;
+    if (state is PlayAlongStoreReadyState && !state.listening) {
+      startFrom(state.step?.quarters ?? cursor.quarters);
+    }
+  }
+
   // On the piano's hot path.
   void notePlayed(int note) => playAlongRepository.notePlayed(note);
 
@@ -148,7 +246,7 @@ class PlayAlongController {
     }
     playAlongRepository.stop();
     store.state = state.copyWith(listening: true, step: null);
-    cursor.update(until: _end(state), playing: true);
+    cursor.update(until: state.until, playing: true);
   }
 
   // Back to waiting, from where the cursor is. Returns the notes to let go.
@@ -172,54 +270,87 @@ class PlayAlongController {
   }
 
   // Called every frame: the cursor runs at the song's tempo, up to the step
-  // waiting to be played. While listening it returns the notes to play and
+  // waiting to be played, and back to the loop's start at its end. While
+  // listening, or playing the other hand, it returns the notes to play and
   // let go on the way.
   List<MidiEvent> advance(Duration by) {
     final timing = cursor.timing;
     final state = store.state;
-    if (timing == null || !cursor.moving) {
+    if (timing == null || state is! PlayAlongStoreReadyState) {
       return const [];
     }
+    final heard = _heard(state);
+    final events = <MidiEvent>[];
+    _letGo(events, cursor.quarters, all: heard == null);
+    if (!cursor.moving) {
+      return events;
+    }
+
     final from = cursor.quarters;
     final to = math.min(
       cursor.until,
-      from + by.inMicroseconds / 1e6 * timing.bpm / 60,
+      from + by.inMicroseconds / 1e6 * timing.bpm / 60 * cursor.speed,
     );
-    if (state is! PlayAlongStoreReadyState || !state.listening) {
-      cursor.update(quarters: to);
-      return const [];
-    }
-
-    final events = <MidiEvent>[];
-    // Ended, or left behind by a jump back.
-    cursor.heard.removeWhere((note, span) {
-      final over = to >= span.$2 || to < span.$1;
-      if (over) {
-        events.add(NoteOff(note));
+    _letGo(events, to);
+    if (heard != null) {
+      for (final n in state.notes) {
+        if (n.start >= to) {
+          break;
+        }
+        if (n.start < from || !heard(n)) {
+          continue;
+        }
+        if (cursor.heard.containsKey(n.note)) {
+          events.add(NoteOff(n.note));
+        }
+        events.add(NoteOn(n.note, listeningVelocity));
+        cursor.heard[n.note] = (n.start, n.end);
       }
-      return over;
-    });
-    for (final n in state.notes) {
-      if (n.start >= to) {
-        break;
-      }
-      if (n.start < from) {
-        continue;
-      }
-      if (cursor.heard.containsKey(n.note)) {
-        events.add(NoteOff(n.note));
-      }
-      events.add(NoteOn(n.note, listeningVelocity));
-      cursor.heard[n.note] = (n.start, n.end);
     }
     cursor.update(quarters: to);
 
-    if (to >= cursor.until) {
+    if (to < state.until) {
+      return events;
+    }
+    if (state.listening) {
       events.addAll(_releaseHeard());
-      store.state = state.copyWith(listening: false);
-      startFrom(0);
+      if (state.loopEnd == null) {
+        store.state = state.copyWith(listening: false);
+      }
+      startFrom(state.from);
+    } else if (state.loopEnd != null && state.step == null) {
+      startFrom(state.from);
     }
     return events;
+  }
+
+  // Lets go of the notes heard that have ended at `quarters`, or that a
+  // jump left behind; of all of them with `all`.
+  void _letGo(List<MidiEvent> events, double quarters, {bool all = false}) =>
+      cursor.heard.removeWhere((note, span) {
+        final over = all || quarters >= span.$2 || quarters < span.$1;
+        if (over) {
+          events.add(NoteOff(note));
+        }
+        return over;
+      });
+
+  // Which notes the song plays itself: all of them while listening, the
+  // other hand's while one hand is practised with it on; null for none.
+  bool Function(PlayAlongNoteEntity note)? _heard(
+    PlayAlongStoreReadyState state,
+  ) {
+    if (state.listening) {
+      return (_) => true;
+    }
+    if (!viewStore.state.otherHand) {
+      return null;
+    }
+    return switch (viewStore.state.hands) {
+      PlayAlongHands.right => (n) => n.left && !n.right,
+      PlayAlongHands.left => (n) => n.right && !n.left,
+      PlayAlongHands.both || PlayAlongHands.either => null,
+    };
   }
 
   // The caller lets go of whatever listening left sounding (see
@@ -227,6 +358,16 @@ class PlayAlongController {
   void close() {
     stop();
     store.state = PlayAlongStoreState.closed();
+  }
+
+  // The list only helps to open a song again: when it can't be read, the
+  // failure is raised without taking the song's place.
+  Future<void> _showRecent() async {
+    final result = await songRepository.recent();
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+    recentStore.songs = result.success;
   }
 
   void stop() {
@@ -241,8 +382,24 @@ class PlayAlongController {
     return released;
   }
 
-  static double _end(PlayAlongStoreReadyState state) =>
-      (state.song.score.bars * state.song.score.beatsPerBar).toDouble();
+  // A cursor exactly on the loop's end would be past it.
+  static const _beforeEnd = 1e-9;
+
+  // When the note at the cursor starts: the step waiting, or the last note
+  // the cursor has reached.
+  double _noteAt(PlayAlongStoreReadyState state) {
+    if (state.step case final step? when !state.listening) {
+      return step.quarters;
+    }
+    var at = 0.0;
+    for (final n in state.notes) {
+      if (n.start > cursor.quarters + 1e-6) {
+        break;
+      }
+      at = n.start;
+    }
+    return at;
+  }
 
   void _updateView(
     PlayAlongViewStoreState Function(PlayAlongViewStoreState state) change,
@@ -281,7 +438,7 @@ class PlayAlongController {
     final quarters = played != null && cursor.quarters < played.quarters
         ? played.quarters
         : cursor.quarters;
-    cursor.update(quarters: quarters, until: step?.quarters ?? _end(state));
+    cursor.update(quarters: quarters, until: step?.quarters ?? state.until);
     store.state = state.copyWith(step: step);
   }
 }

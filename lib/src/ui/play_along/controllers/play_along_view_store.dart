@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/dto/entities/play_along_hands.dart';
+
 enum NoteNaming { letters, solfege }
 
-// How the sheet is shown, kept from one song to the next.
+// How the sheet is shown and how fast it goes, kept from one song to the
+// next.
 class PlayAlongViewStore extends ChangeNotifier
     implements ValueListenable<PlayAlongViewStoreState> {
   PlayAlongViewStoreState _state = const PlayAlongViewStoreState();
@@ -23,6 +26,9 @@ final class PlayAlongViewStoreState {
     this.noteNames = false,
     this.naming = NoteNaming.letters,
     this.zoomIndex = defaultZoomIndex,
+    this.speed = 1,
+    this.hands = PlayAlongHands.both,
+    this.otherHand = false,
     this.letterNames = const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
     this.solfegeNames = const ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
   });
@@ -34,9 +40,20 @@ final class PlayAlongViewStoreState {
   static const zooms = [0.6, 0.75, 0.9, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
   static const defaultZoomIndex = 3;
 
+  static const speeds = [0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0, 1.25];
+
   final bool noteNames;
   final NoteNaming naming;
   final int zoomIndex;
+
+  // 1 is the written tempo: for listening and for the cursor.
+  final double speed;
+
+  // Whether a step waits on both hands, or either one.
+  final PlayAlongHands hands;
+
+  // With one hand practised, the song plays the other one.
+  final bool otherHand;
 
   // The seven note names, C to B, in the app's language.
   final List<String> letterNames;
@@ -61,6 +78,9 @@ final class PlayAlongViewStoreState {
     bool? noteNames,
     NoteNaming? naming,
     int? zoomIndex,
+    double? speed,
+    PlayAlongHands? hands,
+    bool? otherHand,
     List<String>? letterNames,
     List<String>? solfegeNames,
   }) {
@@ -68,6 +88,9 @@ final class PlayAlongViewStoreState {
       noteNames: noteNames ?? this.noteNames,
       naming: naming ?? this.naming,
       zoomIndex: (zoomIndex ?? this.zoomIndex).clamp(0, zooms.length - 1),
+      speed: speed ?? this.speed,
+      hands: hands ?? this.hands,
+      otherHand: otherHand ?? this.otherHand,
       letterNames: letterNames ?? this.letterNames,
       solfegeNames: solfegeNames ?? this.solfegeNames,
     );

@@ -12,6 +12,7 @@ class PlayAlongCursorStore extends ChangeNotifier implements ScorePlayhead {
   double _quarters = 0;
   double _until = 0;
   bool _playing = false;
+  double _speed = 1;
 
   TimingEntity? get timing => _timing;
 
@@ -36,18 +37,20 @@ class PlayAlongCursorStore extends ChangeNotifier implements ScorePlayhead {
   bool get playing => _playing;
 
   @override
-  double get speed => 1;
+  double get speed => _speed;
 
   void update({
     TimingEntity? timing,
     double? quarters,
     double? until,
     bool? playing,
+    double? speed,
   }) {
     _timing = timing ?? _timing;
     _quarters = quarters ?? _quarters;
     _until = until ?? _until;
     _playing = playing ?? _playing;
+    _speed = speed ?? _speed;
     notifyListeners();
   }
 }

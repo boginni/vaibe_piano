@@ -127,5 +127,64 @@
   "zoom_out": "Zoom out (Ctrl −)",
   "listen": "Listen",
   "stop": "Stop",
-  "hear_your_parts_from_the_cursor": "Hear your parts from the cursor"
+  "hear_your_parts_from_the_cursor": "Hear your parts from the cursor",
+  "metronome": "Metronome",
+  "sound_controls": "Sound controls",
+  "speed_for_listening_and_playing": "Speed, for listening and playing",
+  "click_on_the_songs_beats": "Click the metronome on the song's beats, at its speed",
+  "x_percent_y_bpm": "{x}% · {y} BPM",
+  "@x_percent_y_bpm": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
+      }
+    }
+  },
+  "recent_songs": "Recent songs",
+  "forget_this_song": "Remove from recent songs",
+  "could_not_read_the_recent_songs": "Could not read the recent songs",
+  "both_hands": "Both hands",
+  "either_hand": "Either hand",
+  "go_on_when_one_hand_plays_its_notes": "Go on as soon as one hand plays its notes",
+  "left_hand": "Left hand",
+  "right_hand": "Right hand",
+  "wait_only_on_the_left_hands_notes": "Wait only on the left hand's notes",
+  "wait_only_on_the_right_hands_notes": "Wait only on the right hand's notes",
+  "the_songs_you_open_show_up_here": "The songs you open show up here.",
+  "loop": "Loop",
+  "bars_x_y": "Bars {x}–{y}",
+  "from_bar_x": "From bar {x}",
+  "clear_the_loop": "Clear the loop",
+  "play_the_other_hand": "Play the other hand",
+  "the_song_plays_the_hand_you_are_not_practising": "The song plays the hand you are not practising",
+  "@bars_x_y": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
+      }
+    }
+  },
+  "@from_bar_x": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      }
+    }
+  },
+  "bar_x": "Bar {x}",
+  "@bar_x": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      }
+    }
+  },
+  "start_the_loop_at_the_cursors_note": "Start the loop at the note at the cursor",
+  "end_the_loop_with_the_cursors_note": "End the loop with the note at the cursor"
 }

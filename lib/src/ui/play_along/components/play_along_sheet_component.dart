@@ -13,6 +13,8 @@ class PlayAlongSheetComponent extends StatefulWidget {
     required this.parts,
     required this.onAdvance,
     required this.onSeek,
+    this.loopStart,
+    this.loopEnd,
   });
 
   final ScoreViewController scoreView;
@@ -20,6 +22,8 @@ class PlayAlongSheetComponent extends StatefulWidget {
   final List<String> parts;
   final ValueChanged<Duration> onAdvance;
   final ValueChanged<Duration> onSeek;
+  final double? loopStart;
+  final double? loopEnd;
 
   @override
   State<PlayAlongSheetComponent> createState() =>
@@ -64,8 +68,21 @@ class _PlayAlongSheetComponentState extends State<PlayAlongSheetComponent>
           ),
           onSeek: widget.onSeek,
           allHiddenText: context.l10n.every_part_is_hidden,
+          markers: _loopMarkers(sheetScheme(context.colorScheme)),
         ),
       ),
     );
   }
+
+  // The sheet is always dark: the colors come from its own scheme.
+  List<ScoreMarkerEntity> _loopMarkers(ColorScheme sheet) => [
+    if (widget.loopStart case final start?)
+      ScoreMarkerEntity(quarters: start, color: sheet.onSurface),
+    if (widget.loopEnd case final end?)
+      ScoreMarkerEntity(
+        quarters: end,
+        color: sheet.error,
+        kind: ScoreMarkerKind.end,
+      ),
+  ];
 }

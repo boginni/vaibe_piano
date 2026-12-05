@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_step_entity.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
 
@@ -8,10 +9,16 @@ void main() {
   late PlayAlongRepositoryImpl repository;
   late List<double?> reached;
 
-  void start({double from = 0}) => repository.start(
+  void start({
+    double from = 0,
+    double? until,
+    PlayAlongHands hands = PlayAlongHands.both,
+  }) => repository.start(
     songFixture(),
     parts: {'piano'},
+    hands: hands,
     from: from,
+    until: until,
     onStep: (PlayAlongStepEntity? step) => reached.add(step?.quarters),
   );
 
@@ -87,6 +94,76 @@ void main() {
         ..notePlayed(48);
 
       expect(reached, [0.0]);
+    },
+  );
+
+  test(
+    'given either hand will do '
+    'when one hand plays its notes of a step for both hands '
+    'then it goes on',
+    () {
+      start(hands: PlayAlongHands.either);
+
+      repository.notePlayed(48);
+
+      expect(reached, [0.0, 1.0]);
+    },
+  );
+
+  test(
+    'given either hand will do '
+    'when notes of both hands are struck but neither hand is complete '
+    'then it keeps waiting',
+    () {
+      start(hands: PlayAlongHands.either, from: 2);
+
+      repository.notePlayed(64);
+
+      expect(reached, [2.0]);
+    },
+  );
+
+  test(
+    'given the right hand alone '
+    'when its notes are played '
+    'then it never waits on the left hand',
+    () {
+      start(hands: PlayAlongHands.right);
+      for (final note in [60, 62, 64, 67]) {
+        repository.notePlayed(note);
+      }
+
+      expect(reached, [0.0, 1.0, 2.0, null]);
+    },
+  );
+
+  test(
+    'given the left hand alone '
+    'when its notes are played '
+    'then it skips the steps only the right hand plays',
+    () {
+      start(hands: PlayAlongHands.left);
+      repository
+        ..notePlayed(60)
+        ..notePlayed(48)
+        ..notePlayed(43);
+
+      expect(reached, [0.0, 4.0, null]);
+    },
+  );
+
+  test(
+    'given a loop over the first two beats '
+    'when its steps are played '
+    'then it is done before the steps past its end',
+    () {
+      start(until: 2);
+      repository
+        ..notePlayed(60)
+        ..notePlayed(48)
+        ..notePlayed(62);
+
+      expect(reached, [0.0, 1.0, null]);
     },
   );
 }

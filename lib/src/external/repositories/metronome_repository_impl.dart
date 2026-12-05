@@ -61,6 +61,7 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
 
   // The first beat of the bar is accented, and the drum kit plays a groove
   // instead of a single voice. Steps count from the start of the bar.
+  @override
   void playStep(MetronomeSettingsEntity settings, int step) {
     final sound = settings.sound;
     final beat = step ~/ sound.stepsPerBeat;

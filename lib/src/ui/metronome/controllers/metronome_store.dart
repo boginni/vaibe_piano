@@ -28,6 +28,7 @@ sealed class MetronomeStoreState {
   factory MetronomeStoreState.running(
     MetronomeSettingsEntity settings, {
     int? beat,
+    bool following,
   }) = MetronomeStoreRunningState;
 
   MetronomeSettingsEntity get settings;
@@ -47,7 +48,11 @@ class MetronomeStoreStoppedState extends MetronomeStoreState {
 }
 
 class MetronomeStoreRunningState extends MetronomeStoreState {
-  const MetronomeStoreRunningState(this.settings, {this.beat});
+  const MetronomeStoreRunningState(
+    this.settings, {
+    this.beat,
+    this.following = false,
+  });
 
   @override
   final MetronomeSettingsEntity settings;
@@ -55,7 +60,11 @@ class MetronomeStoreRunningState extends MetronomeStoreState {
   // The beat of the bar that last sounded.
   final int? beat;
 
+  // Clicking on a song's beats, as its cursor passes them, instead of on
+  // its own clock.
+  final bool following;
+
   @override
   MetronomeStoreState withSettings(MetronomeSettingsEntity settings) =>
-      MetronomeStoreRunningState(settings, beat: beat);
+      MetronomeStoreRunningState(settings, beat: beat, following: following);
 }

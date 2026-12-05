@@ -3,7 +3,12 @@ import 'package:sheet_music/sheet_music.dart';
 import '../../../domain/dto/entities/play_along_step_entity.dart';
 
 class PlayAlongStepModel extends PlayAlongStepEntity {
-  const PlayAlongStepModel({required super.quarters, required super.notes});
+  const PlayAlongStepModel({
+    required super.quarters,
+    required super.notes,
+    super.right,
+    super.left,
+  });
 
   static const _semitones = [0, 2, 4, 5, 7, 9, 11];
 
@@ -13,11 +18,15 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
     ScoreEntity score, {
     required Set<String> parts,
   }) {
-    final onsets = <double, Set<int>>{};
-    for (final staff in score.staves) {
+    // Per onset, the notes of each hand: right (0) and left (1).
+    final onsets = <double, List<Set<int>>>{};
+    final handsOf = staffHands(score);
+    for (final (index, staff) in score.staves.indexed) {
       if (!parts.contains(staff.part) || staff.clef == ClefEntity.percussion) {
         continue;
       }
+      final (right, left) = handsOf[index];
+      final hands = [if (right) 0, if (left) 1];
       for (final measure in staff.measures) {
         for (final element in measure) {
           if (element.rest) {
@@ -25,7 +34,11 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
           }
           for (final note in element.notes) {
             if (!note.tiedFromBefore) {
-              (onsets[element.start] ??= {}).add(midi(note, staff.clef));
+              for (final hand in hands) {
+                (onsets[element.start] ??= [{}, {}])[hand].add(
+                  midi(note, staff.clef),
+                );
+              }
             }
           }
         }
@@ -34,7 +47,31 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
     final starts = onsets.keys.toList()..sort();
     return [
       for (final start in starts)
-        PlayAlongStepModel(quarters: start, notes: onsets[start]!),
+        PlayAlongStepModel(
+          quarters: start,
+          notes: {...onsets[start]![0], ...onsets[start]![1]},
+          right: onsets[start]![0],
+          left: onsets[start]![1],
+        ),
+    ];
+  }
+
+  // Per staff, whether the right and the left hand play it: on a part of
+  // two or more staves the top one is the right hand's and the others the
+  // left's; a part of one staff is either hand's.
+  static List<(bool, bool)> staffHands(ScoreEntity score) {
+    final count = <String, int>{};
+    for (final staff in score.staves) {
+      count[staff.part] = (count[staff.part] ?? 0) + 1;
+    }
+    final seen = <String>{};
+    return [
+      for (final staff in score.staves)
+        count[staff.part] == 1
+            ? (true, true)
+            : seen.add(staff.part)
+            ? (true, false)
+            : (false, true),
     ];
   }
 

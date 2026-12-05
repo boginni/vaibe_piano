@@ -16,9 +16,11 @@ import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_controller.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_store.dart';
+import 'package:vaibe_piano/src/ui/piano/controllers/piano_view_store.dart';
 
 import '../../../fakes/fake_repositories.dart';
 import '../../../fixtures/song_fixture.dart';
@@ -35,6 +37,7 @@ void main() {
   late FakePianoRepository piano;
   late FakeMidiInputRepository midi;
   late FakePlayAlongRepository playAlong;
+  late FakeMetronomeRepository metronome;
   late PianoStore store;
   late PianoController controller;
 
@@ -43,18 +46,20 @@ void main() {
     piano = FakePianoRepository();
     midi = FakeMidiInputRepository();
     playAlong = FakePlayAlongRepository();
+    metronome = FakeMetronomeRepository();
     store = PianoStore();
     controller = PianoController(
       sound,
       piano,
       store: store,
+      viewStore: PianoViewStore(),
       midiInputController: MidiInputController(midi, store: MidiInputStore()),
       audioOutputController: AudioOutputController(
         FakeAudioOutputRepository(),
         store: AudioOutputStore(),
       ),
       metronomeController: MetronomeController(
-        FakeMetronomeRepository(),
+        metronome,
         store: MetronomeStore(),
       ),
       playAlongController: PlayAlongController(
@@ -63,6 +68,7 @@ void main() {
         store: PlayAlongStore(),
         cursor: PlayAlongCursorStore(),
         viewStore: PlayAlongViewStore(),
+        recentStore: PlayAlongRecentStore(),
         scoreView: ScoreViewController(
           store: ScoreViewStore(),
           playback: ScorePlaybackStore(),
@@ -196,6 +202,48 @@ void main() {
 
       expect((piano.performed.last as NoteOff).note, 60);
       expect(ready().pressedNotes, isEmpty);
+    },
+  );
+
+  test(
+    'given a 120 BPM song in 4/4 '
+    'when the metronome follows it at half speed '
+    'then it shows 60 BPM and clicks each beat the cursor passes',
+    () async {
+      await controller.init();
+      await controller.playAlongController.load('/songs/sheet.json');
+      controller
+        ..setPlayAlongSpeed(0.5)
+        ..toggleMetronomeSync();
+
+      final settings = controller.metronomeController.store.state.settings;
+      expect((settings.bpm, settings.beatsPerBar), (60, 4));
+      expect(metronome.running, isFalse);
+
+      controller.playAlongController.listen();
+      for (var t = 0; t < 2600; t += 10) {
+        controller.advancePlayAlong(const Duration(milliseconds: 10));
+      }
+
+      expect(metronome.steps, [0, 1, 2]);
+    },
+  );
+
+  test(
+    'given the metronome following a song '
+    'when the song is closed '
+    'then the metronome stops',
+    () async {
+      await controller.init();
+      await controller.playAlongController.load('/songs/sheet.json');
+      controller.toggleMetronomeSync();
+      controller.closeSong();
+
+      expect(controller.metronomeController.following, isFalse);
+      expect(
+        controller.metronomeController.store.state,
+        isA<MetronomeStoreStoppedState>(),
+      );
     },
   );
 }

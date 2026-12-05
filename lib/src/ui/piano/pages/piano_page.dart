@@ -10,6 +10,7 @@ import '../../metronome/components/metronome_component.dart';
 import '../../metronome/controllers/metronome_store.dart';
 import '../../play_along/components/play_along_bar_component.dart';
 import '../../play_along/components/play_along_failure_component.dart';
+import '../../play_along/components/play_along_recent_component.dart';
 import '../../play_along/components/play_along_sheet_component.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../components/computer_keyboard_map.dart';
@@ -18,10 +19,12 @@ import '../components/piano_controls_component.dart';
 import '../components/piano_failure_component.dart';
 import '../components/piano_keyboard_widget.dart';
 import '../components/piano_loading_component.dart';
+import '../components/piano_panel_buttons_component.dart';
 import '../components/piano_ready_component.dart';
 import '../components/sustain_pedal_widget.dart';
 import '../controllers/piano_controller.dart';
 import '../controllers/piano_store.dart';
+import '../controllers/piano_view_store.dart';
 
 class PianoPage extends StatefulWidget {
   const PianoPage({super.key, required this.controller});
@@ -47,11 +50,13 @@ class _PianoPageState extends State<PianoPage> {
 
   Future<void> init() async {
     final l10n = context.l10n;
-    controller.playAlongController.init(
-      letterNames: l10n.c_d_e_f_g_a_b.split(','),
-      solfegeNames: l10n.do_re_mi_fa_sol_la_si.split(','),
-    );
-    await controller.init();
+    await Future.wait([
+      controller.init(),
+      controller.playAlongController.init(
+        letterNames: l10n.c_d_e_f_g_a_b.split(','),
+        solfegeNames: l10n.do_re_mi_fa_sol_la_si.split(','),
+      ),
+    ]);
   }
 
   @override
@@ -110,6 +115,15 @@ class _PianoPageState extends State<PianoPage> {
     final playAlong = controller.playAlongController;
 
     return Scaffold(
+      drawer: ValueListenableBuilder(
+        valueListenable: playAlong.recentStore,
+        builder: (context, recent, child) => PlayAlongRecentComponent(
+          recent: recent,
+          onOpenFile: () => controller.openSong(label: context.l10n.scores),
+          onOpen: controller.openRecentSong,
+          onForget: playAlong.forget,
+        ),
+      ),
       body: Focus(
         autofocus: true,
         onKeyEvent: onKey,
@@ -144,6 +158,25 @@ class _PianoPageState extends State<PianoPage> {
                     onPressed: () =>
                         controller.openSong(label: context.l10n.scores),
                     icon: const Icon(Icons.library_music_outlined),
+                  ),
+                  Builder(
+                    builder: (context) => IconButton(
+                      tooltip: context.l10n.recent_songs,
+                      onPressed: Scaffold.of(context).openDrawer,
+                      icon: const Icon(Icons.history),
+                    ),
+                  ),
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      controller.viewStore,
+                      metronome.store,
+                    ]),
+                    builder: (context, child) => PianoPanelButtonsComponent(
+                      panel: controller.viewStore.panel,
+                      metronomeRunning:
+                          metronome.store.state is MetronomeStoreRunningState,
+                      onToggle: controller.togglePanel,
+                    ),
                   ),
                   const SizedBox(width: 4),
                   ValueListenableBuilder(
@@ -200,36 +233,40 @@ class _PianoPageState extends State<PianoPage> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
-              child: ValueListenableBuilder(
-                valueListenable: metronome.store,
-                builder: (context, state, child) => MetronomeComponent(
-                  settings: state.settings,
-                  running: switch (state) {
-                    MetronomeStoreStoppedState() => false,
-                    MetronomeStoreRunningState() => true,
-                  },
-                  beat: switch (state) {
-                    MetronomeStoreStoppedState() => null,
-                    MetronomeStoreRunningState(:final beat) => beat,
-                  },
-                  onToggle: metronome.toggle,
-                  onBpm: metronome.setBpm,
-                  onBeatsPerBar: metronome.setBeatsPerBar,
-                  onSound: metronome.setSound,
-                  onVolume: metronome.setVolume,
-                ),
-              ),
-            ),
             ValueListenableBuilder(
-              valueListenable: store,
-              builder: (context, state, child) => Expanded(
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-                      child: switch (state) {
+              valueListenable: controller.viewStore,
+              builder: (context, panel, child) => AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                alignment: Alignment.topCenter,
+                child: switch (panel) {
+                  null => const SizedBox(width: double.infinity),
+                  PianoPanel.metronome => Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+                    child: ValueListenableBuilder(
+                      valueListenable: metronome.store,
+                      builder: (context, state, child) => MetronomeComponent(
+                        settings: state.settings,
+                        running: switch (state) {
+                          MetronomeStoreStoppedState() => false,
+                          MetronomeStoreRunningState() => true,
+                        },
+                        beat: switch (state) {
+                          MetronomeStoreStoppedState() => null,
+                          MetronomeStoreRunningState(:final beat) => beat,
+                        },
+                        onToggle: metronome.toggle,
+                        onBpm: metronome.setBpm,
+                        onBeatsPerBar: metronome.setBeatsPerBar,
+                        onSound: metronome.setSound,
+                        onVolume: metronome.setVolume,
+                      ),
+                    ),
+                  ),
+                  PianoPanel.controls => Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+                    child: ValueListenableBuilder(
+                      valueListenable: store,
+                      builder: (context, state, child) => switch (state) {
                         PianoStoreReadyState() => PianoControlsComponent(
                           controls: state.controls,
                           pitchBend: state.pitchBend,
@@ -244,6 +281,15 @@ class _PianoPageState extends State<PianoPage> {
                         ),
                       },
                     ),
+                  ),
+                },
+              ),
+            ),
+            ValueListenableBuilder(
+              valueListenable: store,
+              builder: (context, state, child) => Expanded(
+                child: Column(
+                  children: [
                     Expanded(
                       child: ValueListenableBuilder(
                         valueListenable: playAlong.store,
@@ -274,17 +320,31 @@ class _PianoPageState extends State<PianoPage> {
                             padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
                             child: Column(
                               children: [
-                                ValueListenableBuilder(
-                                  valueListenable: playAlong.viewStore,
-                                  builder: (context, view, child) =>
+                                ListenableBuilder(
+                                  listenable: Listenable.merge([
+                                    playAlong.viewStore,
+                                    metronome.store,
+                                  ]),
+                                  builder: (context, child) =>
                                       PlayAlongBarComponent(
                                         song: song.song,
                                         parts: song.parts,
                                         finished: song.finished,
                                         listening: song.listening,
-                                        view: view,
+                                        metronomeFollows: metronome.following,
+                                        loopStart: song.loopStart,
+                                        loopEnd: song.loopEnd,
+                                        view: playAlong.viewStore.state,
                                         onTogglePart: playAlong.togglePart,
+                                        onHands: playAlong.setHands,
+                                        onOtherHand: playAlong.setOtherHand,
+                                        onLoopStart: playAlong.setLoopStart,
+                                        onLoopEnd: playAlong.setLoopEnd,
+                                        onClearLoop: playAlong.clearLoop,
                                         onListen: controller.toggleListening,
+                                        onSpeed: controller.setPlayAlongSpeed,
+                                        onMetronome:
+                                            controller.toggleMetronomeSync,
                                         onNoteNames: playAlong.setNoteNames,
                                         onNaming: playAlong.setNaming,
                                         onZoomIn: playAlong.zoomIn,
@@ -302,6 +362,8 @@ class _PianoPageState extends State<PianoPage> {
                                     parts: song.song.parts,
                                     onAdvance: controller.advancePlayAlong,
                                     onSeek: playAlong.seek,
+                                    loopStart: song.loopStart,
+                                    loopEnd: song.loopEnd,
                                   ),
                                 ),
                               ],

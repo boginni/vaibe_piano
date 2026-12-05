@@ -7,6 +7,8 @@ import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_input_status_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_step_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/audio_output_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/metronome_repository.dart';
@@ -108,12 +110,18 @@ class FakeMetronomeRepository implements MetronomeRepository {
 
   @override
   void stop() => running = false;
+
+  final List<int> steps = [];
+
+  @override
+  void playStep(MetronomeSettingsEntity settings, int step) => steps.add(step);
 }
 
 class FakeSongRepository implements SongRepository {
   Result<String?> picked = const Result.success(null);
   Result<SongEntity>? song;
   final List<String> loaded = [];
+  List<RecentSongEntity> recentSongs = [];
 
   @override
   Future<Result<String?>> pick({required String label}) async => picked;
@@ -122,6 +130,19 @@ class FakeSongRepository implements SongRepository {
   Future<Result<SongEntity>> load(String path) async {
     loaded.add(path);
     return song!;
+  }
+
+  @override
+  Future<Result<List<RecentSongEntity>>> recent() async =>
+      Result.success(recentSongs);
+
+  @override
+  Future<Result<void>> forget(String path) async {
+    recentSongs = [
+      for (final s in recentSongs)
+        if (s.path != path) s,
+    ];
+    return const Result.success();
   }
 }
 
@@ -133,7 +154,9 @@ class FakePlayAlongRepository implements PlayAlongRepository {
   void start(
     SongEntity song, {
     required Set<String> parts,
+    required PlayAlongHands hands,
     required double from,
+    double? until,
     required void Function(PlayAlongStepEntity? step) onStep,
   }) => started = true;
 

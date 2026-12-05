@@ -12,9 +12,11 @@ import '../metronome/controllers/metronome_store.dart';
 import '../play_along/controllers/play_along_controller.dart';
 import '../play_along/controllers/play_along_cursor_store.dart';
 import '../play_along/controllers/play_along_store.dart';
+import '../play_along/controllers/play_along_recent_store.dart';
 import '../play_along/controllers/play_along_view_store.dart';
 import 'controllers/piano_controller.dart';
 import 'controllers/piano_store.dart';
+import 'controllers/piano_view_store.dart';
 import 'pages/piano_page.dart';
 
 class PianoRouteConfig extends AppRouteConfig {
@@ -38,12 +40,14 @@ class PianoRoute extends AppRoute {
   PianoRoute();
 
   late final store = PianoStore();
+  late final viewStore = PianoViewStore();
   late final midiInputStore = MidiInputStore();
   late final audioOutputStore = AudioOutputStore();
   late final metronomeStore = MetronomeStore();
   late final playAlongStore = PlayAlongStore();
   late final playAlongCursorStore = PlayAlongCursorStore();
   late final playAlongViewStore = PlayAlongViewStore();
+  late final playAlongRecentStore = PlayAlongRecentStore();
   late final scoreViewStore = ScoreViewStore();
   late final scorePlaybackStore = ScorePlaybackStore();
 
@@ -59,6 +63,7 @@ class PianoRoute extends AppRoute {
         AppDependencies.get(),
         AppDependencies.get(),
         store: store,
+        viewStore: viewStore,
         midiInputController: MidiInputController(
           AppDependencies.get(),
           store: midiInputStore,
@@ -77,6 +82,7 @@ class PianoRoute extends AppRoute {
           store: playAlongStore,
           cursor: playAlongCursorStore,
           viewStore: playAlongViewStore,
+          recentStore: playAlongRecentStore,
           scoreView: ScoreViewController(
             store: scoreViewStore,
             playback: scorePlaybackStore,

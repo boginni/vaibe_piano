@@ -1,15 +1,21 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
+import '../../domain/dto/entities/recent_song_entity.dart';
 import '../../domain/dto/entities/song_entity.dart';
 import '../../domain/failures/song_failure.dart';
 import '../../domain/repositories/song_repository.dart';
+import '../datasources/recent_songs_datasource.dart';
 import '../datasources/song_file_datasource.dart';
+import '../dto/models/recent_song_model.dart';
 import '../dto/models/song_formats/song_format.dart';
 
 class SongRepositoryImpl implements SongRepository {
-  const SongRepositoryImpl(this.files, this.formats);
+  const SongRepositoryImpl(this.files, this.recentSongs, this.formats);
+
+  static const recentLimit = 10;
 
   final SongFileDatasource files;
+  final RecentSongsDatasource recentSongs;
 
   // Tried in order: the first that takes a file's extension reads it.
   final List<SongFormat> formats;
@@ -21,6 +27,7 @@ class SongRepositoryImpl implements SongRepository {
         await files.pick(
           label: label,
           extensions: [for (final f in formats) ...f.extensions],
+          initialDirectory: await _lastFolder(),
         ),
       );
     } catch (e, s) {
@@ -34,17 +41,87 @@ class SongRepositoryImpl implements SongRepository {
     final extension = name.contains('.')
         ? name.split('.').last.toLowerCase()
         : '';
+    final SongEntity song;
     try {
+      if (!files.exists(path)) {
+        // Moved or deleted since: it leaves the recent songs.
+        await forget(path);
+      }
       final format = formats.firstWhere(
         (f) => f.extensions.contains(extension),
         orElse: () =>
             throw UnsupportedError('No song format reads .$extension'),
       );
-      return Result.success(
-        format.read(await files.read(path), fileName: name),
-      );
+      song = format.read(await files.read(path), fileName: name);
     } catch (e, s) {
       return Result.failure(SongLoadFailure(path, e, s));
     }
+    final remembered = await _remember(
+      RecentSongEntity(path: path, title: song.title, openedAt: DateTime.now()),
+    );
+    if (remembered.isFailure) {
+      return Result.failure(remembered.failure);
+    }
+    return Result.success(song);
   }
+
+  @override
+  Future<Result<List<RecentSongEntity>>> recent() async {
+    try {
+      return Result.success(await _read());
+    } catch (e, s) {
+      return Result.failure(RecentSongsFailure(e, s));
+    }
+  }
+
+  @override
+  Future<Result<void>> forget(String path) async {
+    try {
+      await _write([
+        for (final song in await _read())
+          if (song.path != path) song,
+      ]);
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(RecentSongsFailure(e, s));
+    }
+  }
+
+  Future<Result<void>> _remember(RecentSongEntity song) async {
+    try {
+      await _write(
+        [
+          song,
+          for (final other in await _read())
+            if (other.path != song.path) other,
+        ].take(recentLimit).toList(),
+      );
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(RecentSongsFailure(e, s));
+    }
+  }
+
+  // The folder of the latest song still there, or null for the dialog's
+  // own choice.
+  Future<String?> _lastFolder() async {
+    try {
+      for (final song in await _read()) {
+        if (files.folderExists(song.folder)) {
+          return song.folder;
+        }
+      }
+    } catch (_) {
+      // The recent songs only choose where the dialog opens: without them it
+      // opens where it would anyway.
+    }
+    return null;
+  }
+
+  Future<List<RecentSongEntity>> _read() async => [
+    for (final json in await recentSongs.read()) RecentSongModel.fromJson(json),
+  ];
+
+  Future<void> _write(List<RecentSongEntity> songs) =>
+      recentSongs.write([for (final s in songs) RecentSongModel.toJson(s)]);
 }

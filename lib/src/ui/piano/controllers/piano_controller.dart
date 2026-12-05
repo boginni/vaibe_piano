@@ -8,13 +8,16 @@ import '../../devices/controllers/audio_output_controller.dart';
 import '../../devices/controllers/midi_input_controller.dart';
 import '../../metronome/controllers/metronome_controller.dart';
 import '../../play_along/controllers/play_along_controller.dart';
+import '../../play_along/controllers/play_along_store.dart';
 import 'piano_store.dart';
+import 'piano_view_store.dart';
 
 class PianoController {
   const PianoController(
     this.soundRepository,
     this.pianoRepository, {
     required this.store,
+    required this.viewStore,
     required this.midiInputController,
     required this.audioOutputController,
     required this.metronomeController,
@@ -26,6 +29,7 @@ class PianoController {
   final SoundRepository soundRepository;
   final PianoRepository pianoRepository;
   final PianoStore store;
+  final PianoViewStore viewStore;
   final MidiInputController midiInputController;
   final AudioOutputController audioOutputController;
   final MetronomeController metronomeController;
@@ -88,20 +92,63 @@ class PianoController {
   }
 
   // The play-along plays through the piano while listening, so its notes
-  // sound and light up like the player's, and are let go the same way.
-  void advancePlayAlong(Duration by) =>
-      _performAll(playAlongController.advance(by));
+  // sound and light up like the player's, and are let go the same way. A
+  // metronome following the song clicks on the beats the cursor passes.
+  void advancePlayAlong(Duration by) {
+    final from = playAlongController.cursor.quarters;
+    _performAll(playAlongController.advance(by));
+    final to = playAlongController.cursor.quarters;
+    if (to > from) {
+      metronomeController.clickBetween(from, to);
+    }
+  }
 
   void toggleListening() => _performAll(playAlongController.toggleListening());
 
   Future<void> openSong({required String label}) async {
     _performAll(playAlongController.stopListening());
     await playAlongController.open(label: label);
+    if (metronomeController.following) {
+      _followSong();
+    }
+  }
+
+  Future<void> openRecentSong(String path) async {
+    _performAll(playAlongController.stopListening());
+    await playAlongController.load(path);
+    if (metronomeController.following) {
+      _followSong();
+    }
   }
 
   void closeSong() {
     _performAll(playAlongController.stopListening());
+    if (metronomeController.following) {
+      metronomeController.stop();
+    }
     playAlongController.close();
+  }
+
+  void setPlayAlongSpeed(double speed) {
+    playAlongController.setSpeed(speed);
+    if (metronomeController.following) {
+      _followSong();
+    }
+  }
+
+  void toggleMetronomeSync() => metronomeController.following
+      ? metronomeController.stop()
+      : _followSong();
+
+  void _followSong() {
+    final bpm = playAlongController.bpm;
+    final state = playAlongController.store.state;
+    if (bpm != null && state is PlayAlongStoreReadyState) {
+      metronomeController.follow(
+        bpm: bpm,
+        beatsPerBar: state.song.score.beatsPerBar,
+      );
+    }
   }
 
   void _performAll(List<MidiEvent> events) {
@@ -109,6 +156,10 @@ class PianoController {
       perform(event);
     }
   }
+
+  // Opens a panel, or shuts it when it is the one open.
+  void togglePanel(PianoPanel panel) =>
+      viewStore.panel = viewStore.panel == panel ? null : panel;
 
   void pressKey(int note) => perform(NoteOn(note, pointerVelocity));
 

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_store.dart';
@@ -15,9 +16,11 @@ import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_controller.dart';
 import 'package:vaibe_piano/src/ui/piano/controllers/piano_store.dart';
+import 'package:vaibe_piano/src/ui/piano/controllers/piano_view_store.dart';
 import 'package:vaibe_piano/src/ui/piano/pages/piano_page.dart';
 
 import '../../../fakes/fake_repositories.dart';
@@ -45,6 +48,7 @@ void main() {
             FakeSoundRepository(),
             piano,
             store: PianoStore(),
+            viewStore: PianoViewStore(),
             midiInputController: MidiInputController(
               FakeMidiInputRepository(),
               store: MidiInputStore(),
@@ -63,6 +67,7 @@ void main() {
               store: PlayAlongStore(),
               cursor: PlayAlongCursorStore(),
               viewStore: PlayAlongViewStore(),
+              recentStore: PlayAlongRecentStore(),
               scoreView: ScoreViewController(
                 store: ScoreViewStore(),
                 playback: ScorePlaybackStore(),
@@ -117,7 +122,30 @@ void main() {
     await tester.pump();
 
     expect(metronome.running, isTrue);
+    expect(find.byTooltip('Stop metronome (M)'), findsNothing);
+
+    await tester.tap(find.byTooltip('Metronome'));
+    await tester.pumpAndSettle();
+
     expect(find.byTooltip('Stop metronome (M)'), findsOneWidget);
+  });
+
+  testWidgets('given a ready piano '
+      'when it opens '
+      'then the metronome and the sound controls are shut away', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+
+    expect(find.byType(Slider), findsNothing);
+
+    await tester.tap(find.byTooltip('Sound controls'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsWidgets);
+
+    await tester.tap(find.byTooltip('Sound controls'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNothing);
   });
 
   testWidgets('given a song picked '
@@ -184,5 +212,37 @@ void main() {
 
     expect(find.text('125%'), findsOneWidget);
     expect(piano.performed, isEmpty);
+  });
+
+  testWidgets('given a song opened before '
+      'when it is picked from the recent songs '
+      'then it opens, and the start screen never lists them', (tester) async {
+    await pumpPage(tester);
+    songs
+      ..recentSongs = [
+        RecentSongEntity(
+          path: '/songs/sheet.json',
+          title: 'Fixture',
+          openedAt: DateTime(2026),
+        ),
+      ]
+      ..picked = const Result.success('/songs/sheet.json')
+      ..song = Result.success(songFixture());
+    await tester.tap(find.byTooltip('Open a song'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byTooltip('Close the song'));
+    await tester.pumpAndSettle();
+    expect(find.text('/songs'), findsNothing);
+
+    await tester.tap(find.byTooltip('Recent songs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('/songs'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(songs.loaded, ['/songs/sheet.json', '/songs/sheet.json']);
+    expect(find.text('Fixture'), findsOneWidget);
+    expect(find.byType(Drawer), findsNothing);
   });
 }

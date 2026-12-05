@@ -24,3 +24,15 @@ class SongLoadFailure extends Failure {
   @override
   String toString() => 'SongLoadFailure: $path: $error';
 }
+
+class RecentSongsFailure extends Failure {
+  const RecentSongsFailure(this.error, super.stackTrace);
+
+  final Object error;
+
+  @override
+  bool get isFatal => false;
+
+  @override
+  String toString() => 'RecentSongsFailure: $error';
+}

@@ -28,4 +28,21 @@ void main() {
       expect([for (final n in notes) n.start], [0, 0, 1, 2, 2, 4]);
     },
   );
+
+  test(
+    'given a grand staff and a drum part '
+    'when its notes are listed '
+    'then each says which hand plays it',
+    () {
+      final notes = PlayAlongNoteModel.fromScore(
+        songFixture().score,
+        parts: {'piano'},
+      );
+
+      final c4 = notes.firstWhere((n) => n.note == 60);
+      final c3 = notes.firstWhere((n) => n.note == 48);
+      expect((c4.right, c4.left), (true, false));
+      expect((c3.right, c3.left), (false, true));
+    },
+  );
 }

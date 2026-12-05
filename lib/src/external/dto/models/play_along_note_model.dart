@@ -8,6 +8,8 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     required super.note,
     required super.start,
     required super.end,
+    super.right,
+    super.left,
   });
 
   // The notes of `parts` as they sound, a tied note held through its ties,
@@ -17,10 +19,12 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     required Set<String> parts,
   }) {
     final out = <PlayAlongNoteModel>[];
-    for (final staff in score.staves) {
+    final handsOf = PlayAlongStepModel.staffHands(score);
+    for (final (index, staff) in score.staves.indexed) {
       if (!parts.contains(staff.part) || staff.clef == ClefEntity.percussion) {
         continue;
       }
+      final (right, left) = handsOf[index];
       // Per pitch, the note its next tie continues.
       final held = <int, int>{};
       for (final measure in staff.measures) {
@@ -37,6 +41,8 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
                 note: note,
                 start: from.start,
                 end: element.end,
+                right: right,
+                left: left,
               );
             } else {
               out.add(
@@ -44,6 +50,8 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
                   note: note,
                   start: element.start,
                   end: element.end,
+                  right: right,
+                  left: left,
                 ),
               );
             }

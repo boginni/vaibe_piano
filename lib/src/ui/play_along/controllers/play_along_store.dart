@@ -43,6 +43,8 @@ sealed class PlayAlongStoreState {
     notes: notes,
     step: null,
     listening: false,
+    loopStart: null,
+    loopEnd: null,
   );
 }
 
@@ -67,6 +69,8 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     required this.notes,
     required this.step,
     required this.listening,
+    required this.loopStart,
+    required this.loopEnd,
   });
 
   static const _unchanged = Object();
@@ -85,6 +89,34 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
   // The song plays itself instead of waiting.
   final bool listening;
 
+  // When the loop's first note starts, in quarter notes; null for the
+  // song's start.
+  final double? loopStart;
+
+  // When its last note starts; null for no loop.
+  final double? loopEnd;
+
+  double get end => (song.score.bars * song.score.beatsPerBar).toDouble();
+
+  double get from => loopStart ?? 0;
+
+  // Where playing goes back to the loop's start: at the next note after its
+  // last one, so that one is played and heard whole.
+  double get until {
+    final last = loopEnd;
+    if (last == null) {
+      return end;
+    }
+    for (final n in notes) {
+      if (n.start > last + _sameTime) {
+        return n.start;
+      }
+    }
+    return end;
+  }
+
+  static const _sameTime = 1e-6;
+
   bool get finished => !listening && step == null;
 
   Set<int> get expectedNotes => listening ? const {} : step?.notes ?? const {};
@@ -94,6 +126,8 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     List<PlayAlongNoteEntity>? notes,
     Object? step = _unchanged,
     bool? listening,
+    Object? loopStart = _unchanged,
+    Object? loopEnd = _unchanged,
   }) {
     return PlayAlongStoreReadyState(
       song: song,
@@ -103,6 +137,12 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
       step: identical(step, _unchanged)
           ? this.step
           : step as PlayAlongStepEntity?,
+      loopStart: identical(loopStart, _unchanged)
+          ? this.loopStart
+          : loopStart as double?,
+      loopEnd: identical(loopEnd, _unchanged)
+          ? this.loopEnd
+          : loopEnd as double?,
     );
   }
 }

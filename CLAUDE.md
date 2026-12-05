@@ -27,7 +27,7 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 82 tests, all passing today
+flutter test                    # 106 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -137,6 +137,29 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `PlayAlongController.advance` returns the notes to play each frame, and every way out
   of listening (stop, close, opening another song) goes through `PianoController`, so
   that what sounds is let go (the no-stuck-notes rule).
+- Hands: a step waits on all its notes; with "either hand", on all of one hand's; with
+  one hand, only on that hand's, skipping the steps it doesn't play
+  (`PlayAlongStepEntity.right`/`left`: the top staff of a part is the right hand, the
+  others the left; a one-staff part is either hand's). The choice is in
+  `PlayAlongViewStore`.
+- Loop: `loopStart`/`loopEnd` in `PlayAlongStoreReadyState` are when its first and last
+  notes start, set at the note at the cursor. Playing goes back at the next note after
+  the last (`until`): the waiting stops there (`PlayAlongRepository.start`'s `until`),
+  listening loops too, and taps on the sheet stay inside the loop. The sheet marks the
+  two notes (`ScoreMarkerEntity`, in the sheet scheme's `onSurface` and `error`).
+- The other hand: with one hand practised and `otherHand` on (`PlayAlongViewStore`),
+  `advance` plays the other hand's notes as the cursor passes them, as listening does
+  (`PlayAlongNoteEntity.right`/`left`).
+- Speed (in `PlayAlongViewStore`) paces both listening and the cursor. A metronome
+  following the song (`MetronomeController.follow`) stops its own clock: the piano
+  controller sounds the steps the cursor passes (`clickBetween`), so the clicks land on
+  the song's beats, follow its speed and stop while it waits.
+- The metronome and the sound controls are panels under the top bar
+  (`PianoViewStore`), shut by default; the metronome's button shows a dot while it runs.
+- Recent songs: `SongRepositoryImpl.load` remembers each song that opens (latest
+  first, at most 10, a missing file forgotten), kept with `shared_preferences`
+  (`RecentSongsDatasource`). The file dialog opens in the latest song's folder. The list is
+  in a side drawer (`PlayAlongRecentStore`), opened from the top bar.
 - Song files: one `SongFormat` strategy per file type
   (`external/dto/models/song_formats/`), given to `SongRepositoryImpl` in order; the
   first that takes the extension reads the file. A new type is a new `SongFormat` in

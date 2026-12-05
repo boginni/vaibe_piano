@@ -2,6 +2,7 @@ import 'package:app_assets/app_assets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/repositories/audio_output_repository.dart';
 import '../../domain/repositories/metronome_repository.dart';
@@ -14,6 +15,7 @@ import '../../external/datasources/alsa_midi_datasource.dart';
 import '../../external/datasources/soloud_engine_datasource.dart';
 import '../../external/datasources/soloud_keys_datasource.dart';
 import '../../external/datasources/soloud_percussion_datasource.dart';
+import '../../external/datasources/recent_songs_datasource.dart';
 import '../../external/datasources/song_file_datasource.dart';
 import '../../external/datasources/soundfont_datasource.dart';
 import '../../external/datasources/synth_piano_datasource.dart';
@@ -84,8 +86,9 @@ class AppDependencies {
     // --
 
     i.registerFactory(() => const SongFileDatasource());
+    i.registerFactory(() => RecentSongsDatasource(SharedPreferencesAsync()));
     i.registerFactory<SongRepository>(
-      () => SongRepositoryImpl(i.get(), const [
+      () => SongRepositoryImpl(i.get(), i.get(), const [
         MusicXmlSongFormat(),
         SheetJsonSongFormat(),
       ]),

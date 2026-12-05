@@ -1,10 +1,14 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/play_along_hands.dart';
 import '../../../domain/dto/entities/song_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../controllers/play_along_view_store.dart';
+import 'play_along_loop_component.dart';
 
+// Two rows: how the song goes (listen, speed, metronome, loop, start over,
+// close), then what is played and shown (parts, hands, note names, zoom).
 class PlayAlongBarComponent extends StatelessWidget {
   const PlayAlongBarComponent({
     super.key,
@@ -12,9 +16,19 @@ class PlayAlongBarComponent extends StatelessWidget {
     required this.parts,
     required this.finished,
     required this.listening,
+    required this.metronomeFollows,
+    required this.loopStart,
+    required this.loopEnd,
     required this.view,
     required this.onTogglePart,
+    required this.onHands,
+    required this.onOtherHand,
+    required this.onLoopStart,
+    required this.onLoopEnd,
+    required this.onClearLoop,
     required this.onListen,
+    required this.onSpeed,
+    required this.onMetronome,
     required this.onNoteNames,
     required this.onNaming,
     required this.onZoomIn,
@@ -28,9 +42,19 @@ class PlayAlongBarComponent extends StatelessWidget {
   final Set<String> parts;
   final bool finished;
   final bool listening;
+  final bool metronomeFollows;
+  final double? loopStart;
+  final double? loopEnd;
   final PlayAlongViewStoreState view;
   final ValueChanged<String> onTogglePart;
+  final ValueChanged<PlayAlongHands> onHands;
+  final ValueChanged<bool> onOtherHand;
+  final VoidCallback onLoopStart;
+  final VoidCallback onLoopEnd;
+  final VoidCallback onClearLoop;
   final VoidCallback onListen;
+  final ValueChanged<double> onSpeed;
+  final VoidCallback onMetronome;
   final ValueChanged<bool> onNoteNames;
   final ValueChanged<NoteNaming> onNaming;
   final VoidCallback onZoomIn;
@@ -42,101 +66,192 @@ class PlayAlongBarComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Row(
+    final muted = context.textTheme.bodyMedium?.copyWith(
+      color: context.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Flexible(
-          child: Text(
-            song.title,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.titleMedium,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Text(
-          l10n.your_parts,
-          style: context.textTheme.bodyMedium?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(width: 8),
-        for (final part in song.parts)
-          if (song.isPitched(part))
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: FilterChip(
-                label: Text(song.partName(part)),
-                selected: parts.contains(part),
-                onSelected: (_) => onTogglePart(part),
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                song.title,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.titleMedium,
               ),
             ),
-        const SizedBox(width: 8),
-        Tooltip(
-          message: l10n.hear_your_parts_from_the_cursor,
-          child: FilledButton.tonalIcon(
-            onPressed: onListen,
-            icon: Icon(listening ? Icons.stop : Icons.headphones),
-            label: Text(listening ? l10n.stop : l10n.listen),
-          ),
-        ),
-        const Spacer(),
-        FilterChip(
-          avatar: const Icon(Icons.abc),
-          label: Text(l10n.note_names),
-          tooltip: l10n.write_each_notes_name_above_its_staff,
-          selected: view.noteNames,
-          onSelected: onNoteNames,
-        ),
-        if (view.noteNames) ...[
-          const SizedBox(width: 8),
-          SegmentedButton<NoteNaming>(
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-            segments: [
-              ButtonSegment(
-                value: NoteNaming.letters,
-                label: Text(l10n.c_d_e),
+            const SizedBox(width: 16),
+            Tooltip(
+              message: l10n.hear_your_parts_from_the_cursor,
+              child: FilledButton.tonalIcon(
+                onPressed: onListen,
+                icon: Icon(listening ? Icons.stop : Icons.headphones),
+                label: Text(listening ? l10n.stop : l10n.listen),
               ),
-              ButtonSegment(
-                value: NoteNaming.solfege,
-                label: Text(l10n.do_re_mi),
+            ),
+            const SizedBox(width: 12),
+            Tooltip(
+              message: l10n.speed_for_listening_and_playing,
+              child: DropdownButton<double>(
+                value: view.speed,
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final speed in PlayAlongViewStoreState.speeds)
+                    DropdownMenuItem(
+                      value: speed,
+                      child: Text(
+                        l10n.x_percent_y_bpm(
+                          (speed * 100).round(),
+                          song.timing.bpmAt(speed),
+                        ),
+                      ),
+                    ),
+                ],
+                onChanged: (speed) => speed == null ? null : onSpeed(speed),
+              ),
+            ),
+            const SizedBox(width: 12),
+            FilterChip(
+              avatar: const Icon(Icons.av_timer),
+              label: Text(l10n.metronome),
+              tooltip: l10n.click_on_the_songs_beats,
+              selected: metronomeFollows,
+              onSelected: (_) => onMetronome(),
+            ),
+            const SizedBox(width: 12),
+            PlayAlongLoopComponent(
+              loopStart: loopStart,
+              loopEnd: loopEnd,
+              beatsPerBar: song.score.beatsPerBar,
+              onStart: onLoopStart,
+              onEnd: onLoopEnd,
+              onClear: onClearLoop,
+            ),
+            const Spacer(),
+            if (finished)
+              Text(
+                l10n.you_played_it_all,
+                style: context.textTheme.titleMedium?.copyWith(
+                  color: context.colorScheme.primary,
+                ),
+              ),
+            IconButton(
+              tooltip: l10n.start_over,
+              onPressed: onStartOver,
+              icon: const Icon(Icons.replay),
+            ),
+            IconButton(
+              tooltip: l10n.close_the_song,
+              onPressed: onClose,
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Text(l10n.your_parts, style: muted),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (final part in song.parts)
+                    if (song.isPitched(part))
+                      FilterChip(
+                        label: Text(song.partName(part)),
+                        selected: parts.contains(part),
+                        onSelected: (_) => onTogglePart(part),
+                      ),
+                  if (song.hasHands(parts))
+                    SegmentedButton<PlayAlongHands>(
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      segments: [
+                        ButtonSegment(
+                          value: PlayAlongHands.both,
+                          label: Text(l10n.both_hands),
+                        ),
+                        ButtonSegment(
+                          value: PlayAlongHands.either,
+                          label: Text(l10n.either_hand),
+                          tooltip: l10n.go_on_when_one_hand_plays_its_notes,
+                        ),
+                        ButtonSegment(
+                          value: PlayAlongHands.left,
+                          label: Text(l10n.left_hand),
+                          tooltip: l10n.wait_only_on_the_left_hands_notes,
+                        ),
+                        ButtonSegment(
+                          value: PlayAlongHands.right,
+                          label: Text(l10n.right_hand),
+                          tooltip: l10n.wait_only_on_the_right_hands_notes,
+                        ),
+                      ],
+                      selected: {view.hands},
+                      onSelectionChanged: (s) => onHands(s.first),
+                    ),
+                  if (song.hasHands(parts) &&
+                      (view.hands == PlayAlongHands.right ||
+                          view.hands == PlayAlongHands.left))
+                    FilterChip(
+                      avatar: const Icon(Icons.headphones),
+                      label: Text(l10n.play_the_other_hand),
+                      tooltip:
+                          l10n.the_song_plays_the_hand_you_are_not_practising,
+                      selected: view.otherHand,
+                      onSelected: onOtherHand,
+                    ),
+                ],
+              ),
+            ),
+            FilterChip(
+              avatar: const Icon(Icons.abc),
+              label: Text(l10n.note_names),
+              tooltip: l10n.write_each_notes_name_above_its_staff,
+              selected: view.noteNames,
+              onSelected: onNoteNames,
+            ),
+            if (view.noteNames) ...[
+              const SizedBox(width: 8),
+              SegmentedButton<NoteNaming>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: [
+                  ButtonSegment(
+                    value: NoteNaming.letters,
+                    label: Text(l10n.c_d_e),
+                  ),
+                  ButtonSegment(
+                    value: NoteNaming.solfege,
+                    label: Text(l10n.do_re_mi),
+                  ),
+                ],
+                selected: {view.naming},
+                onSelectionChanged: (s) => onNaming(s.first),
               ),
             ],
-            selected: {view.naming},
-            onSelectionChanged: (s) => onNaming(s.first),
-          ),
-        ],
-        const SizedBox(width: 8),
-        IconButton(
-          tooltip: l10n.zoom_out,
-          onPressed: view.canZoomOut ? onZoomOut : null,
-          icon: const Icon(Icons.zoom_out),
-        ),
-        TextButton(
-          onPressed: onResetZoom,
-          child: Text('${(view.zoom * 100).round()}%'),
-        ),
-        IconButton(
-          tooltip: l10n.zoom_in,
-          onPressed: view.canZoomIn ? onZoomIn : null,
-          icon: const Icon(Icons.zoom_in),
-        ),
-        const SizedBox(width: 8),
-        if (finished)
-          Text(
-            l10n.you_played_it_all,
-            style: context.textTheme.titleMedium?.copyWith(
-              color: context.colorScheme.primary,
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: l10n.zoom_out,
+              onPressed: view.canZoomOut ? onZoomOut : null,
+              icon: const Icon(Icons.zoom_out),
             ),
-          ),
-        IconButton(
-          tooltip: l10n.start_over,
-          onPressed: onStartOver,
-          icon: const Icon(Icons.replay),
-        ),
-        IconButton(
-          tooltip: l10n.close_the_song,
-          onPressed: onClose,
-          icon: const Icon(Icons.close),
+            TextButton(
+              onPressed: onResetZoom,
+              child: Text('${(view.zoom * 100).round()}%'),
+            ),
+            IconButton(
+              tooltip: l10n.zoom_in,
+              onPressed: view.canZoomIn ? onZoomIn : null,
+              icon: const Icon(Icons.zoom_in),
+            ),
+          ],
         ),
       ],
     );

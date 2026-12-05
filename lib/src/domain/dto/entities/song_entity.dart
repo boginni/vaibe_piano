@@ -19,6 +19,11 @@ class SongEntity {
   String partName(String part) =>
       score.staves.firstWhere((staff) => staff.part == part).name;
 
+  // Whether any of `parts` has a staff for each hand.
+  bool hasHands(Set<String> parts) => parts.any(
+    (part) => score.staves.where((staff) => staff.part == part).length > 1,
+  );
+
   bool isPitched(String part) => score.staves.any(
     (staff) => staff.part == part && staff.clef != ClefEntity.percussion,
   );

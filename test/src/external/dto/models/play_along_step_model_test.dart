@@ -38,4 +38,21 @@ void main() {
       );
     },
   );
+
+  test(
+    'given a grand staff '
+    'when it turns into steps '
+    'then each step keeps the notes of each hand apart',
+    () {
+      final steps = PlayAlongStepModel.fromScore(
+        songFixture().score,
+        parts: {'piano'},
+      );
+
+      expect(steps.first.right, {60});
+      expect(steps.first.left, {48});
+      expect(steps[2].right, {64, 67});
+      expect(steps[2].left, isEmpty);
+    },
+  );
 }

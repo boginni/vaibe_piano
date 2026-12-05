@@ -1,15 +1,20 @@
+import '../dto/entities/play_along_hands.dart';
 import '../dto/entities/play_along_note_entity.dart';
 import '../dto/entities/play_along_step_entity.dart';
 import '../dto/entities/song_entity.dart';
 
 abstract interface class PlayAlongRepository {
   // Waits for the notes of `parts` from the first step at or after `from`
-  // quarter notes. onStep gets each step as it becomes the one to play,
-  // then null once the song is played through.
+  // quarter notes, up to `until` (the song's end when null): all of a
+  // step's, or as `hands` says.
+  // onStep gets each step as it becomes the one to play, then null once the
+  // song is played through.
   void start(
     SongEntity song, {
     required Set<String> parts,
+    required PlayAlongHands hands,
     required double from,
+    double? until,
     required void Function(PlayAlongStepEntity? step) onStep,
   });
 
