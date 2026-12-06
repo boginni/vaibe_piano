@@ -3,56 +3,22 @@ import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/midi_input_status_entity.dart';
 
-class MidiInputStore extends ChangeNotifier
-    implements ValueListenable<MidiInputStoreState> {
-  MidiInputStoreState _state = MidiInputStoreState.initial();
+class MidiInputStore extends ChangeNotifier {
+  MidiInputStatusEntity _status = const MidiInputStatusEntity();
+  Failure? _failure;
 
-  MidiInputStoreState get state => _state;
+  MidiInputStatusEntity get status => _status;
 
-  set state(MidiInputStoreState value) {
-    _state = value;
+  set status(MidiInputStatusEntity value) {
+    _status = value;
     notifyListeners();
   }
 
-  @override
-  MidiInputStoreState get value => _state;
-}
+  // The last problem watching the devices; cleared by the next status.
+  Failure? get failure => _failure;
 
-sealed class MidiInputStoreState {
-  const MidiInputStoreState();
-
-  factory MidiInputStoreState.initial() = MidiInputStoreInitialState;
-
-  factory MidiInputStoreState.success(MidiInputStatusEntity status) =
-      MidiInputStoreSuccessState;
-
-  factory MidiInputStoreState.failure(
-    Failure failure,
-    MidiInputStatusEntity status,
-  ) = MidiInputStoreFailureState;
-
-  MidiInputStatusEntity get status;
-}
-
-class MidiInputStoreInitialState extends MidiInputStoreState {
-  const MidiInputStoreInitialState();
-
-  @override
-  MidiInputStatusEntity get status => const MidiInputStatusEntity();
-}
-
-class MidiInputStoreSuccessState extends MidiInputStoreState {
-  const MidiInputStoreSuccessState(this.status);
-
-  @override
-  final MidiInputStatusEntity status;
-}
-
-class MidiInputStoreFailureState extends MidiInputStoreState {
-  const MidiInputStoreFailureState(this.failure, this.status);
-
-  final Failure failure;
-
-  @override
-  final MidiInputStatusEntity status;
+  set failure(Failure? value) {
+    _failure = value;
+    notifyListeners();
+  }
 }

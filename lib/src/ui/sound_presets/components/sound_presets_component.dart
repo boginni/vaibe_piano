@@ -9,14 +9,18 @@ class SoundPresetsComponent extends StatelessWidget {
   const SoundPresetsComponent({
     super.key,
     required this.presets,
+    required this.name,
     required this.onApply,
+    required this.onStartNaming,
     required this.onSave,
     required this.onDelete,
   });
 
   final List<SoundPresetEntity> presets;
+  final TextEditingController name;
   final ValueChanged<SoundPresetEntity> onApply;
-  final ValueChanged<String> onSave;
+  final VoidCallback onStartNaming;
+  final VoidCallback onSave;
   final ValueChanged<String> onDelete;
 
   @override
@@ -62,16 +66,16 @@ class SoundPresetsComponent extends StatelessWidget {
 
   Future<void> _askName(BuildContext context) async {
     final l10n = context.l10n;
-    final field = TextEditingController();
-    final name = await showDialog<String>(
+    onStartNaming();
+    final save = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.save_these_settings),
         content: TextField(
-          controller: field,
+          controller: name,
           autofocus: true,
           decoration: InputDecoration(labelText: l10n.name),
-          onSubmitted: (name) => Navigator.of(context).pop(name),
+          onSubmitted: (_) => Navigator.of(context).pop(true),
         ),
         actions: [
           TextButton(
@@ -79,15 +83,14 @@ class SoundPresetsComponent extends StatelessWidget {
             child: Text(l10n.cancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(field.text),
+            onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.save),
           ),
         ],
       ),
     );
-    field.dispose();
-    if (name != null && name.trim().isNotEmpty) {
-      onSave(name);
+    if (save ?? false) {
+      onSave();
     }
   }
 

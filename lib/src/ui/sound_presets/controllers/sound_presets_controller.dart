@@ -11,8 +11,15 @@ class SoundPresetsController {
 
   Future<void> init() => _list();
 
-  Future<void> save(String name, Map<PianoControl, double> controls) async {
-    final result = await repository.save(name.trim(), controls);
+  void startNaming() => store.name.clear();
+
+  // Saves the controls under the name typed; a blank name saves nothing.
+  Future<void> save(Map<PianoControl, double> controls) async {
+    final name = store.name.text.trim();
+    if (name.isEmpty) {
+      return;
+    }
+    final result = await repository.save(name, controls);
     if (result.isFailure) {
       result.failure.throwError();
     }

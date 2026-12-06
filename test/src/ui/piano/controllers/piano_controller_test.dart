@@ -114,10 +114,8 @@ void main() {
       expect(ready().instrument, organ);
       expect(sound.selected, [organ]);
       expect(midi.onEvent, isNotNull);
-      expect(
-        controller.audioOutputController.store.state,
-        isA<AudioOutputStoreReadyState>(),
-      );
+      final outputs = controller.audioOutputController.store;
+      expect((outputs.listed, outputs.failure), (true, null));
     },
   );
 
@@ -300,7 +298,7 @@ void main() {
         ..setPlayAlongSpeed(0.5)
         ..toggleMetronomeSync();
 
-      final settings = controller.metronomeController.store.state.settings;
+      final settings = controller.metronomeController.store.settings;
       expect((settings.bpm, settings.beatsPerBar), (60, 4));
       expect(metronome.running, isFalse);
 
@@ -324,10 +322,7 @@ void main() {
       controller.closeSong();
 
       expect(controller.metronomeController.following, isFalse);
-      expect(
-        controller.metronomeController.store.state,
-        isA<MetronomeStoreStoppedState>(),
-      );
+      expect(controller.metronomeController.store.running, isFalse);
     },
   );
 

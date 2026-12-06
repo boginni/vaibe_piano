@@ -8,7 +8,7 @@ import '../../../domain/dto/entities/song_place_entity.dart';
 
 class PlayAlongStore extends ChangeNotifier
     implements ValueListenable<PlayAlongStoreState> {
-  PlayAlongStoreState _state = PlayAlongStoreState.closed();
+  PlayAlongStoreState _state = PlayAlongStoreState.initial();
 
   PlayAlongStoreState get state => _state;
 
@@ -27,7 +27,7 @@ class PlayAlongStore extends ChangeNotifier
 sealed class PlayAlongStoreState {
   const PlayAlongStoreState();
 
-  factory PlayAlongStoreState.closed() = PlayAlongStoreClosedState;
+  factory PlayAlongStoreState.initial() = PlayAlongStoreInitialState;
 
   factory PlayAlongStoreState.loading() = PlayAlongStoreLoadingState;
 
@@ -54,8 +54,9 @@ sealed class PlayAlongStoreState {
   );
 }
 
-class PlayAlongStoreClosedState extends PlayAlongStoreState {
-  const PlayAlongStoreClosedState();
+// No song open: the piano alone, before one opens and after it closes.
+class PlayAlongStoreInitialState extends PlayAlongStoreState {
+  const PlayAlongStoreInitialState();
 }
 
 class PlayAlongStoreLoadingState extends PlayAlongStoreState {

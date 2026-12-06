@@ -18,15 +18,16 @@ class MidiInputController {
   }) {
     repository.watch(
       onStatus: (status) {
-        final previous = store.state.status.connected;
+        final previous = store.status.connected;
         if (previous != null && previous != status.connected) {
           onStopped();
         }
-        store.state = MidiInputStoreState.success(status);
+        store.status = status;
+        store.failure = null;
       },
       onEvent: onEvent,
       onFailure: (failure) {
-        store.state = MidiInputStoreState.failure(failure, store.state.status);
+        store.failure = failure;
         failure.throwError();
       },
     );

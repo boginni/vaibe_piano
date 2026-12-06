@@ -18,8 +18,7 @@ class MidiShortcutsStore extends ChangeNotifier
 }
 
 final class MidiShortcutsStoreState {
-  MidiShortcutsStoreState({this.keys = const {}, this.learning})
-    : byNote = {for (final MapEntry(:key, :value) in keys.entries) value: key};
+  MidiShortcutsStoreState({this.keys = const {}, this.learning});
 
   // Each shortcut's MIDI note.
   final Map<MidiShortcut, int> keys;
@@ -27,8 +26,11 @@ final class MidiShortcutsStoreState {
   // The shortcut the next key pressed is given to.
   final MidiShortcut? learning;
 
-  // The same, looked up by note on the hot path.
-  final Map<int, MidiShortcut> byNote;
+  // The same, looked up by note on the hot path: built on the first look,
+  // not on every change.
+  late final Map<int, MidiShortcut> byNote = {
+    for (final MapEntry(:key, :value) in keys.entries) value: key,
+  };
 
   MidiShortcutsStoreState copyWith({
     Map<MidiShortcut, int>? keys,

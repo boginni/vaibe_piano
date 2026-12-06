@@ -2,69 +2,40 @@ import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/metronome_settings_entity.dart';
 
-class MetronomeStore extends ChangeNotifier
-    implements ValueListenable<MetronomeStoreState> {
-  MetronomeStoreState _state = MetronomeStoreState.stopped(
-    const MetronomeSettingsEntity(),
-  );
+class MetronomeStore extends ChangeNotifier {
+  MetronomeSettingsEntity _settings = const MetronomeSettingsEntity();
+  bool _running = false;
+  int? _beat;
+  bool _following = false;
 
-  MetronomeStoreState get state => _state;
+  MetronomeSettingsEntity get settings => _settings;
 
-  set state(MetronomeStoreState value) {
-    _state = value;
+  set settings(MetronomeSettingsEntity value) {
+    _settings = value;
     notifyListeners();
   }
 
-  @override
-  MetronomeStoreState get value => _state;
-}
+  bool get running => _running;
 
-sealed class MetronomeStoreState {
-  const MetronomeStoreState();
+  set running(bool value) {
+    _running = value;
+    notifyListeners();
+  }
 
-  factory MetronomeStoreState.stopped(MetronomeSettingsEntity settings) =
-      MetronomeStoreStoppedState;
+  // The beat of the bar that last sounded; null until one sounds.
+  int? get beat => _beat;
 
-  factory MetronomeStoreState.running(
-    MetronomeSettingsEntity settings, {
-    int? beat,
-    bool following,
-  }) = MetronomeStoreRunningState;
-
-  MetronomeSettingsEntity get settings;
-
-  MetronomeStoreState withSettings(MetronomeSettingsEntity settings);
-}
-
-class MetronomeStoreStoppedState extends MetronomeStoreState {
-  const MetronomeStoreStoppedState(this.settings);
-
-  @override
-  final MetronomeSettingsEntity settings;
-
-  @override
-  MetronomeStoreState withSettings(MetronomeSettingsEntity settings) =>
-      MetronomeStoreStoppedState(settings);
-}
-
-class MetronomeStoreRunningState extends MetronomeStoreState {
-  const MetronomeStoreRunningState(
-    this.settings, {
-    this.beat,
-    this.following = false,
-  });
-
-  @override
-  final MetronomeSettingsEntity settings;
-
-  // The beat of the bar that last sounded.
-  final int? beat;
+  set beat(int? value) {
+    _beat = value;
+    notifyListeners();
+  }
 
   // Clicking on a song's beats, as its cursor passes them, instead of on
   // its own clock.
-  final bool following;
+  bool get following => _following;
 
-  @override
-  MetronomeStoreState withSettings(MetronomeSettingsEntity settings) =>
-      MetronomeStoreRunningState(settings, beat: beat, following: following);
+  set following(bool value) {
+    _following = value;
+    notifyListeners();
+  }
 }

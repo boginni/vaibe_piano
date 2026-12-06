@@ -9,50 +9,42 @@ class MetronomeController {
   final MetronomeRepository repository;
   final MetronomeStore store;
 
-  void toggle() => store.state is MetronomeStoreRunningState ? stop() : start();
+  void toggle() => store.running ? stop() : start();
 
   void start() {
-    final settings = store.state.settings;
-    store.state = MetronomeStoreState.running(settings);
-    repository.start(
-      settings,
-      onBeat: (beat) => store.state = MetronomeStoreState.running(
-        store.state.settings,
-        beat: beat,
-      ),
-    );
+    store
+      ..running = true
+      ..beat = null
+      ..following = false;
+    repository.start(store.settings, onBeat: (beat) => store.beat = beat);
   }
 
-  bool get following => switch (store.state) {
-    MetronomeStoreRunningState(:final following) => following,
-    _ => false,
-  };
+  bool get following => store.running && store.following;
 
   // Clicks on a song's beats instead of its own clock (see clickBetween),
   // at the song's tempo and, when it can show it, its meter.
   void follow({required int bpm, required int beatsPerBar}) {
     repository.stop();
-    final settings = store.state.settings;
-    store.state = MetronomeStoreState.running(
-      settings.copyWith(
+    store
+      ..settings = store.settings.copyWith(
         bpm: bpm,
         beatsPerBar:
             MetronomeSettingsEntity.beatsPerBarOptions.contains(beatsPerBar)
             ? beatsPerBar
             : null,
-      ),
-      following: true,
-    );
+      )
+      ..running = true
+      ..beat = null
+      ..following = true;
   }
 
   // While following: sounds the steps between `from` and `to` quarter notes
   // of the song, bars counted from its start.
   void clickBetween(double from, double to) {
-    final state = store.state;
-    if (state is! MetronomeStoreRunningState || !state.following) {
+    if (!following) {
       return;
     }
-    final settings = state.settings;
+    final settings = store.settings;
     final perBeat = settings.sound.stepsPerBeat;
     const eps = 1e-9;
     int? beat;
@@ -68,32 +60,31 @@ class MetronomeController {
       }
     }
     if (beat != null) {
-      store.state = MetronomeStoreState.running(
-        settings,
-        beat: beat,
-        following: true,
-      );
+      store.beat = beat;
     }
   }
 
   void stop() {
     repository.stop();
-    store.state = MetronomeStoreState.stopped(store.state.settings);
+    store
+      ..running = false
+      ..beat = null
+      ..following = false;
   }
 
-  void setBpm(int bpm) => _update(store.state.settings.copyWith(bpm: bpm));
+  void setBpm(int bpm) => _update(store.settings.copyWith(bpm: bpm));
 
   void setBeatsPerBar(int beatsPerBar) =>
-      _update(store.state.settings.copyWith(beatsPerBar: beatsPerBar));
+      _update(store.settings.copyWith(beatsPerBar: beatsPerBar));
 
   void setSound(MetronomeSound sound) =>
-      _update(store.state.settings.copyWith(sound: sound));
+      _update(store.settings.copyWith(sound: sound));
 
   void setVolume(double volume) =>
-      _update(store.state.settings.copyWith(volume: volume));
+      _update(store.settings.copyWith(volume: volume));
 
   void _update(MetronomeSettingsEntity settings) {
-    store.state = store.state.withSettings(settings);
+    store.settings = settings;
     repository.update(settings);
   }
 }

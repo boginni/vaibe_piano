@@ -120,18 +120,76 @@ external/repositories/x_repository_impl.dart   catches, returns Result<T>
 Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/`,
 `components/`.
 - `XStore extends ChangeNotifier implements ValueListenable<XStoreState>`, with a
-  **sealed** `XStoreState` and a factory constructor per state. The store holds every
-  piece of state that affects what's shown: pressed notes, pedal, controls, the
-  selected instrument and output, errors.
+  **sealed** `XStoreState` and a factory constructor per state (`PianoStore`,
+  `PlayAlongStore`).
+- **A state is a screen, not a variant** (the Cubit pattern, without the package).
+  Each state is one distinct thing the page shows, paired with its own component:
+  `initial`, `loading`, `empty`, `success`/`ready`, `failure`, plus a domain state
+  only when the page truly looks different. `PianoStore`: `initial` (a blank frame),
+  `loading` (`PianoLoadingComponent`), `failure` (`PianoFailureComponent`), `ready`
+  (`PianoReadyComponent`). Data lives only in the state where it exists
+  (`PianoStoreReadyState.instruments`, `PlayAlongStoreReadyState.song`), so nothing
+  is `late` or nullable waiting for a load: "the song is null" can't happen. Never
+  split one screen into several states that build the same component with small
+  changes (a `running` and a `stopped` metronome, a `listening` song, an
+  instrument loading inside the ready piano): that difference is data inside the
+  state (`PlayAlongStoreReadyState.listening`,
+  `PianoStoreReadyState.loadingInstrument`, a mode enum) or a nested store. Two
+  states that build the same component are one state.
+- **A store with states always starts in `initial`**
+  (`XStoreState _state = XStoreState.initial();`), the page before the controller
+  has acted: an empty form, a blank frame on a page that loads on open
+  (`PianoStore`), no song open (`PlayAlongStore`, which closing a song goes back
+  to). Only the controller moves it on (`init()` → `loading` → `ready` / `empty` /
+  `failure`).
+- **Plain fields sit next to the states** (MobX-style observable fields with
+  `notifyListeners`, without the package) for what exists whatever the state is: the
+  open panel, a filter, form controllers (`SoundPresetsStore.name`). A value that
+  only exists once loaded goes in its state instead. A store whose page section has a
+  single screen has fields only, no sealed state, and the page listens with a
+  `ListenableBuilder`: `MidiInputStore` (`status`, `failure`), `AudioOutputStore`
+  (`listed`, `outputs`, `selected`, `failure`), `MetronomeStore` (`settings`,
+  `running`, `beat`, `following`), `PianoViewStore`, `SoundPresetsStore`,
+  `PlayAlongRecentStore`, `PlayAlongCursorStore`. Fields that are read and kept
+  together may be one immutable value with `copyWith` (`PlayAlongViewStore`,
+  `MidiShortcutsStore`); that is still fields, not a state. Don't invent `initial` /
+  `success` just to have a pair; add the sealed state when a second screen appears.
+- **Constructors run no logic**, in any class (stores, controllers, routes,
+  repositories, datasources, widgets, entities): they only assign fields and create
+  the objects the class owns in field initializers (`SoundPresetsStore.name`,
+  `PianoRoute`'s `late final` stores). No loading, I/O, subscriptions, listeners,
+  `init()` calls, computation or branching; that starts in an explicit method
+  (`controller.init()`, called by the page after the first frame). A value derived
+  from the fields is a getter, or a `late final` field when it is read on the hot
+  path (`MidiShortcutsStoreState.byNote`). Picking an implementation is a static
+  method, not a factory (`MidiDatasource.forThisPlatform`).
+- **The store holds all state** that affects what the player sees or submits: pressed
+  notes, pedal, controls, the selected instrument and output, errors, text typed (a
+  preset's name), and any controller (`TextEditingController`, `ScrollController`,
+  `AnimationController`, `FocusNode`…) needed to restore the widget as the player left
+  it. The deciding question is the effect, not the type. The store creates and
+  disposes those controllers (`SoundPresetsStore.name`); reading and checking what was
+  typed is the controller's. Pages and components keep no variables of their own.
+- **A small widget may keep a controller that only animates what the store already
+  says**, never the state itself: `PlayAlongSheetComponent`'s `Ticker` moves the cursor
+  held in `PlayAlongCursorStore`; `PianoKeyboardWidget` tracks which key each pointer
+  is on while it is down, the notes pressed being in `PianoStore`.
+- **Per-item state goes in nested stores.** A store (or its ready state) holds a list
+  of item stores, each with its own `isExpanded` (say, a `RecentSongItemStore` per song
+  in `PlayAlongRecentStore`), and its controller too when that matters.
+- When unsure, ask.
 - **Controllers are `const`, stateless plain classes:** only `final` injected
   dependencies. No mutable fields, timers or subscriptions. Timers (device scan,
   metronome) live in a repository or datasource.
-- On failure: `store.state = XStoreState.failure(result.failure); result.failure.throwError();`.
+- On failure: `store.state = XStoreState.failure(result.failure); result.failure.throwError();`,
+  or, in a store of fields, `store.failure = result.failure;` before throwing.
   Never swallow errors.
 - `XPage` is a `StatefulWidget` that calls `controller.init()` in a post-frame callback,
-  then switches exhaustively over the state, one component per state.
-- `StatefulWidget`s hold only framework plumbing (focus nodes, animation controllers).
-  Keyboard handling maps keys to controller calls; the key-to-note map is data, not
+  then switches exhaustively over the state (`ValueListenableBuilder` /
+  `ListenableBuilder`): one component per state, one state per component.
+  Its `State` holds no state of the page's: only what ties it to the framework (the
+  `AppLifecycleListener` that keeps the place before quitting).
+- Keyboard handling maps keys to controller calls; the key-to-note map is data, not
   widget logic.
 - Naming: `XComponent` is a section owned by one page; `XWidget` is a small reusable
   piece (`PianoKeyboardWidget` is a design-system candidate).

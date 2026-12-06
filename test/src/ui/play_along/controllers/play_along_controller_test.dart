@@ -182,7 +182,7 @@ void main() {
         ..notePlayed(60)
         ..notePlayed(48);
 
-      expect(store.state, isA<PlayAlongStoreClosedState>());
+      expect(store.state, isA<PlayAlongStoreInitialState>());
       expect(cursor.playing, isFalse);
     },
   );

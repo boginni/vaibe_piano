@@ -90,7 +90,7 @@ class _PianoKeyboardWidgetState extends State<PianoKeyboardWidget> {
 }
 
 class _KeyLayout {
-  _KeyLayout(this.size) : whiteWidth = size.width / _whiteCount;
+  _KeyLayout(this.size);
 
   static const double _blackWidthRatio = 0.62;
   static const double _blackHeightRatio = 0.63;
@@ -106,7 +106,8 @@ class _KeyLayout {
   static final int _whiteCount = _whiteNotes.length;
 
   final Size size;
-  final double whiteWidth;
+
+  double get whiteWidth => size.width / _whiteCount;
 
   List<int> get whiteNotes => _whiteNotes;
 

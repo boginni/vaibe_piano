@@ -3,72 +3,40 @@ import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/audio_output_entity.dart';
 
-class AudioOutputStore extends ChangeNotifier
-    implements ValueListenable<AudioOutputStoreState> {
-  AudioOutputStoreState _state = AudioOutputStoreState.unavailable();
+class AudioOutputStore extends ChangeNotifier {
+  bool _listed = false;
+  List<AudioOutputEntity> _outputs = const [];
+  AudioOutputEntity? _selected;
+  Failure? _failure;
 
-  AudioOutputStoreState get state => _state;
+  // Whether the outputs were asked for once: until then the menu is off.
+  bool get listed => _listed;
 
-  set state(AudioOutputStoreState value) {
-    _state = value;
+  set listed(bool value) {
+    _listed = value;
     notifyListeners();
   }
 
-  @override
-  AudioOutputStoreState get value => _state;
-}
+  List<AudioOutputEntity> get outputs => _outputs;
 
-sealed class AudioOutputStoreState {
-  const AudioOutputStoreState();
-
-  factory AudioOutputStoreState.unavailable() =
-      AudioOutputStoreUnavailableState;
-
-  factory AudioOutputStoreState.ready(
-    List<AudioOutputEntity> outputs,
-    AudioOutputEntity? selected,
-  ) = AudioOutputStoreReadyState;
-
-  factory AudioOutputStoreState.failure(
-    Failure failure,
-    List<AudioOutputEntity> outputs,
-    AudioOutputEntity? selected,
-  ) = AudioOutputStoreFailureState;
-
-  List<AudioOutputEntity> get outputs;
+  set outputs(List<AudioOutputEntity> value) {
+    _outputs = value;
+    notifyListeners();
+  }
 
   // Null is the system default.
-  AudioOutputEntity? get selected;
-}
+  AudioOutputEntity? get selected => _selected;
 
-class AudioOutputStoreUnavailableState extends AudioOutputStoreState {
-  const AudioOutputStoreUnavailableState();
+  set selected(AudioOutputEntity? value) {
+    _selected = value;
+    notifyListeners();
+  }
 
-  @override
-  List<AudioOutputEntity> get outputs => const [];
+  // The last problem listing or picking an output; cleared by the next try.
+  Failure? get failure => _failure;
 
-  @override
-  AudioOutputEntity? get selected => null;
-}
-
-class AudioOutputStoreReadyState extends AudioOutputStoreState {
-  const AudioOutputStoreReadyState(this.outputs, this.selected);
-
-  @override
-  final List<AudioOutputEntity> outputs;
-
-  @override
-  final AudioOutputEntity? selected;
-}
-
-class AudioOutputStoreFailureState extends AudioOutputStoreState {
-  const AudioOutputStoreFailureState(this.failure, this.outputs, this.selected);
-
-  final Failure failure;
-
-  @override
-  final List<AudioOutputEntity> outputs;
-
-  @override
-  final AudioOutputEntity? selected;
+  set failure(Failure? value) {
+    _failure = value;
+    notifyListeners();
+  }
 }

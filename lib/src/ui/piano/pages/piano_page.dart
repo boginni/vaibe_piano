@@ -10,10 +10,7 @@ import '../../devices/components/audio_output_menu_component.dart';
 import '../../midi_shortcuts/components/midi_shortcut_key_component.dart';
 import '../../sound_presets/components/sound_presets_component.dart';
 import '../../devices/components/midi_input_component.dart';
-import '../../devices/controllers/audio_output_store.dart';
-import '../../devices/controllers/midi_input_store.dart';
 import '../../metronome/components/metronome_component.dart';
-import '../../metronome/controllers/metronome_store.dart';
 import '../../play_along/components/play_along_bar_component.dart';
 import '../../play_along/components/play_along_failure_component.dart';
 import '../../play_along/components/play_along_recent_component.dart';
@@ -151,23 +148,14 @@ class _PianoPageState extends State<PianoPage> {
               child: Row(
                 children: [
                   Expanded(
-                    child: ValueListenableBuilder(
-                      valueListenable: midiInput.store,
-                      builder: (context, state, child) => switch (state) {
-                        MidiInputStoreInitialState() ||
-                        MidiInputStoreSuccessState() => MidiInputComponent(
-                          status: state.status,
-                          onConnect: midiInput.connect,
-                          onDisconnect: midiInput.disconnect,
-                        ),
-                        MidiInputStoreFailureState(:final failure) =>
-                          MidiInputComponent(
-                            status: state.status,
-                            failure: failure,
-                            onConnect: midiInput.connect,
-                            onDisconnect: midiInput.disconnect,
-                          ),
-                      },
+                    child: ListenableBuilder(
+                      listenable: midiInput.store,
+                      builder: (context, child) => MidiInputComponent(
+                        status: midiInput.store.status,
+                        failure: midiInput.store.failure,
+                        onConnect: midiInput.connect,
+                        onDisconnect: midiInput.disconnect,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -190,8 +178,7 @@ class _PianoPageState extends State<PianoPage> {
                     ]),
                     builder: (context, child) => PianoPanelButtonsComponent(
                       panel: controller.viewStore.panel,
-                      metronomeRunning:
-                          metronome.store.state is MetronomeStoreRunningState,
+                      metronomeRunning: metronome.store.running,
                       onToggle: controller.togglePanel,
                     ),
                   ),
@@ -218,31 +205,19 @@ class _PianoPageState extends State<PianoPage> {
                     },
                   ),
                   const SizedBox(width: 4),
-                  ValueListenableBuilder(
-                    valueListenable: audioOutput.store,
-                    builder: (context, state, child) => switch (state) {
-                      AudioOutputStoreUnavailableState() =>
-                        AudioOutputMenuComponent(
-                          outputs: state.outputs,
-                          selected: state.selected,
-                          onOpen: null,
-                          onSelect: null,
-                        ),
-                      AudioOutputStoreReadyState() => AudioOutputMenuComponent(
-                        outputs: state.outputs,
-                        selected: state.selected,
-                        onOpen: audioOutput.refresh,
-                        onSelect: controller.selectOutput,
-                      ),
-                      AudioOutputStoreFailureState(:final failure) =>
-                        AudioOutputMenuComponent(
-                          outputs: state.outputs,
-                          selected: state.selected,
-                          failure: failure,
-                          onOpen: audioOutput.refresh,
-                          onSelect: controller.selectOutput,
-                        ),
-                    },
+                  ListenableBuilder(
+                    listenable: audioOutput.store,
+                    builder: (context, child) => AudioOutputMenuComponent(
+                      outputs: audioOutput.store.outputs,
+                      selected: audioOutput.store.selected,
+                      failure: audioOutput.store.failure,
+                      onOpen: audioOutput.store.listed
+                          ? audioOutput.refresh
+                          : null,
+                      onSelect: audioOutput.store.listed
+                          ? controller.selectOutput
+                          : null,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   ValueListenableBuilder(
@@ -263,18 +238,12 @@ class _PianoPageState extends State<PianoPage> {
                   null => const SizedBox(width: double.infinity),
                   PianoPanel.metronome => Padding(
                     padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
-                    child: ValueListenableBuilder(
-                      valueListenable: metronome.store,
-                      builder: (context, state, child) => MetronomeComponent(
-                        settings: state.settings,
-                        running: switch (state) {
-                          MetronomeStoreStoppedState() => false,
-                          MetronomeStoreRunningState() => true,
-                        },
-                        beat: switch (state) {
-                          MetronomeStoreStoppedState() => null,
-                          MetronomeStoreRunningState(:final beat) => beat,
-                        },
+                    child: ListenableBuilder(
+                      listenable: metronome.store,
+                      builder: (context, child) => MetronomeComponent(
+                        settings: metronome.store.settings,
+                        running: metronome.store.running,
+                        beat: metronome.store.beat,
                         onToggle: metronome.toggle,
                         onBpm: metronome.setBpm,
                         onBeatsPerBar: metronome.setBeatsPerBar,
@@ -314,10 +283,16 @@ class _PianoPageState extends State<PianoPage> {
                           builder: (context, presets, child) =>
                               SoundPresetsComponent(
                                 presets: presets,
-                                onApply: controller.applyPreset,
-                                onSave: (name) => controller
+                                name: controller
                                     .soundPresetsController
-                                    .save(name, controller.controls),
+                                    .store
+                                    .name,
+                                onApply: controller.applyPreset,
+                                onStartNaming: controller
+                                    .soundPresetsController
+                                    .startNaming,
+                                onSave: () => controller.soundPresetsController
+                                    .save(controller.controls),
                                 onDelete:
                                     controller.soundPresetsController.delete,
                               ),
@@ -337,9 +312,10 @@ class _PianoPageState extends State<PianoPage> {
                       child: ValueListenableBuilder(
                         valueListenable: playAlong.store,
                         builder: (context, song, child) => switch (song) {
-                          PlayAlongStoreClosedState() => Center(
+                          PlayAlongStoreInitialState() => Center(
                             child: switch (state) {
-                              PianoStoreInitialState() ||
+                              PianoStoreInitialState() =>
+                                const SizedBox.shrink(),
                               PianoStoreLoadingState() =>
                                 const PianoLoadingComponent(),
                               PianoStoreFailureState(:final failure) =>

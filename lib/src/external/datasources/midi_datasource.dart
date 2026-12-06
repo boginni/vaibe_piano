@@ -9,7 +9,7 @@ import 'win_mm_midi_datasource.dart';
 // MIDI input of one platform's system.
 abstract interface class MidiDatasource {
   // The ALSA sequencer on Linux, WinMM on Windows, CoreMIDI on macOS.
-  factory MidiDatasource.forThisPlatform() => Platform.isWindows
+  static MidiDatasource forThisPlatform() => Platform.isWindows
       ? WinMmMidiDatasource()
       : Platform.isMacOS
       ? const CoreMidiDatasource()

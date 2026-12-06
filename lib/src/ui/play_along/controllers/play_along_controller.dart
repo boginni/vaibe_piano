@@ -62,7 +62,7 @@ class PlayAlongController {
     await _showRecent();
     // Practice goes on with the song played last, where it was left.
     final last = recentStore.songs.firstOrNull;
-    if (last != null && store.state is PlayAlongStoreClosedState) {
+    if (last != null && store.state is PlayAlongStoreInitialState) {
       await load(last.path);
     }
   }
@@ -651,7 +651,7 @@ class PlayAlongController {
   // stopListening).
   void close() {
     stop();
-    store.state = PlayAlongStoreState.closed();
+    store.state = PlayAlongStoreState.initial();
   }
 
   // The list only helps to open a song again: when it can't be read, the
