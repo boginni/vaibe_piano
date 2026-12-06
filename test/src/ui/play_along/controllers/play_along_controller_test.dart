@@ -263,20 +263,24 @@ void main() {
   );
 
   test(
-    'given a song open with both clefs '
-    'when only the treble clef is shown, then both, then neither '
-    'then the bass staves leave the sheet, come back, and one clef always stays',
+    'given a song with a two-staff piano and one-staff drums '
+    'when only the right hand is shown, then the left, then both, then neither '
+    'then the piano staff of the other hand goes, the drums stay, '
+    'and one hand always shows',
     () async {
       await controller.load('/songs/sheet.json');
 
-      controller.showClefs({ClefEntity.treble});
-      expect(sheet.options.hiddenClefs, {ClefEntity.bass, ClefEntity.bass8vb});
+      controller.showHands({PlayAlongHands.right});
+      expect(sheet.options.hiddenStaves, {1});
 
-      controller.showClefs({ClefEntity.treble, ClefEntity.bass});
-      expect(sheet.options.hiddenClefs, isEmpty);
+      controller.showHands({PlayAlongHands.left});
+      expect(sheet.options.hiddenStaves, {0});
 
-      controller.showClefs({});
-      expect(view.state.hiddenClefs, isEmpty);
+      controller.showHands({PlayAlongHands.right, PlayAlongHands.left});
+      expect(sheet.options.hiddenStaves, isEmpty);
+
+      controller.showHands({});
+      expect(view.state.hiddenHands, isEmpty);
     },
   );
 
@@ -825,7 +829,7 @@ void main() {
         naming: NoteNaming.solfege,
         zoom: 1.5,
         horizontal: true,
-        bassHidden: true,
+        leftHandHidden: true,
       );
 
       await controller.load('/songs/sheet.json');
@@ -846,25 +850,25 @@ void main() {
       expect(sheet.options.noteNames, view.state.solfegeNames);
       expect(sheet.options.staffSpace, view.state.staffSpace);
       expect(sheet.options.horizontal, isTrue);
-      expect(sheet.options.hiddenClefs, {ClefEntity.bass, ClefEntity.bass8vb});
+      expect(sheet.options.hiddenStaves, {1});
     },
   );
 
   test(
     'given a song open '
-    'when it is set to one line and its treble clef hidden '
+    'when it is set to one line and its right hand hidden '
     'then both are kept with its place',
     () async {
       await controller.load('/songs/sheet.json');
 
       controller
         ..setHorizontal(true)
-        ..showClefs({ClefEntity.bass});
+        ..showHands({PlayAlongHands.left});
       await controller.keepPlace();
 
       final kept = places.places['/songs/sheet.json']!;
       expect(
-        (kept.horizontal, kept.trebleHidden, kept.bassHidden),
+        (kept.horizontal, kept.rightHandHidden, kept.leftHandHidden),
         (true, true, false),
       );
     },

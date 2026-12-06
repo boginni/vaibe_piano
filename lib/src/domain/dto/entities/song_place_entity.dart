@@ -6,7 +6,7 @@ import 'play_along_hands.dart';
 // Where practice of a song was left: the step waited on, the loop and the
 // parts played (times in quarter notes from its start), the hands, the
 // speed, and how its sheet was shown: note names, zoom, one line or lines
-// down the page, and which clefs' staves were hidden.
+// down the page, and which hand's staves were hidden.
 class SongPlaceEntity {
   const SongPlaceEntity({
     required this.quarters,
@@ -19,8 +19,8 @@ class SongPlaceEntity {
     required this.naming,
     required this.zoom,
     this.horizontal = false,
-    this.trebleHidden = false,
-    this.bassHidden = false,
+    this.rightHandHidden = false,
+    this.leftHandHidden = false,
   });
 
   final double quarters;
@@ -36,8 +36,8 @@ class SongPlaceEntity {
   final double zoom;
 
   final bool horizontal;
-  final bool trebleHidden;
-  final bool bassHidden;
+  final bool rightHandHidden;
+  final bool leftHandHidden;
 
   @override
   bool operator ==(Object other) =>
@@ -52,8 +52,8 @@ class SongPlaceEntity {
       other.naming == naming &&
       other.zoom == zoom &&
       other.horizontal == horizontal &&
-      other.trebleHidden == trebleHidden &&
-      other.bassHidden == bassHidden;
+      other.rightHandHidden == rightHandHidden &&
+      other.leftHandHidden == leftHandHidden;
 
   @override
   int get hashCode => Object.hash(
@@ -67,7 +67,7 @@ class SongPlaceEntity {
     naming,
     zoom,
     horizontal,
-    trebleHidden,
-    bassHidden,
+    rightHandHidden,
+    leftHandHidden,
   );
 }

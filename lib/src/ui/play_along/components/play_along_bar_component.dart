@@ -1,6 +1,5 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/note_naming.dart';
 import '../../../domain/dto/entities/fingering_paste_entity.dart';
@@ -46,7 +45,7 @@ class PlayAlongBarComponent extends StatelessWidget {
     required this.onMetronome,
     required this.onNoteNames,
     required this.onHorizontal,
-    required this.onShowClefs,
+    required this.onShowHands,
     required this.onNaming,
     required this.onZoomIn,
     required this.onZoomOut,
@@ -84,7 +83,7 @@ class PlayAlongBarComponent extends StatelessWidget {
   final VoidCallback onMetronome;
   final ValueChanged<bool> onNoteNames;
   final ValueChanged<bool> onHorizontal;
-  final ValueChanged<Set<ClefEntity>> onShowClefs;
+  final ValueChanged<Set<PlayAlongHands>> onShowHands;
   final ValueChanged<NoteNaming> onNaming;
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
@@ -264,26 +263,26 @@ class PlayAlongBarComponent extends StatelessWidget {
                 ],
               ),
             ),
-            SegmentedButton<ClefEntity>(
+            SegmentedButton<PlayAlongHands>(
               multiSelectionEnabled: true,
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
               segments: [
                 ButtonSegment(
-                  value: ClefEntity.treble,
-                  label: Text(l10n.treble_clef),
-                  tooltip: l10n.show_the_treble_clef_staves,
+                  value: PlayAlongHands.right,
+                  label: Text(l10n.right_staff),
+                  tooltip: l10n.show_the_right_hands_staff,
                 ),
                 ButtonSegment(
-                  value: ClefEntity.bass,
-                  label: Text(l10n.bass_clef),
-                  tooltip: l10n.show_the_bass_clef_staves,
+                  value: PlayAlongHands.left,
+                  label: Text(l10n.left_staff),
+                  tooltip: l10n.show_the_left_hands_staff,
                 ),
               ],
               selected: {
-                ClefEntity.treble,
-                ClefEntity.bass,
-              }.difference(view.hiddenClefs),
-              onSelectionChanged: onShowClefs,
+                PlayAlongHands.right,
+                PlayAlongHands.left,
+              }.difference(view.hiddenHands),
+              onSelectionChanged: onShowHands,
             ),
             const SizedBox(width: 8),
             FilterChip(

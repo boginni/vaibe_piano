@@ -145,8 +145,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   lives in `PlayAlongCursorStore` (the sheet's `ScorePlayhead`), driven by a `Ticker` in
   `PlayAlongSheetComponent`, never through `PlayAlongStore`. How the sheet is shown
   (note names, as letters or do re mi, zoom with Ctrl +/−/0, and lines down the page
-  or one line scrolled sideways, `horizontal`, and which clefs' staves are shown,
-  `hiddenClefs`) is in `PlayAlongViewStore`, as music_transcriber's `SheetViewStore` does; each song
+  or one line scrolled sideways, `horizontal`, and which hands' staves are shown,
+  `hiddenHands`, by the same top-staff rule as the steps) is in
+  `PlayAlongViewStore`, as music_transcriber's `SheetViewStore` does; each song
   keeps its own (see "Where practice was left").
 - Listening: the song plays the chosen parts from the cursor through
   `PianoController.perform`, so they sound and light up like the player's notes.
@@ -219,7 +220,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   in a side drawer (`PlayAlongRecentStore`), opened from the top bar.
 - Where practice was left (`SongPlaceRepository`): per song file, the step waited on,
   the loop, the parts, the hands, the speed, the note names, the zoom, one line or
-  many and the hidden clefs, kept with `shared_preferences` (all but the first three
+  many and the hidden hands, kept with `shared_preferences` (all but the first three
   sit in `PlayAlongViewStore`, set from
   the place when a song opens). Opening a song goes on from there, and the play-along
   opens the latest recent song when it starts. It is kept from

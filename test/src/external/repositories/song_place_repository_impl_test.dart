@@ -39,7 +39,7 @@ void main() {
         naming: NoteNaming.solfege,
         zoom: 1.75,
         horizontal: true,
-        bassHidden: true,
+        leftHandHidden: true,
       );
       const plain = SongPlaceEntity(
         quarters: 0,
@@ -87,7 +87,7 @@ void main() {
         ),
       );
       expect(
-        (read.horizontal, read.trebleHidden, read.bassHidden),
+        (read.horizontal, read.rightHandHidden, read.leftHandHidden),
         (false, false, false),
       );
     },

@@ -71,14 +71,16 @@ class PlayAlongController {
 
   void setFingering(bool on) => _updateView((s) => s.copyWith(fingering: on));
 
-  // The clefs whose staves are shown; at least one stays.
-  void showClefs(Set<ClefEntity> shown) {
+  // The hands whose staves are shown (right, left); at least one stays.
+  void showHands(Set<PlayAlongHands> shown) {
     if (shown.isEmpty) {
       return;
     }
     _updateView(
       (s) => s.copyWith(
-        hiddenClefs: {ClefEntity.treble, ClefEntity.bass}.difference(shown),
+        hiddenHands: {PlayAlongHands.right, PlayAlongHands.left}.difference(
+          shown,
+        ),
       ),
     );
   }
@@ -195,16 +197,16 @@ class PlayAlongController {
         naming: place.naming,
         zoomIndex: PlayAlongViewStoreState.zoomIndexOf(place.zoom),
         horizontal: place.horizontal,
-        hiddenClefs: {
-          if (place.trebleHidden) ClefEntity.treble,
-          if (place.bassHidden) ClefEntity.bass,
+        hiddenHands: {
+          if (place.rightHandHidden) PlayAlongHands.right,
+          if (place.leftHandHidden) PlayAlongHands.left,
         },
       );
     }
     scoreView.load(
       song.score,
       song.timing,
-      options: _scoreOptions(viewStore.state),
+      options: _scoreOptions(viewStore.state, song.score),
     );
     final kept = {...?place?.parts}
       ..retainAll(song.parts.where(song.isPitched));
@@ -261,8 +263,8 @@ class PlayAlongController {
     naming: viewStore.state.naming,
     zoom: viewStore.state.zoom,
     horizontal: viewStore.state.horizontal,
-    trebleHidden: viewStore.state.hiddenClefs.contains(ClefEntity.treble),
-    bassHidden: viewStore.state.hiddenClefs.contains(ClefEntity.bass),
+    rightHandHidden: viewStore.state.hiddenHands.contains(PlayAlongHands.right),
+    leftHandHidden: viewStore.state.hiddenHands.contains(PlayAlongHands.left),
   );
 
   // Once a frame, off the notes' path: the place is kept as practice moves
@@ -284,8 +286,8 @@ class PlayAlongController {
         saved.naming == place.naming &&
         saved.zoom == place.zoom &&
         saved.horizontal == place.horizontal &&
-        saved.trebleHidden == place.trebleHidden &&
-        saved.bassHidden == place.bassHidden &&
+        saved.rightHandHidden == place.rightHandHidden &&
+        saved.leftHandHidden == place.leftHandHidden &&
         bar(saved.quarters) == bar(place.quarters)) {
       return;
     }
@@ -328,7 +330,7 @@ class PlayAlongController {
     scoreView.load(
       song.score,
       song.timing,
-      options: _scoreOptions(viewStore.state),
+      options: _scoreOptions(viewStore.state, song.score),
     );
     store.state = state.copyWith(song: song);
     if (!state.listening) {
@@ -699,20 +701,47 @@ class PlayAlongController {
     PlayAlongViewStoreState Function(PlayAlongViewStoreState state) change,
   ) {
     viewStore.state = change(viewStore.state);
-    scoreView.setOptions(_scoreOptions(viewStore.state));
+    final state = store.state;
+    scoreView.setOptions(
+      _scoreOptions(
+        viewStore.state,
+        state is PlayAlongStoreReadyState ? state.song.score : null,
+      ),
+    );
   }
 
-  static ScoreViewOptionsEntity _scoreOptions(PlayAlongViewStoreState view) =>
-      ScoreViewOptionsEntity(
-        noteNames: view.shownNoteNames,
-        fingering: view.fingering,
-        staffSpace: view.staffSpace,
-        horizontal: view.horizontal,
-        hiddenClefs: {
-          ...view.hiddenClefs,
-          if (view.hiddenClefs.contains(ClefEntity.bass)) ClefEntity.bass8vb,
-        },
-      );
+  static ScoreViewOptionsEntity _scoreOptions(
+    PlayAlongViewStoreState view,
+    ScoreEntity? score,
+  ) => ScoreViewOptionsEntity(
+    noteNames: view.shownNoteNames,
+    fingering: view.fingering,
+    staffSpace: view.staffSpace,
+    horizontal: view.horizontal,
+    hiddenStaves: score == null ? const {} : _staves(score, view.hiddenHands),
+  );
+
+  // The staves of those hands, as the steps tell them apart: on a part of
+  // two or more staves the top one is the right hand's and the others the
+  // left's; a part of one staff is either hand's, so it stays.
+  static Set<int> _staves(ScoreEntity score, Set<PlayAlongHands> hands) {
+    if (hands.isEmpty) {
+      return const {};
+    }
+    final count = <String, int>{};
+    for (final staff in score.staves) {
+      count[staff.part] = (count[staff.part] ?? 0) + 1;
+    }
+    final seen = <String>{};
+    return {
+      for (final (i, staff) in score.staves.indexed)
+        if (count[staff.part]! > 1 &&
+            hands.contains(
+              seen.add(staff.part) ? PlayAlongHands.right : PlayAlongHands.left,
+            ))
+          i,
+    };
+  }
 
   // The piano parts, or the first one with pitches when there is none.
   static Set<String> _yours(SongEntity song) {

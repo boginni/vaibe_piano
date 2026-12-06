@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/note_naming.dart';
 import '../../../domain/dto/entities/play_along_hands.dart';
@@ -32,7 +31,7 @@ final class PlayAlongViewStoreState {
     this.restartOnMistakes = false,
     this.fingering = true,
     this.horizontal = false,
-    this.hiddenClefs = const {},
+    this.hiddenHands = const {},
     this.fingeringExplanation = true,
     this.letterNames = const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
     this.solfegeNames = const ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
@@ -71,8 +70,9 @@ final class PlayAlongViewStoreState {
   // lines.
   final bool horizontal;
 
-  // Staves left off the sheet: ClefEntity.treble or .bass (with .bass8vb).
-  final Set<ClefEntity> hiddenClefs;
+  // The hands whose staves are left off the sheet: PlayAlongHands.right
+  // (a part's top staff) or .left (its others). A one-staff part stays.
+  final Set<PlayAlongHands> hiddenHands;
 
   // Whether a fingering request asks for hand positions explained first.
   final bool fingeringExplanation;
@@ -117,7 +117,7 @@ final class PlayAlongViewStoreState {
     bool? restartOnMistakes,
     bool? fingering,
     bool? horizontal,
-    Set<ClefEntity>? hiddenClefs,
+    Set<PlayAlongHands>? hiddenHands,
     bool? fingeringExplanation,
     List<String>? letterNames,
     List<String>? solfegeNames,
@@ -132,7 +132,7 @@ final class PlayAlongViewStoreState {
       restartOnMistakes: restartOnMistakes ?? this.restartOnMistakes,
       fingering: fingering ?? this.fingering,
       horizontal: horizontal ?? this.horizontal,
-      hiddenClefs: hiddenClefs ?? this.hiddenClefs,
+      hiddenHands: hiddenHands ?? this.hiddenHands,
       fingeringExplanation: fingeringExplanation ?? this.fingeringExplanation,
       letterNames: letterNames ?? this.letterNames,
       solfegeNames: solfegeNames ?? this.solfegeNames,

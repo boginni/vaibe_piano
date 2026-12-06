@@ -416,7 +416,7 @@ class _PianoPageState extends State<PianoPage> {
                                             controller.toggleMetronomeSync,
                                         onNoteNames: playAlong.setNoteNames,
                                         onHorizontal: playAlong.setHorizontal,
-                                        onShowClefs: playAlong.showClefs,
+                                        onShowHands: playAlong.showHands,
                                         onNaming: playAlong.setNaming,
                                         onZoomIn: playAlong.zoomIn,
                                         onZoomOut: playAlong.zoomOut,
