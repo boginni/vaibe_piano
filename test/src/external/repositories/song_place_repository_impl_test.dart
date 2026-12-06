@@ -38,6 +38,8 @@ void main() {
         noteNames: true,
         naming: NoteNaming.solfege,
         zoom: 1.75,
+        horizontal: true,
+        bassHidden: true,
       );
       const plain = SongPlaceEntity(
         quarters: 0,
@@ -83,6 +85,10 @@ void main() {
           NoteNaming.letters,
           1.0,
         ),
+      );
+      expect(
+        (read.horizontal, read.trebleHidden, read.bassHidden),
+        (false, false, false),
       );
     },
   );

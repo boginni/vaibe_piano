@@ -71,6 +71,20 @@ class PlayAlongController {
 
   void setFingering(bool on) => _updateView((s) => s.copyWith(fingering: on));
 
+  // The clefs whose staves are shown; at least one stays.
+  void showClefs(Set<ClefEntity> shown) {
+    if (shown.isEmpty) {
+      return;
+    }
+    _updateView(
+      (s) => s.copyWith(
+        hiddenClefs: {ClefEntity.treble, ClefEntity.bass}.difference(shown),
+      ),
+    );
+  }
+
+  void setHorizontal(bool on) => _updateView((s) => s.copyWith(horizontal: on));
+
   void setFingeringExplanation(bool on) =>
       _updateView((s) => s.copyWith(fingeringExplanation: on));
 
@@ -180,6 +194,11 @@ class PlayAlongController {
         noteNames: place.noteNames,
         naming: place.naming,
         zoomIndex: PlayAlongViewStoreState.zoomIndexOf(place.zoom),
+        horizontal: place.horizontal,
+        hiddenClefs: {
+          if (place.trebleHidden) ClefEntity.treble,
+          if (place.bassHidden) ClefEntity.bass,
+        },
       );
     }
     scoreView.load(
@@ -214,8 +233,8 @@ class PlayAlongController {
   }
 
   // Keeps where practice of the open song is: the step waited on (where
-  // listening is), the loop, the parts, the hands, the speed, the note names
-  // and the zoom. Before the song closes, another opens or the app quits.
+  // listening is), the loop, the parts, the hands, the speed, the note names,
+  // the zoom, one line or many, and the hidden clefs. Before the song closes, another opens or the app quits.
   Future<void> keepPlace() async {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -241,6 +260,9 @@ class PlayAlongController {
     noteNames: viewStore.state.noteNames,
     naming: viewStore.state.naming,
     zoom: viewStore.state.zoom,
+    horizontal: viewStore.state.horizontal,
+    trebleHidden: viewStore.state.hiddenClefs.contains(ClefEntity.treble),
+    bassHidden: viewStore.state.hiddenClefs.contains(ClefEntity.bass),
   );
 
   // Once a frame, off the notes' path: the place is kept as practice moves
@@ -261,6 +283,9 @@ class PlayAlongController {
         saved.noteNames == place.noteNames &&
         saved.naming == place.naming &&
         saved.zoom == place.zoom &&
+        saved.horizontal == place.horizontal &&
+        saved.trebleHidden == place.trebleHidden &&
+        saved.bassHidden == place.bassHidden &&
         bar(saved.quarters) == bar(place.quarters)) {
       return;
     }
@@ -682,6 +707,11 @@ class PlayAlongController {
         noteNames: view.shownNoteNames,
         fingering: view.fingering,
         staffSpace: view.staffSpace,
+        horizontal: view.horizontal,
+        hiddenClefs: {
+          ...view.hiddenClefs,
+          if (view.hiddenClefs.contains(ClefEntity.bass)) ClefEntity.bass8vb,
+        },
       );
 
   // The piano parts, or the first one with pitches when there is none.

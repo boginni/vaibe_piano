@@ -243,6 +243,43 @@ void main() {
     },
   );
 
+  test(
+    'given a song open on lines down the page '
+    'when the sheet is set to one line and back '
+    'then it is laid out sideways, then down the page, at the same zoom',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller.zoomIn();
+      expect(sheet.options.horizontal, isFalse);
+
+      controller.setHorizontal(true);
+      expect(sheet.options.horizontal, isTrue);
+      expect(view.state.horizontal, isTrue);
+      expect(sheet.options.staffSpace, 12.5);
+
+      controller.setHorizontal(false);
+      expect(sheet.options.horizontal, isFalse);
+    },
+  );
+
+  test(
+    'given a song open with both clefs '
+    'when only the treble clef is shown, then both, then neither '
+    'then the bass staves leave the sheet, come back, and one clef always stays',
+    () async {
+      await controller.load('/songs/sheet.json');
+
+      controller.showClefs({ClefEntity.treble});
+      expect(sheet.options.hiddenClefs, {ClefEntity.bass, ClefEntity.bass8vb});
+
+      controller.showClefs({ClefEntity.treble, ClefEntity.bass});
+      expect(sheet.options.hiddenClefs, isEmpty);
+
+      controller.showClefs({});
+      expect(view.state.hiddenClefs, isEmpty);
+    },
+  );
+
   // Like the app: a frame at a time.
   void run(int milliseconds) {
     for (var t = 0; t < milliseconds; t += 10) {
@@ -773,7 +810,7 @@ void main() {
   );
 
   test(
-    'given a song left on beat 3 with a loop from beat 2 and only the piano '
+    'given a song left on beat 3, looped from beat 2, only the piano, on one line '
     'when it is opened again '
     'then it waits on that chord, with that loop',
     () async {
@@ -787,6 +824,8 @@ void main() {
         noteNames: true,
         naming: NoteNaming.solfege,
         zoom: 1.5,
+        horizontal: true,
+        bassHidden: true,
       );
 
       await controller.load('/songs/sheet.json');
@@ -806,6 +845,28 @@ void main() {
       );
       expect(sheet.options.noteNames, view.state.solfegeNames);
       expect(sheet.options.staffSpace, view.state.staffSpace);
+      expect(sheet.options.horizontal, isTrue);
+      expect(sheet.options.hiddenClefs, {ClefEntity.bass, ClefEntity.bass8vb});
+    },
+  );
+
+  test(
+    'given a song open '
+    'when it is set to one line and its treble clef hidden '
+    'then both are kept with its place',
+    () async {
+      await controller.load('/songs/sheet.json');
+
+      controller
+        ..setHorizontal(true)
+        ..showClefs({ClefEntity.bass});
+      await controller.keepPlace();
+
+      final kept = places.places['/songs/sheet.json']!;
+      expect(
+        (kept.horizontal, kept.trebleHidden, kept.bassHidden),
+        (true, true, false),
+      );
     },
   );
 

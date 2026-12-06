@@ -36,7 +36,7 @@ Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`,
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 158 tests, all passing today
+flutter test                    # 161 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -144,8 +144,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `PlayAlongStepModel` turns a score into steps. The cursor moves every frame, so it
   lives in `PlayAlongCursorStore` (the sheet's `ScorePlayhead`), driven by a `Ticker` in
   `PlayAlongSheetComponent`, never through `PlayAlongStore`. How the sheet is shown
-  (note names, as letters or do re mi, and zoom with Ctrl +/−/0) is in
-  `PlayAlongViewStore`, as music_transcriber's `SheetViewStore` does; each song
+  (note names, as letters or do re mi, zoom with Ctrl +/−/0, and lines down the page
+  or one line scrolled sideways, `horizontal`, and which clefs' staves are shown,
+  `hiddenClefs`) is in `PlayAlongViewStore`, as music_transcriber's `SheetViewStore` does; each song
   keeps its own (see "Where practice was left").
 - Listening: the song plays the chosen parts from the cursor through
   `PianoController.perform`, so they sound and light up like the player's notes.
@@ -217,8 +218,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   (`RecentSongsDatasource`). The file dialog opens in the latest song's folder. The list is
   in a side drawer (`PlayAlongRecentStore`), opened from the top bar.
 - Where practice was left (`SongPlaceRepository`): per song file, the step waited on,
-  the loop, the parts, the hands, the speed, the note names and the zoom, kept with
-  `shared_preferences` (all but the first three sit in `PlayAlongViewStore`, set from
+  the loop, the parts, the hands, the speed, the note names, the zoom, one line or
+  many and the hidden clefs, kept with `shared_preferences` (all but the first three
+  sit in `PlayAlongViewStore`, set from
   the place when a song opens). Opening a song goes on from there, and the play-along
   opens the latest recent song when it starts. It is kept from
   `PlayAlongController.advance` (a frame, never the notes' path) when practice moves

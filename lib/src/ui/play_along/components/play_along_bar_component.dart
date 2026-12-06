@@ -1,5 +1,6 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/note_naming.dart';
 import '../../../domain/dto/entities/fingering_paste_entity.dart';
@@ -44,6 +45,8 @@ class PlayAlongBarComponent extends StatelessWidget {
     required this.onSpeed,
     required this.onMetronome,
     required this.onNoteNames,
+    required this.onHorizontal,
+    required this.onShowClefs,
     required this.onNaming,
     required this.onZoomIn,
     required this.onZoomOut,
@@ -80,6 +83,8 @@ class PlayAlongBarComponent extends StatelessWidget {
   final ValueChanged<double> onSpeed;
   final VoidCallback onMetronome;
   final ValueChanged<bool> onNoteNames;
+  final ValueChanged<bool> onHorizontal;
+  final ValueChanged<Set<ClefEntity>> onShowClefs;
   final ValueChanged<NoteNaming> onNaming;
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
@@ -259,6 +264,28 @@ class PlayAlongBarComponent extends StatelessWidget {
                 ],
               ),
             ),
+            SegmentedButton<ClefEntity>(
+              multiSelectionEnabled: true,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              segments: [
+                ButtonSegment(
+                  value: ClefEntity.treble,
+                  label: Text(l10n.treble_clef),
+                  tooltip: l10n.show_the_treble_clef_staves,
+                ),
+                ButtonSegment(
+                  value: ClefEntity.bass,
+                  label: Text(l10n.bass_clef),
+                  tooltip: l10n.show_the_bass_clef_staves,
+                ),
+              ],
+              selected: {
+                ClefEntity.treble,
+                ClefEntity.bass,
+              }.difference(view.hiddenClefs),
+              onSelectionChanged: onShowClefs,
+            ),
+            const SizedBox(width: 8),
             FilterChip(
               avatar: const Icon(Icons.abc),
               label: Text(l10n.note_names),
@@ -286,6 +313,13 @@ class PlayAlongBarComponent extends StatelessWidget {
               ),
             ],
             const SizedBox(width: 8),
+            IconButton(
+              tooltip: l10n.one_line_scrolled_sideways,
+              isSelected: view.horizontal,
+              onPressed: () => onHorizontal(!view.horizontal),
+              icon: const Icon(Icons.view_stream),
+              selectedIcon: const Icon(Icons.view_column),
+            ),
             IconButton(
               tooltip: l10n.zoom_out,
               onPressed: view.canZoomOut ? onZoomOut : null,

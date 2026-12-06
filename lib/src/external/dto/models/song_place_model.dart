@@ -13,6 +13,9 @@ class SongPlaceModel extends SongPlaceEntity {
     required super.noteNames,
     required super.naming,
     required super.zoom,
+    super.horizontal,
+    super.trebleHidden,
+    super.bassHidden,
   });
 
   factory SongPlaceModel.fromJson(Map<String, dynamic> json) => SongPlaceModel(
@@ -27,6 +30,9 @@ class SongPlaceModel extends SongPlaceEntity {
     noteNames: json['noteNames'] as bool? ?? false,
     naming: NoteNaming.values.asNameMap()[json['naming']] ?? NoteNaming.letters,
     zoom: (json['zoom'] as num?)?.toDouble() ?? 1,
+    horizontal: json['horizontal'] as bool? ?? false,
+    trebleHidden: json['trebleHidden'] as bool? ?? false,
+    bassHidden: json['bassHidden'] as bool? ?? false,
   );
 
   static Map<String, dynamic> toJson(SongPlaceEntity place) => {
@@ -39,5 +45,8 @@ class SongPlaceModel extends SongPlaceEntity {
     'noteNames': place.noteNames,
     'naming': place.naming.name,
     'zoom': place.zoom,
+    'horizontal': place.horizontal,
+    'trebleHidden': place.trebleHidden,
+    'bassHidden': place.bassHidden,
   };
 }
