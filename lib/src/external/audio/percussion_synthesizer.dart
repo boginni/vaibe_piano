@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import '../../domain/dto/entities/percussion_enum.dart';
+import '../../domain/dto/entities/metronome/percussion_enum.dart';
 import 'wav_encoder.dart';
 
 abstract final class PercussionSynthesizer {

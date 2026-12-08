@@ -1,11 +1,11 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/microphone_entity.dart';
-import '../../../domain/dto/entities/midi_device_entity.dart';
-import '../../../domain/dto/entities/midi_shortcut_enum.dart';
+import '../../../domain/dto/entities/devices/microphone_entity.dart';
+import '../../../domain/dto/entities/devices/midi_device_entity.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
 import '../../../domain/dto/entities/note_name.dart';
-import '../../../domain/dto/entities/pitch_settings_entity.dart';
+import '../../../domain/dto/entities/devices/pitch_settings_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../devices/components/microphone_input_component.dart';
 import '../../devices/components/microphone_pitch_settings_component.dart';
@@ -34,6 +34,7 @@ class PracticeInputSectionComponent extends StatelessWidget {
     required this.onPitchSettings,
     required this.onLearnShortcut,
     required this.onClearShortcut,
+    required this.noteNames,
   });
 
   final MidiInputStore midiInputStore;
@@ -49,6 +50,7 @@ class PracticeInputSectionComponent extends StatelessWidget {
   final ValueChanged<PitchSettingsEntity> onPitchSettings;
   final ValueChanged<MidiShortcutEnum> onLearnShortcut;
   final ValueChanged<MidiShortcutEnum> onClearShortcut;
+  final List<String> noteNames;
 
   @override
   Widget build(BuildContext context) {
@@ -76,8 +78,10 @@ class PracticeInputSectionComponent extends StatelessWidget {
                 if (mic.listening)
                   ListenableBuilder(
                     listenable: tunerStore,
-                    builder: (context, child) =>
-                        MicrophoneTunerComponent(pitch: tunerStore.pitch),
+                    builder: (context, child) => MicrophoneTunerComponent(
+                      pitch: tunerStore.pitch,
+                      noteNames: noteNames,
+                    ),
                   ),
                 MicrophoneInputComponent(
                   listening: mic.listening,
@@ -122,7 +126,7 @@ class PracticeInputSectionComponent extends StatelessWidget {
               valueListenable: shortcutsStore,
               builder: (context, keys, child) => MidiShortcutKeyComponent(
                 keyName: switch (keys.keys[MidiShortcutEnum.startOver]) {
-                  final note? => NoteName.letter(note),
+                  final note? => NoteName.named(note, noteNames),
                   null => null,
                 },
                 learning: keys.learning == MidiShortcutEnum.startOver,

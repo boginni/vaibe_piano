@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../domain/dto/entities/sound_preset_entity.dart';
+import '../../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
 
 class SoundPresetsStore extends ChangeNotifier
     implements ValueListenable<List<SoundPresetEntity>> {

@@ -1,4 +1,4 @@
-import '../../../domain/dto/entities/recent_song_entity.dart';
+import '../../../domain/dto/entities/play_along/recent_song_entity.dart';
 
 class RecentSongModel extends RecentSongEntity {
   const RecentSongModel({

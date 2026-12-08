@@ -1,7 +1,7 @@
-import 'instrument_view_enum.dart';
+import '../instrument_view/instrument_view_enum.dart';
 import 'screen_layout_enum.dart';
 import 'sheet_width_enum.dart';
-import 'song_view_enum.dart';
+import '../song_view/song_view_enum.dart';
 
 final class ScreenViewEntity {
   const ScreenViewEntity({

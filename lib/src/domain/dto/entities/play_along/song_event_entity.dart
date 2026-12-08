@@ -1,4 +1,4 @@
-import 'midi_event.dart';
+import '../midi_event.dart';
 
 class SongEventEntity {
   const SongEventEntity(this.part, this.event);

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/piano_range.dart';
-import '../../../domain/dto/entities/play_along_note_entity.dart';
-import '../../../domain/dto/entities/violin_position.dart';
+import '../../../domain/dto/entities/instrument_view/piano_range.dart';
+import '../../../domain/dto/entities/play_along/play_along_note_entity.dart';
+import '../../../domain/dto/entities/instrument_view/violin_position.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../devices/components/microphone_tuner_component.dart';
 import '../../devices/controllers/microphone_input_store.dart';
@@ -21,6 +21,7 @@ class NoteLanesComponent extends StatelessWidget {
     required this.microphoneStore,
     required this.tunerStore,
     required this.violin,
+    required this.noteNames,
     this.song,
   });
 
@@ -34,6 +35,7 @@ class NoteLanesComponent extends StatelessWidget {
   final MicrophoneInputStore microphoneStore;
   final MicrophoneTunerStore tunerStore;
   final bool violin;
+  final List<String> noteNames;
   final PlayAlongStoreReadyState? song;
 
   double get _aheadHere => violin ? _ahead / 2 : _ahead;
@@ -56,6 +58,7 @@ class NoteLanesComponent extends StatelessWidget {
               listenable: tunerStore,
               builder: (context, child) => MicrophoneTunerComponent(
                 pitch: tunerStore.pitch,
+                noteNames: noteNames,
                 compact: true,
               ),
             ),

@@ -1,4 +1,4 @@
-import '../dto/entities/metronome_settings_entity.dart';
+import '../dto/entities/metronome/metronome_settings_entity.dart';
 
 abstract interface class MetronomeRepository {
   void start(

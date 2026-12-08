@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../domain/dto/entities/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 
 extension SoundControlL10n on SoundControlEnum {
   String label(BuildContext context, double value) => switch (this) {

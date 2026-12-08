@@ -1,7 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
-import '../../domain/dto/entities/audio_output_entity.dart';
+import '../../domain/dto/entities/devices/audio_output_entity.dart';
 import '../../domain/failures/audio_output_failure.dart';
 import '../../domain/repositories/audio_output_repository.dart';
 import '../datasources/audio_output_choice_datasource.dart';

@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/score_instrument_entity.dart';
+import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../play_along/components/play_along_song_details_component.dart';
 import '../../play_along/components/play_along_speed_component.dart';

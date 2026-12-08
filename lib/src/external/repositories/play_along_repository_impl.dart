@@ -1,7 +1,7 @@
-import '../../domain/dto/entities/play_along_hands_enum.dart';
-import '../../domain/dto/entities/play_along_note_entity.dart';
-import '../../domain/dto/entities/play_along_step_entity.dart';
-import '../../domain/dto/entities/song_entity.dart';
+import '../../domain/dto/entities/play_along/play_along_hands_enum.dart';
+import '../../domain/dto/entities/play_along/play_along_note_entity.dart';
+import '../../domain/dto/entities/play_along/play_along_step_entity.dart';
+import '../../domain/dto/entities/play_along/song_entity.dart';
 import '../../domain/repositories/play_along_repository.dart';
 import '../dto/models/play_along_note_model.dart';
 import '../dto/models/play_along_step_model.dart';

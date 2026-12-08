@@ -1,17 +1,19 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/heard_pitch_entity.dart';
+import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/note_name.dart';
 
 class MicrophoneTunerComponent extends StatelessWidget {
   const MicrophoneTunerComponent({
     super.key,
     required this.pitch,
+    required this.noteNames,
     this.compact = false,
   });
 
   final HeardPitchEntity? pitch;
+  final List<String> noteNames;
 
   final bool compact;
 
@@ -44,7 +46,7 @@ class MicrophoneTunerComponent extends StatelessWidget {
           spacing: compact ? 4 : 8,
           children: [
             Text(
-              pitch == null ? '–' : NoteName.letter(pitch.note),
+              pitch == null ? '–' : NoteName.named(pitch.note, noteNames),
               style: (compact ? text.headlineMedium : text.displayLarge)
                   ?.copyWith(
                     color: color,

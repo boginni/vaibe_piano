@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import 'note_naming_enum.dart';
 import 'play_along_hands_enum.dart';
 
 class SongPlaceEntity {
@@ -12,7 +11,6 @@ class SongPlaceEntity {
     required this.hands,
     required this.speed,
     required this.noteNames,
-    required this.naming,
     required this.zoom,
     this.horizontal = false,
     this.follow = true,
@@ -28,7 +26,6 @@ class SongPlaceEntity {
   final PlayAlongHandsEnum hands;
   final double speed;
   final bool noteNames;
-  final NoteNamingEnum naming;
 
   final double zoom;
 
@@ -48,7 +45,6 @@ class SongPlaceEntity {
       other.hands == hands &&
       other.speed == speed &&
       other.noteNames == noteNames &&
-      other.naming == naming &&
       other.zoom == zoom &&
       other.horizontal == horizontal &&
       other.follow == follow &&
@@ -65,7 +61,6 @@ class SongPlaceEntity {
     hands,
     speed,
     noteNames,
-    naming,
     zoom,
     horizontal,
     follow,

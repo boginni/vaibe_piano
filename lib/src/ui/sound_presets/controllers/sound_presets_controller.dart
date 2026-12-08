@@ -1,4 +1,4 @@
-import '../../../domain/dto/entities/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../../domain/repositories/sound_preset_repository.dart';
 import 'sound_presets_store.dart';
 

@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-import '../../domain/dto/entities/midi_device_entity.dart';
+import '../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
 import '../dto/models/midi_event_model.dart';
 import 'midi_datasource.dart';

@@ -4,11 +4,11 @@ import 'dart:typed_data';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:pitch_detection/pitch_detection.dart';
 
-import '../../domain/dto/entities/heard_pitch_entity.dart';
-import '../../domain/dto/entities/microphone_entity.dart';
+import '../../domain/dto/entities/devices/heard_pitch_entity.dart';
+import '../../domain/dto/entities/devices/microphone_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
-import '../../domain/dto/entities/pitch_detection_method_enum.dart';
-import '../../domain/dto/entities/pitch_settings_entity.dart';
+import '../../domain/dto/entities/devices/pitch_detection_method_enum.dart';
+import '../../domain/dto/entities/devices/pitch_settings_entity.dart';
 import '../../domain/failures/microphone_failure.dart';
 import '../../domain/repositories/microphone_input_repository.dart';
 import '../datasources/microphone_datasource.dart';

@@ -1,14 +1,15 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/screen_layout_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/screen_view_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/synth_channel_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/settings/note_naming_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_note_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_layout_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_view_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:vaibe_piano/src/domain/failures/audio_engine_failure.dart';
 import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
@@ -24,7 +25,7 @@ import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_con
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_store.dart';
 import 'package:vaibe_piano/src/ui/practice/controllers/practice_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/audio_output_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_entity.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
@@ -36,6 +37,9 @@ import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/note_trail_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_controller.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_store.dart';
+import 'package:vaibe_piano/src/ui/settings/controllers/settings_controller.dart';
+import 'package:vaibe_piano/src/ui/settings/controllers/settings_store.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/settings/settings_entity.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_store.dart';
 
@@ -53,6 +57,7 @@ void main() {
   late FakeMetronomeRepository metronome;
   late FakeMidiShortcutRepository shortcuts;
   late FakeScreenViewRepository views;
+  late FakeSettingsRepository settingsRepository;
   late FakeAudioOutputRepository outputs;
   late SoundStore store;
   late NoteTrailStore trail;
@@ -68,6 +73,7 @@ void main() {
     metronome = FakeMetronomeRepository();
     shortcuts = FakeMidiShortcutRepository();
     views = FakeScreenViewRepository();
+    settingsRepository = FakeSettingsRepository();
     store = SoundStore();
     heldNotes = HeldNotesStore();
     final soundController = SoundController(
@@ -123,6 +129,10 @@ void main() {
       practiceController: PracticeController(
         soundController: soundController,
         playAlongController: playAlongController,
+      ),
+      settingsController: SettingsController(
+        settingsRepository,
+        store: SettingsStore(),
       ),
     );
   });
@@ -444,5 +454,44 @@ void main() {
     expect(held().notes, isEmpty);
     expect(outputs.selected, [usb]);
     expect(controller.audioOutputController.store.selected, usb);
+  });
+
+  test('given do re mi kept from before '
+      'when the app starts '
+      'then the notes are named do re mi, on the sheet too', () async {
+    settingsRepository.loaded = const Result.success(
+      SettingsEntity(naming: NoteNamingEnum.solfege),
+    );
+
+    await init();
+
+    expect(
+      controller.settingsController.settings.naming,
+      NoteNamingEnum.solfege,
+    );
+    expect(
+      controller.playAlongController.viewStore.state.naming,
+      NoteNamingEnum.solfege,
+    );
+  });
+
+  test('given notes named by letter '
+      'when do re mi is picked '
+      'then every place names them so, and it is kept', () async {
+    await init();
+
+    await controller.setNaming(NoteNamingEnum.solfege);
+
+    expect(
+      controller.settingsController.settings.naming,
+      NoteNamingEnum.solfege,
+    );
+    expect(
+      controller.playAlongController.viewStore.state.naming,
+      NoteNamingEnum.solfege,
+    );
+    expect(settingsRepository.saved, [
+      const SettingsEntity(naming: NoteNamingEnum.solfege),
+    ]);
   });
 }

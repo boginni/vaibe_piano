@@ -1,6 +1,5 @@
-import '../../../domain/dto/entities/note_naming_enum.dart';
-import '../../../domain/dto/entities/play_along_hands_enum.dart';
-import '../../../domain/dto/entities/song_place_entity.dart';
+import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
+import '../../../domain/dto/entities/play_along/song_place_entity.dart';
 
 class SongPlaceModel extends SongPlaceEntity {
   const SongPlaceModel({
@@ -11,7 +10,6 @@ class SongPlaceModel extends SongPlaceEntity {
     required super.hands,
     required super.speed,
     required super.noteNames,
-    required super.naming,
     required super.zoom,
     super.horizontal,
     super.follow,
@@ -30,9 +28,6 @@ class SongPlaceModel extends SongPlaceEntity {
         PlayAlongHandsEnum.both,
     speed: (json['speed'] as num?)?.toDouble() ?? 1,
     noteNames: json['noteNames'] as bool? ?? false,
-    naming:
-        NoteNamingEnum.values.asNameMap()[json['naming']] ??
-        NoteNamingEnum.letters,
     zoom: (json['zoom'] as num?)?.toDouble() ?? 1,
     horizontal: json['horizontal'] as bool? ?? false,
     follow: json['follow'] as bool? ?? true,
@@ -49,7 +44,6 @@ class SongPlaceModel extends SongPlaceEntity {
     'hands': place.hands.name,
     'speed': place.speed,
     'noteNames': place.noteNames,
-    'naming': place.naming.name,
     'zoom': place.zoom,
     'horizontal': place.horizontal,
     'follow': place.follow,

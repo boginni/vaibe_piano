@@ -1,8 +1,8 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/metronome_settings_entity.dart';
-import '../../../domain/dto/entities/metronome_sound_enum.dart';
+import '../../../domain/dto/entities/metronome/metronome_settings_entity.dart';
+import '../../../domain/dto/entities/metronome/metronome_sound_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/metronome_sound_extensions.dart';
 

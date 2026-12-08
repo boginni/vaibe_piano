@@ -1,8 +1,8 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../domain/dto/entities/sound_entity.dart';
-import '../../../domain/dto/entities/sound_family_enum.dart';
+import '../../../domain/dto/entities/sound/sound_entity.dart';
+import '../../../domain/dto/entities/sound/sound_family_enum.dart';
 
 extension SoundL10n on SoundEntity {
   String label(BuildContext context) =>

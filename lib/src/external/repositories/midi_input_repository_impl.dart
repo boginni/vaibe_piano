@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../domain/dto/entities/midi_device_entity.dart';
+import '../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
-import '../../domain/dto/entities/midi_input_status_entity.dart';
+import '../../domain/dto/entities/devices/midi_input_status_entity.dart';
 import '../../domain/failures/midi_input_failure.dart';
 import '../../domain/repositories/midi_input_repository.dart';
 import '../datasources/midi_datasource.dart';

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sheet_selection_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/fingering_request_mode_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/sheet_selection_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_entity.dart';
 import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_request_model.dart';
 
 import '../../../../fixtures/song_fixture.dart';

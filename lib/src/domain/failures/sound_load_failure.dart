@@ -1,6 +1,6 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../dto/entities/sound_entity.dart';
+import '../dto/entities/sound/sound_entity.dart';
 
 class SoundLoadFailure extends Failure {
   const SoundLoadFailure(this.sound, this.error, super.stackTrace);

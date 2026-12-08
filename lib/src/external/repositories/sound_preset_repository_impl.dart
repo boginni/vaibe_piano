@@ -1,8 +1,8 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../../domain/dto/entities/sound_control_enum.dart';
-import '../../domain/dto/entities/built_in_sound_preset_enum.dart';
-import '../../domain/dto/entities/sound_preset_entity.dart';
+import '../../domain/dto/entities/sound/sound_control_enum.dart';
+import '../../domain/dto/entities/sound_presets/built_in_sound_preset_enum.dart';
+import '../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
 import '../../domain/failures/sound_preset_failure.dart';
 import '../../domain/repositories/sound_preset_repository.dart';
 import '../datasources/sound_presets_datasource.dart';

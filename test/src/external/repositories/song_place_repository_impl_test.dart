@@ -1,8 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/note_naming_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/song_place_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_place_entity.dart';
 import 'package:vaibe_piano/src/external/datasources/song_places_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/song_place_repository_impl.dart';
 
@@ -36,7 +35,6 @@ void main() {
         hands: PlayAlongHandsEnum.left,
         speed: 0.6,
         noteNames: true,
-        naming: NoteNamingEnum.solfege,
         zoom: 1.75,
         horizontal: true,
         leftHandHidden: true,
@@ -49,7 +47,6 @@ void main() {
         hands: PlayAlongHandsEnum.both,
         speed: 1,
         noteNames: false,
-        naming: NoteNamingEnum.letters,
         zoom: 1,
       );
       await repository.save('/a.mxl', looped);
@@ -79,12 +76,8 @@ void main() {
 
       expect((read.hands, read.speed), (PlayAlongHandsEnum.both, 1.0));
       expect(
-        (read.noteNames, read.naming, read.zoom),
-        (
-          false,
-          NoteNamingEnum.letters,
-          1.0,
-        ),
+        (read.noteNames, read.zoom),
+        (false, 1.0),
       );
       expect(
         (read.horizontal, read.rightHandHidden, read.leftHandHidden),

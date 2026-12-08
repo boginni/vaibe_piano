@@ -1,18 +1,19 @@
 import 'dart:async';
 
 import '../../../domain/dto/entities/midi_event.dart';
-import '../../../domain/dto/entities/midi_shortcut_enum.dart';
-import '../../../domain/dto/entities/instrument_view_enum.dart';
-import '../../../domain/dto/entities/screen_layout_enum.dart';
-import '../../../domain/dto/entities/screen_view_entity.dart';
-import '../../../domain/dto/entities/song_view_enum.dart';
-import '../../../domain/dto/entities/song_event_entity.dart';
-import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
+import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import '../../../domain/dto/entities/shell/screen_layout_enum.dart';
+import '../../../domain/dto/entities/shell/screen_view_entity.dart';
+import '../../../domain/dto/entities/song_view/song_view_enum.dart';
+import '../../../domain/dto/entities/play_along/song_event_entity.dart';
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
+import '../../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../../domain/repositories/screen_view_repository.dart';
 import '../../devices/controllers/audio_output_controller.dart';
-import '../../../domain/dto/entities/audio_output_entity.dart';
-import '../../../domain/dto/entities/microphone_entity.dart';
-import '../../../domain/dto/entities/sheet_width_enum.dart';
+import '../../../domain/dto/entities/devices/audio_output_entity.dart';
+import '../../../domain/dto/entities/devices/microphone_entity.dart';
+import '../../../domain/dto/entities/shell/sheet_width_enum.dart';
 import '../../devices/controllers/microphone_input_controller.dart';
 import '../../devices/controllers/midi_input_controller.dart';
 import '../../metronome/controllers/metronome_controller.dart';
@@ -22,6 +23,7 @@ import '../../sound/controllers/sound_store.dart';
 import '../../play_along/controllers/play_along_controller.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../../practice/controllers/practice_controller.dart';
+import '../../settings/controllers/settings_controller.dart';
 import 'held_notes_store.dart';
 import 'note_trail_store.dart';
 import 'shell_store.dart';
@@ -40,6 +42,7 @@ class ShellController {
     required this.playAlongController,
     required this.midiShortcutsController,
     required this.practiceController,
+    required this.settingsController,
   });
 
   static const double pointerVelocity = 0.75;
@@ -56,6 +59,7 @@ class ShellController {
   final PlayAlongController playAlongController;
   final MidiShortcutsController midiShortcutsController;
   final PracticeController practiceController;
+  final SettingsController settingsController;
 
   Future<void> init({
     required List<String> letterNames,
@@ -71,6 +75,7 @@ class ShellController {
         solfegeNames: solfegeNames,
       ),
       _loadView(),
+      _initSettings(),
     ]);
     await _useSongInstruments();
   }
@@ -83,6 +88,16 @@ class ShellController {
       },
     );
     await practiceController.matchInput();
+  }
+
+  Future<void> _initSettings() async {
+    await settingsController.init();
+    playAlongController.setNaming(settingsController.settings.naming);
+  }
+
+  Future<void> setNaming(NoteNamingEnum naming) async {
+    await settingsController.setNaming(naming);
+    playAlongController.setNaming(naming);
   }
 
   Future<void> _initSound() async {

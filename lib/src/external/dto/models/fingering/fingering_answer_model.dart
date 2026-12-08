@@ -1,4 +1,4 @@
-import '../../../../domain/dto/entities/fingering_request_mode_enum.dart';
+import '../../../../domain/dto/entities/play_along/fingering_request_mode_enum.dart';
 import 'fingering_request_model.dart';
 
 class FingeringAnswerModel {

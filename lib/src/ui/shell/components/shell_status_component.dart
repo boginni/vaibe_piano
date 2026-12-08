@@ -1,8 +1,8 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/instrument_view_enum.dart';
-import '../../../domain/dto/entities/screen_layout_enum.dart';
+import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import '../../../domain/dto/entities/shell/screen_layout_enum.dart';
 import '../../devices/controllers/microphone_input_store.dart';
 import '../../devices/controllers/midi_input_store.dart';
 import '../../input/components/held_notes_component.dart';
@@ -20,6 +20,7 @@ class ShellStatusComponent extends StatelessWidget {
     required this.midiInputStore,
     required this.microphoneInputStore,
     required this.shellStore,
+    required this.noteNames,
   });
 
   final SoundStore soundStore;
@@ -27,6 +28,7 @@ class ShellStatusComponent extends StatelessWidget {
   final MidiInputStore midiInputStore;
   final MicrophoneInputStore microphoneInputStore;
   final ShellStore shellStore;
+  final List<String> noteNames;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +58,7 @@ class ShellStatusComponent extends StatelessWidget {
               shellStore,
             ]),
             builder: (context, child) => HeldNotesComponent(
+              noteNames: noteNames,
               notes: heldNotesStore.state.notes,
               hints: [
                 if (midiInputStore.status.connected case final device?)

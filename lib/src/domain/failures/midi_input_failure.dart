@@ -1,6 +1,6 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../dto/entities/midi_device_entity.dart';
+import '../dto/entities/devices/midi_device_entity.dart';
 
 class MidiDevicesUnavailableFailure extends Failure {
   const MidiDevicesUnavailableFailure(this.error, super.stackTrace);

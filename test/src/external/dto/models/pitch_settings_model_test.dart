@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/pitch_detection_method_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/pitch_settings_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/pitch_detection_method_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/pitch_settings_entity.dart';
 import 'package:vaibe_piano/src/external/dto/models/pitch_settings_model.dart';
 
 void main() {

@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_control_extensions.dart';
 

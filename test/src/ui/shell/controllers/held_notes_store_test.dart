@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_control_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
 
 void main() {

@@ -1,6 +1,6 @@
 import 'package:flutter_soloud/flutter_soloud.dart';
 
-import '../../domain/dto/entities/percussion_enum.dart';
+import '../../domain/dto/entities/metronome/percussion_enum.dart';
 import '../audio/percussion_synthesizer.dart';
 
 class SoloudPercussionDatasource {

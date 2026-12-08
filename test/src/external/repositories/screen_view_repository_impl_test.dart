@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/instrument_view_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/screen_layout_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/screen_view_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sheet_width_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/song_view_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_layout_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_view_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/sheet_width_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/song_view/song_view_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/screen_view_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/screen_view_repository_impl.dart';
 
-class _FakePracticeViewDatasource implements ScreenViewDatasource {
+class _FakeScreenViewDatasource implements ScreenViewDatasource {
   Map<String, dynamic> saved = {};
 
   @override
@@ -22,11 +22,11 @@ class _FakePracticeViewDatasource implements ScreenViewDatasource {
 }
 
 void main() {
-  late _FakePracticeViewDatasource datasource;
+  late _FakeScreenViewDatasource datasource;
   late ScreenViewRepositoryImpl repository;
 
   setUp(() {
-    datasource = _FakePracticeViewDatasource();
+    datasource = _FakeScreenViewDatasource();
     repository = ScreenViewRepositoryImpl(datasource);
   });
 

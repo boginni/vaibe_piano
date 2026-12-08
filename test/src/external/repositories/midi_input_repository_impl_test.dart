@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_input_status_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_input_status_entity.dart';
 import 'package:vaibe_piano/src/domain/failures/midi_input_failure.dart';
 import 'package:vaibe_piano/src/external/datasources/alsa_midi_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/midi_input_repository_impl.dart';

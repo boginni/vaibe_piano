@@ -1,8 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/note_naming_enum.dart';
-import '../../../domain/dto/entities/play_along_hands_enum.dart';
+import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../controllers/play_along_view_store.dart';
 
 class PlayAlongViewOptionsComponent extends StatelessWidget {
@@ -11,7 +10,6 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
     required this.view,
     required this.onShowHands,
     required this.onNoteNames,
-    required this.onNaming,
     required this.onHorizontal,
     required this.onFollow,
     required this.onTrace,
@@ -23,7 +21,6 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
   final PlayAlongViewStoreState view;
   final ValueChanged<Set<PlayAlongHandsEnum>> onShowHands;
   final ValueChanged<bool> onNoteNames;
-  final ValueChanged<NoteNamingEnum> onNaming;
   final ValueChanged<bool> onHorizontal;
   final ValueChanged<bool> onFollow;
   final ValueChanged<bool> onTrace;
@@ -87,23 +84,6 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
               selected: view.noteNames,
               onSelected: onNoteNames,
             ),
-            if (view.noteNames)
-              SegmentedButton<NoteNamingEnum>(
-                showSelectedIcon: false,
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                segments: [
-                  ButtonSegment(
-                    value: NoteNamingEnum.letters,
-                    label: Text(l10n.c_d_e),
-                  ),
-                  ButtonSegment(
-                    value: NoteNamingEnum.solfege,
-                    label: Text(l10n.do_re_mi),
-                  ),
-                ],
-                selected: {view.naming},
-                onSelectionChanged: (s) => onNaming(s.first),
-              ),
           ],
         ),
         Row(

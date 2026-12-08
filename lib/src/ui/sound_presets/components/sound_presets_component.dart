@@ -1,8 +1,8 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/built_in_sound_preset_enum.dart';
-import '../../../domain/dto/entities/sound_preset_entity.dart';
+import '../../../domain/dto/entities/sound_presets/built_in_sound_preset_enum.dart';
+import '../../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
 
 class SoundPresetsComponent extends StatelessWidget {
   const SoundPresetsComponent({

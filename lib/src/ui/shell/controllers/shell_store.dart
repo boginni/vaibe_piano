@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/screen_view_entity.dart';
+import '../../../domain/dto/entities/shell/screen_view_entity.dart';
 
 class ShellStore extends ChangeNotifier {
   ScreenViewEntity _view = const ScreenViewEntity();

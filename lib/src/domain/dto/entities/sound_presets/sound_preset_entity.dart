@@ -1,5 +1,5 @@
 import 'built_in_sound_preset_enum.dart';
-import 'sound_control_enum.dart';
+import '../sound/sound_control_enum.dart';
 
 class SoundPresetEntity {
   const SoundPresetEntity({required this.controls, this.builtIn, this.name})

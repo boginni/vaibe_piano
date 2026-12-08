@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../fixtures/song_fixture.dart';
+import '../../../../fixtures/song_fixture.dart';
 
 void main() {
   test('given the fixture piano with a chord tied over the bar '

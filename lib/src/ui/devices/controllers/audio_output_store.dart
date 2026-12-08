@@ -1,7 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/audio_output_entity.dart';
+import '../../../domain/dto/entities/devices/audio_output_entity.dart';
 
 class AudioOutputStore extends ChangeNotifier {
   bool _listed = false;

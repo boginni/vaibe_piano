@@ -1,6 +1,6 @@
 import 'package:sheet_music/sheet_music.dart';
 
-import '../../../domain/dto/entities/play_along_step_entity.dart';
+import '../../../domain/dto/entities/play_along/play_along_step_entity.dart';
 
 class PlayAlongStepModel extends PlayAlongStepEntity {
   const PlayAlongStepModel({

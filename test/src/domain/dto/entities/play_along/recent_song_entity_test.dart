@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/recent_song_entity.dart';
 
 void main() {
   RecentSongEntity song(String path) =>

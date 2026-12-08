@@ -2,7 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/audio_output_entity.dart';
+import '../../../domain/dto/entities/devices/audio_output_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/failure_extensions.dart';
 

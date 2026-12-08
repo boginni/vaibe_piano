@@ -1,9 +1,9 @@
 import '../../../domain/dto/entities/midi_event.dart';
-import '../../../domain/dto/entities/score_instrument_entity.dart';
-import '../../../domain/dto/entities/sound_control_enum.dart';
-import '../../../domain/dto/entities/sound_entity.dart';
-import '../../../domain/dto/entities/sound_preset_entity.dart';
-import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
+import '../../../domain/dto/entities/sound/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound/sound_entity.dart';
+import '../../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../../domain/repositories/sound_repository.dart';
 import '../../../domain/repositories/synth_repository.dart';
 import '../../sound_presets/controllers/sound_presets_controller.dart';

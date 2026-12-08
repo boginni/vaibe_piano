@@ -1,0 +1,38 @@
+import '../../../domain/dto/entities/settings/note_naming_enum.dart';
+import '../../../domain/dto/entities/settings/settings_entity.dart';
+import '../../../domain/repositories/settings_repository.dart';
+import 'settings_store.dart';
+
+class SettingsController {
+  const SettingsController(this.repository, {required this.store});
+
+  final SettingsRepository repository;
+  final SettingsStore store;
+
+  SettingsEntity get settings => switch (store.state) {
+    SettingsStoreSuccessState(:final settings) => settings,
+    _ => const SettingsEntity(),
+  };
+
+  Future<void> init() async {
+    store.state = SettingsStoreState.loading();
+    final result = await repository.load();
+    if (result.isFailure) {
+      store.state = SettingsStoreState.failure(result.failure);
+      result.failure.throwError();
+    }
+    store.state = SettingsStoreState.success(result.success);
+  }
+
+  Future<void> setNaming(NoteNamingEnum naming) =>
+      _save(settings.copyWith(naming: naming));
+
+  Future<void> _save(SettingsEntity changed) async {
+    final saved = await repository.save(changed);
+    if (saved.isFailure) {
+      store.state = SettingsStoreState.failure(saved.failure);
+      saved.failure.throwError();
+    }
+    store.state = SettingsStoreState.success(changed);
+  }
+}

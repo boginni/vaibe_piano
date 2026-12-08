@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/instrument_view_enum.dart';
+import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
 import 'piano_keyboard_widget.dart';
 import 'violin_fingerboard_widget.dart';
 
@@ -15,6 +15,7 @@ class InstrumentViewComponent extends StatelessWidget {
     this.noteColors = const {},
     required this.onNoteDown,
     required this.onNoteUp,
+    required this.noteNames,
   });
 
   static const violinWidth = 234.0;
@@ -27,6 +28,7 @@ class InstrumentViewComponent extends StatelessWidget {
   final Map<int, Color> noteColors;
   final ValueChanged<int> onNoteDown;
   final ValueChanged<int> onNoteUp;
+  final List<String> noteNames;
 
   @override
   Widget build(BuildContext context) => switch (view) {
@@ -40,6 +42,7 @@ class InstrumentViewComponent extends StatelessWidget {
         noteColors: noteColors,
         onNoteDown: onNoteDown,
         onNoteUp: onNoteUp,
+        noteNames: noteNames,
       ),
     ),
   };
@@ -55,6 +58,7 @@ class InstrumentViewComponent extends StatelessWidget {
         noteColors: noteColors,
         onKeyDown: onNoteDown,
         onKeyUp: onNoteUp,
+        noteNames: noteNames,
       ),
     ),
   );

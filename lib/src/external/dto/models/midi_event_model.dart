@@ -1,5 +1,5 @@
 import '../../../domain/dto/entities/midi_event.dart';
-import '../../../domain/dto/entities/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 
 abstract final class MidiEventModel {
   static const int _sustainController = 64;

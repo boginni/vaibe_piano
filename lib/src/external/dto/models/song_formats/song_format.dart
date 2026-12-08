@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import '../../../../domain/dto/entities/song_entity.dart';
+import '../../../../domain/dto/entities/play_along/song_entity.dart';
 
 abstract interface class SongFormat {
   List<String> get extensions;

@@ -6,9 +6,12 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../domain/repositories/screen_view_repository.dart';
+import '../../domain/repositories/settings_repository.dart';
 import '../../external/datasources/screen_view_datasource.dart';
+import '../../external/datasources/settings_datasource.dart';
 import '../../external/datasources/audio_output_choice_datasource.dart';
 import '../../external/repositories/screen_view_repository_impl.dart';
+import '../../external/repositories/settings_repository_impl.dart';
 import '../../domain/repositories/song_place_repository.dart';
 import '../../external/datasources/song_places_datasource.dart';
 import '../../external/repositories/song_place_repository_impl.dart';
@@ -133,6 +136,11 @@ class AppDependencies {
     );
     i.registerFactory<ScreenViewRepository>(
       () => ScreenViewRepositoryImpl(i.get()),
+    );
+
+    i.registerFactory(() => SettingsDatasource(SharedPreferencesAsync()));
+    i.registerFactory<SettingsRepository>(
+      () => SettingsRepositoryImpl(i.get()),
     );
 
     i.registerFactory(() => const ClipboardDatasource());

@@ -1,6 +1,6 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../../domain/dto/entities/song_place_entity.dart';
+import '../../domain/dto/entities/play_along/song_place_entity.dart';
 import '../../domain/failures/song_place_failure.dart';
 import '../../domain/repositories/song_place_repository.dart';
 import '../datasources/song_places_datasource.dart';

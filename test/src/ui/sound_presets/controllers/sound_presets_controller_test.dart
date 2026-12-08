@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_control_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_store.dart';
 

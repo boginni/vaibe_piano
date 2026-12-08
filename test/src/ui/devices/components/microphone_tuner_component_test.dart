@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/heard_pitch_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/heard_pitch_entity.dart';
 import 'package:vaibe_piano/src/ui/devices/components/microphone_tuner_component.dart';
 
 void main() {
@@ -10,7 +10,12 @@ void main() {
         MaterialApp(
           localizationsDelegates: AppL10n.localizationsDelegates,
           supportedLocales: AppL10n.supportedLocales,
-          home: Scaffold(body: MicrophoneTunerComponent(pitch: pitch)),
+          home: Scaffold(
+            body: MicrophoneTunerComponent(
+              pitch: pitch,
+              noteNames: const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+            ),
+          ),
         ),
       );
 

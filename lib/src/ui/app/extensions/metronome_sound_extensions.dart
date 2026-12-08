@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../domain/dto/entities/metronome_sound_enum.dart';
+import '../../../domain/dto/entities/metronome/metronome_sound_enum.dart';
 
 extension MetronomeSoundL10n on MetronomeSoundEnum {
   String label(BuildContext context) => switch (this) {

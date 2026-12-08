@@ -8,11 +8,13 @@ class HeldNotesComponent extends StatelessWidget {
     super.key,
     required this.notes,
     required this.hints,
+    required this.noteNames,
   });
 
   final Set<int> notes;
 
   final List<String> hints;
+  final List<String> noteNames;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +36,7 @@ class HeldNotesComponent extends StatelessWidget {
     }
     final sorted = notes.toList()..sort();
     return Text(
-      sorted.map(NoteName.letter).join('  '),
+      sorted.map((n) => NoteName.named(n, noteNames)).join('  '),
       style: context.textTheme.displayMedium?.copyWith(
         color: context.colorScheme.primary,
       ),

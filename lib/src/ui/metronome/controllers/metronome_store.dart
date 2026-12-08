@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/metronome_settings_entity.dart';
+import '../../../domain/dto/entities/metronome/metronome_settings_entity.dart';
 
 class MetronomeStore extends ChangeNotifier {
   MetronomeSettingsEntity _settings = const MetronomeSettingsEntity();

@@ -1,8 +1,8 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../../domain/dto/entities/selection_export_enum.dart';
-import '../../domain/dto/entities/sheet_selection_entity.dart';
-import '../../domain/dto/entities/song_entity.dart';
+import '../../domain/dto/entities/play_along/selection_export_enum.dart';
+import '../../domain/dto/entities/play_along/sheet_selection_entity.dart';
+import '../../domain/dto/entities/play_along/song_entity.dart';
 import '../../domain/failures/song_failure.dart';
 import '../../domain/repositories/selection_export_repository.dart';
 import '../datasources/clipboard_datasource.dart';

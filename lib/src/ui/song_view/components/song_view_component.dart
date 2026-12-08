@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:sheet_music/sheet_music.dart';
 
-import '../../../domain/dto/entities/instrument_view_enum.dart';
-import '../../../domain/dto/entities/screen_view_entity.dart';
-import '../../../domain/dto/entities/song_view_enum.dart';
+import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import '../../../domain/dto/entities/shell/screen_view_entity.dart';
+import '../../../domain/dto/entities/song_view/song_view_enum.dart';
 import '../../devices/controllers/microphone_input_store.dart';
 import '../../devices/controllers/microphone_tuner_store.dart';
 import '../../play_along/components/play_along_clock_component.dart';
@@ -29,6 +29,7 @@ class SongViewComponent extends StatelessWidget {
     required this.onSeek,
     required this.onAdvance,
     required this.onCloseSong,
+    required this.noteNames,
   });
 
   final PlayAlongStore songStore;
@@ -43,6 +44,7 @@ class SongViewComponent extends StatelessWidget {
   final ValueChanged<Duration> onSeek;
   final ValueChanged<Duration> onAdvance;
   final VoidCallback onCloseSong;
+  final List<String> noteNames;
 
   NoteLanesComponent _lanes({
     required bool violin,
@@ -53,6 +55,7 @@ class SongViewComponent extends StatelessWidget {
     microphoneStore: microphoneStore,
     tunerStore: tunerStore,
     violin: violin,
+    noteNames: noteNames,
     song: song,
   );
 

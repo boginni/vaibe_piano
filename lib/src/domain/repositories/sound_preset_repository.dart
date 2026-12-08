@@ -1,7 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../dto/entities/sound_control_enum.dart';
-import '../dto/entities/sound_preset_entity.dart';
+import '../dto/entities/sound/sound_control_enum.dart';
+import '../dto/entities/sound_presets/sound_preset_entity.dart';
 
 abstract interface class SoundPresetRepository {
   Future<Result<List<SoundPresetEntity>>> list();

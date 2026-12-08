@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import '../../../domain/dto/entities/midi_event.dart';
-import '../../../domain/dto/entities/midi_shortcut_enum.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
 import '../../../domain/repositories/midi_shortcut_repository.dart';
 import 'midi_shortcuts_store.dart';
 

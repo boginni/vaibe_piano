@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/violin_position.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/violin_position.dart';
 
 void main() {
   String? where(int note) => switch (ViolinPosition.of(note)) {

@@ -1,32 +1,32 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/song_place_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_place_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/song_place_repository.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/fingering_paste_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/fingering_request_mode_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/fingering_paste_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/fingering_repository.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/audio_output_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/metronome_settings_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/heard_pitch_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/microphone_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/pitch_settings_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_settings_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/heard_pitch_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/microphone_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/pitch_settings_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_input_status_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along_step_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_input_status_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_note_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_step_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/repositories/midi_shortcut_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/selection_export_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/sound_preset_repository.dart';
 import 'package:vaibe_piano/src/external/repositories/sound_preset_repository_impl.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_control_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_preset_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/selection_export_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sheet_selection_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_presets/sound_preset_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/selection_export_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/sheet_selection_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/recent_song_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/audio_output_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/metronome_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/midi_input_repository.dart';
@@ -34,10 +34,12 @@ import 'package:vaibe_piano/src/domain/repositories/synth_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/play_along_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/song_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/sound_repository.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/screen_view_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_view_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/screen_view_repository.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/synth_channel_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/score_instrument_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/settings_repository.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/settings/settings_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/score_instrument_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/microphone_input_repository.dart';
 
 class FakeSoundRepository implements SoundRepository {
@@ -300,6 +302,21 @@ class FakeScreenViewRepository implements ScreenViewRepository {
   Future<Result<void>> save(ScreenViewEntity view) async {
     saved.add(view);
     return const Result.success();
+  }
+}
+
+class FakeSettingsRepository implements SettingsRepository {
+  Result<SettingsEntity> loaded = const Result.success(SettingsEntity());
+  Result<void> saving = const Result.success();
+  final List<SettingsEntity> saved = [];
+
+  @override
+  Future<Result<SettingsEntity>> load() async => loaded;
+
+  @override
+  Future<Result<void>> save(SettingsEntity settings) async {
+    saved.add(settings);
+    return saving;
   }
 }
 

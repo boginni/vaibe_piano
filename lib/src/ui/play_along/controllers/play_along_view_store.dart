@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/practice_mode_enum.dart';
-import '../../../domain/dto/entities/note_naming_enum.dart';
-import '../../../domain/dto/entities/play_along_hands_enum.dart';
+import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
+import '../../../domain/dto/entities/settings/note_naming_enum.dart';
+import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 
 class PlayAlongViewStore extends ChangeNotifier
     implements ValueListenable<PlayAlongViewStoreState> {

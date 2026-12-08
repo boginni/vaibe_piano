@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/metronome_settings_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/metronome_sound_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/percussion_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_settings_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_sound_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/metronome/percussion_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/soloud_percussion_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/metronome_repository_impl.dart';
 

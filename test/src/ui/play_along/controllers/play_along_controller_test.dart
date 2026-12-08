@@ -2,18 +2,18 @@ import 'dart:math' as math;
 
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/heard_pitch_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/practice_mode_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/heard_pitch_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/practice_mode_enum.dart';
 import 'package:sheet_music/sheet_music.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/note_naming_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/song_place_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/settings/note_naming_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_place_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/fingering_request_mode_enum.dart';
 import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_score_model.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/selection_export_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/recent_song_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/selection_export_enum.dart';
 import 'package:vaibe_piano/src/domain/failures/song_failure.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
@@ -26,7 +26,7 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.
 import '../../../fakes/fake_repositories.dart';
 import '../../../fixtures/song_fixture.dart';
 
-import 'package:vaibe_piano/src/domain/dto/entities/song_event_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_event_entity.dart';
 
 void main() {
   late FakeSongRepository songs;
@@ -919,7 +919,6 @@ void main() {
         hands: PlayAlongHandsEnum.right,
         speed: 0.5,
         noteNames: true,
-        naming: NoteNamingEnum.solfege,
         zoom: 1.5,
         horizontal: true,
         leftHandHidden: true,
@@ -936,14 +935,10 @@ void main() {
       );
       expect(cursor.speed, 0.5);
       expect(
-        (view.state.noteNames, view.state.naming, view.state.zoom),
-        (
-          true,
-          NoteNamingEnum.solfege,
-          1.5,
-        ),
+        (view.state.noteNames, view.state.zoom),
+        (true, 1.5),
       );
-      expect(sheet.options.noteNames, view.state.solfegeNames);
+      expect(sheet.options.noteNames, view.state.letterNames);
       expect(sheet.options.staffSpace, view.state.staffSpace);
       expect(sheet.options.horizontal, isTrue);
       expect(sheet.options.hiddenStaves, {1});

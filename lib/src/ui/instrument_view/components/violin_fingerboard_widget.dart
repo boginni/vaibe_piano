@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/violin_position.dart';
+import '../../../domain/dto/entities/note_name.dart';
+import '../../../domain/dto/entities/instrument_view/violin_position.dart';
 
 class ViolinFingerboardWidget extends StatefulWidget {
   const ViolinFingerboardWidget({
@@ -14,6 +15,7 @@ class ViolinFingerboardWidget extends StatefulWidget {
     this.noteColors = const {},
     required this.onNoteDown,
     required this.onNoteUp,
+    required this.noteNames,
   });
 
   final Set<int> pressedNotes;
@@ -22,6 +24,7 @@ class ViolinFingerboardWidget extends StatefulWidget {
   final Map<int, Color> noteColors;
   final ValueChanged<int> onNoteDown;
   final ValueChanged<int> onNoteUp;
+  final List<String> noteNames;
 
   @override
   State<ViolinFingerboardWidget> createState() =>
@@ -78,6 +81,7 @@ class _ViolinFingerboardWidgetState extends State<ViolinFingerboardWidget> {
                 expectedNotes: Set.of(widget.expectedNotes),
                 wrongNotes: Set.of(widget.wrongNotes),
                 noteColors: Map.of(widget.noteColors),
+                noteNames: widget.noteNames,
                 accent: scheme.primary,
                 expected: scheme.tertiary,
                 wrong: scheme.error,
@@ -171,6 +175,7 @@ class _FingerboardPainter extends CustomPainter {
     required this.expectedNotes,
     required this.wrongNotes,
     required this.noteColors,
+    required this.noteNames,
     required this.accent,
     required this.expected,
     required this.wrong,
@@ -181,6 +186,7 @@ class _FingerboardPainter extends CustomPainter {
   final Set<int> expectedNotes;
   final Set<int> wrongNotes;
   final Map<int, Color> noteColors;
+  final List<String> noteNames;
   final Color accent;
   final Color expected;
   final Color wrong;
@@ -234,7 +240,13 @@ class _FingerboardPainter extends CustomPainter {
           ..color = const Color(0xFFC9C2B4)
           ..strokeWidth = 1.2 + (3 - string) * 0.5,
       );
-      _paintText(canvas, 'GDAE'[string], Offset(x, 7), text, 12);
+      _paintText(
+        canvas,
+        NoteName.pitchName(ViolinPosition.openStrings[string], noteNames),
+        Offset(x, 7),
+        text,
+        12,
+      );
     }
 
     for (final note in expectedNotes.difference(pressedNotes)) {
@@ -314,5 +326,6 @@ class _FingerboardPainter extends CustomPainter {
       !setEquals(old.pressedNotes, pressedNotes) ||
       !setEquals(old.expectedNotes, expectedNotes) ||
       !setEquals(old.wrongNotes, wrongNotes) ||
-      !mapEquals(old.noteColors, noteColors);
+      !mapEquals(old.noteColors, noteColors) ||
+      !listEquals(old.noteNames, noteNames);
 }

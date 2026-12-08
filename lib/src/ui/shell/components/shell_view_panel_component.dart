@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/instrument_view_enum.dart';
-import '../../../domain/dto/entities/screen_layout_enum.dart';
-import '../../../domain/dto/entities/song_view_enum.dart';
+import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import '../../../domain/dto/entities/shell/screen_layout_enum.dart';
+import '../../../domain/dto/entities/song_view/song_view_enum.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../controllers/shell_store.dart';
 import 'shell_drop_panel_component.dart';

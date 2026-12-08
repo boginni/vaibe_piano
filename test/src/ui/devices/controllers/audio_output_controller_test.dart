@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/audio_output_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_entity.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_store.dart';
 

@@ -1,8 +1,8 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../dto/entities/score_instrument_entity.dart';
-import '../dto/entities/sound_entity.dart';
-import '../dto/entities/synth_channel_entity.dart';
+import '../dto/entities/play_along/score_instrument_entity.dart';
+import '../dto/entities/sound/sound_entity.dart';
+import '../dto/entities/sound/synth_channel_entity.dart';
 
 abstract interface class SoundRepository {
   Future<Result<void>> start();

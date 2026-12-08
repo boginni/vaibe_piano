@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/selection_export_enum.dart';
+import '../../../domain/dto/entities/play_along/selection_export_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../metronome/controllers/metronome_store.dart';
 import '../../play_along/components/play_along_transport_component.dart';

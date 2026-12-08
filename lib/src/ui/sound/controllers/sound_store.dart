@@ -2,10 +2,10 @@ import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/midi_event.dart';
-import '../../../domain/dto/entities/score_instrument_entity.dart';
-import '../../../domain/dto/entities/sound_control_enum.dart';
-import '../../../domain/dto/entities/sound_entity.dart';
-import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
+import '../../../domain/dto/entities/sound/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound/sound_entity.dart';
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 
 class SoundStore extends ChangeNotifier
     implements ValueListenable<SoundStoreState> {

@@ -14,6 +14,7 @@ class PianoKeyboardWidget extends StatefulWidget {
     this.noteColors = const {},
     required this.onKeyDown,
     required this.onKeyUp,
+    required this.noteNames,
   });
 
   final Set<int> pressedNotes;
@@ -27,6 +28,7 @@ class PianoKeyboardWidget extends StatefulWidget {
   final Map<int, String> fingers;
   final ValueChanged<int> onKeyDown;
   final ValueChanged<int> onKeyUp;
+  final List<String> noteNames;
 
   @override
   State<PianoKeyboardWidget> createState() => _PianoKeyboardWidgetState();
@@ -77,6 +79,7 @@ class _PianoKeyboardWidgetState extends State<PianoKeyboardWidget> {
               wrongNotes: Set.of(widget.wrongNotes),
               fingers: Map.of(widget.fingers),
               noteColors: Map.of(widget.noteColors),
+              noteNames: widget.noteNames,
               accent: Theme.of(context).colorScheme.primary,
               expected: Theme.of(context).colorScheme.tertiary,
               wrong: Theme.of(context).colorScheme.error,
@@ -95,6 +98,7 @@ class _KeyboardPainter extends CustomPainter {
     required this.wrongNotes,
     required this.fingers,
     required this.noteColors,
+    required this.noteNames,
     required this.accent,
     required this.expected,
     required this.wrong,
@@ -105,6 +109,7 @@ class _KeyboardPainter extends CustomPainter {
   final Set<int> wrongNotes;
   final Map<int, String> fingers;
   final Map<int, Color> noteColors;
+  final List<String> noteNames;
   final Color accent;
   final Color expected;
   final Color wrong;
@@ -192,7 +197,7 @@ class _KeyboardPainter extends CustomPainter {
   void _paintOctaveLabel(Canvas canvas, Rect key, int note) {
     final label = TextPainter(
       text: TextSpan(
-        text: NoteName.letter(note),
+        text: NoteName.named(note, noteNames),
         style: TextStyle(
           color: const Color(0xFF8A8A92),
           fontSize: (key.width * 0.42).clamp(7.0, 12.0),
@@ -215,5 +220,6 @@ class _KeyboardPainter extends CustomPainter {
       !mapEquals(old.fingers, fingers) ||
       !mapEquals(old.noteColors, noteColors) ||
       !setEquals(old.pressedNotes, pressedNotes) ||
-      !setEquals(old.expectedNotes, expectedNotes);
+      !setEquals(old.expectedNotes, expectedNotes) ||
+      !listEquals(old.noteNames, noteNames);
 }

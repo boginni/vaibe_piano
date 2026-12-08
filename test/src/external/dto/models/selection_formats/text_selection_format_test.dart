@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sheet_selection_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/sheet_selection_entity.dart';
 import 'package:vaibe_piano/src/external/dto/models/selection_formats/text_selection_format.dart';
 
 import '../../../../fixtures/song_fixture.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/piano_range.dart';
+import '../../../domain/dto/entities/instrument_view/piano_range.dart';
 
 class PianoKeyLayout {
   PianoKeyLayout(this.size);

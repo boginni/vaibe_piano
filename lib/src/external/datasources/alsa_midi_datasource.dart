@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import '../../domain/dto/entities/midi_device_entity.dart';
+import '../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
 import '../dto/models/midi_device_model.dart';
 import '../dto/models/midi_event_model.dart';

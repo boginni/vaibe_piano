@@ -1,10 +1,10 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../../domain/dto/entities/instrument_view_enum.dart';
-import '../../domain/dto/entities/screen_layout_enum.dart';
-import '../../domain/dto/entities/song_view_enum.dart';
-import '../../domain/dto/entities/screen_view_entity.dart';
-import '../../domain/dto/entities/sheet_width_enum.dart';
+import '../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import '../../domain/dto/entities/shell/screen_layout_enum.dart';
+import '../../domain/dto/entities/song_view/song_view_enum.dart';
+import '../../domain/dto/entities/shell/screen_view_entity.dart';
+import '../../domain/dto/entities/shell/sheet_width_enum.dart';
 import '../../domain/failures/screen_view_failure.dart';
 import '../../domain/repositories/screen_view_repository.dart';
 import '../datasources/screen_view_datasource.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/recent_song_entity.dart';
+import '../../../domain/dto/entities/play_along/recent_song_entity.dart';
 
 class PlayAlongRecentStore extends ChangeNotifier
     implements ValueListenable<List<RecentSongEntity>> {

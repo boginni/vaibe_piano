@@ -1,11 +1,11 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_control_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/score_instrument_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_family_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/synth_channel_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/score_instrument_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_family_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
 import 'package:vaibe_piano/src/external/repositories/sound_preset_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';

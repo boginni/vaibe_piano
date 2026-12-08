@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/screen_layout_enum.dart';
+import '../../../domain/dto/entities/shell/screen_layout_enum.dart';
 
 class ShellLayoutComponent extends StatelessWidget {
   const ShellLayoutComponent({

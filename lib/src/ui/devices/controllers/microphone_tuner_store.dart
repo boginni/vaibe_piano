@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/heard_pitch_entity.dart';
+import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 
 class MicrophoneTunerStore extends ChangeNotifier {
   HeardPitchEntity? _pitch;

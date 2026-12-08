@@ -1,8 +1,8 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/instrument_view_enum.dart';
-import '../../../domain/dto/entities/song_view_enum.dart';
+import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import '../../../domain/dto/entities/song_view/song_view_enum.dart';
 
 class ShellViewsComponent extends StatelessWidget {
   const ShellViewsComponent({

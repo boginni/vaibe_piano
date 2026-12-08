@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/play_along_hands_enum.dart';
+import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 
 class PlayAlongHandsComponent extends StatelessWidget {
   const PlayAlongHandsComponent({

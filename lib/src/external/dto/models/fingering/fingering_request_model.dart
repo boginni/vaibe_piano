@@ -1,8 +1,8 @@
 import 'package:sheet_music/sheet_music.dart';
 
-import '../../../../domain/dto/entities/fingering_request_mode_enum.dart';
-import '../../../../domain/dto/entities/sheet_selection_entity.dart';
-import '../../../../domain/dto/entities/song_entity.dart';
+import '../../../../domain/dto/entities/play_along/fingering_request_mode_enum.dart';
+import '../../../../domain/dto/entities/play_along/sheet_selection_entity.dart';
+import '../../../../domain/dto/entities/play_along/song_entity.dart';
 import '../play_along_step_model.dart';
 import 'fingering_score_model.dart';
 

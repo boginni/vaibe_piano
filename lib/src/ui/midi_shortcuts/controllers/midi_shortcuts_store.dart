@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/midi_shortcut_enum.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
 
 class MidiShortcutsStore extends ChangeNotifier
     implements ValueListenable<MidiShortcutsStoreState> {

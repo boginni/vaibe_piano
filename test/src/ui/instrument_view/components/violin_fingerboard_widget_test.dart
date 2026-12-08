@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/violin_position.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/violin_position.dart';
 import 'package:vaibe_piano/src/ui/instrument_view/components/violin_fingerboard_widget.dart';
 
 void main() {

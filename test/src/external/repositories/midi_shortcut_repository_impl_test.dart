@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/midi_shortcuts_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/midi_shortcut_repository_impl.dart';
 

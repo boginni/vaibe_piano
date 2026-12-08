@@ -1,8 +1,8 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/fingering_paste_entity.dart';
-import '../../../domain/dto/entities/fingering_request_mode_enum.dart';
+import '../../../domain/dto/entities/play_along/fingering_paste_entity.dart';
+import '../../../domain/dto/entities/play_along/fingering_request_mode_enum.dart';
 
 class PlayAlongFingeringComponent extends StatelessWidget {
   const PlayAlongFingeringComponent({

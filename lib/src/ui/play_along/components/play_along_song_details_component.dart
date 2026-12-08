@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/song_entity.dart';
+import '../../../domain/dto/entities/play_along/song_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 
 class PlayAlongSongDetailsComponent extends StatelessWidget {

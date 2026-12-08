@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/metronome_sound_enum.dart';
+import '../../../domain/dto/entities/metronome/metronome_sound_enum.dart';
 import '../../metronome/components/metronome_component.dart';
 import '../../metronome/controllers/metronome_store.dart';
 import '../controllers/shell_store.dart';

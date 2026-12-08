@@ -1,4 +1,4 @@
-import '../../../domain/dto/entities/song_entity.dart';
+import '../../../domain/dto/entities/play_along/song_entity.dart';
 import 'score_model.dart';
 import 'timing_model.dart';
 

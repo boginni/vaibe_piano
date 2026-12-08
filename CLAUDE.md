@@ -57,7 +57,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 221 tests, all passing today
+flutter test                    # 233 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -110,6 +110,10 @@ test/src/                          mirrors lib/src/
 - `ui` imports only `domain` and workspace packages, never `external/`. Sole exception:
   `ui/app/app_dependencies.dart` (composition root).
 - `domain` never imports `external/`, `ui/` or Flutter.
+- Entities sit in `domain/dto/entities/<feature>/`, named after the UI feature
+  they belong to (`play_along/song_entity.dart`, `settings/settings_entity.dart`);
+  one used across features with no home of its own (`midi_event.dart`,
+  `note_name.dart`) stays at the root of `entities/`. Their tests mirror it.
 - `external` implements domain contracts and is the only layer touching SDKs and I/O:
   `Process` (aconnect/aseqdump), WinMM (`win32`), `flutter_soloud`, `music_synth`'s samplers, files.
   Static or singleton SDK calls (`SoLoud.instance`) go behind a class.
@@ -227,19 +231,38 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   (`ShellStore.view`, `ScreenViewEntity`) and which panels are open.
   `ShellController` ties the features together (below) and holds what applies
   whatever is played (the output, `ShellController.selectOutput`, which lets
-  every note go first). `ShellPage` draws the song bar, the song and instrument
+  every note go first; the note naming, below). `ShellPage` draws the song bar, the song and instrument
   views, the status bar, the side panels and the settings dialog
-  (`ShellSettingsComponent`). `HeldNotesStore` and `NoteTrailStore` are the
+  (`ui/settings`'s components). `HeldNotesStore` and `NoteTrailStore` are the
   shell's, written on the notes' path. A login route goes beside `ShellRoute` in
   `AppRoutes`, not inside it; what is the user's (the account, signing out) goes
   in the shell.
+- **Settings** (`ui/settings`): what applies whatever is played and is kept
+  between runs is one `SettingsEntity`, saved whole with `shared_preferences`
+  by `SettingsRepository`. `SettingsStore` has a sealed state (`initial`,
+  `loading`, `failure`, `success` holding the `SettingsEntity`), and
+  `SettingsController` loads it (`init`) and, for each change, saves the new
+  settings and emits them as a new `success` state. A new setting is a field
+  of `SettingsEntity` and a setter on `SettingsController`; what other features
+  must follow (the sheet's naming) is passed on by `ShellController`. The
+  dialog (`SettingsDialogComponent`) shows the output
+  (`SettingsOutputComponent`, from `AudioOutputStore`: it is a device, not a
+  saved setting) and one component per settings state.
+- **Note naming is global**: letters (C D E) or do re mi, a setting
+  (`SettingsEntity.naming`, `ShellController.setNaming`). It applies to every note
+  shown: the keys, the violin's strings, the notes held, the tuner, the MIDI shortcut's key and the
+  sheet's names (`PlayAlongController.setNaming`, set from the global one,
+  never kept per song). A component that shows a note takes `noteNames`, the
+  seven natural names, and names it with `NoteName.named`; never hard-code
+  `NoteName.letter` in the UI. Text written for a chat assistant (the export,
+  the fingering request) stays in letters.
 - **"Practice" names only the practice term.** `ui/practice` is the practice
   panel and nothing else: `PracticePanelComponent`, its sections (input, sound,
   your parts) and `PracticeController` (ticking a part, matching your sound to
   the instrument you play). Never name the screen, the layout or the
   coordinator "practice". The saved layout keeps its old preferences key
   (`'practice_view'`) so what players saved is still found.
-- Features: `shell` (the screen, its layout and the notes held), `practice` (the practice panel), `sound` (the
+- Features: `shell` (the screen, its layout and the notes held), `settings`, `practice` (the practice panel), `sound` (the
   SoundFont or synth sound, its controls; `SoundController`), `input` (the computer
   keyboard map, the pedal and held-notes display), `instrument_view` (what is drawn
   under the song: `InstrumentViewComponent`, today `PianoKeyboardWidget`), `devices`
@@ -291,8 +314,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   settings and practice buttons), the song view and instrument view in the middle,
   a status bar at the bottom (the MIDI input, the notes held, the pedal while down,
   the sound, which opens the practice panel, and the output, which opens the
-  settings). The **settings dialog** (the shell's, `ShellSettingsComponent`) holds what applies
-  whatever is played: today the output device. Two side panels hold the rest, split
+  settings). The **settings dialog** (`SettingsDialogComponent`) holds what applies
+  whatever is played: the output device and the settings (note naming). Two side panels hold the rest, split
   by the terms above. The **playback panel** on the left
   (`ShellStore.playbackPanelOpen`, open by default, only with a song open):
   the song (`PlayAlongSongDetailsComponent`), its speed (`PlayAlongSpeedComponent`)
@@ -338,7 +361,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `PlayAlongStepModel` turns a score into steps. The cursor moves every frame, so it
   lives in `PlayAlongCursorStore` (the sheet's `ScorePlayhead`), driven by a `Ticker` in
   `PlayAlongClockComponent`, never through `PlayAlongStore`. How the sheet is shown
-  (note names, as letters or do re mi, zoom with Ctrl +/−/0, and lines down the page
+  (whether note names show, zoom with Ctrl +/−/0, and lines down the page
   or one line scrolled sideways, `horizontal`, whether it scrolls to keep the
   cursor in sight, `follow`, and which hands' staves are shown,
   `hiddenHands`, by the same top-staff rule as the steps) is in
@@ -455,7 +478,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   (`RecentSongsDatasource`). The file dialog opens in the latest song's folder. The list is
   in a side drawer (`PlayAlongRecentStore`), opened from the song bar.
 - Where practice was left (`SongPlaceRepository`): per song file, the step waited on,
-  the loop, the parts, the hands, the speed, the note names, the zoom, one line or
+  the loop, the parts, the hands, the speed, whether note names show, the zoom, one line or
   many, following the cursor and the hidden hands, kept with `shared_preferences` (all but the first three
   sit in `PlayAlongViewStore`, set from
   the place when a song opens). Opening a song goes on from there, and the play-along

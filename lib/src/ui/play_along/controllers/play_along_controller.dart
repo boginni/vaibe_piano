@@ -3,21 +3,21 @@ import 'dart:math' as math;
 
 import 'package:sheet_music/sheet_music.dart';
 
-import '../../../domain/dto/entities/heard_pitch_entity.dart';
-import '../../../domain/dto/entities/live_score_entity.dart';
-import '../../../domain/dto/entities/practice_mode_enum.dart';
-import '../../../domain/dto/entities/note_naming_enum.dart';
-import '../../../domain/dto/entities/fingering_request_mode_enum.dart';
-import '../../../domain/dto/entities/fingering_paste_entity.dart';
+import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
+import '../../../domain/dto/entities/play_along/live_score_entity.dart';
+import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
+import '../../../domain/dto/entities/settings/note_naming_enum.dart';
+import '../../../domain/dto/entities/play_along/fingering_request_mode_enum.dart';
+import '../../../domain/dto/entities/play_along/fingering_paste_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
-import '../../../domain/dto/entities/play_along_hands_enum.dart';
-import '../../../domain/dto/entities/play_along_note_entity.dart';
-import '../../../domain/dto/entities/play_along_step_entity.dart';
-import '../../../domain/dto/entities/selection_export_enum.dart';
-import '../../../domain/dto/entities/sheet_selection_entity.dart';
-import '../../../domain/dto/entities/song_entity.dart';
-import '../../../domain/dto/entities/song_event_entity.dart';
-import '../../../domain/dto/entities/song_place_entity.dart';
+import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
+import '../../../domain/dto/entities/play_along/play_along_note_entity.dart';
+import '../../../domain/dto/entities/play_along/play_along_step_entity.dart';
+import '../../../domain/dto/entities/play_along/selection_export_enum.dart';
+import '../../../domain/dto/entities/play_along/sheet_selection_entity.dart';
+import '../../../domain/dto/entities/play_along/song_entity.dart';
+import '../../../domain/dto/entities/play_along/song_event_entity.dart';
+import '../../../domain/dto/entities/play_along/song_place_entity.dart';
 import '../../../domain/repositories/fingering_repository.dart';
 import '../../../domain/repositories/play_along_repository.dart';
 import '../../../domain/repositories/selection_export_repository.dart';
@@ -197,7 +197,6 @@ class PlayAlongController {
         hands: place.hands,
         speed: place.speed,
         noteNames: place.noteNames,
-        naming: place.naming,
         zoomIndex: PlayAlongViewStoreState.zoomIndexOf(place.zoom),
         horizontal: place.horizontal,
         follow: place.follow,
@@ -265,7 +264,6 @@ class PlayAlongController {
     hands: viewStore.state.hands,
     speed: viewStore.state.speed,
     noteNames: viewStore.state.noteNames,
-    naming: viewStore.state.naming,
     zoom: viewStore.state.zoom,
     horizontal: viewStore.state.horizontal,
     follow: viewStore.state.follow,
@@ -291,7 +289,6 @@ class PlayAlongController {
         saved.hands == place.hands &&
         saved.speed == place.speed &&
         saved.noteNames == place.noteNames &&
-        saved.naming == place.naming &&
         saved.zoom == place.zoom &&
         saved.horizontal == place.horizontal &&
         saved.follow == place.follow &&

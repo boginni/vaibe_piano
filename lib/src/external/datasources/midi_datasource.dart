@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import '../../domain/dto/entities/midi_device_entity.dart';
+import '../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
 import 'alsa_midi_datasource.dart';
 import 'core_midi_datasource.dart';

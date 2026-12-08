@@ -1,9 +1,9 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/midi_device_entity.dart';
+import '../../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../../domain/dto/entities/note_name.dart';
-import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import '../../devices/components/midi_input_component.dart';
@@ -31,6 +31,7 @@ class ShellStatusBarComponent extends StatelessWidget {
     required this.onDisconnect,
     required this.onOpenPracticePanel,
     required this.onOpenSettings,
+    required this.noteNames,
   });
 
   final MidiInputStore midiInputStore;
@@ -44,6 +45,7 @@ class ShellStatusBarComponent extends StatelessWidget {
   final VoidCallback onDisconnect;
   final VoidCallback onOpenPracticePanel;
   final VoidCallback onOpenSettings;
+  final List<String> noteNames;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +72,9 @@ class ShellStatusBarComponent extends StatelessWidget {
               spacing: 12,
               children: [
                 Text(
-                  (held.notes.toList()..sort()).map(NoteName.letter).join(' '),
+                  (held.notes.toList()..sort())
+                      .map((n) => NoteName.named(n, noteNames))
+                      .join(' '),
                   style: context.textTheme.titleSmall?.copyWith(
                     color: context.colorScheme.primary,
                   ),

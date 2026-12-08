@@ -1,9 +1,9 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/heard_pitch_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/microphone_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/pitch_detection_method_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/pitch_settings_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/heard_pitch_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/microphone_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/pitch_detection_method_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/pitch_settings_entity.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/microphone_input_controller.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/microphone_input_store.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/microphone_tuner_store.dart';

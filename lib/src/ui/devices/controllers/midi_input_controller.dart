@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/midi_device_entity.dart';
+import '../../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/repositories/midi_input_repository.dart';
 import 'midi_input_store.dart';

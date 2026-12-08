@@ -1,11 +1,11 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/live_score_entity.dart';
-import '../../../domain/dto/entities/play_along_note_entity.dart';
-import '../../../domain/dto/entities/play_along_step_entity.dart';
-import '../../../domain/dto/entities/song_entity.dart';
-import '../../../domain/dto/entities/song_place_entity.dart';
+import '../../../domain/dto/entities/play_along/live_score_entity.dart';
+import '../../../domain/dto/entities/play_along/play_along_note_entity.dart';
+import '../../../domain/dto/entities/play_along/play_along_step_entity.dart';
+import '../../../domain/dto/entities/play_along/song_entity.dart';
+import '../../../domain/dto/entities/play_along/song_place_entity.dart';
 
 class PlayAlongStore extends ChangeNotifier
     implements ValueListenable<PlayAlongStoreState> {

@@ -1,9 +1,9 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/sound_control_enum.dart';
-import '../../../domain/dto/entities/sound_preset_entity.dart';
-import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../../domain/dto/entities/sound/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import 'sound_controls_component.dart';
 import '../controllers/sound_store.dart';
 import '../../sound_presets/components/sound_presets_component.dart';

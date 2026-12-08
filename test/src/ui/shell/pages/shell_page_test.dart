@@ -6,11 +6,12 @@ import 'package:music_synth/music_synth.dart';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:vaibe_piano/src/ui/instrument_view/components/piano_keyboard_widget.dart';
 import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_score_model.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/screen_layout_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_control_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/settings/note_naming_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_layout_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/recent_song_entity.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_store.dart';
@@ -38,6 +39,9 @@ import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/note_trail_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_controller.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_store.dart';
+import 'package:vaibe_piano/src/ui/settings/controllers/settings_controller.dart';
+import 'package:vaibe_piano/src/ui/settings/controllers/settings_store.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/settings/settings_entity.dart';
 import 'package:vaibe_piano/src/ui/shell/pages/shell_page.dart';
 import 'package:vaibe_piano/src/ui/practice/controllers/practice_controller.dart';
 
@@ -53,14 +57,20 @@ void main() {
   late FakeSongRepository songs;
   late FakeFingeringRepository fingerings;
   late FakeScreenViewRepository views;
+  late FakeSettingsRepository settingsRepository;
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    NoteNamingEnum naming = NoteNamingEnum.letters,
+  }) async {
     synth = FakeSynthRepository();
     metronome = FakeMetronomeRepository();
     shortcuts = FakeMidiShortcutRepository();
     songs = FakeSongRepository();
     fingerings = FakeFingeringRepository();
     views = FakeScreenViewRepository();
+    settingsRepository = FakeSettingsRepository()
+      ..loaded = Result.success(SettingsEntity(naming: naming));
     final sound = SoundController(
       FakeSoundRepository(),
       synth,
@@ -126,6 +136,10 @@ void main() {
             practiceController: PracticeController(
               soundController: sound,
               playAlongController: playAlong,
+            ),
+            settingsController: SettingsController(
+              settingsRepository,
+              store: SettingsStore(),
             ),
           ),
         ),
@@ -345,17 +359,43 @@ void main() {
     expect(find.text('Song shown as'), findsNothing);
   });
 
-  testWidgets('given a song open '
-      'when note names are turned on '
-      'then the choice of letters or do re mi appears', (tester) async {
+  testWidgets('given middle C held '
+      'when do re mi is picked in the settings '
+      'then every note shown is named Do, and that is kept', (tester) async {
     await pumpPage(tester);
+    await tester.sendKeyDownEvent(
+      LogicalKeyboardKey.keyA,
+      physicalKey: PhysicalKeyboardKey.keyA,
+    );
+    await tester.pump();
+    expect(find.text('C4'), findsNWidgets(2));
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Do Re Mi'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Do4'), findsNWidgets(2));
+    expect(find.text('C4'), findsNothing);
+    expect(settingsRepository.saved, [
+      const SettingsEntity(naming: NoteNamingEnum.solfege),
+    ]);
+  });
+
+  testWidgets('given do re mi kept from before '
+      'when the app opens with a song '
+      'then the sheet names its notes Do Re Mi, with no choice of its own', (
+    tester,
+  ) async {
+    await pumpPage(tester, naming: NoteNamingEnum.solfege);
     songs
       ..picked = const Result.success('/songs/sheet.json')
       ..song = Result.success(songFixture());
     await tester.tap(find.byTooltip('Open a song'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Do Re Mi'), findsNothing);
 
     await tester.tap(find.byTooltip('Sheet'));
     await tester.pump();
@@ -363,8 +403,14 @@ void main() {
     await tester.tap(find.widgetWithText(FilterChip, 'Note names'));
     await tester.pump();
 
-    expect(find.text('C D E'), findsOneWidget);
-    expect(find.text('Do Re Mi'), findsOneWidget);
+    expect(find.text('Do Re Mi'), findsNothing);
+    final sheet = tester.widget<PlayAlongSheetComponent>(
+      find.byType(PlayAlongSheetComponent),
+    );
+    expect(
+      sheet.scoreView.store.options.noteNames,
+      ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
+    );
   });
 
   testWidgets('given a song open '

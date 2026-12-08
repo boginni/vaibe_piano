@@ -1,8 +1,8 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/pitch_detection_method_enum.dart';
-import '../../../domain/dto/entities/pitch_settings_entity.dart';
+import '../../../domain/dto/entities/devices/pitch_detection_method_enum.dart';
+import '../../../domain/dto/entities/devices/pitch_settings_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 
 class MicrophonePitchSettingsComponent extends StatelessWidget {

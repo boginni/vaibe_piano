@@ -1,11 +1,10 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/fingering_paste_entity.dart';
-import '../../../domain/dto/entities/fingering_request_mode_enum.dart';
-import '../../../domain/dto/entities/note_naming_enum.dart';
-import '../../../domain/dto/entities/play_along_hands_enum.dart';
-import '../../../domain/dto/entities/sheet_width_enum.dart';
+import '../../../domain/dto/entities/play_along/fingering_paste_entity.dart';
+import '../../../domain/dto/entities/play_along/fingering_request_mode_enum.dart';
+import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
+import '../../../domain/dto/entities/shell/sheet_width_enum.dart';
 import '../../play_along/components/play_along_fingering_component.dart';
 import '../../play_along/components/play_along_view_options_component.dart';
 import '../../play_along/controllers/play_along_store.dart';
@@ -22,7 +21,6 @@ class ShellSheetPanelComponent extends StatelessWidget {
     required this.onSheetWidth,
     required this.onShowHands,
     required this.onNoteNames,
-    required this.onNaming,
     required this.onHorizontal,
     required this.onFollow,
     required this.onTrace,
@@ -43,7 +41,6 @@ class ShellSheetPanelComponent extends StatelessWidget {
   final ValueChanged<SheetWidthEnum> onSheetWidth;
   final ValueChanged<Set<PlayAlongHandsEnum>> onShowHands;
   final ValueChanged<bool> onNoteNames;
-  final ValueChanged<NoteNamingEnum> onNaming;
   final ValueChanged<bool> onHorizontal;
   final ValueChanged<bool> onFollow;
   final ValueChanged<bool> onTrace;
@@ -94,7 +91,6 @@ class ShellSheetPanelComponent extends StatelessWidget {
               view: sheet,
               onShowHands: onShowHands,
               onNoteNames: onNoteNames,
-              onNaming: onNaming,
               onHorizontal: onHorizontal,
               onFollow: onFollow,
               onTrace: onTrace,

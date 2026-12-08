@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/practice_mode_enum.dart';
+import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../controllers/play_along_store.dart';
 import '../controllers/play_along_view_store.dart';

@@ -1,5 +1,5 @@
-import '../../../domain/dto/entities/pitch_detection_method_enum.dart';
-import '../../../domain/dto/entities/pitch_settings_entity.dart';
+import '../../../domain/dto/entities/devices/pitch_detection_method_enum.dart';
+import '../../../domain/dto/entities/devices/pitch_settings_entity.dart';
 
 class PitchSettingsModel extends PitchSettingsEntity {
   const PitchSettingsModel({

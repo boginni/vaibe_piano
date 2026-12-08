@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../play_along/controllers/play_along_controller.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../../sound/controllers/sound_controller.dart';

@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:music_synth/music_synth.dart';
 
-import '../../domain/dto/entities/score_instrument_entity.dart';
-import '../../domain/dto/entities/sound_entity.dart';
-import '../../domain/dto/entities/sound_family_enum.dart';
-import '../../domain/dto/entities/piano_range.dart';
-import '../../domain/dto/entities/synth_channel_entity.dart';
+import '../../domain/dto/entities/play_along/score_instrument_entity.dart';
+import '../../domain/dto/entities/sound/sound_entity.dart';
+import '../../domain/dto/entities/sound/sound_family_enum.dart';
+import '../../domain/dto/entities/instrument_view/piano_range.dart';
+import '../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../domain/failures/audio_engine_failure.dart';
 import '../../domain/failures/sound_load_failure.dart';
 import '../../domain/failures/sound_font_failure.dart';

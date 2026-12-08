@@ -1,7 +1,7 @@
-import '../../../domain/dto/entities/heard_pitch_entity.dart';
-import '../../../domain/dto/entities/microphone_entity.dart';
+import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
+import '../../../domain/dto/entities/devices/microphone_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
-import '../../../domain/dto/entities/pitch_settings_entity.dart';
+import '../../../domain/dto/entities/devices/pitch_settings_entity.dart';
 import '../../../domain/repositories/microphone_input_repository.dart';
 import 'microphone_input_store.dart';
 import 'microphone_tuner_store.dart';

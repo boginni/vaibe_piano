@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import '../../domain/dto/entities/metronome_settings_entity.dart';
-import '../../domain/dto/entities/metronome_sound_enum.dart';
-import '../../domain/dto/entities/percussion_enum.dart';
+import '../../domain/dto/entities/metronome/metronome_settings_entity.dart';
+import '../../domain/dto/entities/metronome/metronome_sound_enum.dart';
+import '../../domain/dto/entities/metronome/percussion_enum.dart';
 import '../../domain/repositories/metronome_repository.dart';
 import '../datasources/soloud_percussion_datasource.dart';
 

@@ -194,6 +194,8 @@
   "the_midi_key_that_starts_over_tap_to_change_it": "The MIDI key that starts over: tap to change it",
   "could_not_keep_the_midi_shortcuts": "Could not keep the MIDI shortcuts",
   "could_not_keep_the_layout": "Could not keep the layout",
+  "could_not_keep_the_settings": "Could not keep the settings",
+  "everywhere_a_note_is_shown": "Everywhere a note is shown",
   "layout": "Layout",
   "match_the_instrument_you_play": "Match the instrument you play",
   "sounds_as_x": "Sounds as {x}",

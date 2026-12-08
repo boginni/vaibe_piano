@@ -1,9 +1,9 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/play_along_hands_enum.dart';
-import '../../../domain/dto/entities/practice_mode_enum.dart';
-import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
+import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import '../../play_along/components/play_along_hands_component.dart';

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:sheet_music/sheet_music.dart';
 import 'package:xml/xml.dart';
 
-import '../../../../domain/dto/entities/song_entity.dart';
+import '../../../../domain/dto/entities/play_along/song_entity.dart';
 import 'merged_staff_bar.dart';
 import 'music_xml_note_model.dart';
 import 'music_xml_part_model.dart';

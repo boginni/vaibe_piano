@@ -1,7 +1,7 @@
-import '../dto/entities/play_along_hands_enum.dart';
-import '../dto/entities/play_along_note_entity.dart';
-import '../dto/entities/play_along_step_entity.dart';
-import '../dto/entities/song_entity.dart';
+import '../dto/entities/play_along/play_along_hands_enum.dart';
+import '../dto/entities/play_along/play_along_note_entity.dart';
+import '../dto/entities/play_along/play_along_step_entity.dart';
+import '../dto/entities/play_along/song_entity.dart';
 
 abstract interface class PlayAlongRepository {
   void start(

@@ -1,6 +1,6 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../../domain/dto/entities/midi_shortcut_enum.dart';
+import '../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
 import '../../domain/failures/midi_shortcut_failure.dart';
 import '../../domain/repositories/midi_shortcut_repository.dart';
 import '../datasources/midi_shortcuts_datasource.dart';

@@ -23,6 +23,8 @@ import '../play_along/controllers/play_along_store.dart';
 import '../play_along/controllers/play_along_trace_store.dart';
 import '../play_along/controllers/play_along_view_store.dart';
 import '../practice/controllers/practice_controller.dart';
+import '../settings/controllers/settings_controller.dart';
+import '../settings/controllers/settings_store.dart';
 import '../sound_presets/controllers/sound_presets_controller.dart';
 import '../sound_presets/controllers/sound_presets_store.dart';
 import 'controllers/held_notes_store.dart';
@@ -52,6 +54,7 @@ class ShellRoute extends AppRoute {
   ShellRoute();
 
   late final store = ShellStore();
+  late final settingsStore = SettingsStore();
   late final heldNotesStore = HeldNotesStore();
   late final noteTrailStore = NoteTrailStore();
   late final soundStore = SoundStore();
@@ -136,6 +139,10 @@ class ShellRoute extends AppRoute {
         practiceController: PracticeController(
           soundController: soundController,
           playAlongController: playAlongController,
+        ),
+        settingsController: SettingsController(
+          AppDependencies.get(),
+          store: settingsStore,
         ),
       ),
     );

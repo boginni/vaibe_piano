@@ -1,8 +1,8 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/pitch_detection_method_enum.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/pitch_settings_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/pitch_detection_method_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/pitch_settings_entity.dart';
 import 'package:vaibe_piano/src/ui/devices/components/microphone_pitch_settings_component.dart';
 
 void main() {

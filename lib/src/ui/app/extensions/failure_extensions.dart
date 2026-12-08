@@ -6,6 +6,7 @@ import '../../../domain/failures/song_place_failure.dart';
 import '../../../domain/failures/fingering_failure.dart';
 import '../../../domain/failures/midi_shortcut_failure.dart';
 import '../../../domain/failures/microphone_failure.dart';
+import '../../../domain/failures/settings_failure.dart';
 import '../../../domain/failures/screen_view_failure.dart';
 import '../../../domain/failures/sound_preset_failure.dart';
 import '../../../domain/failures/audio_engine_failure.dart';
@@ -37,6 +38,7 @@ extension FailureL10n on Failure {
       SelectionExportFailure() => l10n.could_not_export_the_loop,
       MidiShortcutFailure() => l10n.could_not_keep_the_midi_shortcuts,
       ScreenViewFailure() => l10n.could_not_keep_the_layout,
+      SettingsFailure() => l10n.could_not_keep_the_settings,
       MicrophoneFailure(denied: true) =>
         l10n.the_app_may_not_use_the_microphone,
       MicrophoneFailure() => l10n.could_not_listen_to_the_microphone,

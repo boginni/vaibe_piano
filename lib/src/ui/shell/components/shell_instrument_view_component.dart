@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/instrument_view_enum.dart';
-import '../../../domain/dto/entities/score_instrument_entity.dart';
+import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../instrument_view/components/instrument_view_component.dart';
 import '../../play_along/controllers/play_along_store.dart';
@@ -17,6 +17,7 @@ class ShellInstrumentViewComponent extends StatelessWidget {
     required this.sheetStore,
     required this.onNoteDown,
     required this.onNoteUp,
+    required this.noteNames,
   });
 
   final InstrumentViewEnum view;
@@ -25,6 +26,7 @@ class ShellInstrumentViewComponent extends StatelessWidget {
   final PlayAlongViewStore sheetStore;
   final ValueChanged<int> onNoteDown;
   final ValueChanged<int> onNoteUp;
+  final List<String> noteNames;
 
   static Map<int, Color> _noteColors(
     BuildContext context,
@@ -75,6 +77,7 @@ class ShellInstrumentViewComponent extends StatelessWidget {
         },
         onNoteDown: onNoteDown,
         onNoteUp: onNoteUp,
+        noteNames: noteNames,
       );
     },
   );

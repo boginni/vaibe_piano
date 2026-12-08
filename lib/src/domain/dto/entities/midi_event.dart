@@ -1,4 +1,4 @@
-import 'sound_control_enum.dart';
+import 'sound/sound_control_enum.dart';
 
 sealed class MidiEvent {
   const MidiEvent();

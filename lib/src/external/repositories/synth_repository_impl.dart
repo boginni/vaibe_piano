@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 import '../../domain/dto/entities/midi_event.dart';
-import '../../domain/dto/entities/sound_control_enum.dart';
-import '../../domain/dto/entities/piano_range.dart';
-import '../../domain/dto/entities/synth_channel_entity.dart';
+import '../../domain/dto/entities/sound/sound_control_enum.dart';
+import '../../domain/dto/entities/instrument_view/piano_range.dart';
+import '../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../domain/repositories/synth_repository.dart';
 import '../datasources/soloud_keys_datasource.dart';
 

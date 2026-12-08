@@ -1,5 +1,5 @@
-import '../../../domain/dto/entities/metronome_settings_entity.dart';
-import '../../../domain/dto/entities/metronome_sound_enum.dart';
+import '../../../domain/dto/entities/metronome/metronome_settings_entity.dart';
+import '../../../domain/dto/entities/metronome/metronome_sound_enum.dart';
 import '../../../domain/repositories/metronome_repository.dart';
 import 'metronome_store.dart';
 

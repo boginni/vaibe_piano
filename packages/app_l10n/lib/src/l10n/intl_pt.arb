@@ -111,6 +111,8 @@
   "the_midi_key_that_starts_over_tap_to_change_it": "A tecla MIDI que recomeça: toque para trocar",
   "could_not_keep_the_midi_shortcuts": "Não foi possível guardar os atalhos MIDI",
   "could_not_keep_the_layout": "Não foi possível guardar o layout",
+  "could_not_keep_the_settings": "Não foi possível guardar as configurações",
+  "everywhere_a_note_is_shown": "Em todo lugar onde uma nota aparece",
   "layout": "Layout",
   "match_the_instrument_you_play": "Igualar ao instrumento que você toca",
   "sounds_as_x": "Soa como {x}",

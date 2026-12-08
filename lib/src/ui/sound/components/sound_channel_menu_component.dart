@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/sound_entity.dart';
-import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../../domain/dto/entities/sound/sound_entity.dart';
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import 'sound_menu_component.dart';
 import '../controllers/sound_store.dart';
 

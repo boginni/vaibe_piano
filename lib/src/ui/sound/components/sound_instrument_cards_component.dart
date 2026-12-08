@@ -4,10 +4,10 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:music_synth/music_synth.dart';
 
-import '../../../domain/dto/entities/score_instrument_entity.dart';
-import '../../../domain/dto/entities/sound_control_enum.dart';
-import '../../../domain/dto/entities/sound_entity.dart';
-import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
+import '../../../domain/dto/entities/sound/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound/sound_entity.dart';
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import '../../play_along/controllers/play_along_store.dart';

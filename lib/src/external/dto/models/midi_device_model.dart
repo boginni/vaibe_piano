@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../domain/dto/entities/midi_device_entity.dart';
+import '../../../domain/dto/entities/devices/midi_device_entity.dart';
 
 class MidiDeviceModel extends MidiDeviceEntity {
   const MidiDeviceModel({required super.id, required super.name});

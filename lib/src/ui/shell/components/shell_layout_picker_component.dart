@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/screen_layout_enum.dart';
+import '../../../domain/dto/entities/shell/screen_layout_enum.dart';
 
 class ShellLayoutPickerComponent extends StatelessWidget {
   const ShellLayoutPickerComponent({

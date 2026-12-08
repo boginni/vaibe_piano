@@ -1,8 +1,8 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/microphone_entity.dart';
-import '../../../domain/dto/entities/pitch_settings_entity.dart';
+import '../../../domain/dto/entities/devices/microphone_entity.dart';
+import '../../../domain/dto/entities/devices/pitch_settings_entity.dart';
 
 class MicrophoneInputStore extends ChangeNotifier {
   bool _listening = false;
