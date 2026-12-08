@@ -13,8 +13,6 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     super.left,
   });
 
-  // The notes of `parts` as they sound, a tied note held through its ties,
-  // in the order they start.
   static List<PlayAlongNoteModel> fromScore(
     ScoreEntity score, {
     required Set<String> parts,
@@ -26,7 +24,6 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
         continue;
       }
       final (right, left) = handsOf[index];
-      // Per pitch, the note its next tie continues.
       final held = <int, int>{};
       for (final measure in staff.measures) {
         for (final element in measure) {

@@ -17,7 +17,6 @@ class SongRepositoryImpl implements SongRepository {
   final SongFileDatasource files;
   final RecentSongsDatasource recentSongs;
 
-  // Tried in order: the first that takes a file's extension reads it.
   final List<SongFormat> formats;
 
   @override
@@ -44,7 +43,6 @@ class SongRepositoryImpl implements SongRepository {
     final SongEntity song;
     try {
       if (!files.exists(path)) {
-        // Moved or deleted since: it leaves the recent songs.
         await forget(path);
       }
       final format = formats.firstWhere(
@@ -102,8 +100,6 @@ class SongRepositoryImpl implements SongRepository {
     }
   }
 
-  // The folder of the latest song still there, or null for the dialog's
-  // own choice.
   Future<String?> _lastFolder() async {
     try {
       for (final song in await _read()) {
@@ -111,10 +107,7 @@ class SongRepositoryImpl implements SongRepository {
           return song.folder;
         }
       }
-    } catch (_) {
-      // The recent songs only choose where the dialog opens: without them it
-      // opens where it would anyway.
-    }
+    } catch (_) {}
     return null;
   }
 

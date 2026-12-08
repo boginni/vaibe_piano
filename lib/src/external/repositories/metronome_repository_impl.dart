@@ -20,7 +20,6 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
   Timer? _timer;
   int _step = 0;
 
-  // When the step that last sounded was due, on _clock.
   Duration _stepAt = Duration.zero;
 
   bool get _running => _timer != null;
@@ -43,10 +42,8 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
       return;
     }
     if (settings.sound != previous.sound) {
-      // Sounds differ in steps per beat, so the position can't carry over.
       _restart();
     } else if (settings.bpm != previous.bpm) {
-      // Apply the new tempo to the beat in flight, not only the one after.
       _schedule(_stepAt + settings.stepInterval);
     }
   }
@@ -59,8 +56,6 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     _onBeat = null;
   }
 
-  // The first beat of the bar is accented, and the drum kit plays a groove
-  // instead of a single voice. Steps count from the start of the bar.
   @override
   void playStep(MetronomeSettingsEntity settings, int step) {
     final sound = settings.sound;
@@ -85,7 +80,6 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
         if (!onBeat) {
           return;
         }
-        // Backbeat on the odd beats; a three-beat bar gets oom-pah-pah.
         final backbeat = beat.isOdd || (settings.beatsPerBar == 3 && beat != 0);
         backbeat ? hit(.snare, 0.8) : hit(.kick, _accent);
     }
@@ -102,7 +96,6 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
 
   void _tick() {
     final settings = _settings;
-    // The bar may have been shortened since the last step.
     _step %= settings.stepsPerBar;
     playStep(settings, _step);
     _schedule(_stepAt + settings.stepInterval);
@@ -112,15 +105,10 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     _step++;
   }
 
-  // Timers fire a little late, so each step is aimed at its ideal time
-  // rather than an interval after the previous one actually fired;
-  // otherwise the lateness would add up and the tempo would drag.
   void _schedule(Duration at) {
     final delay = at - _clock.elapsed;
     _timer?.cancel();
     _timer = Timer(delay.isNegative ? Duration.zero : delay, () {
-      // After a stall (say, system suspend) pick up from now instead of
-      // rushing through the missed steps.
       final now = _clock.elapsed;
       _stepAt = now - at > _settings.stepInterval ? now : at;
       _tick();

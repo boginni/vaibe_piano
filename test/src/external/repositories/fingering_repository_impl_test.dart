@@ -121,7 +121,6 @@ LH 2.1: 1
 
       final pasted = (await repository.paste('/a.mxl', songFixture())).success;
 
-      // 1.3 again, and the two left-hand lines never answered.
       expect((pasted.failed, pasted.canRetry), (3, false));
     },
   );

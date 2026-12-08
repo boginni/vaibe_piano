@@ -57,7 +57,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 220 tests, all passing today
+flutter test                    # 221 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -170,7 +170,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   single screen has fields only, no sealed state, and the page listens with a
   `ListenableBuilder`: `MidiInputStore` (`status`, `failure`), `AudioOutputStore`
   (`listed`, `outputs`, `selected`, `failure`), `MetronomeStore` (`settings`,
-  `running`, `beat`, `following`), `PracticeViewStore`, `SoundPresetsStore`,
+  `running`, `beat`, `following`), `ShellStore`, `SoundPresetsStore`,
   `PlayAlongRecentStore`, `PlayAlongCursorStore`. Fields that are read and kept
   together may be one immutable value with `copyWith` (`PlayAlongViewStore`,
   `MidiShortcutsStore`); that is still fields, not a state. Don't invent `initial` /
@@ -178,7 +178,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - **Constructors run no logic**, in any class (stores, controllers, routes,
   repositories, datasources, widgets, entities): they only assign fields and create
   the objects the class owns in field initializers (`SoundPresetsStore.name`,
-  `PracticeRoute`'s `late final` stores). No loading, I/O, subscriptions, listeners,
+  `ShellRoute`'s `late final` stores). No loading, I/O, subscriptions, listeners,
   `init()` calls, computation or branching; that starts in an explicit method
   (`controller.init()`, called by the page after the first frame). A value derived
   from the fields is a getter, or a `late final` field when it is read on the hot
@@ -210,18 +210,43 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `ListenableBuilder`): one component per state, one state per component.
   Its `State` holds no state of the page's: only what ties it to the framework (the
   `AppLifecycleListener` that keeps the place before quitting).
+- **A page file holds the page and its `State`, nothing else.** Every section is a
+  component in its own file under `components/`, one class per file, no private
+  widget classes in the page. A component takes data, the stores it shows (it
+  may listen to them itself, as `ShellStatusBarComponent` does) and callbacks,
+  never a controller; the page only wires controllers to components. Where a
+  section holds a piece that depends on more than its data (a channel's sound
+  menu), it takes a widget or a builder for it (`SoundInstrumentCardsComponent.soundMenu`).
 - Keyboard handling maps keys to controller calls; the key-to-note map is data, not
   widget logic.
 - Naming: `XComponent` is a section owned by one page; `XWidget` is a small reusable
   piece (`PianoKeyboardWidget` is a design-system candidate).
-- Features: `practice` (the route, page, layout and `HeldNotesStore`), `sound` (the
+- The **shell** (`ui/shell`) is the app's one screen and its main state, as
+  music_transcriber's is. `ShellRoute` builds every store and controller (the
+  composition root after `AppDependencies`). `ShellStore` holds the layout
+  (`ShellStore.view`, `ScreenViewEntity`) and which panels are open.
+  `ShellController` ties the features together (below) and holds what applies
+  whatever is played (the output, `ShellController.selectOutput`, which lets
+  every note go first). `ShellPage` draws the song bar, the song and instrument
+  views, the status bar, the side panels and the settings dialog
+  (`ShellSettingsComponent`). `HeldNotesStore` and `NoteTrailStore` are the
+  shell's, written on the notes' path. A login route goes beside `ShellRoute` in
+  `AppRoutes`, not inside it; what is the user's (the account, signing out) goes
+  in the shell.
+- **"Practice" names only the practice term.** `ui/practice` is the practice
+  panel and nothing else: `PracticePanelComponent`, its sections (input, sound,
+  your parts) and `PracticeController` (ticking a part, matching your sound to
+  the instrument you play). Never name the screen, the layout or the
+  coordinator "practice". The saved layout keeps its old preferences key
+  (`'practice_view'`) so what players saved is still found.
+- Features: `shell` (the screen, its layout and the notes held), `practice` (the practice panel), `sound` (the
   SoundFont or synth sound, its controls; `SoundController`), `input` (the computer
   keyboard map, the pedal and held-notes display), `instrument_view` (what is drawn
   under the song: `InstrumentViewComponent`, today `PianoKeyboardWidget`), `devices`
   (MIDI input and audio output), `metronome`, `play_along`, `midi_shortcuts` and
-  `sound_presets`. `PracticeController` orchestrates the others through child
+  `sound_presets`. `ShellController` orchestrates the others through child
   controllers, as music_transcriber's `ProjectsController` does with
-  `server_status`: a note from any input (`PracticeController.play`) sounds
+  `server_status`: a note from any input (`ShellController.play`) sounds
   (`SoundController.perform`, nothing while no sound is ready), lights up
   (`HeldNotesStore`), then the play-along hears it. The microphone's notes don't
   sound (you hear your instrument) and go through the MIDI shortcuts like the
@@ -235,12 +260,12 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `PitchReadingFilter`) is set under the microphone ("Pitch detection") and kept
   with `shared_preferences` (`PitchSettingsDatasource`). The input, the sound, the
   instrument view and the play-along never know about each other: a new input, sound,
-  view or song view plugs in at `PracticeController` and `PracticePage` alone, and
+  view or song view plugs in at `ShellController` and `ShellPage` alone, and
   input works without any sound.
-- Practice layout (`PracticeViewStore.view`, `PracticeViewEntity`, kept with
-  `shared_preferences` by `PracticeViewRepository`): the song above the instrument,
-  the song only, or the instrument only (`PracticeLayoutEnum`), arranged by
-  `PracticeLayoutComponent`; the song shown as the sheet, notes falling onto the
+- Screen layout (`ShellStore.view`, `ScreenViewEntity`, kept with
+  `shared_preferences` by `ScreenViewRepository`): the song above the instrument,
+  the song only, or the instrument only (`ScreenLayoutEnum`), arranged by
+  `ShellLayoutComponent`; the song shown as the sheet, notes falling onto the
   instrument, or both (`SongViewEnum`); the instrument drawn as a piano keyboard
   along the bottom or a violin fingerboard down the left (`InstrumentViewEnum`,
   `ViolinFingerboardWidget`: first position, `ViolinPosition`, the tapes 0, L1, 1,
@@ -248,7 +273,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   tapers to the nut, the tapes sit where the string is stopped, and the board
   below first position stays empty, drawn 30% larger than fitting the height,
   `ViolinLayout.zoom`, so its far end runs off the bottom; a gap,
-  `PracticeLayoutComponent.gap`, keeps it apart from the lanes of notes). Falling notes (`FallingNotesWidget`,
+  `ShellLayoutComponent.gap`, keeps it apart from the lanes of notes). Falling notes (`FallingNotesWidget`,
   `ui/song_view`) use the instrument's lanes (the keys through `PianoKeyLayout`, or,
   for the violin, a column beside the fingerboard with a lane per string, each
   note a thin line with its tape in a large badge, `markers`, on half the
@@ -261,15 +286,15 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   of its own (`PlayAlongClockComponent`) whichever song view shows. Without a song, the space above the instrument view shows
   how the sound is doing (loading, a failure) and the notes played, with a hint per
   input that is on.
-- The practice screen (`PracticePage`): a song bar on top (recent songs, open, then
+- The screen (`ShellPage`): a song bar on top (recent songs, open, then
   the song's controls, `PlayAlongTransportComponent`, and the view, metronome,
   settings and practice buttons), the song view and instrument view in the middle,
   a status bar at the bottom (the MIDI input, the notes held, the pedal while down,
   the sound, which opens the practice panel, and the output, which opens the
-  settings). The **settings dialog** (`_SettingsButton`) holds what applies
+  settings). The **settings dialog** (the shell's, `ShellSettingsComponent`) holds what applies
   whatever is played: today the output device. Two side panels hold the rest, split
   by the terms above. The **playback panel** on the left
-  (`PracticeViewStore.playbackPanelOpen`, open by default, only with a song open):
+  (`ShellStore.playbackPanelOpen`, open by default, only with a song open):
   the song (`PlayAlongSongDetailsComponent`), its speed (`PlayAlongSpeedComponent`)
   and a card per instrument of the song (`music_synth`'s `SynthTrackCardWidget`):
   its note count, on or muted (`SoundChannelState.muted`,
@@ -280,7 +305,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   inline: volume across the top, the others a row each with a line saying what it
   does, pitch bend upright beside them, and a button that sounds a chord on that
   channel while held (`SoundController.preview`). The **practice panel** on the right
-  (`PracticeViewStore.practicePanelOpen`), one `PracticeSettingsSectionComponent`
+  (`ShellStore.practicePanelOpen`), one `ShellPanelSectionComponent`
   per concern: input (with the microphone on, a tuner above it, the note heard,
   its frequency and cents off, `MicrophoneTunerComponent` over
   `MicrophoneTunerStore`, apart so only it redraws; and which microphone,
@@ -292,17 +317,17 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   accompaniment and, while waiting, restarting on mistakes:
   `PlayAlongPracticeComponent`). How things are shown is neither: two panels
   under the song bar, opened from it as the metronome's is, each one row. The
-  **view panel** (`PracticeViewStore.viewPanelOpen`): the song view, only with a
-  song open, and the virtual instrument (`PracticeViewsComponent`), and the
-  layout (`PracticeLayoutPickerComponent`, named for the notes played while no
+  **view panel** (`ShellStore.viewPanelOpen`): the song view, only with a
+  song open, and the virtual instrument (`ShellViewsComponent`), and the
+  layout (`ShellLayoutPickerComponent`, named for the notes played while no
   song is open). The **sheet panel**, with a song open
-  (`PracticeViewStore.sheetPanelOpen`): the sheet's width (`SheetWidthEnum`:
+  (`ShellStore.sheetPanelOpen`): the sheet's width (`SheetWidthEnum`:
   page, wide or the whole space, centred, kept with the layout in
-  `PracticeViewEntity`), its options (`PlayAlongViewOptionsComponent`) and the
+  `ScreenViewEntity`), its options (`PlayAlongViewOptionsComponent`) and the
   fingering (`PlayAlongFingeringComponent`). With the microphone on, the violin's
   lanes of notes have the tuner, compact, under them: the note played beside the
   notes coming. The sheet has no margin around it. Both side
-  panels are `PracticeSidePanelComponent` and stay
+  panels are `ShellSidePanelComponent` and stay
   open while playing; with both open, the song bar scrolls sideways. Nothing on the
   screen is grouped by instrument: a new input, sound or view adds its own section
   or item. The panel scrolls a `Column`, not a lazy list: a lazy list moves its
@@ -320,10 +345,10 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `PlayAlongViewStore`, as music_transcriber's `SheetViewStore` does; each song
   keeps its own (see "Where practice was left").
 - Playback (listening in the code): the song plays every instrument from the cursor, each on its own
-  channel (`PracticeController._performAll`), so they sound and light up like the
+  channel (`ShellController._performAll`), so they sound and light up like the
   player's notes.
   `PlayAlongController.advance` returns the notes to play each frame, and every way out
-  of listening (stop, close, opening another song) goes through `PracticeController`, so
+  of listening (stop, close, opening another song) goes through `ShellController`, so
   that what sounds is let go (the no-stuck-notes rule).
 - Hands are picked as left and right, not exclusive (both: all notes waited on),
   or "either", which clears them (`PlayAlongHandsComponent` over
@@ -374,7 +399,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   the parts with pitches, `ScoreInstrumentEntity`) sound on their own channel, with its
   own sound, controls, presets, sustain and voices (`SoloudKeysChannel`, a mixing bus
   each), so the same note can sound on several. `SoundController.useInstruments`
-  follows the song open (`PracticeController`), each instrument on the sound
+  follows the song open (`ShellController`), each instrument on the sound
   closest to it (`SoundRepository.soundFor`: the score's `midi-program`, else its
   name through `music_synth`'s `GeneralMidiInstrumentEnum.ofName`), else on the player's. What the song plays
   comes as `SongEventEntity` (part and event). Channels on the same sound share one
@@ -416,14 +441,14 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   clearing (asked first) sit beside it in the view panel.
 - MIDI shortcuts (`ui/midi_shortcuts`): a key of the MIDI keyboard can be given an
   action (`MidiShortcutEnum`, today start over), learnt from the next key pressed and kept
-  with `shared_preferences`. `PracticeController` asks `MidiShortcutsController.handle`
+  with `shared_preferences`. `ShellController` asks `MidiShortcutsController.handle`
   before sounding a MIDI event (a map lookup, on the hot path): a shortcut's key fires
   its action and never sounds; the mouse and computer keyboard still play it.
 - Speed (in `PlayAlongViewStore`) paces both listening and the cursor. A metronome
   following the song (`MetronomeController.follow`) stops its own clock: the practice
   controller sounds the steps the cursor passes (`clickBetween`), so the clicks land on
   the song's beats, follow its speed and stop while it waits.
-- The metronome is a panel under the song bar (`PracticeViewStore.metronomeOpen`),
+- The metronome is a panel under the song bar (`ShellStore.metronomeOpen`),
   shut by default; its button shows a dot while it runs.
 - Recent songs: `SongRepositoryImpl.load` remembers each song that opens (latest
   first, at most 10, a missing file forgotten), kept with `shared_preferences`

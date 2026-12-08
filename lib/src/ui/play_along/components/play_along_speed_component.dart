@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/song_entity.dart';
 import '../controllers/play_along_view_store.dart';
 
-// How fast the song goes, for listening and playing, with its tempo.
 class PlayAlongSpeedComponent extends StatelessWidget {
   const PlayAlongSpeedComponent({
     super.key,

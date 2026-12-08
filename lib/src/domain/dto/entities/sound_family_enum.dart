@@ -18,6 +18,5 @@ enum SoundFamilyEnum {
   drumKits,
   builtIn;
 
-  // General MIDI groups its 128 programs in families of eight.
   factory SoundFamilyEnum.ofProgram(int program) => values[program ~/ 8];
 }

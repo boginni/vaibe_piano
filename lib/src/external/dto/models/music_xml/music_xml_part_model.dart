@@ -13,13 +13,9 @@ class MusicXmlMeasureModel {
     this.partial = false,
   });
 
-  // In quarter notes: its time signature's, or what it holds when it is a
-  // partial bar (a pickup).
   final double length;
   final List<MusicXmlNoteModel> notes;
 
-  // Marked as shorter than its time signature (a pickup, half a bar split
-  // at a repeat).
   final bool partial;
 }
 
@@ -39,11 +35,8 @@ class MusicXmlPartModel {
   final String name;
   final String abbreviation;
 
-  // One per staff, the first each staff has; later clef changes are drawn
-  // in it.
   final List<ClefEnum> clefs;
 
-  // The first key signature: > 0 sharps, < 0 flats.
   final int? fifths;
   final List<MusicXmlMeasureModel> measures;
 
@@ -151,9 +144,6 @@ class MusicXmlPartModel {
     );
   }
 
-  // The sheet's clef, and the octaves to move notes by to draw them in it.
-  // MusicXML writes the sounding pitch under an octave clef, while a
-  // bass8vb staff holds notes as written, an octave up.
   static (ClefEnum, int) _clef(XmlElement clef) {
     final octave =
         int.tryParse(clef.getElement('clef-octave-change')?.innerText ?? '') ??

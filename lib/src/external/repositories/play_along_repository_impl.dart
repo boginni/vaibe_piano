@@ -6,10 +6,6 @@ import '../../domain/repositories/play_along_repository.dart';
 import '../dto/models/play_along_note_model.dart';
 import '../dto/models/play_along_step_model.dart';
 
-// Waits on each step until every one of its notes is struck; with either
-// hand, all of one hand's; with one hand, only the steps that hand plays,
-// for its notes. Wrong notes are let go; a note held from before has to be
-// struck again.
 class PlayAlongRepositoryImpl implements PlayAlongRepository {
   List<PlayAlongStepEntity> _steps = const [];
   int _next = 0;
@@ -17,8 +13,6 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   PlayAlongHandsEnum _hands = PlayAlongHandsEnum.both;
   void Function(PlayAlongStepEntity? step)? _onStep;
 
-  // Live: the notes judged (played or missed), and the first step not yet
-  // gone by.
   final Set<(double, int)> _judged = {};
   int _passed = 0;
 
@@ -96,7 +90,6 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     return _steps.elementAtOrNull(_next);
   }
 
-  // The earliest such note, so a quick repeated note is judged in order.
   @override
   bool strike(int note, {required double at, required double window}) {
     for (var i = _passed; i < _steps.length; i++) {

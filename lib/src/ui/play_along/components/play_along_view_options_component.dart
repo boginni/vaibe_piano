@@ -5,9 +5,6 @@ import '../../../domain/dto/entities/note_naming_enum.dart';
 import '../../../domain/dto/entities/play_along_hands_enum.dart';
 import '../controllers/play_along_view_store.dart';
 
-// How the sheet looks: which staves, following the cursor, note names, one
-// line or many, zoom.
-// Laid out in a row.
 class PlayAlongViewOptionsComponent extends StatelessWidget {
   const PlayAlongViewOptionsComponent({
     super.key,

@@ -5,7 +5,6 @@ import '../../../../domain/dto/entities/song_entity.dart';
 import '../song_model.dart';
 import 'song_format.dart';
 
-// A sheet.json written by music_transcriber.
 class SheetJsonSongFormat implements SongFormat {
   const SheetJsonSongFormat();
 

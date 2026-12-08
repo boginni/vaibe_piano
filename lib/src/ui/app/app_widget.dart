@@ -22,8 +22,6 @@ class AppWidget extends StatefulWidget {
 class _AppWidgetState extends State<AppWidget> {
   late final AppLifecycleListener lifecycle;
 
-  // Flutter's own colors, light or dark as the system is, and a color per
-  // instrument of the song.
   final theme = ThemeData(extensions: const [InstrumentColors.light]);
   final darkTheme = ThemeData(
     brightness: Brightness.dark,

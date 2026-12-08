@@ -6,23 +6,45 @@ import '../../../../domain/dto/entities/song_entity.dart';
 import '../play_along_step_model.dart';
 import 'selection_format.dart';
 
-// The selection as text a person, or a chat assistant, can read: what the
-// music is (key, time, tempo), then bar by bar each hand's notes with their
-// beat and length. Written in English, with note names in letters (C4 is
-// middle C), whatever the app's language.
 class TextSelectionFormat implements SelectionFormat {
   const TextSelectionFormat();
 
   static const _letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
   static const _majors = {
-    -7: 'C♭', -6: 'G♭', -5: 'D♭', -4: 'A♭', -3: 'E♭', -2: 'B♭', -1: 'F', //
-    0: 'C', 1: 'G', 2: 'D', 3: 'A', 4: 'E', 5: 'B', 6: 'F♯', 7: 'C♯',
+    -7: 'C♭',
+    -6: 'G♭',
+    -5: 'D♭',
+    -4: 'A♭',
+    -3: 'E♭',
+    -2: 'B♭',
+    -1: 'F',
+    0: 'C',
+    1: 'G',
+    2: 'D',
+    3: 'A',
+    4: 'E',
+    5: 'B',
+    6: 'F♯',
+    7: 'C♯',
   };
 
   static const _minors = {
-    -7: 'A♭', -6: 'E♭', -5: 'B♭', -4: 'F', -3: 'C', -2: 'G', -1: 'D', //
-    0: 'A', 1: 'E', 2: 'B', 3: 'F♯', 4: 'C♯', 5: 'G♯', 6: 'D♯', 7: 'A♯',
+    -7: 'A♭',
+    -6: 'E♭',
+    -5: 'B♭',
+    -4: 'F',
+    -3: 'C',
+    -2: 'G',
+    -1: 'D',
+    0: 'A',
+    1: 'E',
+    2: 'B',
+    3: 'F♯',
+    4: 'C♯',
+    5: 'G♯',
+    6: 'D♯',
+    7: 'A♯',
   };
 
   static const _lengths = [
@@ -87,7 +109,6 @@ class TextSelectionFormat implements SelectionFormat {
 
   static const _sameTime = 1e-6;
 
-  // Each staff to write, named for the hand that plays it.
   static List<(String, ScoreStaffEntity)> _staves(
     SongEntity song,
     Set<String> parts,

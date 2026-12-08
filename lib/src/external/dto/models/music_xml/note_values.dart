@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-// Lengths the sheet can draw as one note or rest, in quarter notes.
 abstract final class NoteValues {
   static const eps = 1e-6;
 
@@ -20,9 +19,6 @@ abstract final class NoteValues {
     (0.0625, '64th', 0),
   ];
 
-  // `length` as drawable pieces, tied in a row. A tuplet length has no such
-  // pieces: it is drawn as one note of the next plain value up (a triplet
-  // eighth as an eighth), as its written type would be.
   static List<(double, String, int)> split(double length) {
     final pieces = <(double, String, int)>[];
     var left = length;
@@ -47,7 +43,6 @@ abstract final class NoteValues {
       )
       .$2;
 
-  // Rounds away float noise, so onsets from different voices meet.
   static double round(double quarters) =>
       (quarters / eps).roundToDouble() * eps;
 

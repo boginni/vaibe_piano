@@ -9,7 +9,6 @@ class KeySample {
 
   final Uint8List wav;
 
-  // Frame to loop back to while the key is held; null plays it once.
   final int? loopStart;
 }
 
@@ -19,13 +18,9 @@ class LoadedSound {
   final Map<int, AudioSource> _sources;
   final Map<int, int> _loops;
 
-  // Keys that play once ring out when released, as drums do.
   final bool letRing;
 }
 
-// One synth channel: a loaded sound, one voice per sounding key, and its own
-// mixing bus, so its volume and effects leave the other channels and the
-// metronome untouched.
 class SoloudKeysChannel {
   SoloudKeysChannel._(this._soloud, this.name);
 
@@ -50,9 +45,7 @@ class SoloudKeysChannel {
 
   Duration attackTime = Duration.zero;
 
-  // After the engine is initialized.
   void _open() {
-    // The bus must be playing before its filter parameters can be set.
     final bus = _bus = _soloud.createMixingBus(name: 'keys_$name')
       ..playOnEngine();
     final filters = bus.filters;
@@ -60,7 +53,6 @@ class SoloudKeysChannel {
     filters.flangerFilter.activate();
     filters.echoFilter.activate();
     filters.freeverbFilter.activate();
-    // A slow, longer sweep than the flanger's default sounds like a chorus.
     filters.flangerFilter.delay().value = 0.012;
     filters.flangerFilter.freq().value = 0.6;
     filters.echoFilter.decay().value = 0.45;
@@ -70,14 +62,11 @@ class SoloudKeysChannel {
     setReverbMix(0);
   }
 
-  // Lets its notes fade and plays nothing until it is given a sound again.
   void clearSound() {
     releaseAll();
     _sound = null;
   }
 
-  // Notes still sounding from the previous sound fade out. Disposing that
-  // sound is the caller's, after fadeTime: another channel may still use it.
   void useSound(LoadedSound sound) {
     final previous = _sound;
     _sound = sound;
@@ -113,7 +102,6 @@ class SoloudKeysChannel {
 
   void release(int key) {
     final sound = _sound;
-    // A drum hit rings out however briefly the key was pressed.
     if (sound != null && sound.letRing && !sound._loops.containsKey(key)) {
       return;
     }
@@ -133,7 +121,6 @@ class SoloudKeysChannel {
     }
   }
 
-  // Low-pass corner frequency in Hz.
   void setCutoff(double frequency) =>
       _bus?.filters.biquadFilter.frequency().value = frequency;
 
@@ -162,7 +149,6 @@ class SoloudKeysChannel {
     _applyPitch();
   }
 
-  // Wobbles the pitch by up to this many semitones either way; 0 is off.
   void setVibrato(double semitones) {
     _vibratoSemitones = semitones;
     if (semitones == 0) {
@@ -194,7 +180,6 @@ class SoloudKeysChannel {
 
   void _applyPitch() {
     final speed = _playSpeed;
-    // Notes that rang out on their own are still listed until now.
     _voices.removeWhere((_, handle) => !_soloud.getIsValidVoiceHandle(handle));
     for (final handle in _voices.values) {
       _soloud.setRelativePlaySpeed(handle, speed);
@@ -211,8 +196,6 @@ class SoloudKeysChannel {
   }
 }
 
-// The synth's channels, made on first use, and the sounds they play. A
-// loaded sound can play on several channels at once.
 class SoloudKeysDatasource {
   SoloudKeysDatasource(this._soloud);
 
@@ -222,7 +205,6 @@ class SoloudKeysDatasource {
   bool _open = false;
   int _loadCount = 0;
 
-  // After the engine is initialized.
   void open() {
     _open = true;
     for (final channel in _channels.values) {
@@ -240,12 +222,10 @@ class SoloudKeysDatasource {
     return channel;
   }
 
-  // Hand the result to a channel's useSound, or to disposeSound.
   Future<LoadedSound> loadSound(
     Map<int, KeySample> samples, {
     bool letRing = false,
   }) async {
-    // Every load gets fresh names: the engine recognizes sources by name.
     final load = _loadCount++;
     final sources = <int, AudioSource>{};
     final loops = <int, int>{};
@@ -265,7 +245,6 @@ class SoloudKeysDatasource {
     return LoadedSound._(sources, loops, letRing: letRing);
   }
 
-  // Silences it at once wherever it plays.
   Future<void> disposeSound(LoadedSound sound) async {
     for (final source in sound._sources.values) {
       await _soloud.disposeSource(source);

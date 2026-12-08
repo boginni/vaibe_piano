@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-// Moves the play-along on every frame while a song is open, whichever way
-// it is shown.
 class PlayAlongClockComponent extends StatefulWidget {
   const PlayAlongClockComponent({
     super.key,

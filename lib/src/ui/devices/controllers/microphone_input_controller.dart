@@ -6,8 +6,6 @@ import '../../../domain/repositories/microphone_input_repository.dart';
 import 'microphone_input_store.dart';
 import 'microphone_tuner_store.dart';
 
-// The microphone as an input: the notes it hears come to onEvent as a
-// key's would, and its pitch to the tuner and to onPitch.
 class MicrophoneInputController {
   const MicrophoneInputController(
     this.repository, {
@@ -19,7 +17,6 @@ class MicrophoneInputController {
   final MicrophoneInputStore store;
   final MicrophoneTunerStore tunerStore;
 
-  // On demand, as the outputs are.
   Future<void> refresh() async {
     final result = await repository.listMicrophones();
     if (result.isFailure) {
@@ -32,7 +29,6 @@ class MicrophoneInputController {
     }
   }
 
-  // The pitch settings kept from the last run.
   Future<void> restore() async {
     final result = await repository.savedPitchSettings();
     if (result.isFailure) {
@@ -43,7 +39,6 @@ class MicrophoneInputController {
     repository.usePitchSettings(result.success);
   }
 
-  // Heard from the next window on, and kept.
   Future<void> setPitchSettings(PitchSettingsEntity settings) async {
     store.pitchSettings = settings;
     repository.usePitchSettings(settings);
@@ -57,7 +52,6 @@ class MicrophoneInputController {
   void togglePitchSettings() =>
       store.pitchSettingsOpen = !store.pitchSettingsOpen;
 
-  // Listening goes on from the one picked.
   Future<void> select(
     MicrophoneEntity? microphone, {
     required void Function(MidiEvent event) onEvent,

@@ -13,13 +13,10 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
 
   static const _semitones = [0, 2, 4, 5, 7, 9, 11];
 
-  // The notes struck on the staves of `parts`, one step per onset. A note
-  // tied from before is held, not struck, so it isn't waited for.
   static List<PlayAlongStepModel> fromScore(
     ScoreEntity score, {
     required Set<String> parts,
   }) {
-    // Per onset, the notes of each hand: right (0) and left (1).
     final onsets = <double, List<Set<int>>>{};
     final fingers = <double, Map<int, String>>{};
     final handsOf = staffHands(score);
@@ -63,9 +60,6 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
     ];
   }
 
-  // Per staff, whether the right and the left hand play it: on a part of
-  // two or more staves the top one is the right hand's and the others the
-  // left's; a part of one staff is either hand's.
   static List<(bool, bool)> staffHands(ScoreEntity score) {
     final count = <String, int>{};
     for (final staff in score.staves) {
@@ -82,7 +76,6 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
     ];
   }
 
-  // The sounding pitch: a bass8vb staff is written an octave up.
   static int midi(ScoreNoteEntity note, ClefEnum clef) =>
       (note.octave + 1) * 12 +
       _semitones[note.step] +

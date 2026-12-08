@@ -34,7 +34,6 @@ class MicrophoneInputStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The system default when null.
   MicrophoneEntity? get selected => _selected;
 
   set selected(MicrophoneEntity? value) {
@@ -56,7 +55,6 @@ class MicrophoneInputStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The last problem listening; cleared by the next start.
   Failure? get failure => _failure;
 
   set failure(Failure? value) {

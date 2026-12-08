@@ -1,7 +1,5 @@
 import 'midi_event.dart';
 
-// What the song plays itself (listening, the other hand): an event of the
-// instrument of `part`.
 class SongEventEntity {
   const SongEventEntity(this.part, this.event);
 

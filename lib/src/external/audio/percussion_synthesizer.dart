@@ -29,7 +29,6 @@ abstract final class PercussionSynthesizer {
     return body * math.exp(-t / 0.025) + knock * math.exp(-t / 0.008);
   });
 
-  // Two detuned square waves, as in classic drum machines.
   static Uint8List _cowbell(double frequency) => _render(0.4, (t, _) {
     final low = (frequency * t) % 1 < 0.5 ? 1.0 : -1.0;
     final high = (frequency * 1.48 * t) % 1 < 0.5 ? 1.0 : -1.0;
@@ -40,7 +39,6 @@ abstract final class PercussionSynthesizer {
   static Uint8List _kick() {
     var phase = 0.0;
     return _render(0.45, (t, _) {
-      // The pitch drops quickly from a punchy thump to a low boom.
       final frequency = 45 + 120 * math.exp(-t / 0.03);
       phase += 2 * math.pi * frequency / sampleRate;
       return math.sin(phase) * math.exp(-t / 0.11);
@@ -61,7 +59,6 @@ abstract final class PercussionSynthesizer {
     var previous = 0.0;
     var previousDelta = 0.0;
     return _render(0.12, (t, noise) {
-      // Differencing twice strips the lows, leaving only the sizzle.
       final delta = noise - previous;
       previous = noise;
       final sizzle = delta - previousDelta;
@@ -76,10 +73,8 @@ abstract final class PercussionSynthesizer {
   ) {
     final length = (seconds * sampleRate).round();
     final samples = Float64List(length);
-    // Seeded so every launch renders the same drums.
     final random = math.Random(7);
 
-    // Avoid a click at the tail.
     final release = (0.005 * sampleRate).round();
     var peak = 0.0;
     for (var i = 0; i < length; i++) {

@@ -1,7 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-// The output chosen, by name (ids shift between runs); none for the system
-// default.
 class AudioOutputChoiceDatasource {
   const AudioOutputChoiceDatasource(this.preferences);
 

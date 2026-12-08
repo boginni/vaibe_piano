@@ -2,8 +2,6 @@ import 'dart:typed_data';
 
 import 'package:record/record.dart';
 
-// A microphone (the default one without an id) as 16-bit mono PCM. On Linux the record plugin
-// reads it through parecord (PulseAudio or PipeWire).
 class MicrophoneDatasource {
   MicrophoneDatasource(this._recorder);
 

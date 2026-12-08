@@ -1,9 +1,6 @@
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/sound_control_enum.dart';
 
-// MIDI input as the app's events: from lines `aseqdump` prints (Linux), e.g.
-// ` 40:0   Note on                 0, note 36, velocity 55`, or from the
-// packed short messages WinMM delivers (Windows).
 abstract final class MidiEventModel {
   static const int _sustainController = 64;
   static const Map<int, SoundControlEnum> _controls = {
@@ -49,8 +46,6 @@ abstract final class MidiEventModel {
     return null;
   }
 
-  // A short message packed as WinMM's MIM_DATA gives it: the status byte
-  // lowest, then the two data bytes. Any channel.
   static MidiEvent? fromShortMessage(int message) {
     final status = message & 0xF0;
     final data1 = (message >> 8) & 0x7F;
@@ -65,7 +60,6 @@ abstract final class MidiEventModel {
   }
 
   static MidiEvent _noteEvent(int number, int velocity, {required bool on}) =>
-      // Note on with zero velocity is how many keyboards send note off.
       !on || velocity == 0 ? NoteOff(number) : NoteOn(number, velocity / 127);
 
   static MidiEvent? _controlChange(int number, int value) {
@@ -73,13 +67,11 @@ abstract final class MidiEventModel {
       return SustainPedal(pressed: value >= 64);
     }
     final control = _controls[number];
-    // A knob's whole turn is the control's whole range, past 100% too.
     return control == null
         ? null
         : ControlChange(control, value / 127 * control.max);
   }
 
-  // The wheel reaches one step further down (-8192) than up (8191).
   static MidiEvent _pitchBendEvent(int value) =>
       PitchBend(value < 0 ? value / 8192 : value / 8191);
 }

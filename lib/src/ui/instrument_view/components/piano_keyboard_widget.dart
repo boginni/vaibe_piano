@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/note_name.dart';
 import 'piano_key_layout.dart';
 
-// A design-system candidate: it knows nothing of the app.
 class PianoKeyboardWidget extends StatefulWidget {
   const PianoKeyboardWidget({
     super.key,
@@ -19,16 +18,12 @@ class PianoKeyboardWidget extends StatefulWidget {
 
   final Set<int> pressedNotes;
 
-  // A pressed key's own color, instead of the theme's primary.
   final Map<int, Color> noteColors;
 
-  // Keys to play next, marked until they are pressed.
   final Set<int> expectedNotes;
 
-  // Keys pressed that were not to be played, marked while held.
   final Set<int> wrongNotes;
 
-  // A finger to write on a key ('1' thumb to '5' little finger).
   final Map<int, String> fingers;
   final ValueChanged<int> onKeyDown;
   final ValueChanged<int> onKeyUp;
@@ -38,7 +33,6 @@ class PianoKeyboardWidget extends StatefulWidget {
 }
 
 class _PianoKeyboardWidgetState extends State<PianoKeyboardWidget> {
-  // Gesture plumbing: which key each finger or mouse button is on.
   final Map<int, int> _pointerNotes = {};
 
   void _track(PointerEvent event, Size size) {
@@ -170,7 +164,6 @@ class _KeyboardPainter extends CustomPainter {
     }
   }
 
-  // Low on the key, over the octave's label, where the finger rests.
   void _paintFinger(Canvas canvas, Rect key, int note, Color color) {
     final finger = fingers[note];
     if (finger == null) {

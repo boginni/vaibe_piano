@@ -1,7 +1,3 @@
-// A note to hear: `note` sounds from `start` to `end`, in quarter notes
-// from the start of the song, its ties included, played by the instrument of
-// `part`. `right` and `left` say which hands play it: a part of one staff is
-// either hand's.
 class PlayAlongNoteEntity {
   const PlayAlongNoteEntity({
     required this.part,

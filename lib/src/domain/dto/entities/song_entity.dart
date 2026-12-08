@@ -14,12 +14,8 @@ class SongEntity {
   final ScoreEntity score;
   final TimingEntity timing;
 
-  // Per part, the General MIDI program (0 to 127) the score asks for, when
-  // it says.
   final Map<String, int> programs;
 
-  // The parts with pitches: the score's instruments, as the sound and the
-  // practice see them.
   List<ScoreInstrumentEntity> get instruments => [
     for (final part in parts)
       if (isPitched(part))
@@ -30,11 +26,9 @@ class SongEntity {
         ),
   ];
 
-  // Whether the part has a staff for each hand.
   bool isTwoHanded(String part) =>
       score.staves.where((staff) => staff.part == part).length > 1;
 
-  // In the order the score shows them.
   List<String> get parts => {
     for (final staff in score.staves) staff.part,
   }.toList();
@@ -42,10 +36,8 @@ class SongEntity {
   String partName(String part) =>
       score.staves.firstWhere((staff) => staff.part == part).name;
 
-  // Whether any of `parts` has a staff for each hand.
   bool hasHands(Set<String> parts) => parts.any(isTwoHanded);
 
-  // The notes the part plays, a tied note once.
   int noteCount(String part) => [
     for (final staff in score.staves)
       if (staff.part == part)

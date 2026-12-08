@@ -14,9 +14,7 @@ void main() {
     const nut = ViolinLayout.nut;
     double down(int tape) => layout.tapeY(tape) - nut;
 
-    // The 4th finger (a fifth up) stops a third of the string.
     expect(down(7) / (layout.boardBottom - nut), closeTo(328 / 270 / 3, 0.01));
-    // Each semitone a little shorter than the one before.
     expect(down(2) - down(1), lessThan(down(1)));
     expect(
       down(1) / down(8),

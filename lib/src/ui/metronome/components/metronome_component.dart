@@ -22,7 +22,6 @@ class MetronomeComponent extends StatelessWidget {
   final MetronomeSettingsEntity settings;
   final bool running;
 
-  // The beat of the bar that last sounded, or null while stopped.
   final int? beat;
 
   final VoidCallback onToggle;

@@ -3,10 +3,6 @@ import 'package:sheet_music/sheet_music.dart';
 import 'music_xml_note_model.dart';
 import 'note_values.dart';
 
-// One staff's bar drawn as a single line of notes, chords and rests, as the
-// sheet draws them: the voices are merged, and a note still sounding when
-// another starts is cut there and tied on (as music21's chordify does).
-// Accidentals are worked out again against the score's single key.
 abstract final class MergedStaffBar {
   static const _eps = NoteValues.eps;
 
@@ -17,7 +13,7 @@ abstract final class MergedStaffBar {
     required Map<int, int> keyAlters,
   }) {
     if (notes.isEmpty) {
-      return const []; // a whole-bar rest
+      return const [];
     }
     final times = {
       for (final t in [
@@ -91,7 +87,6 @@ abstract final class MergedStaffBar {
     return out;
   }
 
-  // The notes sounding from `at`, one per pitch, low to high.
   static List<MusicXmlNoteModel> _sounding(
     List<MusicXmlNoteModel> notes,
     double at,
@@ -101,7 +96,6 @@ abstract final class MergedStaffBar {
       if (n.onset <= at + _eps && n.end > at + _eps) {
         final key = (n.diatonic, n.alter);
         final kept = byPitch[key];
-        // Two voices on one pitch: the one struck here wins.
         if (kept == null || (n.onset - at).abs() < _eps) {
           byPitch[key] = n;
         }

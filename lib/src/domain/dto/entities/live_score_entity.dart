@@ -1,5 +1,3 @@
-// How a live practice is going: the notes played in time, those gone by
-// unplayed (by when they start and their pitch) and the wrong notes struck.
 final class LiveScoreEntity {
   const LiveScoreEntity({
     this.inTime = 0,

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-// The song's instruments, each in its color, ticked when you play it, with
-// what goes under one (the hands).
 class PracticeInstrumentListComponent extends StatelessWidget {
   const PracticeInstrumentListComponent({
     super.key,

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/piano_range.dart';
 
-// Where each key of an 88-key keyboard is in `size`: what the keyboard
-// draws, and what lines up with it (notes falling onto the keys).
 class PianoKeyLayout {
   PianoKeyLayout(this.size);
 
@@ -31,7 +29,6 @@ class PianoKeyLayout {
     return Rect.fromLTWH(index * whiteWidth, 0, whiteWidth, size.height);
   }
 
-  // A black key straddles the boundary after the white key below it.
   Rect blackRect(int note) {
     final boundary = (_whiteNotes.indexOf(note - 1) + 1) * whiteWidth;
     final width = whiteWidth * _blackWidthRatio;

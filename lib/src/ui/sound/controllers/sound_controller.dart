@@ -9,11 +9,6 @@ import '../../../domain/repositories/synth_repository.dart';
 import '../../sound_presets/controllers/sound_presets_controller.dart';
 import 'sound_store.dart';
 
-// What is heard, channel by channel (the player, each of the song's
-// instruments): each with its sound (a SoundFont preset or the synth piano),
-// its controls and presets.
-// It doesn't know where the notes come from, what shows them nor who else
-// listens to them: it is told "play this note on this channel".
 class SoundController {
   const SoundController(
     this.soundRepository,
@@ -66,7 +61,6 @@ class SoundController {
     }
   }
 
-  // On the hot path. Nothing sounds until a sound is ready.
   void perform(SynthChannelEntity channel, MidiEvent event) {
     final state = store.state;
     if (state is! SoundStoreReadyState) {
@@ -81,8 +75,6 @@ class SoundController {
 
   static const _previewChord = [60, 64, 67, 72];
 
-  // A C major chord while held, to hear a channel's sound as its controls
-  // change; muted or not.
   void preview(SynthChannelEntity channel, {required bool down}) {
     if (store.state is! SoundStoreReadyState) {
       return;
@@ -95,7 +87,6 @@ class SoundController {
     }
   }
 
-  // A muted channel lets go of what it sounds and plays nothing more.
   void setMuted(SynthChannelEntity channel, {required bool muted}) {
     final state = store.state;
     if (state is! SoundStoreReadyState ||
@@ -111,9 +102,6 @@ class SoundController {
     );
   }
 
-  // A channel per instrument of the song open (none without one), each on
-  // the sound closest to it, else on the player's. An instrument already
-  // there keeps its sound and controls.
   Future<void> useInstruments(List<ScoreInstrumentEntity> instruments) async {
     final state = store.state;
     if (state is! SoundStoreReadyState) {
@@ -148,14 +136,12 @@ class SoundController {
     ]);
   }
 
-  // Every control of the channel at once, as the preset has it.
   void applyPreset(SynthChannelEntity channel, SoundPresetEntity preset) {
     for (final MapEntry(:key, :value) in preset.controls.entries) {
       setControl(channel, key, value);
     }
   }
 
-  // The channel's controls as they are now, to save as a preset.
   Map<SoundControlEnum, double> controls(SynthChannelEntity channel) =>
       switch (store.state) {
         final SoundStoreReadyState state => state.channel(channel).controls,
@@ -176,8 +162,6 @@ class SoundController {
     }
   }
 
-  // The player's channel takes the sound and controls of `channel` (the
-  // instrument they play) and follows its changes; null lets it go.
   Future<void> matchInput(SynthChannelEntity? channel) async {
     store.matched = channel;
     final state = store.state;
@@ -222,7 +206,6 @@ class SoundController {
     ]);
   }
 
-  // Loads it even when it is the one playing: a new SoundFont reuses ids.
   Future<void> _loadSound(
     SynthChannelEntity channel,
     SoundEntity choice,
@@ -260,8 +243,6 @@ class SoundController {
     );
   }
 
-  // A SoundFont that reads replaces the sounds: the player gets its first
-  // one, each instrument the one closest to it.
   Future<void> chooseSoundFont({required String label}) async {
     if (store.state is! SoundStoreReadyState) {
       return;

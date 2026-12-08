@@ -9,7 +9,6 @@ class AudioOutputStore extends ChangeNotifier {
   AudioOutputEntity? _selected;
   Failure? _failure;
 
-  // Whether the outputs were asked for once: until then the menu is off.
   bool get listed => _listed;
 
   set listed(bool value) {
@@ -24,7 +23,6 @@ class AudioOutputStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Null is the system default.
   AudioOutputEntity? get selected => _selected;
 
   set selected(AudioOutputEntity? value) {
@@ -32,7 +30,6 @@ class AudioOutputStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The last problem listing or picking an output; cleared by the next try.
   Failure? get failure => _failure;
 
   set failure(Failure? value) {

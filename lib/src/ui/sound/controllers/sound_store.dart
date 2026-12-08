@@ -23,7 +23,6 @@ class SoundStore extends ChangeNotifier
     notifyListeners();
   }
 
-  // Whether the player's sound matches the instrument they play.
   bool get matching => _matching;
 
   set matching(bool value) {
@@ -31,7 +30,6 @@ class SoundStore extends ChangeNotifier
     notifyListeners();
   }
 
-  // The instrument's channel the player's follows while matching.
   SynthChannelEntity? get matched => _matched;
 
   set matched(SynthChannelEntity? value) {
@@ -52,7 +50,6 @@ sealed class SoundStoreState {
 
   factory SoundStoreState.failure(Failure failure) = SoundStoreFailureState;
 
-  // The player's channel; the song's instruments get theirs once it opens.
   factory SoundStoreState.ready({
     required List<SoundEntity> sounds,
     required SoundEntity sound,
@@ -92,16 +89,13 @@ class SoundStoreReadyState extends SoundStoreState {
   final List<SoundEntity> sounds;
   final Map<SynthChannelEntity, SoundChannelState> channels;
 
-  // A problem the sound keeps playing through.
   final Failure? failure;
 
   SoundChannelState channel(SynthChannelEntity channel) => channels[channel]!;
 
-  // The song's instruments' channels, in the score's order.
   Iterable<MapEntry<SynthChannelEntity, SoundChannelState>> get instruments =>
       channels.entries.where((e) => e.value.instrument != null);
 
-  // The same state when the event changes nothing kept, so nothing redraws.
   SoundStoreReadyState after(SynthChannelEntity channel, MidiEvent event) {
     final before = channels[channel];
     if (before == null) {
@@ -146,7 +140,6 @@ class SoundStoreReadyState extends SoundStoreState {
   }
 }
 
-// One channel's sound and controls, and the song's instrument it plays.
 final class SoundChannelState {
   const SoundChannelState({
     required this.sound,
@@ -179,10 +172,8 @@ final class SoundChannelState {
   final Map<SoundControlEnum, double> controls;
   final double pitchBend;
 
-  // Left out of playback and accompaniment: its notes don't sound.
   final bool muted;
 
-  // What shows in the menu: the sound being loaded, else the one playing.
   SoundEntity get current => loadingSound ?? sound;
 
   SoundChannelState after(MidiEvent event) => switch (event) {

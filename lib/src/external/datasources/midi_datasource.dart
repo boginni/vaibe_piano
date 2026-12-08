@@ -6,9 +6,7 @@ import 'alsa_midi_datasource.dart';
 import 'core_midi_datasource.dart';
 import 'win_mm_midi_datasource.dart';
 
-// MIDI input of one platform's system.
 abstract interface class MidiDatasource {
-  // The ALSA sequencer on Linux, WinMM on Windows, CoreMIDI on macOS.
   static MidiDatasource forThisPlatform() => Platform.isWindows
       ? WinMmMidiDatasource()
       : Platform.isMacOS
@@ -17,6 +15,5 @@ abstract interface class MidiDatasource {
 
   Future<List<MidiDeviceEntity>> listDevices();
 
-  // Errors if the device cannot be opened; cancelling closes it.
   Stream<MidiEvent> events(String deviceId);
 }

@@ -14,7 +14,6 @@ class MidiInputStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The last problem watching the devices; cleared by the next status.
   Failure? get failure => _failure;
 
   set failure(Failure? value) {

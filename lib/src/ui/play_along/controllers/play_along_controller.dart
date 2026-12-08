@@ -58,7 +58,6 @@ class PlayAlongController {
 
   static const listeningVelocity = 0.7;
 
-  // The note names come in the app's language, from the page.
   Future<void> init({
     List<String>? letterNames,
     List<String>? solfegeNames,
@@ -67,7 +66,6 @@ class PlayAlongController {
       (s) => s.copyWith(letterNames: letterNames, solfegeNames: solfegeNames),
     );
     await _showRecent();
-    // Practice goes on with the song played last, where it was left.
     final last = recentStore.songs.firstOrNull;
     if (last != null && store.state is PlayAlongStoreInitialState) {
       await load(last.path);
@@ -78,7 +76,6 @@ class PlayAlongController {
 
   void setFingering(bool on) => _updateView((s) => s.copyWith(fingering: on));
 
-  // The hands whose staves are shown (right, left); at least one stays.
   void showHands(Set<PlayAlongHandsEnum> shown) {
     if (shown.isEmpty) {
       return;
@@ -105,8 +102,6 @@ class PlayAlongController {
   void setFingeringExplanation(bool on) =>
       _updateView((s) => s.copyWith(fingeringExplanation: on));
 
-  // A request for the fingering of the loop (the whole song without one),
-  // your parts, the hand practised (both without one), onto the clipboard.
   Future<void> askFingering(FingeringRequestModeEnum mode) async {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -131,7 +126,6 @@ class PlayAlongController {
     }
   }
 
-  // The lines the last answer got wrong, asked again in safe mode.
   Future<void> copyFingeringRetry() async {
     final result = await fingeringRepository.retry();
     if (result.isFailure) {
@@ -147,7 +141,6 @@ class PlayAlongController {
     cursor.update(speed: speed);
   }
 
-  // The song's tempo at the chosen speed, in whole BPM; null with no song.
   int? get bpm => switch (store.state) {
     PlayAlongStoreReadyState(:final song) => song.timing.bpmAt(
       viewStore.state.speed,
@@ -163,7 +156,6 @@ class PlayAlongController {
     (s) => s.copyWith(zoomIndex: PlayAlongViewStoreState.defaultZoomIndex),
   );
 
-  // `label` names the files offered in the file dialog.
   Future<void> open({required String label}) async {
     final picked = await songRepository.pick(label: label);
     if (picked.isFailure) {
@@ -190,18 +182,14 @@ class PlayAlongController {
     store.state = PlayAlongStoreState.loading();
 
     final result = await songRepository.load(path);
-    // Loading remembers the song, or forgets it when its file is gone.
     await _showRecent();
     if (result.isFailure) {
       store.state = PlayAlongStoreState.failure(result.failure);
       result.failure.throwError();
     }
 
-    // The song shows without its fingering when that can't be read.
     final fingered = await fingeringRepository.apply(path, result.success);
     final song = fingered.isFailure ? result.success : fingered.success;
-    // Where its practice was left, and how it was shown, when it was; from
-    // the start otherwise.
     final placed = await songPlaceRepository.read(path);
     final place = placed.isFailure ? null : placed.success;
     if (place != null) {
@@ -254,9 +242,6 @@ class PlayAlongController {
     }
   }
 
-  // Keeps where practice of the open song is: the step waited on (where
-  // listening is), the loop, the parts, the hands, the speed, the note names,
-  // the zoom, one line or many, and the hidden clefs. Before the song closes, another opens or the app quits.
   Future<void> keepPlace() async {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -293,9 +278,6 @@ class PlayAlongController {
     ),
   );
 
-  // Once a frame, off the notes' path: the place is kept as practice moves
-  // on to another bar, or the loop or the parts change (and exactly, by
-  // keepPlace, when the song closes).
   void _keepWhenMoved(PlayAlongStoreReadyState state) {
     final saved = state.savedPlace;
     final place = _place(state);
@@ -322,8 +304,6 @@ class PlayAlongController {
     unawaited(keepPlace());
   }
 
-  // A chat assistant's answer to the last fingering request, from the
-  // clipboard: the lines that fit go onto the song and are kept.
   Future<FingeringPasteEntity?> pasteFingering() async {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -349,7 +329,6 @@ class PlayAlongController {
     _showSong(result.success);
   }
 
-  // The same song drawn anew (with other fingering), waiting where it was.
   void _showSong(SongEntity song) {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -366,8 +345,6 @@ class PlayAlongController {
     }
   }
 
-  // Anywhere, also outside the loop: playing goes back to the loop's start
-  // where it stops (see _stop).
   void startFrom(double quarters) {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -383,7 +360,6 @@ class PlayAlongController {
       return;
     }
     if (_live) {
-      // It waits on the first note; played, the song runs in tempo.
       final first = playAlongRepository.startLive(
         state.song,
         parts: state.parts,
@@ -431,8 +407,6 @@ class PlayAlongController {
     }
   }
 
-  // The loop starts at the note at the cursor (tap one on the sheet), and
-  // plays from there.
   void setLoopStart() {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -447,8 +421,6 @@ class PlayAlongController {
     startFrom(start);
   }
 
-  // The loop ends with the note at the cursor, and plays from its start.
-  // Set before the start, the two swap.
   void setLoopEnd() {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -462,8 +434,6 @@ class PlayAlongController {
     startOver();
   }
 
-  // The loop (the whole song when there is none), your parts only, onto the
-  // clipboard as `export`.
   Future<void> exportLoop(SelectionExportEnum export) async {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -483,7 +453,6 @@ class PlayAlongController {
     }
   }
 
-  // The song plays through again, from where the cursor is.
   void clearLoop() {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -493,7 +462,6 @@ class PlayAlongController {
     startFrom(state.step?.quarters ?? cursor.quarters);
   }
 
-  // With one hand practised, the song plays the other.
   void setAccompaniment(bool on) =>
       _updateView((s) => s.copyWith(accompaniment: on));
 
@@ -517,7 +485,6 @@ class PlayAlongController {
     startFrom(state.step?.quarters ?? cursor.quarters);
   }
 
-  // From the step waiting now on.
   void setHands(PlayAlongHandsEnum hands) {
     _updateView((s) => s.copyWith(hands: hands));
     final state = store.state;
@@ -526,8 +493,6 @@ class PlayAlongController {
     }
   }
 
-  // On the notes' hot path, after the sound. Restarting on mistakes, a
-  // note that isn't the step's is held as wrong until it is let go.
   void notePlayed(int note) {
     final state = store.state;
     if (state is PlayAlongStoreReadyState && _tracing(state)) {
@@ -548,8 +513,6 @@ class PlayAlongController {
     playAlongRepository.notePlayed(note);
   }
 
-  // On the notes' hot path, after the sound: letting go of the last wrong
-  // note held goes back (see _restart).
   void noteReleased(int note) {
     final state = store.state;
     if (state is PlayAlongStoreReadyState) {
@@ -566,8 +529,6 @@ class PlayAlongController {
     }
   }
 
-  // From the microphone: the line bends to the pitch heard, wherever it
-  // goes, while a note is held.
   void heard(HeardPitchEntity pitch) {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState || traces.lead == null) {
@@ -581,8 +542,6 @@ class PlayAlongController {
   bool _tracing(PlayAlongStoreReadyState state) =>
       viewStore.state.trace && !state.listening;
 
-  // The line goes on to the note struck, unless it fell silent for more
-  // than a beat; a note still held under it goes on as its own stroke.
   void _traceStruck(PlayAlongStoreReadyState state, int note) {
     final at = cursor.quarters;
     if (traces.lead == null && _silentForABeat(state)) {
@@ -617,8 +576,6 @@ class PlayAlongController {
     _drawTraces(state);
   }
 
-  // Each frame: a line silent for more than a beat ends, even while the
-  // cursor waits.
   void _traceSilence(PlayAlongStoreReadyState state) {
     if (traces.lead == null &&
         traces.line.isNotEmpty &&
@@ -643,8 +600,6 @@ class PlayAlongController {
       ..stop();
   }
 
-  // Points of (quarter notes, pitch), on the staff of the first of your
-  // parts their first note fits.
   ScoreTraceEntity _stroke(
     PlayAlongStoreReadyState state,
     List<(double, double)> points,
@@ -686,7 +641,6 @@ class PlayAlongController {
     }
   }
 
-  // Back to the start of the loop, or of the bar, in the new mode.
   void setPracticeMode(PracticeModeEnum mode) {
     if (mode == viewStore.state.mode) {
       return;
@@ -700,8 +654,6 @@ class PlayAlongController {
 
   bool get _live => viewStore.state.mode == PracticeModeEnum.live;
 
-  // How far from when a note starts it still counts as in time: 0.2 s,
-  // as quarter notes at the song's tempo and speed.
   static const _inTime = 0.2;
 
   double _window() {
@@ -709,8 +661,6 @@ class PlayAlongController {
     return timing == null ? 0 : _inTime * timing.bpm / 60 * cursor.speed;
   }
 
-  // On the notes' hot path, live: the first right note starts the song;
-  // a note not due now is held as wrong.
   void _strike(PlayAlongStoreReadyState state, int note) {
     final inTime = playAlongRepository.strike(
       note,
@@ -727,7 +677,6 @@ class PlayAlongController {
     );
   }
 
-  // Each frame, live: the notes gone by unplayed are missed.
   void _judgePassed(double at) {
     final missed = playAlongRepository.pass(at, window: _window());
     final state = store.state;
@@ -749,8 +698,6 @@ class PlayAlongController {
     }
   }
 
-  // To the loop's start, or without a loop, the start of the bar the
-  // mistake was in.
   void _restart() {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -765,8 +712,6 @@ class PlayAlongController {
     startFrom(((at + 1e-6) / beats).floor() * beats.toDouble());
   }
 
-  // The song plays its parts from the cursor, through the sound: advance
-  // returns the notes to play.
   void listen() {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState || state.listening) {
@@ -777,7 +722,6 @@ class PlayAlongController {
     cursor.update(until: _stop(state, cursor.quarters), playing: true);
   }
 
-  // Back to waiting, from where the cursor is. Returns the notes to let go.
   List<SongEventEntity> stopListening() {
     final released = _releaseHeard();
     final state = store.state;
@@ -797,10 +741,6 @@ class PlayAlongController {
     return const [];
   }
 
-  // Called every frame: the cursor runs at the song's tempo, up to the step
-  // waiting to be played, and back to the loop's start at its end. While
-  // listening, or playing the other hand, it returns the notes to play and
-  // let go on the way.
   List<SongEventEntity> advance(Duration by) {
     final timing = cursor.timing;
     final state = store.state;
@@ -863,8 +803,6 @@ class PlayAlongController {
     return events;
   }
 
-  // Lets go of the notes heard that have ended at `quarters`, or that a
-  // jump left behind; of all of them with `all`.
   void _letGo(
     List<SongEventEntity> events,
     double quarters, {
@@ -877,9 +815,6 @@ class PlayAlongController {
     return over;
   });
 
-  // Which notes the song plays itself: every instrument's while listening,
-  // the other hand's of your instruments while one hand is practised with
-  // it on; null for none.
   bool Function(PlayAlongNoteEntity note)? _heard(
     PlayAlongStoreReadyState state,
   ) {
@@ -903,16 +838,12 @@ class PlayAlongController {
         others.contains(n.part) || (yours.contains(n.part) && otherHand(n));
   }
 
-  // The caller lets go of whatever listening left sounding (see
-  // stopListening).
   void close() {
     stop();
     _clearTraces();
     store.state = PlayAlongStoreState.initial();
   }
 
-  // The list only helps to open a song again: when it can't be read, the
-  // failure is raised without taking the song's place.
   Future<void> _showRecent() async {
     final result = await songRepository.recent();
     if (result.isFailure) {
@@ -936,13 +867,9 @@ class PlayAlongController {
     return released;
   }
 
-  // Where playing from `quarters` stops (and goes back to the loop's start,
-  // when there is one): the loop's end, or the song's from past it.
   static double _stop(PlayAlongStoreReadyState state, double quarters) =>
       state.loopEnd != null && quarters < state.until ? state.until : state.end;
 
-  // When the note at the cursor starts: the step waiting, or the last note
-  // the cursor has reached.
   double _noteAt(PlayAlongStoreReadyState state) {
     if (state.step case final step? when !state.listening) {
       return step.quarters;
@@ -982,9 +909,6 @@ class PlayAlongController {
     hiddenStaves: score == null ? const {} : _staves(score, view.hiddenHands),
   );
 
-  // The staves of those hands, as the steps tell them apart: on a part of
-  // two or more staves the top one is the right hand's and the others the
-  // left's; a part of one staff is either hand's, so it stays.
   static Set<int> _staves(ScoreEntity score, Set<PlayAlongHandsEnum> hands) {
     if (hands.isEmpty) {
       return const {};
@@ -1006,7 +930,6 @@ class PlayAlongController {
     };
   }
 
-  // The piano parts, or the first one with pitches when there is none.
   static Set<String> _yours(SongEntity song) {
     final pitched = song.parts.where(song.isPitched);
     final pianos = pitched
@@ -1024,8 +947,6 @@ class PlayAlongController {
     if (state is! PlayAlongStoreReadyState) {
       return;
     }
-    // Played before the cursor got there: it jumps to what was played, so
-    // it never waits on notes already done.
     final played = state.step;
     final quarters = played != null && cursor.quarters < played.quarters
         ? played.quarters

@@ -6,9 +6,6 @@ import '../../../domain/dto/entities/song_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import 'play_along_loop_component.dart';
 
-// How the song goes: listen, the metronome on its beats, the loop, start
-// over and close. The speed and what is practised are in the song panel,
-// how the sheet looks in the settings.
 class PlayAlongTransportComponent extends StatelessWidget {
   const PlayAlongTransportComponent({
     super.key,
@@ -50,8 +47,6 @@ class PlayAlongTransportComponent extends StatelessWidget {
     final l10n = context.l10n;
     return Row(
       children: [
-        // With both side panels open the bar is narrow: it scrolls rather
-        // than overflow.
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,

@@ -20,14 +20,12 @@ class SoundMenuComponent extends StatelessWidget {
   final SoundEntity? current;
   final bool loading;
 
-  // Null while no sound is ready.
   final ValueChanged<SoundEntity>? onSelect;
   final VoidCallback? onChooseSoundFont;
 
   @override
   Widget build(BuildContext context) {
     final onSelect = this.onSelect;
-    // Families in the order their first sound appears.
     final families = <SoundFamilyEnum, List<SoundEntity>>{};
     for (final sound in sounds) {
       families.putIfAbsent(sound.family, () => []).add(sound);

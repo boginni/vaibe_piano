@@ -1,7 +1,5 @@
 import 'package:sheet_music/sheet_music.dart';
 
-// Fingering as kept: a finger per note key, which names one note of a score
-// by its staff, when it starts and its written pitch.
 abstract final class FingeringScoreModel {
   static String key(int staff, double quarters, ScoreNoteEntity note) =>
       '$staff:${quarters.toStringAsFixed(4)}:${writtenPitch(note)}';
@@ -11,7 +9,6 @@ abstract final class FingeringScoreModel {
       const [0, 2, 4, 5, 7, 9, 11][note.step] +
       note.alter;
 
-  // `score` with exactly these fingers on its notes.
   static ScoreEntity apply(ScoreEntity score, Map<String, String> fingers) =>
       ScoreEntity(
         sharps: score.sharps,

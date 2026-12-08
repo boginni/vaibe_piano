@@ -8,13 +8,9 @@ import '../dto/models/midi_device_model.dart';
 import '../dto/models/midi_event_model.dart';
 import 'midi_datasource.dart';
 
-// The ALSA sequencer through the alsa-utils tools, so no native library is
-// needed. Unlike the raw device nodes, which only one reader can hold,
-// sequencer ports can be shared with other apps (Web MIDI, a DAW...).
 class AlsaMidiDatasource implements MidiDatasource {
   const AlsaMidiDatasource();
 
-  // Keeps the tools' output in the format the parsers expect.
   static const _environment = {'LC_ALL': 'C'};
 
   @override
@@ -35,7 +31,6 @@ class AlsaMidiDatasource implements MidiDatasource {
     return MidiDeviceModel.listFromAconnect(result.stdout as String);
   }
 
-  // Cancelling kills aseqdump.
   @override
   Stream<MidiEvent> events(String deviceId) {
     Process? process;

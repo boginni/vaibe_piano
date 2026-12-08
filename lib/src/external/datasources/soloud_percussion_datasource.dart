@@ -19,7 +19,6 @@ class SoloudPercussionDatasource {
     }
   }
 
-  // Does nothing until loaded.
   void hit(PercussionEnum voice, double volume) {
     final source = _sources[voice];
     if (source == null) {

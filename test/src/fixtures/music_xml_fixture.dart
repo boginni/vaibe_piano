@@ -1,8 +1,3 @@
-// A two-staff piano in 3/4 with G major's sharp, at 90 BPM:
-// - a quarter-note pickup (D5);
-// - bar 1: the right hand's two voices, B4 held as a half note under C5
-//   then D5, an F natural with its sign, a grace note to skip;
-// - the left hand a G2-D3 chord, then a rest.
 String musicXmlFixture({String title = 'Minuet'}) =>
     '''
 <?xml version="1.0" encoding="UTF-8"?>

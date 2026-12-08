@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// The SoundFont file the player chose, kept between runs.
 class SoundFontFileDatasource {
   const SoundFontFileDatasource(this.preferences);
 

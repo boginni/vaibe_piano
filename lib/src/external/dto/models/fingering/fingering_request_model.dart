@@ -6,8 +6,6 @@ import '../../../../domain/dto/entities/song_entity.dart';
 import '../play_along_step_model.dart';
 import 'fingering_score_model.dart';
 
-// One note or chord struck: what an answer gives a finger (a chord, one per
-// note). `keys` and `pitches` go lowest first.
 class FingeringItemModel {
   const FingeringItemModel({required this.keys, required this.pitches});
 
@@ -23,7 +21,6 @@ class FingeringItemModel {
   Map<String, dynamic> toJson() => {'keys': keys, 'pitches': pitches};
 }
 
-// One line of the request, `bar.beat: notes`, under its hand.
 class FingeringLineModel {
   const FingeringLineModel({
     required this.hand,
@@ -45,15 +42,12 @@ class FingeringLineModel {
 
   final String hand;
 
-  // bar.beat, as 8.1 or 7.4.75.
   final String place;
 
-  // As written in the request: G5 Bb5 E5, or C4(1/2) r(1/2).
   final String notes;
 
   final List<FingeringItemModel> items;
 
-  // What starts its answer line: RH 8.1.
   String get answerKey => '$hand $place';
 
   Map<String, dynamic> toJson() => {
@@ -64,9 +58,6 @@ class FingeringLineModel {
   };
 }
 
-// A fingering request in the compact format: the notes of a selection line
-// by line, a beat (a quarter note) at a time, and how to answer. Kept to
-// check the answer against (FingeringAnswerModel).
 class FingeringRequestModel {
   const FingeringRequestModel({
     required this.path,
@@ -92,25 +83,20 @@ class FingeringRequestModel {
         isRetry: json['isRetry'] as bool? ?? false,
       );
 
-  // The song file it was asked for.
   final String path;
 
   final String title;
 
-  // Key, time and tempo, for the PIECE line.
   final String details;
 
   final FingeringRequestModeEnum mode;
   final bool explain;
   final List<FingeringLineModel> lines;
 
-  // Asking again for lines that failed: they aren't asked a third time.
   final bool isRetry;
 
   static const _sameTime = 1e-6;
 
-  // Scores store positions rounded (1.167, lengths of 0.17): within this,
-  // in beats, notes count as at the same time.
   static const _rounding = 0.01;
 
   Map<String, dynamic> toJson() => {
@@ -123,7 +109,6 @@ class FingeringRequestModel {
     'isRetry': isRetry,
   };
 
-  // The same request for only `lines`, in safe mode, without explanation.
   FingeringRequestModel retry(List<FingeringLineModel> lines) =>
       FingeringRequestModel(
         path: path,
@@ -172,8 +157,6 @@ class FingeringRequestModel {
     );
   }
 
-  // The staff's elements from the selection, a line per beat: each starts
-  // at a struck note and takes what else starts before the next beat.
   static List<FingeringLineModel> _lines(
     ScoreEntity score,
     int s,
@@ -220,7 +203,6 @@ class FingeringRequestModel {
   ) {
     final start = group.first.start;
     final each = 1 / group.length;
-    // Evenly across the one beat it starts on: no lengths needed.
     final even =
         (start - start.roundToDouble()).abs() < _rounding &&
         group.every(_struck) &&
@@ -285,7 +267,6 @@ class FingeringRequestModel {
 
   static const _denominators = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48];
 
-  // The simplest fraction within rounding of `beats`.
   static String _fraction(double beats) {
     for (final d in _denominators) {
       final n = (beats * d).round();
@@ -308,7 +289,6 @@ class FingeringRequestModel {
     return '${'CDEFGAB'[n.step]}$accidental${n.octave}';
   }
 
-  // All the answer needs: which notes are sharp or flat is already written.
   static String _key(int sharps) => switch (sharps) {
     0 => 'no sharps or flats',
     1 => '1 sharp',
@@ -317,7 +297,6 @@ class FingeringRequestModel {
     _ => '${-sharps} flats',
   };
 
-  // The prompt to paste into the chat.
   String write() {
     final bars = lines.map(
       (l) => int.parse(l.place.split('.').first),

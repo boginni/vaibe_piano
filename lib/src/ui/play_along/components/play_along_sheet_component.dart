@@ -25,14 +25,12 @@ class PlayAlongSheetComponent extends StatelessWidget {
   final double? loopStart;
   final double? loopEnd;
 
-  // The lines run no wider than this, centred on the paper.
   final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
       color: sheetPaper,
-      // The view lays out every line; scrolling them is left to its host.
       child: SingleChildScrollView(
         child: Center(
           child: ConstrainedBox(
@@ -56,7 +54,6 @@ class PlayAlongSheetComponent extends StatelessWidget {
     );
   }
 
-  // The sheet is always dark: the colors come from its own scheme.
   List<ScoreMarkerEntity> _loopMarkers(ColorScheme sheet) => [
     if (loopStart case final start?)
       ScoreMarkerEntity(quarters: start, color: sheet.onSurface),

@@ -4,7 +4,6 @@ abstract final class ComputerKeyboardMap {
   static const pedal = PhysicalKeyboardKey.space;
   static const metronome = PhysicalKeyboardKey.keyM;
 
-  // One octave from middle C, laid out like piano keys.
   static final Map<PhysicalKeyboardKey, int> notes = {
     PhysicalKeyboardKey.keyA: 60,
     PhysicalKeyboardKey.keyW: 61,

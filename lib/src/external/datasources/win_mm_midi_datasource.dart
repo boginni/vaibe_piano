@@ -9,10 +9,6 @@ import '../../domain/dto/entities/midi_event.dart';
 import '../dto/models/midi_event_model.dart';
 import 'midi_datasource.dart';
 
-// Windows' own MIDI input (WinMM) through FFI, so no native plugin is needed.
-// A device is its index in WinMM's list, which shifts as devices come and
-// go: the id carries the name too, so another device at that index is
-// another device.
 class WinMmMidiDatasource implements MidiDatasource {
   WinMmMidiDatasource();
 
@@ -41,8 +37,6 @@ class WinMmMidiDatasource implements MidiDatasource {
     late final StreamController<MidiEvent> controller;
 
     void open() {
-      // WinMM calls back on its own thread: a listener posts each message to
-      // this isolate.
       final listener = callback = NativeCallable<MIDIINPROC>.listener((
         int device,
         int message,

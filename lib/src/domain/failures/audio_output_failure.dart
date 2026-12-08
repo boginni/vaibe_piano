@@ -22,10 +22,8 @@ class AudioOutputFailure extends Failure {
     required StackTrace stackTrace,
   }) : super(stackTrace);
 
-  // Null is the system default.
   final AudioOutputEntity? output;
 
-  // What plays the sound after falling back.
   final AudioOutputEntity? inUse;
 
   final Object error;

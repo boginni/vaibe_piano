@@ -25,7 +25,6 @@ class SongPlaceModel extends SongPlaceEntity {
     loopStart: (json['loopStart'] as num?)?.toDouble(),
     loopEnd: (json['loopEnd'] as num?)?.toDouble(),
     parts: {...(json['parts'] as List).cast<String>()},
-    // Kept before these were: as the app starts.
     hands:
         PlayAlongHandsEnum.values.asNameMap()[json['hands']] ??
         PlayAlongHandsEnum.both,

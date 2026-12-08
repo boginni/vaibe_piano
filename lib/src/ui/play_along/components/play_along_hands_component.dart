@@ -3,9 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/play_along_hands_enum.dart';
 
-// The hands waited on: left and right go together (both are waited on), and
-// "either" lets go of both (one hand's notes are enough). Letting go of the
-// last hand is "either".
 class PlayAlongHandsComponent extends StatelessWidget {
   const PlayAlongHandsComponent({
     super.key,

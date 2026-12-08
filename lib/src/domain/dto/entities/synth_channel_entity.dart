@@ -1,6 +1,3 @@
-// A line through the synth with its own sound, controls, sustain and notes
-// sounding: what the player plays, and each instrument of the song. The same
-// note on two channels sounds twice, each its own way.
 final class SynthChannelEntity {
   const SynthChannelEntity._(this.id, this.part);
 
@@ -10,7 +7,6 @@ final class SynthChannelEntity {
 
   final String id;
 
-  // The song's part it plays; null for the player's.
   final String? part;
 
   @override

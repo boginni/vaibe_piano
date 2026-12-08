@@ -19,8 +19,6 @@ class MidiShortcutsController {
     store.state = store.state.copyWith(keys: result.success);
   }
 
-  // The next key pressed on the MIDI keyboard becomes the shortcut's; asked
-  // again, it stops waiting.
   void learn(MidiShortcutEnum shortcut) => store.state = store.state.copyWith(
     learning: () => store.state.learning == shortcut ? null : shortcut,
   );
@@ -33,9 +31,6 @@ class MidiShortcutsController {
     await _save();
   }
 
-  // On the MIDI hot path, before the sound: whether the event is a
-  // shortcut's key (or the key being learnt), so it doesn't sound. onShortcut
-  // gets the shortcut a key press fires.
   bool handle(MidiEvent event, void Function(MidiShortcutEnum) onShortcut) {
     final state = store.state;
     switch (event) {
@@ -49,7 +44,6 @@ class MidiShortcutsController {
             },
             learning: () => null,
           );
-          // Saving is off the hot path; a failure surfaces on its own.
           unawaited(_save());
           return true;
         }

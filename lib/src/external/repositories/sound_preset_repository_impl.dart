@@ -20,7 +20,6 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
   };
 
   static final builtIn = [
-    // Every control as it starts: the sound as recorded.
     SoundPresetEntity(
       builtIn: BuiltInSoundPresetEnum.piano,
       controls: _with({}),

@@ -5,7 +5,6 @@ import '../../../domain/dto/entities/sound_control_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_control_extensions.dart';
 
-// The sliders follow the knobs and wheels of a connected MIDI keyboard.
 class SoundControlsComponent extends StatelessWidget {
   const SoundControlsComponent({
     super.key,
@@ -18,7 +17,6 @@ class SoundControlsComponent extends StatelessWidget {
   final Map<SoundControlEnum, double> controls;
   final double pitchBend;
 
-  // Null while no sound is ready.
   final void Function(SoundControlEnum control, double value)? onControl;
   final ValueChanged<double>? onPitchBend;
 
@@ -105,7 +103,6 @@ class _ControlRow extends StatelessWidget {
   }
 }
 
-// Upright, as the wheel on a keyboard; like it, it springs back when let go.
 class _PitchBend extends StatelessWidget {
   const _PitchBend({required this.value, required this.onChanged});
 

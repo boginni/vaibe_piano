@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-// Per song file, where its practice was left (SongPlaceModel).
 class SongPlacesDatasource {
   const SongPlacesDatasource(this.preferences);
 

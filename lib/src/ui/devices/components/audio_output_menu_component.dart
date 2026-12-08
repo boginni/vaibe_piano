@@ -18,11 +18,9 @@ class AudioOutputMenuComponent extends StatelessWidget {
 
   final List<AudioOutputEntity> outputs;
 
-  // Null is the system default.
   final AudioOutputEntity? selected;
   final Failure? failure;
 
-  // Null while the audio engine is not running.
   final VoidCallback? onOpen;
   final ValueChanged<AudioOutputEntity?>? onSelect;
 
@@ -42,7 +40,6 @@ class AudioOutputMenuComponent extends StatelessWidget {
     );
 
     return MenuAnchor(
-      // Outputs come and go, so look again each time the menu opens.
       onOpen: onOpen,
       menuChildren: [
         item(null),

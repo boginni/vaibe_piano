@@ -1,8 +1,8 @@
 import 'package:custom_go_router/custom_go_router.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:go_router/go_router.dart' hide ShellRoute;
 
-import '../practice/practice_route.dart';
+import '../shell/shell_route.dart';
 
 class AppRoutes {
   AppRoutes();
@@ -13,11 +13,11 @@ class AppRoutes {
 
   GoRouter get routes {
     return _router ??= GoRouter(
-      initialLocation: PracticeRoute().toPath(),
+      initialLocation: ShellRoute().toPath(),
       navigatorKey: navigatorKey,
       routes: [
         CustomGoRoute(
-          config: PracticeRouteConfig(),
+          config: ShellRouteConfig(),
         ),
       ],
     );

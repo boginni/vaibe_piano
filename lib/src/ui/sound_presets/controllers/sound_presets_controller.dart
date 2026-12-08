@@ -2,7 +2,6 @@ import '../../../domain/dto/entities/sound_control_enum.dart';
 import '../../../domain/repositories/sound_preset_repository.dart';
 import 'sound_presets_store.dart';
 
-// The list of presets. Applying one is the sound's: SoundController.applyPreset.
 class SoundPresetsController {
   const SoundPresetsController(this.repository, {required this.store});
 
@@ -13,7 +12,6 @@ class SoundPresetsController {
 
   void startNaming() => store.name.clear();
 
-  // Saves the controls under the name typed; a blank name saves nothing.
   Future<void> save(Map<SoundControlEnum, double> controls) async {
     final name = store.name.text.trim();
     if (name.isEmpty) {

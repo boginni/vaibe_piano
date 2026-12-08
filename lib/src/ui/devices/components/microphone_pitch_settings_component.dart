@@ -5,8 +5,6 @@ import '../../../domain/dto/entities/pitch_detection_method_enum.dart';
 import '../../../domain/dto/entities/pitch_settings_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 
-// How the microphone's pitch is found and cleaned: the method, then each
-// rule with what it does; a rule at its lowest is off.
 class MicrophonePitchSettingsComponent extends StatelessWidget {
   const MicrophonePitchSettingsComponent({
     super.key,

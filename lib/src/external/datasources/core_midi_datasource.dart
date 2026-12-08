@@ -5,9 +5,6 @@ import '../../domain/dto/entities/midi_event.dart';
 import '../dto/models/midi_event_model.dart';
 import 'midi_datasource.dart';
 
-// macOS's CoreMIDI, read in the runner (macos/Runner/CoreMidiInput.swift):
-// its callback can't reach Dart through FFI. A device is a source's CoreMIDI
-// unique id, which stays the same while it comes and goes.
 class CoreMidiDatasource implements MidiDatasource {
   const CoreMidiDatasource();
 

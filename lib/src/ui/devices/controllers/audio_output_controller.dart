@@ -9,7 +9,6 @@ class AudioOutputController {
   final AudioOutputRepository repository;
   final AudioOutputStore store;
 
-  // Listing can stall playback: only on demand, never on a timer.
   Future<void> refresh() async {
     final result = await repository.listOutputs();
     store.listed = true;
@@ -23,8 +22,6 @@ class AudioOutputController {
     store.failure = null;
   }
 
-  // Goes back to the output kept from an earlier run, once listed, if it
-  // is still there; else stays on the system default.
   Future<void> restore() async {
     final saved = await repository.savedOutput();
     if (saved.isFailure) {

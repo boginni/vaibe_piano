@@ -7,7 +7,6 @@ import '../../domain/dto/entities/synth_channel_entity.dart';
 import '../../domain/repositories/synth_repository.dart';
 import '../datasources/soloud_keys_datasource.dart';
 
-// On the hot path (event to sound): keep every method synchronous.
 class SynthRepositoryImpl implements SynthRepository {
   SynthRepositoryImpl(this.keys);
 
@@ -33,7 +32,6 @@ class SynthRepositoryImpl implements SynthRepository {
   }
 }
 
-// The sustain rules, for one channel.
 class _Channel {
   _Channel(this.keys);
 
@@ -41,7 +39,6 @@ class _Channel {
   static const double _maxCutoff = 16000;
   static const double _minResonance = 0.7;
   static const double _maxResonance = 6;
-  // The filter's own ceiling.
   static const double _topResonance = 20;
   static const double _bendRange = 2;
 
@@ -91,7 +88,6 @@ class _Channel {
     keys.setPitchBend(0);
   }
 
-  // Loudness is perceived roughly as a power of amplitude, so curve it.
   double _volumeOf(double velocity) =>
       0.08 + 0.92 * math.pow(velocity.clamp(0.0, 1.0), 1.6);
 
@@ -100,10 +96,8 @@ class _Channel {
       case .volume:
         keys.setVolume(SoundControlEnum.volumeGain(amount));
       case .cutoff:
-        // Pitch is heard logarithmically, so sweep the filter that way too.
         keys.setCutoff(_minCutoff * math.pow(_maxCutoff / _minCutoff, amount));
       case .resonance:
-        // Past 100% it goes on up to the filter's own limit.
         keys.setResonance(
           amount <= 1
               ? _minResonance * math.pow(_maxResonance / _minResonance, amount)
@@ -119,8 +113,6 @@ class _Channel {
       case .delay:
         keys.setEchoMix(0.5 * amount);
       case .reverb:
-        // Past 100% the mix goes on to all reverb, and the room grows larger
-        // and brighter: a cathedral.
         final beyond = math.max(0.0, amount - 1);
         keys
           ..setReverbMix(0.5 * amount)

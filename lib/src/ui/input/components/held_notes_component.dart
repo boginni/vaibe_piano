@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/note_name.dart';
 import '../../app/extensions/context_extensions.dart';
 
-// The notes being played, large; while there are none, how to play them.
 class HeldNotesComponent extends StatelessWidget {
   const HeldNotesComponent({
     super.key,
@@ -13,7 +12,6 @@ class HeldNotesComponent extends StatelessWidget {
 
   final Set<int> notes;
 
-  // One line per way to play that is on right now.
   final List<String> hints;
 
   @override

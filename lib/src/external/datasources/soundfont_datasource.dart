@@ -3,9 +3,6 @@ import 'dart:typed_data';
 
 import 'package:music_synth/music_synth.dart';
 
-// The SoundFont file chosen, as music_synth's key sampler: parsing it takes
-// seconds and a worker isolate, so the latest file stays open. Keep this
-// datasource a singleton.
 class SoundFontDatasource {
   SoundFontDatasource();
 
@@ -13,8 +10,6 @@ class SoundFontDatasource {
   SoundFontKeySampler? _sampler;
   List<SynthInstrumentEntity> _instruments = const [];
 
-  // Parses the file unless it is the one already open. A file that fails to
-  // parse leaves the one open before in place.
   Future<List<SynthInstrumentEntity>> open(String path) async {
     if (path == _path && _sampler != null) {
       return _instruments;
@@ -37,7 +32,6 @@ class SoundFontDatasource {
     return instruments;
   }
 
-  // Keys the instrument has no sound for are null.
   Future<List<KeySampleEntity?>> render(
     SynthInstrumentEntity instrument,
     int lowest,

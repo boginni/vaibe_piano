@@ -2,8 +2,6 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-// Per song file, a finger per note key (see FingeringScoreModel.key), and
-// the fingering requests whose answers are still to come.
 class FingeringsDatasource {
   const FingeringsDatasource(this.preferences);
 
@@ -29,13 +27,11 @@ class FingeringsDatasource {
   static const _requestKey = 'fingering_request';
   static const _retryKey = 'fingering_retry';
 
-  // The last request copied, to check its answer against.
   Future<Map<String, dynamic>?> readRequest() => _json(_requestKey);
 
   Future<void> writeRequest(Map<String, dynamic> request) =>
       preferences.setString(_requestKey, jsonEncode(request));
 
-  // The request for the lines the last answer got wrong, until copied.
   Future<Map<String, dynamic>?> readRetry() => _json(_retryKey);
 
   Future<void> writeRetry(Map<String, dynamic>? retry) => retry == null

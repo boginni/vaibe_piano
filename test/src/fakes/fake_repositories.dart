@@ -34,8 +34,8 @@ import 'package:vaibe_piano/src/domain/repositories/synth_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/play_along_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/song_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/sound_repository.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/practice_view_entity.dart';
-import 'package:vaibe_piano/src/domain/repositories/practice_view_repository.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/screen_view_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/screen_view_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/synth_channel_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/score_instrument_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/microphone_input_repository.dart';
@@ -73,7 +73,6 @@ class FakeSoundRepository implements SoundRepository {
     return const Result.success();
   }
 
-  // By instrument name: the sound closest to it.
   final Map<String, SoundEntity> matches = {};
   final List<SynthChannelEntity> dropped = [];
 
@@ -93,7 +92,6 @@ class FakeSynthRepository implements SynthRepository {
   final List<SynthChannelEntity> released = [];
   int releases = 0;
 
-  // Every channel's events, in order.
   List<MidiEvent> get performed => [for (final (_, e) in performedOn) e];
 
   List<MidiEvent> performedBy(SynthChannelEntity channel) => [
@@ -289,17 +287,17 @@ class FakeMidiShortcutRepository implements MidiShortcutRepository {
   }
 }
 
-class FakePracticeViewRepository implements PracticeViewRepository {
-  Result<PracticeViewEntity> loaded = const Result.success(
-    PracticeViewEntity(),
+class FakeScreenViewRepository implements ScreenViewRepository {
+  Result<ScreenViewEntity> loaded = const Result.success(
+    ScreenViewEntity(),
   );
-  final List<PracticeViewEntity> saved = [];
+  final List<ScreenViewEntity> saved = [];
 
   @override
-  Future<Result<PracticeViewEntity>> load() async => loaded;
+  Future<Result<ScreenViewEntity>> load() async => loaded;
 
   @override
-  Future<Result<void>> save(PracticeViewEntity view) async {
+  Future<Result<void>> save(ScreenViewEntity view) async {
     saved.add(view);
     return const Result.success();
   }
@@ -346,7 +344,6 @@ class FakeSoundPresetRepository implements SoundPresetRepository {
 }
 
 class FakeFingeringRepository implements FingeringRepository {
-  // What pasting puts on the song; the song as it was when null.
   SongEntity? pasted;
   int notes = 0;
   int failed = 0;

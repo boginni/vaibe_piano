@@ -7,10 +7,8 @@ class SoundPresetsStore extends ChangeNotifier
     implements ValueListenable<List<SoundPresetEntity>> {
   List<SoundPresetEntity> _presets = const [];
 
-  // The name typed for the preset being saved.
   final name = TextEditingController();
 
-  // The built-in presets, then the saved ones.
   List<SoundPresetEntity> get presets => _presets;
 
   set presets(List<SoundPresetEntity> value) {

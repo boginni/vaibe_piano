@@ -24,8 +24,6 @@ ScoreNoteEntity _note(int step, int octave, {TieEnum tie = TieEnum.none}) =>
       tie: tie,
     );
 
-// Two bars of 4/4 at 120 BPM. The piano (a grand staff) plays C4 over C3,
-// D4, then E4-G4 tied into bar 2 over a G2; drums hit on the first beat.
 SongEntity songFixture() => SongEntity(
   title: 'Fixture',
   timing: const TimingEntity(bpm: 120, beatsPerBar: 4, lead: 0, steady: true),

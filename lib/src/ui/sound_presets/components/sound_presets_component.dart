@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/built_in_sound_preset_enum.dart';
 import '../../../domain/dto/entities/sound_preset_entity.dart';
 
-// A menu of the presets: built in first, then the saved ones (each can be
-// deleted), and saving the controls as they are now under a name.
 class SoundPresetsComponent extends StatelessWidget {
   const SoundPresetsComponent({
     super.key,

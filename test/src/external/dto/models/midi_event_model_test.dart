@@ -74,7 +74,6 @@ void main() {
     });
     expect(knob(74, 0).value, 0.0);
     expect(knob(74, 127).value, 1.0);
-    // A whole turn reaches past 100% where the control goes there.
     expect(knob(91, 127).value, 2.0);
   });
 

@@ -55,7 +55,6 @@ sealed class PlayAlongStoreState {
   );
 }
 
-// No song open: before one opens and after it closes.
 class PlayAlongStoreInitialState extends PlayAlongStoreState {
   const PlayAlongStoreInitialState();
 }
@@ -88,51 +87,34 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
 
   static const _unchanged = Object();
 
-  // The song's file.
   final String path;
 
   final SongEntity song;
 
-  // The parts being played along with; the others are only shown.
   final Set<String> parts;
 
-  // The notes of `parts`, heard while listening.
   final List<PlayAlongNoteEntity> notes;
 
-  // The step to play now; null once the song is played through.
   final PlayAlongStepEntity? step;
 
-  // The song plays itself instead of waiting.
   final bool listening;
 
-  // When the loop's first note starts, in quarter notes; null for the
-  // song's start.
   final double? loopStart;
 
-  // When its last note starts; null for no loop.
   final double? loopEnd;
 
-  // Keys held that were not the step's, while restarting on mistakes.
   final Set<int> wrongNotes;
 
-  // The notes of the step played last: struck late or again, they are part
-  // of that moment, not mistakes.
   final Set<int> justPlayed;
 
-  // Where practice was last kept: the place is kept again once it moves on
-  // to another bar, or the loop or the parts change.
   final SongPlaceEntity? savedPlace;
 
-  // Practising live: how it is going since it started (or the loop came
-  // round).
   final LiveScoreEntity live;
 
   double get end => (song.score.bars * song.score.beatsPerBar).toDouble();
 
   double get from => loopStart ?? 0;
 
-  // Where playing goes back to the loop's start: at the next note after its
-  // last one, so that one is played and heard whole.
   double get until {
     final last = loopEnd;
     if (last == null) {

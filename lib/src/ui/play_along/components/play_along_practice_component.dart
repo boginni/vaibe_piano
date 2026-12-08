@@ -6,8 +6,6 @@ import '../../../domain/dto/entities/practice_mode_enum.dart';
 import '../../../domain/dto/entities/song_entity.dart';
 import '../controllers/play_along_view_store.dart';
 
-// How you practise: the song waiting on your notes or running in tempo,
-// accompaniment and restarting on mistakes (only while it waits).
 class PlayAlongPracticeComponent extends StatelessWidget {
   const PlayAlongPracticeComponent({
     super.key,
@@ -29,8 +27,6 @@ class PlayAlongPracticeComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // Something to accompany: an instrument you don't play, or the other
-    // hand when you practise one.
     final oneHand =
         view.hands == PlayAlongHandsEnum.right ||
         view.hands == PlayAlongHandsEnum.left;

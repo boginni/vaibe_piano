@@ -1,6 +1,17 @@
 abstract final class NoteName {
   static const _letters = [
-    'C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B', //
+    'C',
+    'C♯',
+    'D',
+    'D♯',
+    'E',
+    'F',
+    'F♯',
+    'G',
+    'G♯',
+    'A',
+    'A♯',
+    'B',
   ];
 
   static int octave(int note) => note ~/ 12 - 1;

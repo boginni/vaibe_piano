@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-// The microphone's pitch settings, as JSON; none until they are changed.
 class PitchSettingsDatasource {
   const PitchSettingsDatasource(this.preferences);
 

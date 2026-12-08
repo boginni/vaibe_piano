@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/microphone_entity.dart';
 import '../../app/extensions/failure_extensions.dart';
 
-// The microphone as an input, on or off, and which one: it plays the notes
-// it hears as keys would, without the synth (you hear your own instrument).
 class MicrophoneInputComponent extends StatelessWidget {
   const MicrophoneInputComponent({
     super.key,
@@ -26,7 +24,6 @@ class MicrophoneInputComponent extends StatelessWidget {
   final ValueChanged<bool> onListening;
   final List<MicrophoneEntity> microphones;
   final MicrophoneEntity? selected;
-  // Microphones come and go: they are listed again as the menu opens.
   final VoidCallback onOpen;
   final ValueChanged<MicrophoneEntity?> onSelect;
 

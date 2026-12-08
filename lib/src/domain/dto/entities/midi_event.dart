@@ -9,7 +9,6 @@ class NoteOn extends MidiEvent {
 
   final int note;
 
-  // From 0.0 to 1.0.
   final double velocity;
 }
 
@@ -30,13 +29,11 @@ class ControlChange extends MidiEvent {
 
   final SoundControlEnum control;
 
-  // From 0.0 to 1.0.
   final double value;
 }
 
 class PitchBend extends MidiEvent {
   const PitchBend(this.amount);
 
-  // From -1.0 (wheel fully down) to 1.0, 0.0 at rest.
   final double amount;
 }

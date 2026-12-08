@@ -80,7 +80,6 @@ class _Unused
         SoloudPercussionDatasource,
         SoundFontDatasource,
         SoundFontFileDatasource {
-  // No SoundFont chosen.
   @override
   Future<String?> read() async => null;
 
@@ -137,7 +136,6 @@ void main() {
         ..selectSound(input, SoundEntity.synthPiano);
       async.flushMicrotasks();
 
-      // An unknown sound fails: the input keeps the piano.
       repository.selectSound(input, other);
       async.elapse(const Duration(seconds: 1));
       expect(keys.disposed, isEmpty);
@@ -158,7 +156,6 @@ void main() {
       repository.listSounds();
       async.flushMicrotasks();
 
-      // After a new listing the same id is a new load.
       repository.selectSound(song, SoundEntity.synthPiano);
       async.flushMicrotasks();
       expect(keys.channel('part:P1').using, 2);

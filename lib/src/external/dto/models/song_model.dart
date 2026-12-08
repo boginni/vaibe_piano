@@ -9,7 +9,6 @@ class SongModel extends SongEntity {
     required super.timing,
   });
 
-  // A sheet.json written by music_transcriber.
   factory SongModel.fromSheetJson(
     Map<String, dynamic> json, {
     required String fallbackTitle,

@@ -9,13 +9,6 @@ import 'music_xml_note_model.dart';
 import 'music_xml_part_model.dart';
 import 'note_values.dart';
 
-// A partwise MusicXML score, fitted to what the sheet draws:
-// - one line of notes per staff (voices are merged and tied);
-// - bars of one length, the one most bars have: a shorter bar ends in
-//   rests (a pickup starts with them), a longer one (a cadenza) runs on
-//   over as many bars as it needs;
-// - the first key signature and the first tempo throughout;
-// - repeats played straight through, as written.
 class MusicXmlSongModel extends SongEntity {
   const MusicXmlSongModel({
     required super.title,
@@ -38,7 +31,6 @@ class MusicXmlSongModel extends SongEntity {
           p.getElement('part-abbreviation')?.innerText.trim() ?? '',
         ),
     };
-    // MusicXML counts programs from 1.
     final programs = {
       for (final p in root.findAllElements('score-part'))
         if (int.tryParse(
@@ -116,7 +108,6 @@ class MusicXmlSongModel extends SongEntity {
     );
   }
 
-  // In whole quarter notes, the length most full bars have.
   static int _barLength(List<MusicXmlPartModel> parts) {
     final counts = <int, int>{};
     final measures = parts.first.measures;
@@ -131,8 +122,6 @@ class MusicXmlSongModel extends SongEntity {
     return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
   }
 
-  // Where each written bar's music starts and its room ends, in quarter
-  // notes from the start of the sheet.
   static List<(double, double)> _place(
     List<MusicXmlMeasureModel> measures,
     int barLength,
@@ -150,7 +139,6 @@ class MusicXmlSongModel extends SongEntity {
     return placed;
   }
 
-  // Per staff, per bar of the sheet: the notes in it, cut at its bar lines.
   static List<List<List<MusicXmlNoteModel>>> _notesByStaffAndBar(
     MusicXmlPartModel part,
     List<(double, double)> placed,
@@ -211,8 +199,6 @@ class MusicXmlSongModel extends SongEntity {
     );
   }
 
-  // In quarter notes a minute: <sound tempo> is always counted in quarters;
-  // a metronome mark is counted in its own beat unit.
   static double _tempo(XmlElement root) {
     for (final sound in root.findAllElements('sound')) {
       final tempo = double.tryParse(sound.getAttribute('tempo') ?? '');

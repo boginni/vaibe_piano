@@ -1,0 +1,132 @@
+import 'package:app_l10n/app_l10n.dart';
+import 'package:flutter/material.dart';
+
+import '../../../domain/dto/entities/midi_device_entity.dart';
+import '../../../domain/dto/entities/note_name.dart';
+import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../app/extensions/context_extensions.dart';
+import '../../app/extensions/sound_extensions.dart';
+import '../../devices/components/midi_input_component.dart';
+import '../../devices/controllers/audio_output_store.dart';
+import '../../devices/controllers/microphone_input_store.dart';
+import '../../devices/controllers/midi_input_store.dart';
+import '../../input/components/sustain_pedal_widget.dart';
+import '../../play_along/controllers/play_along_store.dart';
+import '../../play_along/controllers/play_along_view_store.dart';
+import '../../sound/controllers/sound_store.dart';
+import '../controllers/held_notes_store.dart';
+import '../../play_along/components/play_along_live_score_component.dart';
+
+class ShellStatusBarComponent extends StatelessWidget {
+  const ShellStatusBarComponent({
+    super.key,
+    required this.midiInputStore,
+    required this.heldNotesStore,
+    required this.microphoneInputStore,
+    required this.soundStore,
+    required this.audioOutputStore,
+    required this.songStore,
+    required this.sheetStore,
+    required this.onConnect,
+    required this.onDisconnect,
+    required this.onOpenPracticePanel,
+    required this.onOpenSettings,
+  });
+
+  final MidiInputStore midiInputStore;
+  final HeldNotesStore heldNotesStore;
+  final MicrophoneInputStore microphoneInputStore;
+  final SoundStore soundStore;
+  final AudioOutputStore audioOutputStore;
+  final PlayAlongStore songStore;
+  final PlayAlongViewStore sheetStore;
+  final ValueChanged<MidiDeviceEntity> onConnect;
+  final VoidCallback onDisconnect;
+  final VoidCallback onOpenPracticePanel;
+  final VoidCallback onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: ListenableBuilder(
+              listenable: midiInputStore,
+              builder: (context, child) => MidiInputComponent(
+                status: midiInputStore.status,
+                failure: midiInputStore.failure,
+                onConnect: onConnect,
+                onDisconnect: onDisconnect,
+              ),
+            ),
+          ),
+          ValueListenableBuilder(
+            valueListenable: heldNotesStore,
+            builder: (context, held, child) => Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                Text(
+                  (held.notes.toList()..sort()).map(NoteName.letter).join(' '),
+                  style: context.textTheme.titleSmall?.copyWith(
+                    color: context.colorScheme.primary,
+                  ),
+                ),
+                if (held.pedalDown) const SustainPedalWidget(pressed: true),
+                PlayAlongLiveScoreComponent(
+                  songStore: songStore,
+                  sheetStore: sheetStore,
+                ),
+                ListenableBuilder(
+                  listenable: microphoneInputStore,
+                  builder: (context, child) => microphoneInputStore.listening
+                      ? Tooltip(
+                          message: l10n.listening_to_the_microphone,
+                          child: Icon(
+                            Icons.mic,
+                            size: 18,
+                            color: context.colorScheme.primary,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          ListenableBuilder(
+            listenable: Listenable.merge([soundStore, audioOutputStore]),
+            builder: (context, child) {
+              final name = switch (soundStore.state) {
+                SoundStoreReadyState(:final channels) =>
+                  channels[SynthChannelEntity.input]!.current.label(context),
+                SoundStoreLoadingState() => l10n.loading_sounds,
+                _ => '–',
+              };
+              final output =
+                  audioOutputStore.selected?.name ?? l10n.system_default;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton.icon(
+                    onPressed: onOpenPracticePanel,
+                    icon: const Icon(Icons.piano, size: 18),
+                    label: Text(name),
+                  ),
+                  TextButton.icon(
+                    onPressed: onOpenSettings,
+                    icon: const Icon(Icons.speaker_outlined, size: 18),
+                    label: Text(output),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

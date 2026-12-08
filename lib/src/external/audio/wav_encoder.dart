@@ -16,8 +16,8 @@ Uint8List encodeWav(List<double> samples, double gain, int sampleRate) {
   ascii(8, 'WAVE');
   ascii(12, 'fmt ');
   bytes.setUint32(16, 16, Endian.little);
-  bytes.setUint16(20, 1, Endian.little); // PCM
-  bytes.setUint16(22, 1, Endian.little); // mono
+  bytes.setUint16(20, 1, Endian.little);
+  bytes.setUint16(22, 1, Endian.little);
   bytes.setUint32(24, sampleRate, Endian.little);
   bytes.setUint32(28, sampleRate * 2, Endian.little);
   bytes.setUint16(32, 2, Endian.little);

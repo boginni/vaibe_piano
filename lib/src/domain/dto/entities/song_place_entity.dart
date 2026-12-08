@@ -3,10 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'note_naming_enum.dart';
 import 'play_along_hands_enum.dart';
 
-// Where practice of a song was left: the step waited on, the loop and the
-// parts played (times in quarter notes from its start), the hands, the
-// speed, and how its sheet was shown: note names, zoom, one line or lines
-// down the page, and which hand's staves were hidden.
 class SongPlaceEntity {
   const SongPlaceEntity({
     required this.quarters,
@@ -34,7 +30,6 @@ class SongPlaceEntity {
   final bool noteNames;
   final NoteNamingEnum naming;
 
-  // 1 is 100%.
   final double zoom;
 
   final bool horizontal;

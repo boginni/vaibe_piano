@@ -53,7 +53,6 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
     }
   }
 
-  // Ids shift when devices are plugged in or removed; names don't.
   PlaybackDevice _find(String name) {
     for (final device in engine.listOutputs()) {
       if (device.name == name) {
@@ -63,16 +62,12 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
     throw StateError('$name is no longer available');
   }
 
-  // A failed switch leaves the engine with no device at all, so go back to
-  // the one that worked, or to the system default.
   Future<AudioOutputEntity?> _fallBackTo(PlaybackDevice? previous) async {
     if (previous != null) {
       try {
         await engine.changeOutput(previous);
         return AudioOutputEntity(id: previous.id, name: previous.name);
-      } catch (_) {
-        // The system default below is the last resort.
-      }
+      } catch (_) {}
     }
     await engine.changeOutput(null);
     return null;

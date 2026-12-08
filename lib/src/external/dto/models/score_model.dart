@@ -67,7 +67,6 @@ class ScoreElementModel extends ScoreElementEntity {
     required super.notes,
   });
 
-  // barStart: quarter notes from the start of the score to its bar.
   factory ScoreElementModel.fromJson(
     Map<String, dynamic> json, {
     required int barStart,
@@ -98,7 +97,6 @@ class ScoreNoteModel extends ScoreNoteEntity {
     super.cross,
   });
 
-  // `[step, octave, alter, accidental, tie, head]`; head is newer.
   factory ScoreNoteModel.fromJson(List<dynamic> json) {
     return ScoreNoteModel(
       step: json[0] as int,

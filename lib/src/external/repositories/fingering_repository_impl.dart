@@ -128,7 +128,6 @@ class FingeringRepositoryImpl implements FingeringRepository {
     }
   }
 
-  // Copies it, and remembers it as the request the next answer is for.
   Future<void> _ask(FingeringRequestModel request) async {
     await clipboard.copy(request.write());
     await fingerings.writeRequest(request.toJson());

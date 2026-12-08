@@ -36,21 +36,15 @@ class SoundRepositoryImpl implements SoundRepository {
   final SoloudPercussionDatasource percussion;
   final SoundFontDatasource soundFont;
   final SoundFontFileDatasource soundFontFile;
-  // The synth piano, music_synth's SimpleKeySampler.
   final KeySampler synthPiano;
 
   final Map<String, SynthInstrumentEntity> _presets = {};
 
-  // Counts each channel's selections, so a slow one can tell it was
-  // overtaken.
   final Map<SynthChannelEntity, int> _selections = {};
 
-  // Sounds loaded or loading, shared by the channels that play them. Keyed
-  // by listing too: a new SoundFont reuses the ids.
   final Map<String, Future<LoadedSound>> _loads = {};
   int _listing = 0;
 
-  // The load each channel plays, and how many selections wait on each load.
   final Map<SynthChannelEntity, String> _playing = {};
   final Map<String, int> _waiting = {};
 
@@ -59,7 +53,6 @@ class SoundRepositoryImpl implements SoundRepository {
     try {
       await engine.init();
       keys.open();
-      // Loaded first so the metronome runs while the sound is prepared.
       await percussion.load();
       return const Result.success();
     } catch (e, s) {
@@ -135,7 +128,6 @@ class SoundRepositoryImpl implements SoundRepository {
       _playing[channel] = key;
       keys.channel(channel.id).useSound(loaded);
       if (previous != null && previous != key) {
-        // Disposing a source silences it at once, so let the fades finish.
         Timer(SoloudKeysChannel.fadeTime * 2, () => _disposeIfUnused(previous));
       }
       return const Result.success();
@@ -181,7 +173,6 @@ class SoundRepositoryImpl implements SoundRepository {
 
   @override
   void dropChannel(SynthChannelEntity channel) {
-    // Overtakes a selection still loading.
     _selections[channel] = (_selections[channel] ?? 0) + 1;
     final playing = _playing.remove(channel);
     keys.channel(channel.id).clearSound();
@@ -198,7 +189,6 @@ class SoundRepositoryImpl implements SoundRepository {
     return keys.loadSound(samples, letRing: preset?.percussion ?? false);
   }
 
-  // Once no channel plays it nor waits for it.
   void _disposeIfUnused(String key) {
     if (_playing.containsValue(key) || _waiting.containsKey(key)) {
       return;
@@ -232,7 +222,6 @@ class SoundRepositoryImpl implements SoundRepository {
     );
   }
 
-  // SoLoud loads sounds from WAV files in memory.
   static Map<int, KeySample> _wavs(List<KeySampleEntity?> keys) => {
     for (final (i, key) in keys.indexed)
       if (key != null)

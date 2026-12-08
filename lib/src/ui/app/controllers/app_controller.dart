@@ -19,7 +19,6 @@ class AppController {
   final SoundRepository soundRepository;
   final AppRoutes appRoutes;
 
-  // The app is closing: nothing is left to show a failure.
   Future<void> close() async {
     metronomeRepository.stop();
     midiInputRepository.stopWatching();

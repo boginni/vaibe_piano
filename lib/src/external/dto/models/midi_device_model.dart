@@ -8,7 +8,6 @@ class MidiDeviceModel extends MidiDeviceEntity {
   static final _clientPattern = RegExp(r"^client (\d+): '(.*)' \[(.*)\]$");
   static final _portPattern = RegExp(r"^\s+(\d+) '(.*)'$");
 
-  // Hardware input ports in the output of `aconnect -i`.
   static List<MidiDeviceModel> listFromAconnect(String listing) {
     final devices = <MidiDeviceModel>[];
     String? client;
@@ -16,8 +15,6 @@ class MidiDeviceModel extends MidiDeviceEntity {
     for (final line in const LineSplitter().convert(listing)) {
       final clientMatch = _clientPattern.firstMatch(line);
       if (clientMatch != null) {
-        // Only sound cards: skips the system timer, MIDI Through and the
-        // ports other applications expose.
         final isHardware = clientMatch.group(3)!.contains('card=');
         client = isHardware ? clientMatch.group(1) : null;
         clientName = clientMatch.group(2);

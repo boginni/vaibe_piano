@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/selection_export_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 
-// A first and a last note, set at the cursor (tap a note on the sheet).
 class PlayAlongLoopComponent extends StatelessWidget {
   const PlayAlongLoopComponent({
     super.key,

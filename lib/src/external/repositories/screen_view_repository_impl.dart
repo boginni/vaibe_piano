@@ -1,0 +1,57 @@
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+
+import '../../domain/dto/entities/instrument_view_enum.dart';
+import '../../domain/dto/entities/screen_layout_enum.dart';
+import '../../domain/dto/entities/song_view_enum.dart';
+import '../../domain/dto/entities/screen_view_entity.dart';
+import '../../domain/dto/entities/sheet_width_enum.dart';
+import '../../domain/failures/screen_view_failure.dart';
+import '../../domain/repositories/screen_view_repository.dart';
+import '../datasources/screen_view_datasource.dart';
+
+class ScreenViewRepositoryImpl implements ScreenViewRepository {
+  const ScreenViewRepositoryImpl(this.datasource);
+
+  final ScreenViewDatasource datasource;
+
+  @override
+  Future<Result<ScreenViewEntity>> load() async {
+    try {
+      final saved = await datasource.read();
+      const defaults = ScreenViewEntity();
+      return Result.success(
+        ScreenViewEntity(
+          layout:
+              ScreenLayoutEnum.values.asNameMap()[saved['layout']] ??
+              defaults.layout,
+          songView:
+              SongViewEnum.values.asNameMap()[saved['songView']] ??
+              defaults.songView,
+          instrumentView:
+              InstrumentViewEnum.values.asNameMap()[saved['instrumentView']] ??
+              defaults.instrumentView,
+          sheetWidth:
+              SheetWidthEnum.values.asNameMap()[saved['sheetWidth']] ??
+              defaults.sheetWidth,
+        ),
+      );
+    } catch (e, s) {
+      return Result.failure(ScreenViewFailure(e, s));
+    }
+  }
+
+  @override
+  Future<Result<void>> save(ScreenViewEntity view) async {
+    try {
+      await datasource.write({
+        'layout': view.layout.name,
+        'songView': view.songView.name,
+        'instrumentView': view.instrumentView.name,
+        'sheetWidth': view.sheetWidth.name,
+      });
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(ScreenViewFailure(e, s));
+    }
+  }
+}

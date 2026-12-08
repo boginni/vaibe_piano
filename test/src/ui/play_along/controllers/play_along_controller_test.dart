@@ -308,7 +308,6 @@ void main() {
     },
   );
 
-  // Like the app: a frame at a time.
   void run(int milliseconds) {
     for (var t = 0; t < milliseconds; t += 10) {
       controller.advance(const Duration(milliseconds: 10));
@@ -338,7 +337,6 @@ void main() {
       controller.listen();
 
       expect(ready().expectedNotes, isEmpty);
-      // 120 BPM: a quarter note every half second.
       expect(sounds(controller.advance(const Duration(milliseconds: 250))), {
         '+60',
         '+48',

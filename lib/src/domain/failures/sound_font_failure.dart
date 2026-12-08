@@ -5,7 +5,6 @@ class SoundFontFailure extends Failure {
 
   final Object error;
 
-  // The built-in synth piano still plays without it.
   @override
   bool get isFatal => false;
 

@@ -12,7 +12,6 @@ class PitchSettingsModel extends PitchSettingsEntity {
     super.median,
   });
 
-  // A value missing (kept before it existed) takes its default.
   factory PitchSettingsModel.fromJson(Map<String, dynamic> json) {
     const d = PitchSettingsEntity();
     return PitchSettingsModel(

@@ -21,8 +21,6 @@ class MetronomeController {
 
   bool get following => store.running && store.following;
 
-  // Clicks on a song's beats instead of its own clock (see clickBetween),
-  // at the song's tempo and, when it can show it, its meter.
   void follow({required int bpm, required int beatsPerBar}) {
     repository.stop();
     store
@@ -38,8 +36,6 @@ class MetronomeController {
       ..following = true;
   }
 
-  // While following: sounds the steps between `from` and `to` quarter notes
-  // of the song, bars counted from its start.
   void clickBetween(double from, double to) {
     if (!following) {
       return;

@@ -54,7 +54,6 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
         .listen(
           (event) => _onEvent?.call(event),
           onError: (Object e, StackTrace s) {
-            // Don't retry in a loop against a port that refuses to open.
             _autoConnect = false;
             _close();
             _emit();
@@ -94,7 +93,6 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
       _listingFailed = false;
     } catch (e, s) {
       found = const [];
-      // Reported once, not on every scan.
       if (!_listingFailed) {
         _listingFailed = true;
         failure = MidiDevicesUnavailableFailure(e, s);
@@ -105,7 +103,6 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
     }
     var changed = !listEquals(found, _devices);
     _devices = found;
-    // An unplugged device does not end its stream, it just leaves the list.
     final connected = _connected;
     if (connected != null && !found.contains(connected)) {
       _close();

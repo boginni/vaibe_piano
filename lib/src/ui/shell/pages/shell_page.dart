@@ -1,0 +1,396 @@
+import 'dart:ui' show AppExitResponse;
+
+import 'package:app_l10n/app_l10n.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../domain/dto/entities/instrument_view_enum.dart';
+import '../../../domain/dto/entities/sound_control_enum.dart';
+import '../../../domain/dto/entities/synth_channel_entity.dart';
+import '../../input/components/computer_keyboard_map.dart';
+import '../../play_along/components/play_along_recent_component.dart';
+import '../../practice/components/practice_input_section_component.dart';
+import '../components/shell_instrument_view_component.dart';
+import '../../sound/components/sound_instrument_cards_component.dart';
+import '../components/shell_layout_component.dart';
+import '../components/shell_metronome_panel_component.dart';
+import '../../practice/components/practice_panel_component.dart';
+import '../components/shell_playback_panel_component.dart';
+import '../components/shell_sheet_panel_component.dart';
+import '../components/shell_settings_component.dart';
+import '../components/shell_song_bar_component.dart';
+import '../../song_view/components/song_view_component.dart';
+import '../../sound/components/sound_channel_controls_button_component.dart';
+import '../../sound/components/sound_channel_menu_component.dart';
+import '../../practice/components/practice_sound_section_component.dart';
+import '../components/shell_status_bar_component.dart';
+import '../components/shell_status_component.dart';
+import '../components/shell_view_panel_component.dart';
+import '../../practice/components/practice_your_parts_component.dart';
+import '../controllers/shell_controller.dart';
+
+class ShellPage extends StatefulWidget {
+  const ShellPage({
+    super.key,
+    required this.controller,
+  });
+
+  final ShellController controller;
+
+  @override
+  State<ShellPage> createState() => _ShellPageState();
+}
+
+class _ShellPageState extends State<ShellPage> {
+  ShellController get controller => widget.controller;
+
+  late final AppLifecycleListener lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    lifecycle = AppLifecycleListener(
+      onExitRequested: () async {
+        await controller.playAlongController.keepPlace();
+        return AppExitResponse.exit;
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
+      init();
+    });
+  }
+
+  Future<void> init() async {
+    final l10n = context.l10n;
+    await controller.init(
+      letterNames: l10n.c_d_e_f_g_a_b.split(','),
+      solfegeNames: l10n.do_re_mi_fa_sol_la_si.split(','),
+    );
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    controller.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyRepeatEvent) {
+      return KeyEventResult.handled;
+    }
+    final down = event is KeyDownEvent;
+    final key = event.physicalKey;
+
+    if (HardwareKeyboard.instance.isControlPressed) {
+      final zoom = switch (event.logicalKey) {
+        LogicalKeyboardKey.equal ||
+        LogicalKeyboardKey.numpadAdd => controller.playAlongController.zoomIn,
+        LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract =>
+          controller.playAlongController.zoomOut,
+        LogicalKeyboardKey.digit0 => controller.playAlongController.resetZoom,
+        _ => null,
+      };
+      if (zoom != null) {
+        if (down) {
+          zoom();
+        }
+        return KeyEventResult.handled;
+      }
+    }
+
+    if (key == ComputerKeyboardMap.pedal) {
+      controller.setPedal(pressed: down);
+      return KeyEventResult.handled;
+    }
+    if (key == ComputerKeyboardMap.metronome) {
+      if (down) {
+        controller.metronomeController.toggle();
+      }
+      return KeyEventResult.handled;
+    }
+    final note = ComputerKeyboardMap.notes[key];
+    if (note == null) {
+      return KeyEventResult.ignored;
+    }
+    down ? controller.pressKey(note) : controller.releaseKey(note);
+    return KeyEventResult.handled;
+  }
+
+  Widget soundMenu(SynthChannelEntity channel) {
+    final sound = controller.soundController;
+    return SoundChannelMenuComponent(
+      soundStore: sound.store,
+      channel: channel,
+      onSelect: (choice) => sound.selectSound(channel, choice),
+      onChooseSoundFont: () =>
+          sound.chooseSoundFont(label: context.l10n.soundfonts),
+    );
+  }
+
+  Widget soundControls(SynthChannelEntity channel, String title) {
+    final sound = controller.soundController;
+    final presets = sound.soundPresetsController;
+    return SoundChannelControlsButtonComponent(
+      soundStore: sound.store,
+      presetsStore: presets.store,
+      channel: channel,
+      title: title,
+      onControl: (control, value) => sound.setControl(channel, control, value),
+      onPitchBend: (amount) => sound.setPitchBend(channel, amount),
+      onPreview: ({required down}) => sound.preview(channel, down: down),
+      onApplyPreset: (preset) => sound.applyPreset(channel, preset),
+      onStartNaming: presets.startNaming,
+      onSavePreset: () => presets.save(sound.controls(channel)),
+      onDeletePreset: presets.delete,
+    );
+  }
+
+  Future<void> openSettings() {
+    final outputs = controller.audioOutputController.store;
+    return showDialog<void>(
+      context: context,
+      builder: (context) => ListenableBuilder(
+        listenable: outputs,
+        builder: (context, child) => ShellSettingsComponent(
+          outputs: outputs.outputs,
+          selected: outputs.selected,
+          failure: outputs.failure,
+          onOpenOutputs: outputs.listed
+              ? controller.audioOutputController.refresh
+              : null,
+          onSelectOutput: outputs.listed ? controller.selectOutput : null,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final shell = controller.store;
+    final playAlong = controller.playAlongController;
+    final sound = controller.soundController;
+    final metronome = controller.metronomeController;
+    final midiInput = controller.midiInputController;
+    final microphone = controller.microphoneInputController;
+    final shortcuts = controller.midiShortcutsController;
+    return Scaffold(
+      drawer: ValueListenableBuilder(
+        valueListenable: playAlong.recentStore,
+        builder: (context, recent, child) => PlayAlongRecentComponent(
+          recent: recent,
+          onOpenFile: () => controller.openSong(label: l10n.scores),
+          onOpen: controller.openRecentSong,
+          onForget: playAlong.forget,
+        ),
+      ),
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: onKey,
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ShellPlaybackPanelComponent(
+                    shellStore: shell,
+                    songStore: playAlong.store,
+                    sheetStore: playAlong.viewStore,
+                    onClose: controller.togglePlaybackPanel,
+                    onSpeed: controller.setPlayAlongSpeed,
+                    instruments: (instruments) => SoundInstrumentCardsComponent(
+                      instruments: instruments,
+                      soundStore: sound.store,
+                      songStore: playAlong.store,
+                      onMuted: (channel, muted) =>
+                          sound.setMuted(channel, muted: muted),
+                      onVolume: (channel, volume) => sound.setControl(
+                        channel,
+                        SoundControlEnum.volume,
+                        volume,
+                      ),
+                      soundMenu: soundMenu,
+                      soundControls: soundControls,
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        ShellSongBarComponent(
+                          songStore: playAlong.store,
+                          shellStore: shell,
+                          metronomeStore: metronome.store,
+                          onOpenSong: () =>
+                              controller.openSong(label: l10n.scores),
+                          onTogglePlaybackPanel: controller.togglePlaybackPanel,
+                          onListen: controller.toggleListening,
+                          onMetronomeSync: controller.toggleMetronomeSync,
+                          onLoopStart: playAlong.setLoopStart,
+                          onLoopEnd: playAlong.setLoopEnd,
+                          onClearLoop: playAlong.clearLoop,
+                          onExport: playAlong.exportLoop,
+                          onStartOver: playAlong.startOver,
+                          onCloseSong: controller.closeSong,
+                          onToggleViewPanel: controller.toggleViewPanel,
+                          onToggleSheetPanel: controller.toggleSheetPanel,
+                          onToggleMetronome: controller.toggleMetronome,
+                          onOpenSettings: openSettings,
+                          onTogglePracticePanel: controller.togglePracticePanel,
+                        ),
+                        ShellViewPanelComponent(
+                          shellStore: shell,
+                          songStore: playAlong.store,
+                          onSongView: controller.setSongView,
+                          onInstrumentView: controller.setInstrumentView,
+                          onLayout: controller.setLayout,
+                        ),
+                        ShellSheetPanelComponent(
+                          shellStore: shell,
+                          songStore: playAlong.store,
+                          sheetStore: playAlong.viewStore,
+                          onSheetWidth: controller.setSheetWidth,
+                          onShowHands: playAlong.showHands,
+                          onNoteNames: playAlong.setNoteNames,
+                          onNaming: playAlong.setNaming,
+                          onHorizontal: playAlong.setHorizontal,
+                          onFollow: playAlong.setFollow,
+                          onTrace: playAlong.setTrace,
+                          onZoomIn: playAlong.zoomIn,
+                          onZoomOut: playAlong.zoomOut,
+                          onResetZoom: playAlong.resetZoom,
+                          onFingering: playAlong.setFingering,
+                          onFingeringExplanation:
+                              playAlong.setFingeringExplanation,
+                          onAskFingering: playAlong.askFingering,
+                          onPasteFingering: playAlong.pasteFingering,
+                          onRetryFingering: playAlong.copyFingeringRetry,
+                          onClearFingering: playAlong.clearFingering,
+                        ),
+                        ShellMetronomePanelComponent(
+                          shellStore: shell,
+                          metronomeStore: metronome.store,
+                          onToggle: metronome.toggle,
+                          onBpm: metronome.setBpm,
+                          onBeatsPerBar: metronome.setBeatsPerBar,
+                          onSound: metronome.setSound,
+                          onVolume: metronome.setVolume,
+                        ),
+                        Expanded(
+                          child: ListenableBuilder(
+                            listenable: shell,
+                            builder: (context, child) => ShellLayoutComponent(
+                              layout: shell.view.layout,
+                              sideways:
+                                  shell.view.instrumentView ==
+                                  InstrumentViewEnum.violin,
+                              song: SongViewComponent(
+                                songStore: playAlong.store,
+                                view: shell.view,
+                                status: ShellStatusComponent(
+                                  soundStore: sound.store,
+                                  heldNotesStore: controller.heldNotesStore,
+                                  midiInputStore: midiInput.store,
+                                  microphoneInputStore: microphone.store,
+                                  shellStore: shell,
+                                ),
+                                trail: controller.noteTrailStore,
+                                cursor: playAlong.cursor,
+                                microphoneStore: microphone.store,
+                                tunerStore: microphone.tunerStore,
+                                scoreView: playAlong.scoreView,
+                                traces: playAlong.traces.sheet,
+                                onSeek: playAlong.seek,
+                                onAdvance: controller.advancePlayAlong,
+                                onCloseSong: controller.closeSong,
+                              ),
+                              status: ShellStatusComponent(
+                                soundStore: sound.store,
+                                heldNotesStore: controller.heldNotesStore,
+                                midiInputStore: midiInput.store,
+                                microphoneInputStore: microphone.store,
+                                shellStore: shell,
+                              ),
+                              instrument: ShellInstrumentViewComponent(
+                                view: shell.view.instrumentView,
+                                heldNotesStore: controller.heldNotesStore,
+                                songStore: playAlong.store,
+                                sheetStore: playAlong.viewStore,
+                                onNoteDown: controller.pressKey,
+                                onNoteUp: controller.releaseKey,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ListenableBuilder(
+                    listenable: shell,
+                    builder: (context, child) => PracticePanelComponent(
+                      open: shell.practicePanelOpen,
+                      onClose: controller.togglePracticePanel,
+                      input: PracticeInputSectionComponent(
+                        midiInputStore: midiInput.store,
+                        microphoneStore: microphone.store,
+                        tunerStore: microphone.tunerStore,
+                        shortcutsStore: shortcuts.store,
+                        onConnect: midiInput.connect,
+                        onDisconnect: midiInput.disconnect,
+                        onMicrophone: (on) =>
+                            controller.setMicrophone(listening: on),
+                        onOpenMicrophones: microphone.refresh,
+                        onSelectMicrophone: controller.selectMicrophone,
+                        onTogglePitchSettings: microphone.togglePitchSettings,
+                        onPitchSettings: microphone.setPitchSettings,
+                        onLearnShortcut: shortcuts.learn,
+                        onClearShortcut: shortcuts.clear,
+                      ),
+                      sound: PracticeSoundSectionComponent(
+                        soundStore: sound.store,
+                        microphoneStore: microphone.store,
+                        songStore: playAlong.store,
+                        onMatch:
+                            controller.practiceController.setMatchInstrument,
+                        soundMenu: soundMenu(SynthChannelEntity.input),
+                        soundControls: soundControls(
+                          SynthChannelEntity.input,
+                          l10n.sound,
+                        ),
+                      ),
+                      parts: PracticeYourPartsComponent(
+                        songStore: playAlong.store,
+                        sheetStore: playAlong.viewStore,
+                        soundStore: sound.store,
+                        onTogglePart: controller.practiceController.togglePart,
+                        onHands: playAlong.setHands,
+                        onAccompaniment: playAlong.setAccompaniment,
+                        onRestartOnMistakes: playAlong.setRestartOnMistakes,
+                        onMode: playAlong.setPracticeMode,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            ShellStatusBarComponent(
+              midiInputStore: midiInput.store,
+              heldNotesStore: controller.heldNotesStore,
+              microphoneInputStore: microphone.store,
+              soundStore: sound.store,
+              audioOutputStore: controller.audioOutputController.store,
+              songStore: playAlong.store,
+              sheetStore: playAlong.viewStore,
+              onConnect: midiInput.connect,
+              onDisconnect: midiInput.disconnect,
+              onOpenPracticePanel: controller.togglePracticePanel,
+              onOpenSettings: openSettings,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

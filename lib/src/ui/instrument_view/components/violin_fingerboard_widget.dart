@@ -5,11 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/violin_position.dart';
 
-// A design-system candidate: it knows nothing of the app. A violin's
-// fingerboard seen from above, the nut at the top: the four strings, G to E
-// from the left, the tapes a learner's violin has at their real distances,
-// and a dot where each note held is played in first position. A press on a
-// string at a tape plays that note.
 class ViolinFingerboardWidget extends StatefulWidget {
   const ViolinFingerboardWidget({
     super.key,
@@ -34,7 +29,6 @@ class ViolinFingerboardWidget extends StatefulWidget {
 }
 
 class _ViolinFingerboardWidgetState extends State<ViolinFingerboardWidget> {
-  // Which note each pointer holds while it is down.
   final Map<int, int> _pointerNotes = {};
 
   void _track(PointerEvent event, Size size) {
@@ -97,36 +91,25 @@ class _ViolinFingerboardWidgetState extends State<ViolinFingerboardWidget> {
   }
 }
 
-// Where the fingerboard, the strings and the tapes are in `size`, at a real
-// violin's proportions (in millimetres, scaled to fit): the board narrows
-// to the nut and the strings close in with it; first position takes the
-// top part of the board, the rest stays empty as on the instrument.
 class ViolinLayout {
   const ViolinLayout(this.size);
 
-  // Room for the tape labels on the left and the string names on top.
   static const double labels = 28;
   static const double nut = 26;
   static const double _margin = 8;
 
-  // Nut to bridge, the string length the tapes divide.
   static const double _scaleLength = 328;
   static const double _boardLength = 270;
   static const double _boardAtNut = 24;
   static const double _boardAtEnd = 42;
 
-  // From the G string to the E, at the nut and at the bridge.
   static const double _spreadAtNut = 16.5;
   static const double _spreadAtBridge = 34;
 
   final Size size;
 
-  // Larger than the board fitting the height: first position, the part
-  // played, gets more room, and the empty end runs off the bottom.
   static const double zoom = 1.3;
 
-  // Pixels per millimetre: the board's width fits, and its length up to
-  // `zoom` times the height.
   double get _scale => math.max(
     0,
     math.min(
@@ -141,14 +124,11 @@ class ViolinLayout {
 
   double _millimetresDown(double y) => (y - nut) / math.max(_scale, 1e-9);
 
-  // Half the board's width at `y`.
   double boardHalfWidth(double y) {
     final along = (_millimetresDown(y) / _boardLength).clamp(0.0, 1.0);
     return (_boardAtNut + (_boardAtEnd - _boardAtNut) * along) / 2 * _scale;
   }
 
-  // The string's centre at `y` (the nut when not given): the strings spread
-  // out towards the bridge.
   double stringX(int string, {double y = nut}) {
     final along = (_millimetresDown(y) / _scaleLength).clamp(0.0, 1.0);
     final spread =
@@ -156,7 +136,6 @@ class ViolinLayout {
     return _centerX + spread * (string / 3 - 0.5);
   }
 
-  // Down the string as on a real one: each semitone a little shorter.
   double tapeY(int tape) {
     if (tape == 0) {
       return nut - 12;
@@ -230,7 +209,6 @@ class _FingerboardPainter extends CustomPainter {
       Paint()..color = const Color(0xFFE8E2D6),
     );
 
-    // The tapes: the whole ones white, the low and high ones fainter.
     for (var tape = 1; tape < ViolinPosition.tapes.length; tape++) {
       final y = layout.tapeY(tape);
       final label = ViolinPosition.tapes[tape];

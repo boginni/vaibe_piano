@@ -5,10 +5,10 @@ import 'package:record/record.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 
-import '../../domain/repositories/practice_view_repository.dart';
-import '../../external/datasources/practice_view_datasource.dart';
+import '../../domain/repositories/screen_view_repository.dart';
+import '../../external/datasources/screen_view_datasource.dart';
 import '../../external/datasources/audio_output_choice_datasource.dart';
-import '../../external/repositories/practice_view_repository_impl.dart';
+import '../../external/repositories/screen_view_repository_impl.dart';
 import '../../domain/repositories/song_place_repository.dart';
 import '../../external/datasources/song_places_datasource.dart';
 import '../../external/repositories/song_place_repository_impl.dart';
@@ -66,19 +66,15 @@ class AppDependencies {
   }
 
   static void _init(GetIt i) {
-    // One audio engine per process: these hold its output, the keys' voices
-    // and bus, and the metronome's samples.
     i.registerLazySingleton(() => SoloudEngineDatasource(SoLoud.instance));
     i.registerLazySingleton(() => SoloudKeysDatasource(SoLoud.instance));
     i.registerLazySingleton(() => SoloudPercussionDatasource(SoLoud.instance));
 
-    // Parsing the SoundFont takes seconds; one worker keeps it parsed.
     i.registerLazySingleton(SoundFontDatasource.new);
     i.registerFactory(() => SoundFontFileDatasource(SharedPreferencesAsync()));
 
     i.registerFactory<KeySampler>(() => const SimpleKeySampler());
 
-    // One sound selection in flight at a time, whoever asks.
     i.registerLazySingleton<SoundRepository>(
       () => SoundRepositoryImpl(
         i.get(),
@@ -90,7 +86,6 @@ class AppDependencies {
       ),
     );
 
-    // One set of held and sustained notes, so nothing is left ringing.
     i.registerLazySingleton<SynthRepository>(
       () => SynthRepositoryImpl(i.get()),
     );
@@ -99,18 +94,12 @@ class AppDependencies {
       () => AudioOutputRepositoryImpl(i.get(), i.get()),
     );
 
-    // --
-
     i.registerFactory<MidiDatasource>(MidiDatasource.forThisPlatform);
 
-    // One MIDI reader per process, so closing the app can let go of the
-    // device (stop aseqdump on Linux, close it in WinMM on Windows and in
-    // CoreMIDI on macOS).
     i.registerLazySingleton<MidiInputRepository>(
       () => MidiInputRepositoryImpl(i.get()),
     );
 
-    // One microphone for the process, and the repository owns its listening.
     i.registerLazySingleton(() => MicrophoneDatasource(AudioRecorder()));
     i.registerLazySingleton<MicrophoneInputRepository>(
       () => MicrophoneInputRepositoryImpl(
@@ -120,14 +109,9 @@ class AppDependencies {
       ),
     );
 
-    // --
-
-    // One metronome clock, so closing the app can stop it.
     i.registerLazySingleton<MetronomeRepository>(
       () => MetronomeRepositoryImpl(i.get()),
     );
-
-    // --
 
     i.registerFactory(() => const SongFileDatasource());
     i.registerFactory(() => RecentSongsDatasource(SharedPreferencesAsync()));
@@ -143,12 +127,12 @@ class AppDependencies {
       () => MidiShortcutRepositoryImpl(i.get()),
     );
 
-    i.registerFactory(() => PracticeViewDatasource(SharedPreferencesAsync()));
+    i.registerFactory(() => ScreenViewDatasource(SharedPreferencesAsync()));
     i.registerFactory(
       () => AudioOutputChoiceDatasource(SharedPreferencesAsync()),
     );
-    i.registerFactory<PracticeViewRepository>(
-      () => PracticeViewRepositoryImpl(i.get()),
+    i.registerFactory<ScreenViewRepository>(
+      () => ScreenViewRepositoryImpl(i.get()),
     );
 
     i.registerFactory(() => const ClipboardDatasource());
@@ -173,7 +157,6 @@ class AppDependencies {
       () => SoundPresetRepositoryImpl(i.get()),
     );
 
-    // One play-along per process: practice feeds it every note played.
     i.registerLazySingleton<PlayAlongRepository>(PlayAlongRepositoryImpl.new);
   }
 

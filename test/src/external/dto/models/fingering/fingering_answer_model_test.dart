@@ -7,7 +7,6 @@ import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_request_
 import '../../../../fixtures/song_fixture.dart';
 
 void main() {
-  // RH 1.1: C4 / 1.2: D4 / 1.3: E4+G4(2); LH 1.1: C3(4) / 2.1: G2(2).
   FingeringRequestModel request(FingeringRequestModeEnum mode) =>
       FingeringRequestModel.fromSong(
         '/a.mxl',

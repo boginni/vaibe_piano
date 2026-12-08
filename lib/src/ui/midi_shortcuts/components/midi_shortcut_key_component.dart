@@ -1,7 +1,6 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-// The MIDI key given to a shortcut: none yet, waiting for one, or its name.
 class MidiShortcutKeyComponent extends StatelessWidget {
   const MidiShortcutKeyComponent({
     super.key,

@@ -8,7 +8,6 @@ import '../../../../domain/dto/entities/song_entity.dart';
 import '../music_xml/music_xml_song_model.dart';
 import 'song_format.dart';
 
-// MusicXML, plain (.musicxml, .xml) or compressed (.mxl).
 class MusicXmlSongFormat implements SongFormat {
   const MusicXmlSongFormat();
 
@@ -25,7 +24,6 @@ class MusicXmlSongFormat implements SongFormat {
   static bool _isZip(Uint8List bytes) =>
       bytes.length > 4 && bytes[0] == 0x50 && bytes[1] == 0x4B;
 
-  // An .mxl names its score in META-INF/container.xml.
   static String _unzip(Uint8List bytes) {
     final archive = ZipDecoder().decodeBytes(bytes);
     final container = XmlDocument.parse(

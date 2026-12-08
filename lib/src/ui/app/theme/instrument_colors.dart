@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-// A color per instrument of the song, in the score's order, as ColorScheme
-// gives the app's: from the theme (context.instrumentColors), light or dark.
-// Past the last one they come round again.
 @immutable
 class InstrumentColors extends ThemeExtension<InstrumentColors> {
   const InstrumentColors(this.colors);

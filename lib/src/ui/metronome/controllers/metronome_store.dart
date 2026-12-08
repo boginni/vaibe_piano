@@ -22,7 +22,6 @@ class MetronomeStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The beat of the bar that last sounded; null until one sounds.
   int? get beat => _beat;
 
   set beat(int? value) {
@@ -30,8 +29,6 @@ class MetronomeStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Clicking on a song's beats, as its cursor passes them, instead of on
-  // its own clock.
   bool get following => _following;
 
   set following(bool value) {

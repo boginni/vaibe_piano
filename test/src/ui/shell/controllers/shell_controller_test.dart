@@ -1,0 +1,448 @@
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sheet_music/sheet_music.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/screen_layout_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/screen_view_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/synth_channel_entity.dart';
+import 'package:vaibe_piano/src/domain/failures/audio_engine_failure.dart';
+import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_store.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/microphone_input_controller.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/microphone_input_store.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/microphone_tuner_store.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_controller.dart';
+import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_store.dart';
+import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.dart';
+import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
+import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_controller.dart';
+import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_store.dart';
+import 'package:vaibe_piano/src/ui/practice/controllers/practice_controller.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/audio_output_entity.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_trace_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
+import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
+import 'package:vaibe_piano/src/ui/shell/controllers/note_trail_store.dart';
+import 'package:vaibe_piano/src/ui/shell/controllers/shell_controller.dart';
+import 'package:vaibe_piano/src/ui/shell/controllers/shell_store.dart';
+import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
+import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_store.dart';
+
+import '../../../fakes/fake_repositories.dart';
+import '../../../fixtures/song_fixture.dart';
+
+void main() {
+  const casio = MidiDeviceEntity(id: '40:0', name: 'CASIO');
+
+  late FakeSoundRepository sound;
+  late FakeSynthRepository synth;
+  late FakeMidiInputRepository midi;
+  late FakeMicrophoneInputRepository mic;
+  late FakePlayAlongRepository playAlong;
+  late FakeMetronomeRepository metronome;
+  late FakeMidiShortcutRepository shortcuts;
+  late FakeScreenViewRepository views;
+  late FakeAudioOutputRepository outputs;
+  late SoundStore store;
+  late NoteTrailStore trail;
+  late HeldNotesStore heldNotes;
+  late ShellController controller;
+
+  setUp(() {
+    sound = FakeSoundRepository();
+    synth = FakeSynthRepository();
+    midi = FakeMidiInputRepository();
+    mic = FakeMicrophoneInputRepository();
+    playAlong = FakePlayAlongRepository();
+    metronome = FakeMetronomeRepository();
+    shortcuts = FakeMidiShortcutRepository();
+    views = FakeScreenViewRepository();
+    store = SoundStore();
+    heldNotes = HeldNotesStore();
+    final soundController = SoundController(
+      sound,
+      synth,
+      store: store,
+      soundPresetsController: SoundPresetsController(
+        FakeSoundPresetRepository(),
+        store: SoundPresetsStore(),
+      ),
+    );
+    final playAlongController = PlayAlongController(
+      FakeSongRepository()..song = Result.success(songFixture()),
+      playAlong,
+      FakeSelectionExportRepository(),
+      FakeFingeringRepository(),
+      FakeSongPlaceRepository(),
+      store: PlayAlongStore(),
+      cursor: PlayAlongCursorStore(),
+      viewStore: PlayAlongViewStore(),
+      recentStore: PlayAlongRecentStore(),
+      traces: PlayAlongTraceStore(),
+      scoreView: ScoreViewController(
+        store: ScoreViewStore(),
+        playback: ScorePlaybackStore(),
+      ),
+    );
+    controller = ShellController(
+      views,
+      store: ShellStore(),
+      heldNotesStore: heldNotes,
+      noteTrailStore: trail = NoteTrailStore(),
+      soundController: soundController,
+      microphoneInputController: MicrophoneInputController(
+        mic,
+        store: MicrophoneInputStore(),
+        tunerStore: MicrophoneTunerStore(),
+      ),
+      midiInputController: MidiInputController(midi, store: MidiInputStore()),
+      audioOutputController: AudioOutputController(
+        outputs = FakeAudioOutputRepository(),
+        store: AudioOutputStore(),
+      ),
+      metronomeController: MetronomeController(
+        metronome,
+        store: MetronomeStore(),
+      ),
+      midiShortcutsController: MidiShortcutsController(
+        shortcuts,
+        store: MidiShortcutsStore(),
+      ),
+      playAlongController: playAlongController,
+      practiceController: PracticeController(
+        soundController: soundController,
+        playAlongController: playAlongController,
+      ),
+    );
+  });
+
+  Future<void> init() => controller.init(
+    letterNames: const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+    solfegeNames: const ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
+  );
+
+  SoundStoreReadyState ready() => store.state as SoundStoreReadyState;
+
+  HeldNotesStoreState held() => heldNotes.state;
+
+  test(
+    'given the audio starts and a saved layout '
+    'when practice initializes '
+    'then the MIDI input is watched, the outputs listed and the layout shown',
+    () async {
+      views.loaded = const Result.success(
+        ScreenViewEntity(layout: ScreenLayoutEnum.song),
+      );
+
+      await init();
+
+      expect(
+        ready().channel(SynthChannelEntity.input).sound,
+        SoundEntity.synthPiano,
+      );
+      expect(midi.onEvent, isNotNull);
+      final outputs = controller.audioOutputController.store;
+      expect((outputs.listed, outputs.failure), (true, null));
+      expect(controller.store.view.layout, ScreenLayoutEnum.song);
+    },
+  );
+
+  test(
+    'given the SoundFont cannot be read '
+    'when practice initializes '
+    'then the MIDI keyboard still plays the synth piano',
+    () async {
+      sound.sounds = const Result.failure(
+        SoundFontFailure('missing', StackTrace.empty),
+      );
+
+      await expectLater(init(), throwsA(isA<SoundFontFailure>()));
+      midi.onEvent!(const NoteOn(60, 1));
+
+      expect(held().notes, {60});
+    },
+  );
+
+  test(
+    'given the audio cannot start '
+    'when a MIDI key is played '
+    'then nothing sounds, but it lights up and the play-along hears it',
+    () async {
+      sound.started = const Result.failure(
+        AudioEngineFailure('no device', StackTrace.empty),
+      );
+      await expectLater(init(), throwsA(isA<AudioEngineFailure>()));
+
+      midi.onEvent!(const NoteOn(60, 1));
+
+      expect(synth.performed, isEmpty);
+      expect(held().notes, {60});
+      expect(playAlong.played, [60]);
+    },
+  );
+
+  test(
+    'given the song above the instrument '
+    'when only the instrument is chosen '
+    'then it shows and is saved',
+    () async {
+      await init();
+
+      await controller.setLayout(ScreenLayoutEnum.instrument);
+
+      expect(controller.store.view.layout, ScreenLayoutEnum.instrument);
+      expect(views.saved.single.layout, ScreenLayoutEnum.instrument);
+    },
+  );
+
+  test('given a sound ready '
+      'when a MIDI key is played '
+      'then it sounds and shows as pressed', () async {
+    await init();
+
+    midi.onEvent!(const NoteOn(60, 1));
+
+    expect(synth.performed.single, isA<NoteOn>());
+    expect(held().notes, {60});
+  });
+
+  test('given keys held on a MIDI keyboard '
+      'when the keyboard goes away '
+      'then every note is released', () async {
+    await init();
+    midi.connect(casio);
+    midi.onEvent!(const NoteOn(60, 1));
+    midi.onEvent!(const SustainPedal(pressed: true));
+
+    midi.disconnect();
+
+    expect(synth.releases, 1);
+    expect(held().notes, isEmpty);
+    expect(held().pedalDown, isFalse);
+  });
+
+  test(
+    'given a sound ready '
+    'when notes are struck and released '
+    'then only the strikes reach the play-along, after the sound',
+    () async {
+      await init();
+
+      controller.pressKey(60);
+      controller.releaseKey(60);
+      controller.play(const NoteOn(64, 0.5));
+
+      expect(playAlong.played, [60, 64]);
+      expect(synth.performedBy(SynthChannelEntity.input), hasLength(3));
+    },
+  );
+
+  test(
+    'given a song being listened to '
+    'when its notes come and the song is closed '
+    'then they sound through the synth, light up, and are let go',
+    () async {
+      playAlong.notes = const [
+        PlayAlongNoteEntity(part: 'P1', note: 60, start: 0, end: 8),
+      ];
+      await init();
+      await controller.playAlongController.load('/songs/sheet.json');
+
+      controller
+        ..toggleListening()
+        ..advancePlayAlong(const Duration(milliseconds: 100));
+
+      expect((synth.performed.last as NoteOn).note, 60);
+      expect(synth.performedOn.last.$1, const SynthChannelEntity.part('P1'));
+      expect(held().notes, {60});
+      expect(held().parts, {60: 'P1'});
+
+      controller.closeSong();
+
+      expect((synth.performed.last as NoteOff).note, 60);
+      expect(held().notes, isEmpty);
+    },
+  );
+
+  test(
+    'given a 120 BPM song in 4/4 '
+    'when the metronome follows it at half speed '
+    'then it shows 60 BPM and clicks each beat the cursor passes',
+    () async {
+      await init();
+      await controller.playAlongController.load('/songs/sheet.json');
+      controller
+        ..setPlayAlongSpeed(0.5)
+        ..toggleMetronomeSync();
+
+      final settings = controller.metronomeController.store.settings;
+      expect((settings.bpm, settings.beatsPerBar), (60, 4));
+      expect(metronome.running, isFalse);
+
+      controller.playAlongController.listen();
+      for (var t = 0; t < 2600; t += 10) {
+        controller.advancePlayAlong(const Duration(milliseconds: 10));
+      }
+
+      expect(metronome.steps, [0, 1, 2]);
+    },
+  );
+
+  test(
+    'given the metronome following a song '
+    'when the song is closed '
+    'then the metronome stops',
+    () async {
+      await init();
+      await controller.playAlongController.load('/songs/sheet.json');
+      controller.toggleMetronomeSync();
+      controller.closeSong();
+
+      expect(controller.metronomeController.following, isFalse);
+      expect(controller.metronomeController.store.running, isFalse);
+    },
+  );
+
+  test(
+    'given the lowest key learnt as the start-over shortcut '
+    'when it is pressed on the MIDI keyboard during a song '
+    'then the song starts over and the key never sounds, '
+    'while the mouse still plays it',
+    () async {
+      await init();
+      await controller.playAlongController.load('/songs/sheet.json');
+      controller.midiShortcutsController.learn(MidiShortcutEnum.startOver);
+      midi.onEvent!(const NoteOn(21, 1));
+      midi.onEvent!(const NoteOff(21));
+      expect(shortcuts.saved.last, {MidiShortcutEnum.startOver: 21});
+      playAlong.startedFrom.clear();
+
+      midi.onEvent!(const NoteOn(21, 1));
+      midi.onEvent!(const NoteOff(21));
+
+      expect(playAlong.startedFrom, [0]);
+      expect(synth.performed, isEmpty);
+      expect(playAlong.played, isEmpty);
+
+      controller.pressKey(21);
+      expect((synth.performed.single as NoteOn).note, 21);
+    },
+  );
+
+  test(
+    'given a song being listened to '
+    'when its notes play '
+    'then the play-along does not take them for notes the player played',
+    () async {
+      playAlong.notes = const [
+        PlayAlongNoteEntity(part: 'P1', note: 60, start: 0, end: 8),
+      ];
+      await init();
+      await controller.playAlongController.load('/songs/sheet.json');
+
+      controller
+        ..toggleListening()
+        ..advancePlayAlong(const Duration(milliseconds: 100));
+
+      expect((synth.performed.last as NoteOn).note, 60);
+      expect(playAlong.played, isEmpty);
+    },
+  );
+
+  test('given notes played '
+      'when they are let go, or everything is released '
+      'then each leaves an entry in the trail that ends then', () async {
+    await init();
+
+    controller
+      ..pressKey(60)
+      ..pressKey(64)
+      ..releaseKey(60);
+    expect(
+      [for (final n in trail.notes) (n.note, n.end != null)],
+      [
+        (60, true),
+        (64, false),
+      ],
+    );
+
+    controller.releaseAll();
+    expect(trail.notes.every((n) => n.end != null), isTrue);
+  });
+
+  test(
+    'given the microphone on during a song '
+    'when it hears a note '
+    'then it lights up and the play-along hears it, but the synth is quiet',
+    () async {
+      await init();
+      await controller.playAlongController.load('/songs/sheet.json');
+
+      await controller.setMicrophone(listening: true);
+      mic.onEvent!(const NoteOn(60, 0.8));
+
+      expect(held().notes, {60});
+      expect(playAlong.played, [60]);
+      expect(synth.performed, isEmpty);
+
+      await controller.setMicrophone(listening: false);
+      expect(mic.stops, 1);
+    },
+  );
+
+  test('given the start-over shortcut learnt '
+      'when the microphone hears its note '
+      'then the song starts over, as from the MIDI keyboard', () async {
+    await init();
+    await controller.playAlongController.load('/songs/sheet.json');
+    controller.midiShortcutsController.learn(MidiShortcutEnum.startOver);
+    midi.onEvent!(const NoteOn(69, 1));
+    midi.onEvent!(const NoteOff(69));
+    playAlong.startedFrom.clear();
+    await controller.setMicrophone(listening: true);
+
+    mic.onEvent!(const NoteOn(69, 0.8));
+
+    expect(playAlong.startedFrom, [0]);
+    expect(playAlong.played, isEmpty);
+  });
+
+  test('given a song open whose piano you play '
+      'when matching the instrument is turned on, then the piano is let go '
+      'then your sound follows the piano, then nothing', () async {
+    await init();
+    await controller.openRecentSong('/songs/sheet.json');
+
+    await controller.practiceController.setMatchInstrument(true);
+    expect(store.matched, const SynthChannelEntity.part('piano'));
+
+    controller.practiceController.togglePart('piano');
+    await Future<void>.delayed(Duration.zero);
+    expect(store.matched, isNull);
+  });
+
+  test('given a note held '
+      'when another output is selected '
+      'then every note is let go before it switches', () async {
+    const usb = AudioOutputEntity(id: 3, name: 'USB DAC');
+    controller.play(const NoteOn(60, 1));
+
+    await controller.selectOutput(usb);
+
+    expect(synth.releases, 1);
+    expect(held().notes, isEmpty);
+    expect(outputs.selected, [usb]);
+    expect(controller.audioOutputController.store.selected, usb);
+  });
+}

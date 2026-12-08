@@ -27,8 +27,6 @@ ScoreElementEntity _el(double start, double duration, List<String> notes) =>
       ],
     );
 
-// The passage of the request's own example: a sixteenth on beat 4.75 of
-// bar 7, then two beats of six notes each, a rest and a dotted pair.
 SongEntity _passage() {
   const sixth = 1 / 6;
   final notes = ['G5', 'Bb5', 'E5', 'G5', 'Bb5', 'E5'];

@@ -11,7 +11,6 @@ class MidiInputController {
   final MidiInputRepository repository;
   final MidiInputStore store;
 
-  // onStopped runs whenever the device that was playing goes away.
   void watch({
     required void Function(MidiEvent event) onEvent,
     required VoidCallback onStopped,

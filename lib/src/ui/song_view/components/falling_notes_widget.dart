@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-// A note as a bar: from `start` to `end` in the widget's time (quarter notes,
-// seconds); a null end is still sounding.
 class FallingNoteSpan {
   const FallingNoteSpan({
     required this.note,
@@ -21,11 +19,6 @@ class FallingNoteSpan {
   final bool faded;
 }
 
-// A design-system candidate: it knows nothing of the app. Notes fall onto
-// the bottom edge as `now` reaches them, `window` time units ahead filling
-// the height; or, `rising`, they rise from the bottom edge once played. It
-// repaints every frame (a Ticker that only animates what it is given), or,
-// given `idle`, until it says nothing moves, then waits for `wake`.
 class FallingNotesWidget extends StatefulWidget {
   const FallingNotesWidget({
     super.key,
@@ -43,17 +36,12 @@ class FallingNotesWidget extends StatefulWidget {
   final double Function() now;
   final Iterable<FallingNoteSpan> Function() notes;
 
-  // Where a note's bar goes across the width, null when it has none.
   final ({double left, double width})? Function(int note, double width) lane;
   final double window;
   final bool rising;
 
-  // Notes as a thin line with their label in a badge where they start, for
-  // when the label is what has to be read (a violin's finger), rather than
-  // a bar filling the lane.
   final bool markers;
 
-  // Faint lines down the width (the strings, the octaves).
   final List<double> Function(double width)? guides;
 
   final Listenable? wake;
@@ -219,7 +207,6 @@ class _FallingNotesPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout();
-    // Where the note starts: its bottom while falling, its top rising.
     final badge = Rect.fromCenter(
       center: Offset(
         center,

@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/fingering_paste_entity.dart';
 import '../../../domain/dto/entities/fingering_request_mode_enum.dart';
 
-// Fingering: asked of a chat assistant, pasted back, shown or hidden,
-// cleared. Says what each step did in a snack bar.
 class PlayAlongFingeringComponent extends StatelessWidget {
   const PlayAlongFingeringComponent({
     super.key,

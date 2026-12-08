@@ -13,7 +13,6 @@ class SelectionExportRepositoryImpl implements SelectionExportRepository {
 
   final ClipboardDatasource clipboard;
 
-  // One per SelectionExportEnum.
   final List<SelectionFormat> formats;
 
   @override

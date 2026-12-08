@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/song_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 
-// What the song is: its length, beats, tempo and key.
 class PlayAlongSongDetailsComponent extends StatelessWidget {
   const PlayAlongSongDetailsComponent({super.key, required this.song});
 

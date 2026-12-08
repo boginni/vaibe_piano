@@ -1,4 +1,3 @@
-// A note as MusicXML writes it, in quarter notes from the start of its bar.
 class MusicXmlNoteModel {
   const MusicXmlNoteModel({
     required this.staff,
@@ -14,31 +13,26 @@ class MusicXmlNoteModel {
     this.cross = false,
   });
 
-  // 1-based within its part.
   final int staff;
   final double onset;
   final double duration;
 
-  // 0..6 = C..B.
   final int step;
   final int octave;
   final int alter;
 
-  // The written note value ('quarter', 'eighth'...), when there is one.
   final String? type;
   final int dots;
 
   final bool tieStart;
   final bool tieStop;
 
-  // An x notehead.
   final bool cross;
 
   double get end => onset + duration;
 
   int get diatonic => octave * 7 + step;
 
-  // The part of it from `from` to `to`, tied on where it was cut.
   MusicXmlNoteModel clipped(double from, double to) {
     final start = onset < from ? from : onset;
     final stop = end > to ? to : end;

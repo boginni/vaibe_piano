@@ -22,8 +22,6 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
     this.pitchSettings,
   );
 
-  // 2048 samples (46 ms at 44.1 kHz), a new one every half: long enough for
-  // the G string's 196 Hz, short enough to follow a scale.
   static const _windowBytes = 4096;
   static const _hopBytes = _windowBytes ~/ 2;
   static const _range = PitchDetectionConfigEntity(
@@ -81,10 +79,6 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
       );
       _onEvent = onEvent;
       _onPitch = onPitch;
-      // A held note drops out for a window or two (a bow change, a miss)
-      // and wavers (vibrato): ending it there would strike it again, and
-      // the play-along would take each strike as the next step. About 90 ms
-      // of silence ends it; a pitch within a semitone holds it.
       _notes = PitchNoteTracker(releaseAfter: 4, holdCents: 100);
       _filter = PitchReadingFilter(config: _filterConfig);
       _subscription = stream.listen(
@@ -132,7 +126,6 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
     );
   }
 
-  // Velocity can't be heard from the pitch: a steady middle strength.
   static const _velocity = 0.8;
 
   static void _send(

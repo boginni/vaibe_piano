@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/note_name.dart';
 
-// What the microphone hears, large: the nearest note, the frequency and how
-// far from the note, on a meter from 50 cents flat to 50 sharp.
 class MicrophoneTunerComponent extends StatelessWidget {
   const MicrophoneTunerComponent({
     super.key,
@@ -15,10 +13,8 @@ class MicrophoneTunerComponent extends StatelessWidget {
 
   final HeardPitchEntity? pitch;
 
-  // Smaller, for a narrow column (under the violin's lanes of notes).
   final bool compact;
 
-  // Within this many cents a note sounds in tune to most ears.
   static const inTune = 5.0;
 
   @override

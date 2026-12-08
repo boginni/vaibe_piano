@@ -10,7 +10,5 @@ abstract interface class MetronomeRepository {
 
   void stop();
 
-  // One step of the bar, sounded now: for a clock other than the
-  // metronome's own (a song being followed).
   void playStep(MetronomeSettingsEntity settings, int step);
 }
