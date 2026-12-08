@@ -1,5 +1,5 @@
 import '../../../domain/dto/entities/metronome_settings_entity.dart';
-import '../../../domain/dto/entities/metronome_sound.dart';
+import '../../../domain/dto/entities/metronome_sound_enum.dart';
 import '../../../domain/repositories/metronome_repository.dart';
 import 'metronome_store.dart';
 
@@ -77,7 +77,7 @@ class MetronomeController {
   void setBeatsPerBar(int beatsPerBar) =>
       _update(store.settings.copyWith(beatsPerBar: beatsPerBar));
 
-  void setSound(MetronomeSound sound) =>
+  void setSound(MetronomeSoundEnum sound) =>
       _update(store.settings.copyWith(sound: sound));
 
   void setVolume(double volume) =>

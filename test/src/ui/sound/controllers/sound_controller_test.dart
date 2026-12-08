@@ -1,0 +1,327 @@
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_control_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/score_instrument_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_family_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/synth_channel_entity.dart';
+import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
+import 'package:vaibe_piano/src/external/repositories/sound_preset_repository_impl.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
+import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
+import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_store.dart';
+
+import '../../../fakes/fake_repositories.dart';
+
+void main() {
+  const input = SynthChannelEntity.input;
+  const song = SynthChannelEntity.part('P1');
+  const violin = ScoreInstrumentEntity(part: 'P1', name: 'Violin');
+  const strings = SoundEntity(
+    id: 'sf2:40',
+    name: 'Violin',
+    family: SoundFamilyEnum.strings,
+  );
+  const organ = SoundEntity(
+    id: 'sf2:1',
+    name: 'Organ',
+    family: SoundFamilyEnum.organ,
+  );
+
+  late FakeSoundRepository sound;
+  late FakeSynthRepository synth;
+  late SoundStore store;
+  late SoundController controller;
+
+  setUp(() {
+    sound = FakeSoundRepository();
+    synth = FakeSynthRepository();
+    store = SoundStore();
+    controller = SoundController(
+      sound,
+      synth,
+      store: store,
+      soundPresetsController: SoundPresetsController(
+        FakeSoundPresetRepository(),
+        store: SoundPresetsStore(),
+      ),
+    );
+  });
+
+  SoundStoreReadyState ready() => store.state as SoundStoreReadyState;
+
+  test(
+    'given the audio starts '
+    'when the piano initializes '
+    'then the player gets the first sound',
+    () async {
+      sound.sounds = const Result.success([
+        organ,
+        SoundEntity.synthPiano,
+      ]);
+
+      await controller.init();
+
+      expect(ready().channel(input).sound, organ);
+      expect(ready().channels.keys, [input]);
+      expect(sound.selectedOn, [(input, organ)]);
+    },
+  );
+
+  test('given the SoundFont cannot be read '
+      'when the piano initializes '
+      'then the synth piano plays and the failure is shown', () async {
+    sound.sounds = const Result.failure(
+      SoundFontFailure('missing', StackTrace.empty),
+    );
+
+    await expectLater(controller.init(), throwsA(isA<SoundFontFailure>()));
+
+    expect(ready().channel(input).sound, SoundEntity.synthPiano);
+    expect(ready().failure, isA<SoundFontFailure>());
+  });
+
+  test(
+    'given the synth piano ready '
+    'when a SoundFont is chosen '
+    'then its sounds replace the list, the player gets the first one and '
+    'each instrument the one closest to it',
+    () async {
+      await controller.init();
+      await controller.useInstruments(const [violin]);
+      sound.matches['Violin'] = strings;
+      sound.chosen = const Result.success(true);
+      sound.sounds = const Result.success([
+        organ,
+        SoundEntity.synthPiano,
+      ]);
+      await controller.chooseSoundFont(label: 'SoundFonts');
+
+      expect(sound.chooseLabels, ['SoundFonts']);
+      expect(ready().sounds, [organ, SoundEntity.synthPiano]);
+      expect(ready().channel(input).sound, organ);
+      expect(ready().channel(song).sound, strings);
+      expect(synth.released, containsAll([input, song]));
+    },
+  );
+
+  test('given a SoundFont whose first sound is the one playing '
+      'when another SoundFont is chosen '
+      'then that sound is loaded again from it', () async {
+    sound.sounds = const Result.success([organ]);
+    await controller.init();
+    sound.chosen = const Result.success(true);
+
+    await controller.chooseSoundFont(label: 'SoundFonts');
+
+    expect(sound.selected, [organ, organ]);
+    expect(ready().channel(input).loadingSound, isNull);
+  });
+
+  test('given a sound ready '
+      'when choosing a SoundFont is cancelled '
+      'then nothing changes', () async {
+    await controller.init();
+
+    await controller.chooseSoundFont(label: 'SoundFonts');
+
+    expect(ready().sounds, [SoundEntity.synthPiano]);
+    expect(sound.selected, [SoundEntity.synthPiano]);
+  });
+
+  test('given a sound ready '
+      'when the chosen SoundFont cannot be read '
+      'then the sounds stay and the failure is shown', () async {
+    await controller.init();
+    sound.chosen = const Result.failure(
+      SoundFontFailure('bad file', StackTrace.empty),
+    );
+
+    await expectLater(
+      controller.chooseSoundFont(label: 'SoundFonts'),
+      throwsA(isA<SoundFontFailure>()),
+    );
+
+    expect(ready().sounds, [SoundEntity.synthPiano]);
+    expect(ready().failure, isA<SoundFontFailure>());
+  });
+
+  test('given a sound ready '
+      'when another sound is picked '
+      'then what that channel sounds is let go and it plays the new one, '
+      'while the other channel keeps its sound', () async {
+    sound.sounds = const Result.success([
+      SoundEntity.synthPiano,
+      organ,
+    ]);
+    await controller.init();
+    await controller.useInstruments(const [violin]);
+    controller.perform(input, const NoteOn(60, 1));
+    synth.released.clear();
+
+    await controller.selectSound(input, organ);
+
+    expect(synth.released, [input]);
+    expect(sound.selectedOn.last, (input, organ));
+    expect(ready().channel(input).sound, organ);
+    expect(ready().channel(input).loadingSound, isNull);
+    expect(ready().channel(song).sound, SoundEntity.synthPiano);
+  });
+
+  test('given an instrument of the song sounding '
+      'when it is muted, then unmuted '
+      'then it lets go and plays no note, then plays again', () async {
+    await controller.init();
+    await controller.useInstruments(const [violin]);
+    controller.perform(song, const NoteOn(60, 1));
+    synth.released.clear();
+
+    controller.setMuted(song, muted: true);
+    synth.performedOn.clear();
+    controller
+      ..perform(song, const NoteOn(62, 1))
+      ..perform(song, const NoteOff(60));
+
+    expect(synth.released, [song]);
+    expect(synth.performedOn, [(song, const NoteOff(60))]);
+    expect(ready().channel(song).muted, isTrue);
+
+    controller
+      ..setMuted(song, muted: false)
+      ..perform(song, const NoteOn(64, 1));
+
+    expect(synth.performedOn.last, (song, const NoteOn(64, 1)));
+  });
+
+  test('given a muted instrument of the song '
+      'when its preview is held, then let go '
+      'then a C major chord sounds on it, then stops', () async {
+    await controller.init();
+    await controller.useInstruments(const [violin]);
+    controller.setMuted(song, muted: true);
+    synth.performedOn.clear();
+
+    controller.preview(song, down: true);
+    expect(synth.performedOn.map((e) => e.$1).toSet(), {song});
+    expect(
+      synth.performedOn.map((e) => (e.$2 as NoteOn).note),
+      [60, 64, 67, 72],
+    );
+
+    synth.performedOn.clear();
+    controller.preview(song, down: false);
+    expect(
+      synth.performedOn.map((e) => (e.$2 as NoteOff).note),
+      [60, 64, 67, 72],
+    );
+  });
+
+  test('given the sound is still loading '
+      'when a note is performed '
+      'then nothing plays', () {
+    controller.perform(input, const NoteOn(60, 1));
+
+    expect(synth.performed, isEmpty);
+  });
+
+  test(
+    'given the controls set for an organ '
+    'when the clean piano preset is applied '
+    'then every control of that channel goes back to where it starts, '
+    'and the other channel keeps its own',
+    () async {
+      await controller.init();
+      await controller.useInstruments(const [violin]);
+      controller
+        ..setControl(input, SoundControlEnum.reverb, 1.7)
+        ..setControl(input, SoundControlEnum.delay, 0.4)
+        ..setControl(song, SoundControlEnum.reverb, 0.3);
+
+      controller.applyPreset(input, SoundPresetRepositoryImpl.builtIn.first);
+
+      expect(controller.controls(input), {
+        for (final control in SoundControlEnum.values) control: control.initial,
+      });
+      expect(controller.controls(song)[SoundControlEnum.reverb], 0.3);
+      expect(
+        synth.performedBy(song).whereType<ControlChange>(),
+        hasLength(1),
+      );
+    },
+  );
+
+  test('given a song with a violin and a part no sound fits '
+      'when its instruments are used '
+      'then each gets a channel: the violin on the closest sound, the other '
+      'on the sound the player has', () async {
+    sound.sounds = const Result.success([organ, strings]);
+    sound.matches['Violin'] = strings;
+    await controller.init();
+
+    await controller.useInstruments(const [
+      violin,
+      ScoreInstrumentEntity(part: 'P2', name: 'Part 2'),
+    ]);
+
+    expect(ready().channel(song).sound, strings);
+    expect(ready().channel(song).instrument, violin);
+    expect(
+      ready().channel(const SynthChannelEntity.part('P2')).sound,
+      organ,
+    );
+    expect(sound.selectedOn, [
+      (input, organ),
+      (song, strings),
+      (const SynthChannelEntity.part('P2'), organ),
+    ]);
+  });
+
+  test('given a song open with its instruments '
+      'when another song opens, or it closes '
+      'then instruments no longer there are let go and dropped, and one '
+      'still there keeps its controls', () async {
+    await controller.init();
+    await controller.useInstruments(const [violin]);
+    controller.setControl(song, SoundControlEnum.reverb, 0.3);
+    const flute = ScoreInstrumentEntity(part: 'P2', name: 'Flute');
+
+    await controller.useInstruments(const [violin, flute]);
+    expect(controller.controls(song)[SoundControlEnum.reverb], 0.3);
+    expect(sound.dropped, isEmpty);
+
+    await controller.useInstruments(const []);
+    expect(
+      sound.dropped,
+      unorderedEquals([song, const SynthChannelEntity.part('P2')]),
+    );
+    expect(ready().channels.keys, [input]);
+  });
+
+  test(
+    'given a violin with its own sound and reverb '
+    'when the player matches it, and its sound then changes '
+    'then the player gets its sound and controls, and follows the change',
+    () async {
+      sound.sounds = const Result.success([organ, strings]);
+      sound.matches['Violin'] = strings;
+      await controller.init();
+      await controller.useInstruments(const [violin]);
+      controller.setControl(song, SoundControlEnum.reverb, 0.6);
+
+      await controller.matchInput(song);
+      expect(ready().channel(input).sound, strings);
+      expect(controller.controls(input)[SoundControlEnum.reverb], 0.6);
+
+      await controller.selectSound(song, organ);
+      controller.setControl(song, SoundControlEnum.delay, 0.2);
+      expect(ready().channel(input).sound, organ);
+      expect(controller.controls(input)[SoundControlEnum.delay], 0.2);
+
+      await controller.matchInput(null);
+      controller.setControl(song, SoundControlEnum.delay, 0.5);
+      expect(controller.controls(input)[SoundControlEnum.delay], 0.2);
+    },
+  );
+}

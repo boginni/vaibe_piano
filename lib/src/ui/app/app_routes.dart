@@ -2,7 +2,7 @@ import 'package:custom_go_router/custom_go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../piano/piano_route.dart';
+import '../practice/practice_route.dart';
 
 class AppRoutes {
   AppRoutes();
@@ -13,11 +13,11 @@ class AppRoutes {
 
   GoRouter get routes {
     return _router ??= GoRouter(
-      initialLocation: PianoRoute().toPath(),
+      initialLocation: PracticeRoute().toPath(),
       navigatorKey: navigatorKey,
       routes: [
         CustomGoRoute(
-          config: PianoRouteConfig(),
+          config: PracticeRouteConfig(),
         ),
       ],
     );

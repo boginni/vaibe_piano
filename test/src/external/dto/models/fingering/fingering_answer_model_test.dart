@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sheet_selection_entity.dart';
 import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_answer_model.dart';
 import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_request_model.dart';
@@ -8,7 +8,7 @@ import '../../../../fixtures/song_fixture.dart';
 
 void main() {
   // RH 1.1: C4 / 1.2: D4 / 1.3: E4+G4(2); LH 1.1: C3(4) / 2.1: G2(2).
-  FingeringRequestModel request(FingeringRequestMode mode) =>
+  FingeringRequestModel request(FingeringRequestModeEnum mode) =>
       FingeringRequestModel.fromSong(
         '/a.mxl',
         songFixture(),
@@ -19,8 +19,8 @@ void main() {
         explain: true,
       );
 
-  final normal = request(FingeringRequestMode.normal);
-  final safe = request(FingeringRequestMode.safe);
+  final normal = request(FingeringRequestModeEnum.normal);
+  final safe = request(FingeringRequestModeEnum.safe);
 
   test(
     'given an explanation, then every line answered in normal mode '

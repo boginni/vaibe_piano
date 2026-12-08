@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/selection_export.dart';
+import '../../../domain/dto/entities/selection_export_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 
 // A first and a last note, set at the cursor (tap a note on the sheet).
@@ -23,7 +23,7 @@ class PlayAlongLoopComponent extends StatelessWidget {
   final VoidCallback onStart;
   final VoidCallback onEnd;
   final VoidCallback onClear;
-  final ValueChanged<SelectionExport> onExport;
+  final ValueChanged<SelectionExportEnum> onExport;
 
   @override
   Widget build(BuildContext context) {
@@ -82,12 +82,12 @@ class PlayAlongLoopComponent extends StatelessWidget {
           ),
           MenuAnchor(
             menuChildren: [
-              for (final export in SelectionExport.values)
+              for (final export in SelectionExportEnum.values)
                 MenuItemButton(
                   leadingIcon: const Icon(Icons.content_copy),
                   onPressed: () => onExport(export),
                   child: Text(switch (export) {
-                    SelectionExport.text =>
+                    SelectionExportEnum.text =>
                       l10n.copy_as_text_to_paste_into_a_chat,
                   }),
                 ),

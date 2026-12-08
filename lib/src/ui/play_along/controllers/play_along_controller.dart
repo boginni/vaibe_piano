@@ -3,16 +3,17 @@ import 'dart:math' as math;
 
 import 'package:sheet_music/sheet_music.dart';
 
-import '../../../domain/dto/entities/note_naming.dart';
-import '../../../domain/dto/entities/fingering_request_mode.dart';
+import '../../../domain/dto/entities/note_naming_enum.dart';
+import '../../../domain/dto/entities/fingering_request_mode_enum.dart';
 import '../../../domain/dto/entities/fingering_paste_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
-import '../../../domain/dto/entities/play_along_hands.dart';
+import '../../../domain/dto/entities/play_along_hands_enum.dart';
 import '../../../domain/dto/entities/play_along_note_entity.dart';
 import '../../../domain/dto/entities/play_along_step_entity.dart';
-import '../../../domain/dto/entities/selection_export.dart';
+import '../../../domain/dto/entities/selection_export_enum.dart';
 import '../../../domain/dto/entities/sheet_selection_entity.dart';
 import '../../../domain/dto/entities/song_entity.dart';
+import '../../../domain/dto/entities/song_event_entity.dart';
 import '../../../domain/dto/entities/song_place_entity.dart';
 import '../../../domain/repositories/fingering_repository.dart';
 import '../../../domain/repositories/play_along_repository.dart';
@@ -72,27 +73,30 @@ class PlayAlongController {
   void setFingering(bool on) => _updateView((s) => s.copyWith(fingering: on));
 
   // The hands whose staves are shown (right, left); at least one stays.
-  void showHands(Set<PlayAlongHands> shown) {
+  void showHands(Set<PlayAlongHandsEnum> shown) {
     if (shown.isEmpty) {
       return;
     }
     _updateView(
       (s) => s.copyWith(
-        hiddenHands: {PlayAlongHands.right, PlayAlongHands.left}.difference(
-          shown,
-        ),
+        hiddenHands: {PlayAlongHandsEnum.right, PlayAlongHandsEnum.left}
+            .difference(
+              shown,
+            ),
       ),
     );
   }
 
   void setHorizontal(bool on) => _updateView((s) => s.copyWith(horizontal: on));
 
+  void setFollow(bool on) => _updateView((s) => s.copyWith(follow: on));
+
   void setFingeringExplanation(bool on) =>
       _updateView((s) => s.copyWith(fingeringExplanation: on));
 
   // A request for the fingering of the loop (the whole song without one),
   // your parts, the hand practised (both without one), onto the clipboard.
-  Future<void> askFingering(FingeringRequestMode mode) async {
+  Future<void> askFingering(FingeringRequestModeEnum mode) async {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
       return;
@@ -106,8 +110,8 @@ class PlayAlongController {
         until: state.until,
         parts: state.parts,
       ),
-      right: hands != PlayAlongHands.left,
-      left: hands != PlayAlongHands.right,
+      right: hands != PlayAlongHandsEnum.left,
+      left: hands != PlayAlongHandsEnum.right,
       mode: mode,
       explain: viewStore.state.fingeringExplanation,
     );
@@ -124,7 +128,7 @@ class PlayAlongController {
     }
   }
 
-  void setNaming(NoteNaming naming) =>
+  void setNaming(NoteNamingEnum naming) =>
       _updateView((s) => s.copyWith(naming: naming));
 
   void setSpeed(double speed) {
@@ -197,9 +201,10 @@ class PlayAlongController {
         naming: place.naming,
         zoomIndex: PlayAlongViewStoreState.zoomIndexOf(place.zoom),
         horizontal: place.horizontal,
+        follow: place.follow,
         hiddenHands: {
-          if (place.rightHandHidden) PlayAlongHands.right,
-          if (place.leftHandHidden) PlayAlongHands.left,
+          if (place.rightHandHidden) PlayAlongHandsEnum.right,
+          if (place.leftHandHidden) PlayAlongHandsEnum.left,
         },
       );
     }
@@ -215,7 +220,10 @@ class PlayAlongController {
       path: path,
       song: song,
       parts: parts,
-      notes: playAlongRepository.notesOf(song, parts: parts),
+      notes: playAlongRepository.notesOf(
+        song,
+        parts: {for (final i in song.instruments) i.part},
+      ),
     ) as PlayAlongStoreReadyState;
     store.state = place == null
         ? ready
@@ -263,8 +271,13 @@ class PlayAlongController {
     naming: viewStore.state.naming,
     zoom: viewStore.state.zoom,
     horizontal: viewStore.state.horizontal,
-    rightHandHidden: viewStore.state.hiddenHands.contains(PlayAlongHands.right),
-    leftHandHidden: viewStore.state.hiddenHands.contains(PlayAlongHands.left),
+    follow: viewStore.state.follow,
+    rightHandHidden: viewStore.state.hiddenHands.contains(
+      PlayAlongHandsEnum.right,
+    ),
+    leftHandHidden: viewStore.state.hiddenHands.contains(
+      PlayAlongHandsEnum.left,
+    ),
   );
 
   // Once a frame, off the notes' path: the place is kept as practice moves
@@ -286,6 +299,7 @@ class PlayAlongController {
         saved.naming == place.naming &&
         saved.zoom == place.zoom &&
         saved.horizontal == place.horizontal &&
+        saved.follow == place.follow &&
         saved.rightHandHidden == place.rightHandHidden &&
         saved.leftHandHidden == place.leftHandHidden &&
         bar(saved.quarters) == bar(place.quarters)) {
@@ -411,7 +425,7 @@ class PlayAlongController {
 
   // The loop (the whole song when there is none), your parts only, onto the
   // clipboard as `export`.
-  Future<void> exportLoop(SelectionExport export) async {
+  Future<void> exportLoop(SelectionExportEnum export) async {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
       return;
@@ -441,7 +455,8 @@ class PlayAlongController {
   }
 
   // With one hand practised, the song plays the other.
-  void setOtherHand(bool on) => _updateView((s) => s.copyWith(otherHand: on));
+  void setAccompaniment(bool on) =>
+      _updateView((s) => s.copyWith(accompaniment: on));
 
   void seek(Duration at) {
     final timing = cursor.timing;
@@ -459,15 +474,12 @@ class PlayAlongController {
     if (!parts.remove(part)) {
       parts.add(part);
     }
-    store.state = state.copyWith(
-      parts: parts,
-      notes: playAlongRepository.notesOf(state.song, parts: parts),
-    );
+    store.state = state.copyWith(parts: parts);
     startFrom(state.step?.quarters ?? cursor.quarters);
   }
 
   // From the step waiting now on.
-  void setHands(PlayAlongHands hands) {
+  void setHands(PlayAlongHandsEnum hands) {
     _updateView((s) => s.copyWith(hands: hands));
     final state = store.state;
     if (state is PlayAlongStoreReadyState && !state.listening) {
@@ -475,7 +487,7 @@ class PlayAlongController {
     }
   }
 
-  // On the piano's hot path, after the sound. Restarting on mistakes, a
+  // On the notes' hot path, after the sound. Restarting on mistakes, a
   // note that isn't the step's is held as wrong until it is let go.
   void notePlayed(int note) {
     final state = store.state;
@@ -491,7 +503,7 @@ class PlayAlongController {
     playAlongRepository.notePlayed(note);
   }
 
-  // On the piano's hot path, after the sound: letting go of the last wrong
+  // On the notes' hot path, after the sound: letting go of the last wrong
   // note held goes back (see _restart).
   void noteReleased(int note) {
     final state = store.state;
@@ -530,7 +542,7 @@ class PlayAlongController {
     startFrom(((at + 1e-6) / beats).floor() * beats.toDouble());
   }
 
-  // The song plays its parts from the cursor, through the piano: advance
+  // The song plays its parts from the cursor, through the sound: advance
   // returns the notes to play.
   void listen() {
     final state = store.state;
@@ -543,7 +555,7 @@ class PlayAlongController {
   }
 
   // Back to waiting, from where the cursor is. Returns the notes to let go.
-  List<MidiEvent> stopListening() {
+  List<SongEventEntity> stopListening() {
     final released = _releaseHeard();
     final state = store.state;
     if (state is PlayAlongStoreReadyState && state.listening) {
@@ -553,7 +565,7 @@ class PlayAlongController {
     return released;
   }
 
-  List<MidiEvent> toggleListening() {
+  List<SongEventEntity> toggleListening() {
     final state = store.state;
     if (state is PlayAlongStoreReadyState && state.listening) {
       return stopListening();
@@ -566,7 +578,7 @@ class PlayAlongController {
   // waiting to be played, and back to the loop's start at its end. While
   // listening, or playing the other hand, it returns the notes to play and
   // let go on the way.
-  List<MidiEvent> advance(Duration by) {
+  List<SongEventEntity> advance(Duration by) {
     final timing = cursor.timing;
     final state = store.state;
     if (timing == null || state is! PlayAlongStoreReadyState) {
@@ -574,7 +586,7 @@ class PlayAlongController {
     }
     _keepWhenMoved(state);
     final heard = _heard(state);
-    final events = <MidiEvent>[];
+    final events = <SongEventEntity>[];
     _letGo(events, cursor.quarters, all: heard == null);
     if (!cursor.moving) {
       return events;
@@ -594,11 +606,12 @@ class PlayAlongController {
         if (n.start < from || !heard(n)) {
           continue;
         }
-        if (cursor.heard.containsKey(n.note)) {
-          events.add(NoteOff(n.note));
+        final key = (n.part, n.note);
+        if (cursor.heard.containsKey(key)) {
+          events.add(SongEventEntity(n.part, NoteOff(n.note)));
         }
-        events.add(NoteOn(n.note, listeningVelocity));
-        cursor.heard[n.note] = (n.start, n.end);
+        events.add(SongEventEntity(n.part, NoteOn(n.note, listeningVelocity)));
+        cursor.heard[key] = (n.start, n.end);
       }
     }
     cursor.update(quarters: to);
@@ -620,31 +633,42 @@ class PlayAlongController {
 
   // Lets go of the notes heard that have ended at `quarters`, or that a
   // jump left behind; of all of them with `all`.
-  void _letGo(List<MidiEvent> events, double quarters, {bool all = false}) =>
-      cursor.heard.removeWhere((note, span) {
-        final over = all || quarters >= span.$2 || quarters < span.$1;
-        if (over) {
-          events.add(NoteOff(note));
-        }
-        return over;
-      });
+  void _letGo(
+    List<SongEventEntity> events,
+    double quarters, {
+    bool all = false,
+  }) => cursor.heard.removeWhere((key, span) {
+    final over = all || quarters >= span.$2 || quarters < span.$1;
+    if (over) {
+      events.add(SongEventEntity(key.$1, NoteOff(key.$2)));
+    }
+    return over;
+  });
 
-  // Which notes the song plays itself: all of them while listening, the
-  // other hand's while one hand is practised with it on; null for none.
+  // Which notes the song plays itself: every instrument's while listening,
+  // the other hand's of your instruments while one hand is practised with
+  // it on; null for none.
   bool Function(PlayAlongNoteEntity note)? _heard(
     PlayAlongStoreReadyState state,
   ) {
     if (state.listening) {
       return (_) => true;
     }
-    if (!viewStore.state.otherHand) {
+    if (!viewStore.state.accompaniment) {
       return null;
     }
-    return switch (viewStore.state.hands) {
-      PlayAlongHands.right => (n) => n.left && !n.right,
-      PlayAlongHands.left => (n) => n.right && !n.left,
-      PlayAlongHands.both || PlayAlongHands.either => null,
+    final yours = state.parts;
+    final Set<String> others = {
+      for (final instrument in state.song.instruments)
+        if (!yours.contains(instrument.part)) instrument.part,
     };
+    bool otherHand(PlayAlongNoteEntity n) => switch (viewStore.state.hands) {
+      PlayAlongHandsEnum.right => n.left && !n.right,
+      PlayAlongHandsEnum.left => n.right && !n.left,
+      PlayAlongHandsEnum.both || PlayAlongHandsEnum.either => false,
+    };
+    return (n) =>
+        others.contains(n.part) || (yours.contains(n.part) && otherHand(n));
   }
 
   // The caller lets go of whatever listening left sounding (see
@@ -670,8 +694,11 @@ class PlayAlongController {
     cursor.update(playing: false);
   }
 
-  List<MidiEvent> _releaseHeard() {
-    final released = [for (final note in cursor.heard.keys) NoteOff(note)];
+  List<SongEventEntity> _releaseHeard() {
+    final released = [
+      for (final (part, note) in cursor.heard.keys)
+        SongEventEntity(part, NoteOff(note)),
+    ];
     cursor.heard.clear();
     return released;
   }
@@ -718,13 +745,14 @@ class PlayAlongController {
     fingering: view.fingering,
     staffSpace: view.staffSpace,
     horizontal: view.horizontal,
+    follow: view.follow,
     hiddenStaves: score == null ? const {} : _staves(score, view.hiddenHands),
   );
 
   // The staves of those hands, as the steps tell them apart: on a part of
   // two or more staves the top one is the right hand's and the others the
   // left's; a part of one staff is either hand's, so it stays.
-  static Set<int> _staves(ScoreEntity score, Set<PlayAlongHands> hands) {
+  static Set<int> _staves(ScoreEntity score, Set<PlayAlongHandsEnum> hands) {
     if (hands.isEmpty) {
       return const {};
     }
@@ -737,7 +765,9 @@ class PlayAlongController {
       for (final (i, staff) in score.staves.indexed)
         if (count[staff.part]! > 1 &&
             hands.contains(
-              seen.add(staff.part) ? PlayAlongHands.right : PlayAlongHands.left,
+              seen.add(staff.part)
+                  ? PlayAlongHandsEnum.right
+                  : PlayAlongHandsEnum.left,
             ))
           i,
     };

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import 'note_naming.dart';
-import 'play_along_hands.dart';
+import 'note_naming_enum.dart';
+import 'play_along_hands_enum.dart';
 
 // Where practice of a song was left: the step waited on, the loop and the
 // parts played (times in quarter notes from its start), the hands, the
@@ -19,6 +19,7 @@ class SongPlaceEntity {
     required this.naming,
     required this.zoom,
     this.horizontal = false,
+    this.follow = true,
     this.rightHandHidden = false,
     this.leftHandHidden = false,
   });
@@ -27,15 +28,16 @@ class SongPlaceEntity {
   final double? loopStart;
   final double? loopEnd;
   final Set<String> parts;
-  final PlayAlongHands hands;
+  final PlayAlongHandsEnum hands;
   final double speed;
   final bool noteNames;
-  final NoteNaming naming;
+  final NoteNamingEnum naming;
 
   // 1 is 100%.
   final double zoom;
 
   final bool horizontal;
+  final bool follow;
   final bool rightHandHidden;
   final bool leftHandHidden;
 
@@ -52,6 +54,7 @@ class SongPlaceEntity {
       other.naming == naming &&
       other.zoom == zoom &&
       other.horizontal == horizontal &&
+      other.follow == follow &&
       other.rightHandHidden == rightHandHidden &&
       other.leftHandHidden == leftHandHidden;
 
@@ -67,6 +70,7 @@ class SongPlaceEntity {
     naming,
     zoom,
     horizontal,
+    follow,
     rightHandHidden,
     leftHandHidden,
   );

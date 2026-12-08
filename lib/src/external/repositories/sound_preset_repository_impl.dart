@@ -1,6 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../../domain/dto/entities/piano_control.dart';
+import '../../domain/dto/entities/sound_control_enum.dart';
+import '../../domain/dto/entities/built_in_sound_preset_enum.dart';
 import '../../domain/dto/entities/sound_preset_entity.dart';
 import '../../domain/failures/sound_preset_failure.dart';
 import '../../domain/repositories/sound_preset_repository.dart';
@@ -11,35 +12,40 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
 
   final SoundPresetsDatasource datasource;
 
-  static Map<PianoControl, double> _with(Map<PianoControl, double> changes) => {
-    for (final control in PianoControl.values)
+  static Map<SoundControlEnum, double> _with(
+    Map<SoundControlEnum, double> changes,
+  ) => {
+    for (final control in SoundControlEnum.values)
       control: changes[control] ?? control.initial,
   };
 
   static final builtIn = [
-    // Every control as it starts: the instrument as recorded.
-    SoundPresetEntity(builtIn: BuiltInSoundPreset.piano, controls: _with({})),
+    // Every control as it starts: the sound as recorded.
     SoundPresetEntity(
-      builtIn: BuiltInSoundPreset.concertHall,
-      controls: _with({PianoControl.reverb: 0.45}),
+      builtIn: BuiltInSoundPresetEnum.piano,
+      controls: _with({}),
     ),
     SoundPresetEntity(
-      builtIn: BuiltInSoundPreset.cathedralOrgan,
+      builtIn: BuiltInSoundPresetEnum.concertHall,
+      controls: _with({SoundControlEnum.reverb: 0.45}),
+    ),
+    SoundPresetEntity(
+      builtIn: BuiltInSoundPresetEnum.cathedralOrgan,
       controls: _with({
-        PianoControl.reverb: 1.7,
-        PianoControl.resonance: 0.3,
-        PianoControl.chorus: 0.15,
-        PianoControl.attack: 0.1,
+        SoundControlEnum.reverb: 1.7,
+        SoundControlEnum.resonance: 0.3,
+        SoundControlEnum.chorus: 0.15,
+        SoundControlEnum.attack: 0.1,
       }),
     ),
     SoundPresetEntity(
-      builtIn: BuiltInSoundPreset.softPad,
+      builtIn: BuiltInSoundPresetEnum.softPad,
       controls: _with({
-        PianoControl.cutoff: 0.7,
-        PianoControl.attack: 0.6,
-        PianoControl.chorus: 0.5,
-        PianoControl.reverb: 0.8,
-        PianoControl.modulation: 0.2,
+        SoundControlEnum.cutoff: 0.7,
+        SoundControlEnum.attack: 0.6,
+        SoundControlEnum.chorus: 0.5,
+        SoundControlEnum.reverb: 0.8,
+        SoundControlEnum.modulation: 0.2,
       }),
     ),
   ];
@@ -55,7 +61,7 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
           SoundPresetEntity(
             name: name,
             controls: _with({
-              for (final control in PianoControl.values)
+              for (final control in SoundControlEnum.values)
                 if ((saved[name] as Map<String, dynamic>)[control.name]
                     case final num value)
                   control: value.toDouble(),
@@ -70,7 +76,7 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
   @override
   Future<Result<void>> save(
     String name,
-    Map<PianoControl, double> controls,
+    Map<SoundControlEnum, double> controls,
   ) async {
     try {
       await datasource.write({

@@ -5,14 +5,16 @@ import 'package:flutter/widgets.dart';
 import '../../../domain/failures/song_place_failure.dart';
 import '../../../domain/failures/fingering_failure.dart';
 import '../../../domain/failures/midi_shortcut_failure.dart';
+import '../../../domain/failures/microphone_failure.dart';
+import '../../../domain/failures/practice_view_failure.dart';
 import '../../../domain/failures/sound_preset_failure.dart';
 import '../../../domain/failures/audio_engine_failure.dart';
 import '../../../domain/failures/audio_output_failure.dart';
-import '../../../domain/failures/instrument_load_failure.dart';
+import '../../../domain/failures/sound_load_failure.dart';
 import '../../../domain/failures/midi_input_failure.dart';
 import '../../../domain/failures/song_failure.dart';
 import '../../../domain/failures/sound_font_failure.dart';
-import 'instrument_extensions.dart';
+import 'sound_extensions.dart';
 
 extension FailureL10n on Failure {
   String message(BuildContext context) {
@@ -21,8 +23,8 @@ extension FailureL10n on Failure {
       AudioEngineFailure() => l10n.could_not_start_the_audio,
       SoundFontFailure() =>
         l10n.could_not_read_the_soundfont_only_the_synth_piano,
-      InstrumentLoadFailure(:final instrument) => l10n.could_not_load_x(
-        instrument.label(context),
+      SoundLoadFailure(:final sound) => l10n.could_not_load_x(
+        sound.label(context),
       ),
       AudioOutputsUnavailableFailure() => l10n.could_not_list_the_audio_outputs,
       AudioOutputFailure(:final output) => l10n.could_not_use_x(
@@ -34,6 +36,10 @@ extension FailureL10n on Failure {
       RecentSongsFailure() => l10n.could_not_read_the_recent_songs,
       SelectionExportFailure() => l10n.could_not_export_the_loop,
       MidiShortcutFailure() => l10n.could_not_keep_the_midi_shortcuts,
+      PracticeViewFailure() => l10n.could_not_keep_the_layout,
+      MicrophoneFailure(denied: true) =>
+        l10n.the_app_may_not_use_the_microphone,
+      MicrophoneFailure() => l10n.could_not_listen_to_the_microphone,
       SoundPresetFailure() => l10n.could_not_keep_the_sound_presets,
       FingeringFailure() => l10n.could_not_keep_the_fingering,
       SongPlaceFailure() => l10n.could_not_keep_where_you_left_the_song,

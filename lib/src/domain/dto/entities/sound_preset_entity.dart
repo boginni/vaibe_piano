@@ -1,8 +1,5 @@
-import 'piano_control.dart';
-
-// The presets that come with the app; their names come from the app's
-// language.
-enum BuiltInSoundPreset { piano, concertHall, cathedralOrgan, softPad }
+import 'built_in_sound_preset_enum.dart';
+import 'sound_control_enum.dart';
 
 // A setting of every sound control, built in or saved under a name.
 class SoundPresetEntity {
@@ -12,7 +9,7 @@ class SoundPresetEntity {
         'A preset is either built in or saved under a name',
       );
 
-  final Map<PianoControl, double> controls;
-  final BuiltInSoundPreset? builtIn;
+  final Map<SoundControlEnum, double> controls;
+  final BuiltInSoundPresetEnum? builtIn;
   final String? name;
 }

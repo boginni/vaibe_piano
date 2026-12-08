@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import '../../../domain/dto/entities/midi_event.dart';
-import '../../../domain/dto/entities/midi_shortcut.dart';
+import '../../../domain/dto/entities/midi_shortcut_enum.dart';
 import '../../../domain/repositories/midi_shortcut_repository.dart';
 import 'midi_shortcuts_store.dart';
 
@@ -21,11 +21,11 @@ class MidiShortcutsController {
 
   // The next key pressed on the MIDI keyboard becomes the shortcut's; asked
   // again, it stops waiting.
-  void learn(MidiShortcut shortcut) => store.state = store.state.copyWith(
+  void learn(MidiShortcutEnum shortcut) => store.state = store.state.copyWith(
     learning: () => store.state.learning == shortcut ? null : shortcut,
   );
 
-  Future<void> clear(MidiShortcut shortcut) async {
+  Future<void> clear(MidiShortcutEnum shortcut) async {
     store.state = store.state.copyWith(
       keys: {...store.state.keys}..remove(shortcut),
       learning: () => null,
@@ -36,7 +36,7 @@ class MidiShortcutsController {
   // On the MIDI hot path, before the sound: whether the event is a
   // shortcut's key (or the key being learnt), so it doesn't sound. onShortcut
   // gets the shortcut a key press fires.
-  bool handle(MidiEvent event, void Function(MidiShortcut) onShortcut) {
+  bool handle(MidiEvent event, void Function(MidiShortcutEnum) onShortcut) {
     final state = store.state;
     switch (event) {
       case NoteOn(:final note):

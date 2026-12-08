@@ -1,10 +1,10 @@
-import 'metronome_sound.dart';
+import 'metronome_sound_enum.dart';
 
 class MetronomeSettingsEntity {
   const MetronomeSettingsEntity({
     this.bpm = 100,
     this.beatsPerBar = 4,
-    this.sound = MetronomeSound.click,
+    this.sound = MetronomeSoundEnum.click,
     this.volume = 0.8,
   });
 
@@ -14,7 +14,7 @@ class MetronomeSettingsEntity {
 
   final int bpm;
   final int beatsPerBar;
-  final MetronomeSound sound;
+  final MetronomeSoundEnum sound;
   final double volume;
 
   int get stepsPerBar => beatsPerBar * sound.stepsPerBeat;
@@ -27,7 +27,7 @@ class MetronomeSettingsEntity {
   MetronomeSettingsEntity copyWith({
     int? bpm,
     int? beatsPerBar,
-    MetronomeSound? sound,
+    MetronomeSoundEnum? sound,
     double? volume,
   }) {
     return MetronomeSettingsEntity(

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_step_entity.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
 
@@ -12,7 +12,7 @@ void main() {
   void start({
     double from = 0,
     double? until,
-    PlayAlongHands hands = PlayAlongHands.both,
+    PlayAlongHandsEnum hands = PlayAlongHandsEnum.both,
   }) => repository.start(
     songFixture(),
     parts: {'piano'},
@@ -102,7 +102,7 @@ void main() {
     'when one hand plays its notes of a step for both hands '
     'then it goes on',
     () {
-      start(hands: PlayAlongHands.either);
+      start(hands: PlayAlongHandsEnum.either);
 
       repository.notePlayed(48);
 
@@ -115,7 +115,7 @@ void main() {
     'when notes of both hands are struck but neither hand is complete '
     'then it keeps waiting',
     () {
-      start(hands: PlayAlongHands.either, from: 2);
+      start(hands: PlayAlongHandsEnum.either, from: 2);
 
       repository.notePlayed(64);
 
@@ -128,7 +128,7 @@ void main() {
     'when its notes are played '
     'then it never waits on the left hand',
     () {
-      start(hands: PlayAlongHands.right);
+      start(hands: PlayAlongHandsEnum.right);
       for (final note in [60, 62, 64, 67]) {
         repository.notePlayed(note);
       }
@@ -142,7 +142,7 @@ void main() {
     'when its notes are played '
     'then it skips the steps only the right hand plays',
     () {
-      start(hands: PlayAlongHands.left);
+      start(hands: PlayAlongHandsEnum.left);
       repository
         ..notePlayed(60)
         ..notePlayed(48)

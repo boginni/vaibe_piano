@@ -1,6 +1,6 @@
 import 'package:flutter_soloud/flutter_soloud.dart';
 
-import '../../domain/dto/entities/percussion.dart';
+import '../../domain/dto/entities/percussion_enum.dart';
 import '../audio/percussion_synthesizer.dart';
 
 class SoloudPercussionDatasource {
@@ -8,10 +8,10 @@ class SoloudPercussionDatasource {
 
   final SoLoud _soloud;
 
-  final Map<Percussion, AudioSource> _sources = {};
+  final Map<PercussionEnum, AudioSource> _sources = {};
 
   Future<void> load() async {
-    for (final voice in Percussion.values) {
+    for (final voice in PercussionEnum.values) {
       _sources[voice] = await _soloud.loadMem(
         'percussion_${voice.name}.wav',
         PercussionSynthesizer.render(voice),
@@ -20,7 +20,7 @@ class SoloudPercussionDatasource {
   }
 
   // Does nothing until loaded.
-  void hit(Percussion voice, double volume) {
+  void hit(PercussionEnum voice, double volume) {
     final source = _sources[voice];
     if (source == null) {
       return;

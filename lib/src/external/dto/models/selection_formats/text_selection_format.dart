@@ -1,6 +1,6 @@
 import 'package:sheet_music/sheet_music.dart';
 
-import '../../../../domain/dto/entities/selection_export.dart';
+import '../../../../domain/dto/entities/selection_export_enum.dart';
 import '../../../../domain/dto/entities/sheet_selection_entity.dart';
 import '../../../../domain/dto/entities/song_entity.dart';
 import '../play_along_step_model.dart';
@@ -39,7 +39,7 @@ class TextSelectionFormat implements SelectionFormat {
   ];
 
   @override
-  SelectionExport get export => SelectionExport.text;
+  SelectionExportEnum get export => SelectionExportEnum.text;
 
   @override
   String write(SongEntity song, SheetSelectionEntity selection) {
@@ -96,7 +96,7 @@ class TextSelectionFormat implements SelectionFormat {
     final named = parts.length > 1;
     return [
       for (final (i, staff) in song.score.staves.indexed)
-        if (parts.contains(staff.part) && staff.clef != ClefEntity.percussion)
+        if (parts.contains(staff.part) && staff.clef != ClefEnum.percussion)
           (
             [
               if (named) staff.name,
@@ -186,10 +186,10 @@ class TextSelectionFormat implements SelectionFormat {
     return '$count (${_majors[sharps]} major or ${_minors[sharps]} minor)';
   }
 
-  static String _clef(ClefEntity clef) => switch (clef) {
-    ClefEntity.treble => 'treble',
-    ClefEntity.bass => 'bass',
-    ClefEntity.bass8vb => 'bass, an octave lower',
-    ClefEntity.percussion => 'percussion',
+  static String _clef(ClefEnum clef) => switch (clef) {
+    ClefEnum.treble => 'treble',
+    ClefEnum.bass => 'bass',
+    ClefEnum.bass8vb => 'bass, an octave lower',
+    ClefEnum.percussion => 'percussion',
   };
 }

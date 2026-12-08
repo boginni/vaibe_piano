@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import '../../domain/dto/entities/percussion.dart';
+import '../../domain/dto/entities/percussion_enum.dart';
 import 'wav_encoder.dart';
 
 abstract final class PercussionSynthesizer {
   static const int sampleRate = 44100;
 
-  static Uint8List render(Percussion voice) => switch (voice) {
+  static Uint8List render(PercussionEnum voice) => switch (voice) {
     .clickAccent => _click(1760),
     .click => _click(1175),
     .woodblockAccent => _woodblock(1150),

@@ -25,7 +25,7 @@ class PlayAlongCursorStore extends ChangeNotifier implements ScorePlayhead {
 
   // While listening: each note sounding, with when it starts and ends.
   // Nothing draws it, so changing it tells no one.
-  final Map<int, (double, double)> heard = {};
+  final Map<(String, int), (double, double)> heard = {};
 
   @override
   double get seconds {

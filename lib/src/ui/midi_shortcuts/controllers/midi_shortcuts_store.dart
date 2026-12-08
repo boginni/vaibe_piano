@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/midi_shortcut.dart';
+import '../../../domain/dto/entities/midi_shortcut_enum.dart';
 
 class MidiShortcutsStore extends ChangeNotifier
     implements ValueListenable<MidiShortcutsStoreState> {
@@ -21,20 +21,20 @@ final class MidiShortcutsStoreState {
   MidiShortcutsStoreState({this.keys = const {}, this.learning});
 
   // Each shortcut's MIDI note.
-  final Map<MidiShortcut, int> keys;
+  final Map<MidiShortcutEnum, int> keys;
 
   // The shortcut the next key pressed is given to.
-  final MidiShortcut? learning;
+  final MidiShortcutEnum? learning;
 
   // The same, looked up by note on the hot path: built on the first look,
   // not on every change.
-  late final Map<int, MidiShortcut> byNote = {
+  late final Map<int, MidiShortcutEnum> byNote = {
     for (final MapEntry(:key, :value) in keys.entries) value: key,
   };
 
   MidiShortcutsStoreState copyWith({
-    Map<MidiShortcut, int>? keys,
-    MidiShortcut? Function()? learning,
+    Map<MidiShortcutEnum, int>? keys,
+    MidiShortcutEnum? Function()? learning,
   }) => MidiShortcutsStoreState(
     keys: keys ?? this.keys,
     learning: learning == null ? this.learning : learning(),

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/piano_control.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_control_enum.dart';
 import 'package:vaibe_piano/src/external/dto/models/midi_event_model.dart';
 
 void main() {
@@ -61,13 +61,13 @@ void main() {
             as ControlChange;
 
     const controllers = {
-      74: PianoControl.cutoff,
-      71: PianoControl.resonance,
-      73: PianoControl.attack,
-      93: PianoControl.chorus,
-      94: PianoControl.delay,
-      91: PianoControl.reverb,
-      1: PianoControl.modulation,
+      74: SoundControlEnum.cutoff,
+      71: SoundControlEnum.resonance,
+      73: SoundControlEnum.attack,
+      93: SoundControlEnum.chorus,
+      94: SoundControlEnum.delay,
+      91: SoundControlEnum.reverb,
+      1: SoundControlEnum.modulation,
     };
     controllers.forEach((controller, control) {
       expect(knob(controller, 0).control, control);

@@ -1,4 +1,4 @@
-import 'piano_control.dart';
+import 'sound_control_enum.dart';
 
 sealed class MidiEvent {
   const MidiEvent();
@@ -28,7 +28,7 @@ class SustainPedal extends MidiEvent {
 class ControlChange extends MidiEvent {
   const ControlChange(this.control, this.value);
 
-  final PianoControl control;
+  final SoundControlEnum control;
 
   // From 0.0 to 1.0.
   final double value;

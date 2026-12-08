@@ -13,8 +13,8 @@ class KeySample {
   final int? loopStart;
 }
 
-class LoadedInstrument {
-  LoadedInstrument._(this._sources, this._loops, {required this.letRing});
+class LoadedSound {
+  LoadedSound._(this._sources, this._loops, {required this.letRing});
 
   final Map<int, AudioSource> _sources;
   final Map<int, int> _loops;
@@ -23,21 +23,23 @@ class LoadedInstrument {
   final bool letRing;
 }
 
-// One loaded sample per key and one voice per sounding key. The keys play
-// through their own mixing bus, so their volume and effects leave the
+// One synth channel: a loaded sound, one voice per sounding key, and its own
+// mixing bus, so its volume and effects leave the other channels and the
 // metronome untouched.
-class SoloudKeysDatasource {
-  SoloudKeysDatasource(this._soloud);
+class SoloudKeysChannel {
+  SoloudKeysChannel._(this._soloud, this.name);
 
   static const _releaseTime = Duration(milliseconds: 220);
   static const _retriggerTime = Duration(milliseconds: 40);
   static const _vibratoTick = Duration(milliseconds: 10);
   static const double _vibratoRate = 5.5;
 
-  final SoLoud _soloud;
+  static const fadeTime = _releaseTime;
 
-  LoadedInstrument? _instrument;
-  int _loadCount = 0;
+  final SoLoud _soloud;
+  final String name;
+
+  LoadedSound? _sound;
   final Map<int, SoundHandle> _voices = {};
 
   Bus? _bus;
@@ -49,9 +51,10 @@ class SoloudKeysDatasource {
   Duration attackTime = Duration.zero;
 
   // After the engine is initialized.
-  void open() {
+  void _open() {
     // The bus must be playing before its filter parameters can be set.
-    final bus = _bus = _soloud.createMixingBus(name: 'keys')..playOnEngine();
+    final bus = _bus = _soloud.createMixingBus(name: 'keys_$name')
+      ..playOnEngine();
     final filters = bus.filters;
     filters.biquadFilter.activate();
     filters.flangerFilter.activate();
@@ -67,58 +70,31 @@ class SoloudKeysDatasource {
     setReverbMix(0);
   }
 
-  // Hand the result to useInstrument, or to disposeInstrument.
-  Future<LoadedInstrument> loadInstrument(
-    Map<int, KeySample> samples, {
-    bool letRing = false,
-  }) async {
-    // Every load gets fresh names: the engine recognizes sources by name.
-    final load = _loadCount++;
-    final sources = <int, AudioSource>{};
-    final loops = <int, int>{};
-    try {
-      for (final MapEntry(:key, :value) in samples.entries) {
-        sources[key] = await _soloud.loadMem('key_${load}_$key.wav', value.wav);
-        if (value.loopStart case final loopStart?) {
-          loops[key] = loopStart;
-        }
-      }
-    } catch (_) {
-      for (final source in sources.values) {
-        await _soloud.disposeSource(source);
-      }
-      rethrow;
-    }
-    return LoadedInstrument._(sources, loops, letRing: letRing);
-  }
-
-  // Notes still sounding from the previous instrument fade out.
-  void useInstrument(LoadedInstrument instrument) {
-    final previous = _instrument;
-    _instrument = instrument;
-    if (previous == null) {
-      return;
-    }
+  // Lets its notes fade and plays nothing until it is given a sound again.
+  void clearSound() {
     releaseAll();
-    // Disposing a source silences it at once, so let the fades finish.
-    Timer(_releaseTime * 2, () => disposeInstrument(previous));
+    _sound = null;
   }
 
-  Future<void> disposeInstrument(LoadedInstrument instrument) async {
-    for (final source in instrument._sources.values) {
-      await _soloud.disposeSource(source);
+  // Notes still sounding from the previous sound fade out. Disposing that
+  // sound is the caller's, after fadeTime: another channel may still use it.
+  void useSound(LoadedSound sound) {
+    final previous = _sound;
+    _sound = sound;
+    if (previous != null) {
+      releaseAll();
     }
   }
 
   void play(int key, double volume) {
-    final instrument = _instrument;
+    final sound = _sound;
     final bus = _bus;
-    final source = instrument?._sources[key];
+    final source = sound?._sources[key];
     if (source == null || bus == null) {
       return;
     }
     _fadeOut(key, _retriggerTime);
-    final loopStart = instrument!._loops[key];
+    final loopStart = sound!._loops[key];
     final handle = bus.play(
       source,
       volume: attackTime == Duration.zero ? volume : 0,
@@ -136,11 +112,9 @@ class SoloudKeysDatasource {
   }
 
   void release(int key) {
-    final instrument = _instrument;
+    final sound = _sound;
     // A drum hit rings out however briefly the key was pressed.
-    if (instrument != null &&
-        instrument.letRing &&
-        !instrument._loops.containsKey(key)) {
+    if (sound != null && sound.letRing && !sound._loops.containsKey(key)) {
       return;
     }
     _fadeOut(key, _releaseTime);
@@ -202,11 +176,11 @@ class SoloudKeysDatasource {
     }
   }
 
-  void close() {
+  void _close() {
     _vibratoTimer?.cancel();
     _vibratoTimer = null;
     _voices.clear();
-    _instrument = null;
+    _sound = null;
     _bus = null;
   }
 
@@ -234,5 +208,75 @@ class SoloudKeysDatasource {
     }
     _soloud.fadeVolume(handle, 0, time);
     _soloud.scheduleStop(handle, time);
+  }
+}
+
+// The synth's channels, made on first use, and the sounds they play. A
+// loaded sound can play on several channels at once.
+class SoloudKeysDatasource {
+  SoloudKeysDatasource(this._soloud);
+
+  final SoLoud _soloud;
+
+  final Map<String, SoloudKeysChannel> _channels = {};
+  bool _open = false;
+  int _loadCount = 0;
+
+  // After the engine is initialized.
+  void open() {
+    _open = true;
+    for (final channel in _channels.values) {
+      channel._open();
+    }
+  }
+
+  SoloudKeysChannel channel(String name) => _channels[name] ??= _make(name);
+
+  SoloudKeysChannel _make(String name) {
+    final channel = SoloudKeysChannel._(_soloud, name);
+    if (_open) {
+      channel._open();
+    }
+    return channel;
+  }
+
+  // Hand the result to a channel's useSound, or to disposeSound.
+  Future<LoadedSound> loadSound(
+    Map<int, KeySample> samples, {
+    bool letRing = false,
+  }) async {
+    // Every load gets fresh names: the engine recognizes sources by name.
+    final load = _loadCount++;
+    final sources = <int, AudioSource>{};
+    final loops = <int, int>{};
+    try {
+      for (final MapEntry(:key, :value) in samples.entries) {
+        sources[key] = await _soloud.loadMem('key_${load}_$key.wav', value.wav);
+        if (value.loopStart case final loopStart?) {
+          loops[key] = loopStart;
+        }
+      }
+    } catch (_) {
+      for (final source in sources.values) {
+        await _soloud.disposeSource(source);
+      }
+      rethrow;
+    }
+    return LoadedSound._(sources, loops, letRing: letRing);
+  }
+
+  // Silences it at once wherever it plays.
+  Future<void> disposeSound(LoadedSound sound) async {
+    for (final source in sound._sources.values) {
+      await _soloud.disposeSource(source);
+    }
+  }
+
+  void close() {
+    for (final channel in _channels.values) {
+      channel._close();
+    }
+    _channels.clear();
+    _open = false;
   }
 }

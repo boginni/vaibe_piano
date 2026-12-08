@@ -2,7 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/fingering_paste_entity.dart';
-import '../../../domain/dto/entities/fingering_request_mode.dart';
+import '../../../domain/dto/entities/fingering_request_mode_enum.dart';
 
 // Fingering: asked of a chat assistant, pasted back, shown or hidden,
 // cleared. Says what each step did in a snack bar.
@@ -25,7 +25,7 @@ class PlayAlongFingeringComponent extends StatelessWidget {
   final bool explain;
   final ValueChanged<bool> onShown;
   final ValueChanged<bool> onExplain;
-  final Future<void> Function(FingeringRequestMode mode) onAsk;
+  final Future<void> Function(FingeringRequestModeEnum mode) onAsk;
   final Future<FingeringPasteEntity?> Function() onPaste;
   final Future<void> Function() onRetry;
   final VoidCallback onClear;
@@ -47,12 +47,12 @@ class PlayAlongFingeringComponent extends StatelessWidget {
           menuChildren: [
             MenuItemButton(
               leadingIcon: const Icon(Icons.content_copy),
-              onPressed: () => _ask(context, FingeringRequestMode.normal),
+              onPressed: () => _ask(context, FingeringRequestModeEnum.normal),
               child: Text(l10n.copy_a_fingering_request),
             ),
             MenuItemButton(
               leadingIcon: const Icon(Icons.fact_check_outlined),
-              onPressed: () => _ask(context, FingeringRequestMode.safe),
+              onPressed: () => _ask(context, FingeringRequestModeEnum.safe),
               child: Text(l10n.copy_a_fingering_request_in_safe_mode),
             ),
             const Divider(),
@@ -84,7 +84,7 @@ class PlayAlongFingeringComponent extends StatelessWidget {
     );
   }
 
-  Future<void> _ask(BuildContext context, FingeringRequestMode mode) async {
+  Future<void> _ask(BuildContext context, FingeringRequestModeEnum mode) async {
     final copied = context.l10n.copied_paste_it_into_the_chat;
     final messenger = ScaffoldMessenger.of(context);
     await onAsk(mode);

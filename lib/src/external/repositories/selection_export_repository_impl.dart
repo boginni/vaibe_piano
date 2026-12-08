@@ -1,6 +1,6 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
-import '../../domain/dto/entities/selection_export.dart';
+import '../../domain/dto/entities/selection_export_enum.dart';
 import '../../domain/dto/entities/sheet_selection_entity.dart';
 import '../../domain/dto/entities/song_entity.dart';
 import '../../domain/failures/song_failure.dart';
@@ -13,14 +13,14 @@ class SelectionExportRepositoryImpl implements SelectionExportRepository {
 
   final ClipboardDatasource clipboard;
 
-  // One per SelectionExport.
+  // One per SelectionExportEnum.
   final List<SelectionFormat> formats;
 
   @override
   Future<Result<void>> copy(
     SongEntity song,
     SheetSelectionEntity selection, {
-    required SelectionExport export,
+    required SelectionExportEnum export,
   }) async {
     try {
       final format = formats.firstWhere((f) => f.export == export);

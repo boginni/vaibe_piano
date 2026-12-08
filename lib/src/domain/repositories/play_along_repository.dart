@@ -1,4 +1,4 @@
-import '../dto/entities/play_along_hands.dart';
+import '../dto/entities/play_along_hands_enum.dart';
 import '../dto/entities/play_along_note_entity.dart';
 import '../dto/entities/play_along_step_entity.dart';
 import '../dto/entities/song_entity.dart';
@@ -12,13 +12,13 @@ abstract interface class PlayAlongRepository {
   void start(
     SongEntity song, {
     required Set<String> parts,
-    required PlayAlongHands hands,
+    required PlayAlongHandsEnum hands,
     required double from,
     double? until,
     required void Function(PlayAlongStepEntity? step) onStep,
   });
 
-  // On the piano's hot path.
+  // On the notes' hot path.
   void notePlayed(int note);
 
   void stop();

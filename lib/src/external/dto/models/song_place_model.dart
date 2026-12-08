@@ -1,5 +1,5 @@
-import '../../../domain/dto/entities/note_naming.dart';
-import '../../../domain/dto/entities/play_along_hands.dart';
+import '../../../domain/dto/entities/note_naming_enum.dart';
+import '../../../domain/dto/entities/play_along_hands_enum.dart';
 import '../../../domain/dto/entities/song_place_entity.dart';
 
 class SongPlaceModel extends SongPlaceEntity {
@@ -14,6 +14,7 @@ class SongPlaceModel extends SongPlaceEntity {
     required super.naming,
     required super.zoom,
     super.horizontal,
+    super.follow,
     super.rightHandHidden,
     super.leftHandHidden,
   });
@@ -25,12 +26,16 @@ class SongPlaceModel extends SongPlaceEntity {
     parts: {...(json['parts'] as List).cast<String>()},
     // Kept before these were: as the app starts.
     hands:
-        PlayAlongHands.values.asNameMap()[json['hands']] ?? PlayAlongHands.both,
+        PlayAlongHandsEnum.values.asNameMap()[json['hands']] ??
+        PlayAlongHandsEnum.both,
     speed: (json['speed'] as num?)?.toDouble() ?? 1,
     noteNames: json['noteNames'] as bool? ?? false,
-    naming: NoteNaming.values.asNameMap()[json['naming']] ?? NoteNaming.letters,
+    naming:
+        NoteNamingEnum.values.asNameMap()[json['naming']] ??
+        NoteNamingEnum.letters,
     zoom: (json['zoom'] as num?)?.toDouble() ?? 1,
     horizontal: json['horizontal'] as bool? ?? false,
+    follow: json['follow'] as bool? ?? true,
     rightHandHidden: json['rightHandHidden'] as bool? ?? false,
     leftHandHidden: json['leftHandHidden'] as bool? ?? false,
   );
@@ -46,6 +51,7 @@ class SongPlaceModel extends SongPlaceEntity {
     'naming': place.naming.name,
     'zoom': place.zoom,
     'horizontal': place.horizontal,
+    'follow': place.follow,
     'rightHandHidden': place.rightHandHidden,
     'leftHandHidden': place.leftHandHidden,
   };

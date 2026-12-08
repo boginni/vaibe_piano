@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sheet_selection_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_request_model.dart';
@@ -22,7 +22,7 @@ ScoreElementEntity _el(double start, double duration, List<String> notes) =>
             octave: int.parse(n[n.length - 1]),
             alter: n.contains('b') ? -1 : 0,
             accidental: '',
-            tie: TieEntity.none,
+            tie: TieEnum.none,
           ),
       ],
     );
@@ -48,7 +48,7 @@ SongEntity _passage() {
           part: 'piano',
           name: 'Piano',
           abbreviation: 'Pno.',
-          clef: ClefEntity.treble,
+          clef: ClefEnum.treble,
           measures: [
             for (var b = 0; b < 6; b++) <ScoreElementEntity>[],
             [
@@ -79,7 +79,7 @@ void main() {
     double until = 32,
     bool right = true,
     bool left = true,
-    FingeringRequestMode mode = FingeringRequestMode.normal,
+    FingeringRequestModeEnum mode = FingeringRequestModeEnum.normal,
     bool explain = false,
   }) => FingeringRequestModel.fromSong(
     '/a.mxl',
@@ -138,7 +138,7 @@ void main() {
               part: 'piano',
               name: 'Piano',
               abbreviation: 'Pno.',
-              clef: ClefEntity.treble,
+              clef: ClefEnum.treble,
               measures: [
                 [
                   for (final (i, n) in notes.indexed)
@@ -202,7 +202,7 @@ void main() {
         songFixture(),
         until: 8,
         right: false,
-        mode: FingeringRequestMode.safe,
+        mode: FingeringRequestModeEnum.safe,
       ).write();
 
       expect(text, isNot(contains('\nRH\n')));

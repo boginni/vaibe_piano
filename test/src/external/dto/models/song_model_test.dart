@@ -58,7 +58,7 @@ void main() {
       final element = song.score.staves.single.measures.single.single;
       expect(element.start, 1);
       expect(element.notes.single.alter, -1);
-      expect(element.notes.single.tie, TieEntity.none);
+      expect(element.notes.single.tie, TieEnum.none);
     },
   );
 

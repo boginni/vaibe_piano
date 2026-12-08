@@ -1,4 +1,4 @@
-import '../../domain/dto/entities/play_along_hands.dart';
+import '../../domain/dto/entities/play_along_hands_enum.dart';
 import '../../domain/dto/entities/play_along_note_entity.dart';
 import '../../domain/dto/entities/play_along_step_entity.dart';
 import '../../domain/dto/entities/song_entity.dart';
@@ -14,14 +14,14 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   List<PlayAlongStepEntity> _steps = const [];
   int _next = 0;
   final Set<int> _struck = {};
-  PlayAlongHands _hands = PlayAlongHands.both;
+  PlayAlongHandsEnum _hands = PlayAlongHandsEnum.both;
   void Function(PlayAlongStepEntity? step)? _onStep;
 
   @override
   void start(
     SongEntity song, {
     required Set<String> parts,
-    required PlayAlongHands hands,
+    required PlayAlongHandsEnum hands,
     required double from,
     double? until,
     required void Function(PlayAlongStepEntity? step) onStep,
@@ -54,12 +54,12 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     }
     _struck.add(note);
     final done = switch (_hands) {
-      PlayAlongHands.both => _struck.length == step.notes.length,
-      PlayAlongHands.either => [step.right, step.left].any(
+      PlayAlongHandsEnum.both => _struck.length == step.notes.length,
+      PlayAlongHandsEnum.either => [step.right, step.left].any(
         (hand) => hand.isNotEmpty && _struck.containsAll(hand),
       ),
-      PlayAlongHands.right ||
-      PlayAlongHands.left => _struck.length == step.notes.length,
+      PlayAlongHandsEnum.right ||
+      PlayAlongHandsEnum.left => _struck.length == step.notes.length,
     };
     if (!done) {
       return;
@@ -71,10 +71,10 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
   static List<PlayAlongStepEntity> _forHands(
     List<PlayAlongStepEntity> steps,
-    PlayAlongHands hands,
+    PlayAlongHandsEnum hands,
   ) => switch (hands) {
-    PlayAlongHands.both || PlayAlongHands.either => steps,
-    PlayAlongHands.right || PlayAlongHands.left => [
+    PlayAlongHandsEnum.both || PlayAlongHandsEnum.either => steps,
+    PlayAlongHandsEnum.right || PlayAlongHandsEnum.left => [
       for (final step in steps)
         if (_hand(step, hands).isNotEmpty)
           PlayAlongStepEntity(
@@ -85,8 +85,8 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     ],
   };
 
-  static Set<int> _hand(PlayAlongStepEntity step, PlayAlongHands hands) =>
-      hands == PlayAlongHands.right ? step.right : step.left;
+  static Set<int> _hand(PlayAlongStepEntity step, PlayAlongHandsEnum hands) =>
+      hands == PlayAlongHandsEnum.right ? step.right : step.left;
 
   @override
   void stop() {

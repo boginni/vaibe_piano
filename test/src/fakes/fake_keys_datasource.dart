@@ -1,6 +1,19 @@
 import 'package:vaibe_piano/src/external/datasources/soloud_keys_datasource.dart';
 
 class FakeKeysDatasource implements SoloudKeysDatasource {
+  final Map<String, FakeKeysChannel> channels = {};
+
+  // The input channel's calls.
+  List<String> get calls => channel('input').calls;
+
+  @override
+  FakeKeysChannel channel(String name) => channels[name] ??= FakeKeysChannel();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class FakeKeysChannel implements SoloudKeysChannel {
   final List<String> calls = [];
 
   @override

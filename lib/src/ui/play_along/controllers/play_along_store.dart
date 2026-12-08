@@ -54,7 +54,7 @@ sealed class PlayAlongStoreState {
   );
 }
 
-// No song open: the piano alone, before one opens and after it closes.
+// No song open: before one opens and after it closes.
 class PlayAlongStoreInitialState extends PlayAlongStoreState {
   const PlayAlongStoreInitialState();
 }

@@ -23,6 +23,21 @@ class AudioOutputController {
     store.failure = null;
   }
 
+  // Goes back to the output kept from an earlier run, once listed, if it
+  // is still there; else stays on the system default.
+  Future<void> restore() async {
+    final saved = await repository.savedOutput();
+    if (saved.isFailure) {
+      store.failure = saved.failure;
+      saved.failure.throwError();
+    }
+    final name = saved.success;
+    final found = store.outputs.where((o) => o.name == name).firstOrNull;
+    if (found != null && found != store.selected) {
+      await select(found);
+    }
+  }
+
   Future<void> select(AudioOutputEntity? output) async {
     store.selected = output;
     store.failure = null;

@@ -1,7 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
 import '../../domain/dto/entities/fingering_paste_entity.dart';
-import '../../domain/dto/entities/fingering_request_mode.dart';
+import '../../domain/dto/entities/fingering_request_mode_enum.dart';
 import '../../domain/dto/entities/sheet_selection_entity.dart';
 import '../../domain/dto/entities/song_entity.dart';
 import '../../domain/failures/fingering_failure.dart';
@@ -34,7 +34,7 @@ class FingeringRepositoryImpl implements FingeringRepository {
     SheetSelectionEntity selection, {
     required bool right,
     required bool left,
-    required FingeringRequestMode mode,
+    required FingeringRequestModeEnum mode,
     required bool explain,
   }) async {
     try {
@@ -139,5 +139,6 @@ class FingeringRepositoryImpl implements FingeringRepository {
         title: song.title,
         score: FingeringScoreModel.apply(song.score, fingers),
         timing: song.timing,
+        programs: song.programs,
       );
 }

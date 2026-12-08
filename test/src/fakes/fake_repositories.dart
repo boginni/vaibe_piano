@@ -1,43 +1,51 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_place_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/song_place_repository.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/fingering_paste_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/fingering_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/audio_output_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/instrument_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/metronome_settings_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/heard_pitch_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/microphone_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_input_status_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_step_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/repositories/midi_shortcut_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/selection_export_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/sound_preset_repository.dart';
 import 'package:vaibe_piano/src/external/repositories/sound_preset_repository_impl.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/piano_control.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_control_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound_preset_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/selection_export.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/selection_export_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sheet_selection_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/audio_output_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/metronome_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/midi_input_repository.dart';
-import 'package:vaibe_piano/src/domain/repositories/piano_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/synth_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/play_along_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/song_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/sound_repository.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/practice_view_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/practice_view_repository.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/synth_channel_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/score_instrument_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/microphone_input_repository.dart';
 
 class FakeSoundRepository implements SoundRepository {
-  Result<List<InstrumentEntity>> instruments = const Result.success([
-    InstrumentEntity.synthPiano,
+  Result<List<SoundEntity>> sounds = const Result.success([
+    SoundEntity.synthPiano,
   ]);
-  final List<InstrumentEntity> selected = [];
+  final List<SoundEntity> selected = [];
   Result<bool> chosen = const Result.success(false);
+  Result<void> started = const Result.success();
   final List<String> chooseLabels = [];
 
   @override
@@ -47,27 +55,57 @@ class FakeSoundRepository implements SoundRepository {
   }
 
   @override
-  Future<Result<void>> start() async => const Result.success();
+  Future<Result<void>> start() async => started;
 
   @override
-  Future<Result<List<InstrumentEntity>>> listInstruments() async => instruments;
+  Future<Result<List<SoundEntity>>> listSounds() async => sounds;
+
+  final List<(SynthChannelEntity, SoundEntity)> selectedOn = [];
 
   @override
-  Future<Result<void>> selectInstrument(InstrumentEntity instrument) async {
-    selected.add(instrument);
+  Future<Result<void>> selectSound(
+    SynthChannelEntity channel,
+    SoundEntity sound,
+  ) async {
+    selected.add(sound);
+    selectedOn.add((channel, sound));
     return const Result.success();
   }
+
+  // By instrument name: the sound closest to it.
+  final Map<String, SoundEntity> matches = {};
+  final List<SynthChannelEntity> dropped = [];
+
+  @override
+  SoundEntity? soundFor(ScoreInstrumentEntity instrument) =>
+      matches[instrument.name];
+
+  @override
+  void dropChannel(SynthChannelEntity channel) => dropped.add(channel);
 
   @override
   Future<void> stop() async {}
 }
 
-class FakePianoRepository implements PianoRepository {
-  final List<MidiEvent> performed = [];
+class FakeSynthRepository implements SynthRepository {
+  final List<(SynthChannelEntity, MidiEvent)> performedOn = [];
+  final List<SynthChannelEntity> released = [];
   int releases = 0;
 
+  // Every channel's events, in order.
+  List<MidiEvent> get performed => [for (final (_, e) in performedOn) e];
+
+  List<MidiEvent> performedBy(SynthChannelEntity channel) => [
+    for (final (c, e) in performedOn)
+      if (c == channel) e,
+  ];
+
   @override
-  void perform(MidiEvent event) => performed.add(event);
+  void perform(SynthChannelEntity channel, MidiEvent event) =>
+      performedOn.add((channel, event));
+
+  @override
+  void release(SynthChannelEntity channel) => released.add(channel);
 
   @override
   void releaseAll() => releases++;
@@ -110,9 +148,18 @@ class FakeAudioOutputRepository implements AudioOutputRepository {
   Future<Result<List<AudioOutputEntity>>> listOutputs() async =>
       const Result.success([AudioOutputEntity(id: 1, name: 'Speakers')]);
 
+  String? saved;
+  final List<AudioOutputEntity?> selected = [];
+
   @override
-  Future<Result<void>> selectOutput(AudioOutputEntity? output) async =>
-      const Result.success();
+  Future<Result<void>> selectOutput(AudioOutputEntity? output) async {
+    selected.add(output);
+    saved = output?.name;
+    return const Result.success();
+  }
+
+  @override
+  Future<Result<String?>> savedOutput() async => Result.success(saved);
 }
 
 class FakeMetronomeRepository implements MetronomeRepository {
@@ -176,7 +223,7 @@ class FakePlayAlongRepository implements PlayAlongRepository {
   void start(
     SongEntity song, {
     required Set<String> parts,
-    required PlayAlongHands hands,
+    required PlayAlongHandsEnum hands,
     required double from,
     double? until,
     required void Function(PlayAlongStepEntity? step) onStep,
@@ -203,27 +250,43 @@ class FakePlayAlongRepository implements PlayAlongRepository {
 }
 
 class FakeMidiShortcutRepository implements MidiShortcutRepository {
-  Result<Map<MidiShortcut, int>> loaded = const Result.success({});
-  final List<Map<MidiShortcut, int>> saved = [];
+  Result<Map<MidiShortcutEnum, int>> loaded = const Result.success({});
+  final List<Map<MidiShortcutEnum, int>> saved = [];
 
   @override
-  Future<Result<Map<MidiShortcut, int>>> load() async => loaded;
+  Future<Result<Map<MidiShortcutEnum, int>>> load() async => loaded;
 
   @override
-  Future<Result<void>> save(Map<MidiShortcut, int> shortcuts) async {
+  Future<Result<void>> save(Map<MidiShortcutEnum, int> shortcuts) async {
     saved.add(shortcuts);
     return const Result.success();
   }
 }
 
+class FakePracticeViewRepository implements PracticeViewRepository {
+  Result<PracticeViewEntity> loaded = const Result.success(
+    PracticeViewEntity(),
+  );
+  final List<PracticeViewEntity> saved = [];
+
+  @override
+  Future<Result<PracticeViewEntity>> load() async => loaded;
+
+  @override
+  Future<Result<void>> save(PracticeViewEntity view) async {
+    saved.add(view);
+    return const Result.success();
+  }
+}
+
 class FakeSelectionExportRepository implements SelectionExportRepository {
-  final List<(SheetSelectionEntity, SelectionExport)> copied = [];
+  final List<(SheetSelectionEntity, SelectionExportEnum)> copied = [];
 
   @override
   Future<Result<void>> copy(
     SongEntity song,
     SheetSelectionEntity selection, {
-    required SelectionExport export,
+    required SelectionExportEnum export,
   }) async {
     copied.add((selection, export));
     return const Result.success();
@@ -231,7 +294,7 @@ class FakeSelectionExportRepository implements SelectionExportRepository {
 }
 
 class FakeSoundPresetRepository implements SoundPresetRepository {
-  final Map<String, Map<PianoControl, double>> saved = {};
+  final Map<String, Map<SoundControlEnum, double>> saved = {};
 
   @override
   Future<Result<List<SoundPresetEntity>>> list() async => Result.success([
@@ -243,7 +306,7 @@ class FakeSoundPresetRepository implements SoundPresetRepository {
   @override
   Future<Result<void>> save(
     String name,
-    Map<PianoControl, double> controls,
+    Map<SoundControlEnum, double> controls,
   ) async {
     saved[name] = controls;
     return const Result.success();
@@ -262,7 +325,7 @@ class FakeFingeringRepository implements FingeringRepository {
   int notes = 0;
   int failed = 0;
   int cleared = 0;
-  final List<(SheetSelectionEntity, bool, bool, FingeringRequestMode)>
+  final List<(SheetSelectionEntity, bool, bool, FingeringRequestModeEnum)>
   requests = [];
 
   @override
@@ -276,7 +339,7 @@ class FakeFingeringRepository implements FingeringRepository {
     SheetSelectionEntity selection, {
     required bool right,
     required bool left,
-    required FingeringRequestMode mode,
+    required FingeringRequestModeEnum mode,
     required bool explain,
   }) async {
     requests.add((selection, right, left, mode));
@@ -321,5 +384,41 @@ class FakeSongPlaceRepository implements SongPlaceRepository {
     saves++;
     places[path] = place;
     return const Result.success();
+  }
+}
+
+class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
+  void Function(MidiEvent event)? onEvent;
+  Result<void> started = const Result.success();
+  int stops = 0;
+
+  void Function(HeardPitchEntity? pitch)? onPitch;
+  MicrophoneEntity? device;
+  List<MicrophoneEntity> microphones = const [
+    MicrophoneEntity(id: 'built-in', name: 'Built-in microphone'),
+    MicrophoneEntity(id: 'usb', name: 'USB microphone'),
+  ];
+
+  @override
+  Future<Result<List<MicrophoneEntity>>> listMicrophones() async =>
+      Result.success(microphones);
+
+  @override
+  Future<Result<void>> watch({
+    MicrophoneEntity? device,
+    required void Function(MidiEvent event) onEvent,
+    required void Function(HeardPitchEntity? pitch) onPitch,
+    required void Function(Failure failure) onFailure,
+  }) async {
+    this.device = device;
+    this.onEvent = onEvent;
+    this.onPitch = onPitch;
+    return started;
+  }
+
+  @override
+  Future<void> stopWatching() async {
+    stops++;
+    onEvent = null;
   }
 }

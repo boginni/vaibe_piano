@@ -1,3 +1,5 @@
+import 'theme/instrument_colors.dart';
+
 import 'dart:ui' show AppExitResponse;
 
 import 'package:app_l10n/app_l10n.dart';
@@ -20,11 +22,12 @@ class AppWidget extends StatefulWidget {
 class _AppWidgetState extends State<AppWidget> {
   late final AppLifecycleListener lifecycle;
 
-  final theme = ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: Colors.amber,
-      brightness: Brightness.dark,
-    ),
+  // Flutter's own colors, light or dark as the system is, and a color per
+  // instrument of the song.
+  final theme = ThemeData(extensions: const [InstrumentColors.light]);
+  final darkTheme = ThemeData(
+    brightness: Brightness.dark,
+    extensions: const [InstrumentColors.dark],
   );
 
   @override
@@ -50,6 +53,7 @@ class _AppWidgetState extends State<AppWidget> {
       onGenerateTitle: (context) => context.l10n.vaibe_piano,
       debugShowCheckedModeBanner: false,
       theme: theme,
+      darkTheme: darkTheme,
       supportedLocales: AppL10n.supportedLocales,
       localizationsDelegates: AppL10n.localizationsDelegates,
       routerConfig: widget.controller.appRoutes.routes,

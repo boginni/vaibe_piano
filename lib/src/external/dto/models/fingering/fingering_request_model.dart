@@ -1,6 +1,6 @@
 import 'package:sheet_music/sheet_music.dart';
 
-import '../../../../domain/dto/entities/fingering_request_mode.dart';
+import '../../../../domain/dto/entities/fingering_request_mode_enum.dart';
 import '../../../../domain/dto/entities/sheet_selection_entity.dart';
 import '../../../../domain/dto/entities/song_entity.dart';
 import '../play_along_step_model.dart';
@@ -83,7 +83,7 @@ class FingeringRequestModel {
         path: json['path'] as String,
         title: json['title'] as String,
         details: json['details'] as String,
-        mode: FingeringRequestMode.values.byName(json['mode'] as String),
+        mode: FingeringRequestModeEnum.values.byName(json['mode'] as String),
         explain: json['explain'] as bool,
         lines: [
           for (final line in json['lines'] as List)
@@ -100,7 +100,7 @@ class FingeringRequestModel {
   // Key, time and tempo, for the PIECE line.
   final String details;
 
-  final FingeringRequestMode mode;
+  final FingeringRequestModeEnum mode;
   final bool explain;
   final List<FingeringLineModel> lines;
 
@@ -129,7 +129,7 @@ class FingeringRequestModel {
         path: path,
         title: title,
         details: details,
-        mode: FingeringRequestMode.safe,
+        mode: FingeringRequestModeEnum.safe,
         explain: false,
         lines: lines,
         isRetry: true,
@@ -141,7 +141,7 @@ class FingeringRequestModel {
     SheetSelectionEntity selection, {
     required bool right,
     required bool left,
-    required FingeringRequestMode mode,
+    required FingeringRequestModeEnum mode,
     required bool explain,
   }) {
     final score = song.score;
@@ -151,7 +151,7 @@ class FingeringRequestModel {
     for (final (s, staff) in score.staves.indexed) {
       final (r, l) = hands[s];
       if (!selection.parts.contains(staff.part) ||
-          staff.clef == ClefEntity.percussion ||
+          staff.clef == ClefEnum.percussion ||
           !((r && right) || (l && left))) {
         continue;
       }
@@ -358,8 +358,8 @@ class FingeringRequestModel {
       ..writeln(_outputFormat)
       ..writeln()
       ..write(switch (mode) {
-        FingeringRequestMode.normal => _normal,
-        FingeringRequestMode.safe => _safe,
+        FingeringRequestModeEnum.normal => _normal,
+        FingeringRequestModeEnum.safe => _safe,
       });
     return out.toString();
   }

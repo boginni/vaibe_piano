@@ -2,7 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/metronome_settings_entity.dart';
-import '../../../domain/dto/entities/metronome_sound.dart';
+import '../../../domain/dto/entities/metronome_sound_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/metronome_sound_extensions.dart';
 
@@ -28,7 +28,7 @@ class MetronomeComponent extends StatelessWidget {
   final VoidCallback onToggle;
   final ValueChanged<int> onBpm;
   final ValueChanged<int> onBeatsPerBar;
-  final ValueChanged<MetronomeSound> onSound;
+  final ValueChanged<MetronomeSoundEnum> onSound;
   final ValueChanged<double> onVolume;
 
   @override
@@ -92,12 +92,12 @@ class MetronomeComponent extends StatelessWidget {
             }
           },
         ),
-        DropdownButton<MetronomeSound>(
+        DropdownButton<MetronomeSoundEnum>(
           value: settings.sound,
           underline: const SizedBox.shrink(),
           focusColor: Colors.transparent,
           items: [
-            for (final sound in MetronomeSound.values)
+            for (final sound in MetronomeSoundEnum.values)
               DropdownMenuItem(
                 value: sound,
                 child: Text(sound.label(context)),

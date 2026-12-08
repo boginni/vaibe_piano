@@ -1,12 +1,12 @@
 import '../../../domain/dto/entities/midi_event.dart';
-import '../../../domain/dto/entities/piano_control.dart';
+import '../../../domain/dto/entities/sound_control_enum.dart';
 
 // MIDI input as the app's events: from lines `aseqdump` prints (Linux), e.g.
 // ` 40:0   Note on                 0, note 36, velocity 55`, or from the
 // packed short messages WinMM delivers (Windows).
 abstract final class MidiEventModel {
   static const int _sustainController = 64;
-  static const Map<int, PianoControl> _controls = {
+  static const Map<int, SoundControlEnum> _controls = {
     1: .modulation,
     71: .resonance,
     73: .attack,

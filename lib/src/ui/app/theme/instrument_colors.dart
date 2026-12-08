@@ -1,0 +1,50 @@
+import 'package:flutter/material.dart';
+
+// A color per instrument of the song, in the score's order, as ColorScheme
+// gives the app's: from the theme (context.instrumentColors), light or dark.
+// Past the last one they come round again.
+@immutable
+class InstrumentColors extends ThemeExtension<InstrumentColors> {
+  const InstrumentColors(this.colors);
+
+  static const light = InstrumentColors([
+    Color(0xFF1F6FD1),
+    Color(0xFFE0700B),
+    Color(0xFF2B9653),
+    Color(0xFF9A3FC0),
+    Color(0xFFD1344A),
+    Color(0xFF0E95A3),
+    Color(0xFFB38600),
+    Color(0xFFCC3D93),
+  ]);
+
+  static const dark = InstrumentColors([
+    Color(0xFF6EA8F5),
+    Color(0xFFFFA552),
+    Color(0xFF6BD08F),
+    Color(0xFFC88BEB),
+    Color(0xFFFF7A8A),
+    Color(0xFF4FD3DF),
+    Color(0xFFF2C94C),
+    Color(0xFFF58CC6),
+  ]);
+
+  final List<Color> colors;
+
+  Color of(int index) => colors[index % colors.length];
+
+  @override
+  InstrumentColors copyWith({List<Color>? colors}) =>
+      InstrumentColors(colors ?? this.colors);
+
+  @override
+  InstrumentColors lerp(InstrumentColors? other, double t) {
+    if (other == null) {
+      return this;
+    }
+    return InstrumentColors([
+      for (var i = 0; i < colors.length; i++)
+        Color.lerp(colors[i], other.of(i), t)!,
+    ]);
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/built_in_sound_preset_enum.dart';
 import '../../../domain/dto/entities/sound_preset_entity.dart';
 
 // A menu of the presets: built in first, then the saved ones (each can be
@@ -96,11 +97,11 @@ class SoundPresetsComponent extends StatelessWidget {
 
   static String _builtInName(
     BuildContext context,
-    BuiltInSoundPreset preset,
+    BuiltInSoundPresetEnum preset,
   ) => switch (preset) {
-    BuiltInSoundPreset.piano => context.l10n.clean_piano,
-    BuiltInSoundPreset.concertHall => context.l10n.concert_hall,
-    BuiltInSoundPreset.cathedralOrgan => context.l10n.cathedral_organ,
-    BuiltInSoundPreset.softPad => context.l10n.soft_pad,
+    BuiltInSoundPresetEnum.piano => context.l10n.clean_piano,
+    BuiltInSoundPresetEnum.concertHall => context.l10n.concert_hall,
+    BuiltInSoundPresetEnum.cathedralOrgan => context.l10n.cathedral_organ,
+    BuiltInSoundPresetEnum.softPad => context.l10n.soft_pad,
   };
 }

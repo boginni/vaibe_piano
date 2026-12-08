@@ -41,7 +41,7 @@ class MusicXmlPartModel {
 
   // One per staff, the first each staff has; later clef changes are drawn
   // in it.
-  final List<ClefEntity> clefs;
+  final List<ClefEnum> clefs;
 
   // The first key signature: > 0 sharps, < 0 flats.
   final int? fifths;
@@ -56,7 +56,7 @@ class MusicXmlPartModel {
     var staves = 1;
     var time = 4.0;
     int? fifths;
-    final clefs = <int, (ClefEntity, int)>{};
+    final clefs = <int, (ClefEnum, int)>{};
     final measures = <MusicXmlMeasureModel>[];
 
     double length(XmlElement el) =>
@@ -128,7 +128,7 @@ class MusicXmlPartModel {
     }
 
     final staffClefs = [
-      for (var s = 1; s <= staves; s++) clefs[s] ?? (ClefEntity.treble, 0),
+      for (var s = 1; s <= staves; s++) clefs[s] ?? (ClefEnum.treble, 0),
     ];
     return MusicXmlPartModel(
       id: part.getAttribute('id') ?? '',
@@ -154,15 +154,15 @@ class MusicXmlPartModel {
   // The sheet's clef, and the octaves to move notes by to draw them in it.
   // MusicXML writes the sounding pitch under an octave clef, while a
   // bass8vb staff holds notes as written, an octave up.
-  static (ClefEntity, int) _clef(XmlElement clef) {
+  static (ClefEnum, int) _clef(XmlElement clef) {
     final octave =
         int.tryParse(clef.getElement('clef-octave-change')?.innerText ?? '') ??
         0;
     return switch (clef.getElement('sign')?.innerText) {
-      'F' when octave == -1 => (ClefEntity.bass8vb, 1),
-      'F' => (ClefEntity.bass, 0),
-      'percussion' => (ClefEntity.percussion, 0),
-      _ => (ClefEntity.treble, 0),
+      'F' when octave == -1 => (ClefEnum.bass8vb, 1),
+      'F' => (ClefEnum.bass, 0),
+      'percussion' => (ClefEnum.percussion, 0),
+      _ => (ClefEnum.treble, 0),
     };
   }
 

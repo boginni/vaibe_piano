@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/note_naming.dart';
-import '../../../domain/dto/entities/play_along_hands.dart';
+import '../../../domain/dto/entities/note_naming_enum.dart';
+import '../../../domain/dto/entities/play_along_hands_enum.dart';
 
 // How the sheet is shown and how fast it goes. A song opens with its own
 // (its place), or keeps the last song's when it has none.
@@ -23,14 +23,15 @@ class PlayAlongViewStore extends ChangeNotifier
 final class PlayAlongViewStoreState {
   const PlayAlongViewStoreState({
     this.noteNames = false,
-    this.naming = NoteNaming.letters,
+    this.naming = NoteNamingEnum.letters,
     this.zoomIndex = defaultZoomIndex,
     this.speed = 1,
-    this.hands = PlayAlongHands.both,
-    this.otherHand = false,
+    this.hands = PlayAlongHandsEnum.both,
+    this.accompaniment = false,
     this.restartOnMistakes = false,
     this.fingering = true,
     this.horizontal = false,
+    this.follow = true,
     this.hiddenHands = const {},
     this.fingeringExplanation = true,
     this.letterNames = const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
@@ -47,17 +48,18 @@ final class PlayAlongViewStoreState {
   static const speeds = [0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0, 1.25];
 
   final bool noteNames;
-  final NoteNaming naming;
+  final NoteNamingEnum naming;
   final int zoomIndex;
 
   // 1 is the written tempo: for listening and for the cursor.
   final double speed;
 
   // Whether a step waits on both hands, or either one.
-  final PlayAlongHands hands;
+  final PlayAlongHandsEnum hands;
 
-  // With one hand practised, the song plays the other one.
-  final bool otherHand;
+  // While you practise, the song plays the instruments you don't, and the
+  // other hand when you practise one.
+  final bool accompaniment;
 
   // A wrong note sounds, and letting go of it goes back to the loop's start
   // (the bar's, without a loop).
@@ -70,9 +72,12 @@ final class PlayAlongViewStoreState {
   // lines.
   final bool horizontal;
 
-  // The hands whose staves are left off the sheet: PlayAlongHands.right
+  // Whether the sheet scrolls to keep the cursor in sight.
+  final bool follow;
+
+  // The hands whose staves are left off the sheet: PlayAlongHandsEnum.right
   // (a part's top staff) or .left (its others). A one-staff part stays.
-  final Set<PlayAlongHands> hiddenHands;
+  final Set<PlayAlongHandsEnum> hiddenHands;
 
   // Whether a fingering request asks for hand positions explained first.
   final bool fingeringExplanation;
@@ -102,22 +107,23 @@ final class PlayAlongViewStoreState {
 
   List<String>? get shownNoteNames => noteNames
       ? switch (naming) {
-          NoteNaming.letters => letterNames,
-          NoteNaming.solfege => solfegeNames,
+          NoteNamingEnum.letters => letterNames,
+          NoteNamingEnum.solfege => solfegeNames,
         }
       : null;
 
   PlayAlongViewStoreState copyWith({
     bool? noteNames,
-    NoteNaming? naming,
+    NoteNamingEnum? naming,
     int? zoomIndex,
     double? speed,
-    PlayAlongHands? hands,
-    bool? otherHand,
+    PlayAlongHandsEnum? hands,
+    bool? accompaniment,
     bool? restartOnMistakes,
     bool? fingering,
     bool? horizontal,
-    Set<PlayAlongHands>? hiddenHands,
+    bool? follow,
+    Set<PlayAlongHandsEnum>? hiddenHands,
     bool? fingeringExplanation,
     List<String>? letterNames,
     List<String>? solfegeNames,
@@ -128,10 +134,11 @@ final class PlayAlongViewStoreState {
       zoomIndex: (zoomIndex ?? this.zoomIndex).clamp(0, zooms.length - 1),
       speed: speed ?? this.speed,
       hands: hands ?? this.hands,
-      otherHand: otherHand ?? this.otherHand,
+      accompaniment: accompaniment ?? this.accompaniment,
       restartOnMistakes: restartOnMistakes ?? this.restartOnMistakes,
       fingering: fingering ?? this.fingering,
       horizontal: horizontal ?? this.horizontal,
+      follow: follow ?? this.follow,
       hiddenHands: hiddenHands ?? this.hiddenHands,
       fingeringExplanation: fingeringExplanation ?? this.fingeringExplanation,
       letterNames: letterNames ?? this.letterNames,

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/note_naming.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/note_naming_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_place_entity.dart';
 import 'package:vaibe_piano/src/external/datasources/song_places_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/song_place_repository_impl.dart';
@@ -33,10 +33,10 @@ void main() {
         loopStart: 8,
         loopEnd: 15,
         parts: {'P1', 'P2'},
-        hands: PlayAlongHands.left,
+        hands: PlayAlongHandsEnum.left,
         speed: 0.6,
         noteNames: true,
-        naming: NoteNaming.solfege,
+        naming: NoteNamingEnum.solfege,
         zoom: 1.75,
         horizontal: true,
         leftHandHidden: true,
@@ -46,10 +46,10 @@ void main() {
         loopStart: null,
         loopEnd: null,
         parts: {'P1'},
-        hands: PlayAlongHands.both,
+        hands: PlayAlongHandsEnum.both,
         speed: 1,
         noteNames: false,
-        naming: NoteNaming.letters,
+        naming: NoteNamingEnum.letters,
         zoom: 1,
       );
       await repository.save('/a.mxl', looped);
@@ -77,12 +77,12 @@ void main() {
       final read = (await SongPlaceRepositoryImpl(places).read('/old.mxl'))
           .success!;
 
-      expect((read.hands, read.speed), (PlayAlongHands.both, 1.0));
+      expect((read.hands, read.speed), (PlayAlongHandsEnum.both, 1.0));
       expect(
         (read.noteNames, read.naming, read.zoom),
         (
           false,
-          NoteNaming.letters,
+          NoteNamingEnum.letters,
           1.0,
         ),
       );

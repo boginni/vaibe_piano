@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sheet_selection_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/external/datasources/clipboard_datasource.dart';
@@ -69,7 +69,7 @@ void main() {
     const SheetSelectionEntity(from: 0, until: 8, parts: {'piano'}),
     right: true,
     left: true,
-    mode: FingeringRequestMode.normal,
+    mode: FingeringRequestModeEnum.normal,
     explain: false,
   );
 
@@ -180,7 +180,7 @@ LH 2.1: 1
         const SheetSelectionEntity(from: 0, until: 4, parts: {'piano'}),
         right: true,
         left: false,
-        mode: FingeringRequestMode.safe,
+        mode: FingeringRequestModeEnum.safe,
         explain: false,
       );
       clipboard.text =

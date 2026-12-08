@@ -142,12 +142,12 @@ abstract final class MergedStaffBar {
       alter: n.alter,
       accidental: accidental,
       tie: before && after
-          ? TieEntity.continued
+          ? TieEnum.continued
           : before
-          ? TieEntity.stop
+          ? TieEnum.stop
           : after
-          ? TieEntity.start
-          : TieEntity.none,
+          ? TieEnum.start
+          : TieEnum.none,
       cross: n.cross,
     );
   }

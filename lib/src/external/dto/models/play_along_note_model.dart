@@ -5,6 +5,7 @@ import 'play_along_step_model.dart';
 
 class PlayAlongNoteModel extends PlayAlongNoteEntity {
   const PlayAlongNoteModel({
+    required super.part,
     required super.note,
     required super.start,
     required super.end,
@@ -21,7 +22,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     final out = <PlayAlongNoteModel>[];
     final handsOf = PlayAlongStepModel.staffHands(score);
     for (final (index, staff) in score.staves.indexed) {
-      if (!parts.contains(staff.part) || staff.clef == ClefEntity.percussion) {
+      if (!parts.contains(staff.part) || staff.clef == ClefEnum.percussion) {
         continue;
       }
       final (right, left) = handsOf[index];
@@ -38,6 +39,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
             if (tiedTo != null) {
               final from = out[tiedTo];
               out[tiedTo] = PlayAlongNoteModel(
+                part: staff.part,
                 note: note,
                 start: from.start,
                 end: element.end,
@@ -47,6 +49,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
             } else {
               out.add(
                 PlayAlongNoteModel(
+                  part: staff.part,
                   note: note,
                   start: element.start,
                   end: element.end,

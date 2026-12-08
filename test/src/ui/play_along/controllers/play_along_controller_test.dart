@@ -1,15 +1,15 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/note_naming.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/note_naming_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_place_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/fingering_request_mode_enum.dart';
 import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_score_model.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/recent_song_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/selection_export.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/selection_export_enum.dart';
 import 'package:vaibe_piano/src/domain/failures/song_failure.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
@@ -20,6 +20,8 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.
 
 import '../../../fakes/fake_repositories.dart';
 import '../../../fixtures/song_fixture.dart';
+
+import 'package:vaibe_piano/src/domain/dto/entities/song_event_entity.dart';
 
 void main() {
   late FakeSongRepository songs;
@@ -202,7 +204,7 @@ void main() {
       controller.setNoteNames(true);
       expect(sheet.options.noteNames?.first, 'C');
 
-      controller.setNaming(NoteNaming.solfege);
+      controller.setNaming(NoteNamingEnum.solfege);
       expect(sheet.options.noteNames?.first, 'Dó');
     },
   );
@@ -263,6 +265,21 @@ void main() {
   );
 
   test(
+    'given a song open, following the cursor '
+    'when following is turned off '
+    'then the sheet stops following it',
+    () async {
+      await controller.load('/songs/sheet.json');
+      expect(sheet.options.follow, isTrue);
+
+      controller.setFollow(false);
+
+      expect(sheet.options.follow, isFalse);
+      expect(view.state.follow, isFalse);
+    },
+  );
+
+  test(
     'given a song with a two-staff piano and one-staff drums '
     'when only the right hand is shown, then the left, then both, then neither '
     'then the piano staff of the other hand goes, the drums stay, '
@@ -270,13 +287,13 @@ void main() {
     () async {
       await controller.load('/songs/sheet.json');
 
-      controller.showHands({PlayAlongHands.right});
+      controller.showHands({PlayAlongHandsEnum.right});
       expect(sheet.options.hiddenStaves, {1});
 
-      controller.showHands({PlayAlongHands.left});
+      controller.showHands({PlayAlongHandsEnum.left});
       expect(sheet.options.hiddenStaves, {0});
 
-      controller.showHands({PlayAlongHands.right, PlayAlongHands.left});
+      controller.showHands({PlayAlongHandsEnum.right, PlayAlongHandsEnum.left});
       expect(sheet.options.hiddenStaves, isEmpty);
 
       controller.showHands({});
@@ -291,8 +308,13 @@ void main() {
     }
   }
 
-  Set<String> sounds(List<MidiEvent> events) => {
-    for (final e in events)
+  int? note(SongEventEntity e) => switch (e.event) {
+    NoteOn(:final note) || NoteOff(:final note) => note,
+    _ => null,
+  };
+
+  Set<String> sounds(List<SongEventEntity> events) => {
+    for (final SongEventEntity(event: e) in events)
       switch (e) {
         NoteOn(:final note) => '+$note',
         NoteOff(:final note) => '-$note',
@@ -359,8 +381,10 @@ void main() {
       final events = controller.advance(const Duration(milliseconds: 100));
       expect(sounds(events), {'-64', '-67', '+60', '-48', '+48'});
       expect(
-        events.indexWhere((e) => e is NoteOff && e.note == 48),
-        lessThan(events.indexWhere((e) => e is NoteOn && e.note == 48)),
+        events.indexWhere((e) => e.event is NoteOff && note(e) == 48),
+        lessThan(
+          events.indexWhere((e) => e.event is NoteOn && note(e) == 48),
+        ),
       );
       expect(ready().listening, isTrue);
     },
@@ -454,13 +478,13 @@ void main() {
       await controller.load('/songs/sheet.json');
 
       controller
-        ..setHands(PlayAlongHands.either)
+        ..setHands(PlayAlongHandsEnum.either)
         ..notePlayed(60);
 
       expect(ready().expectedNotes, {62});
 
       await controller.load('/songs/sheet.json');
-      expect(view.state.hands, PlayAlongHands.either);
+      expect(view.state.hands, PlayAlongHandsEnum.either);
     },
   );
 
@@ -608,14 +632,78 @@ void main() {
   );
 
   test(
+    'given a flute you do not play and accompaniment on '
+    'when the piano plays its first notes '
+    'then the song plays the flute, never your notes',
+    () async {
+      final song = songFixture();
+      songs.song = Result.success(
+        SongEntity(
+          title: song.title,
+          timing: song.timing,
+          score: ScoreEntity(
+            sharps: 0,
+            beatsPerBar: 4,
+            bars: 2,
+            groups: song.score.groups,
+            staves: [
+              ...song.score.staves,
+              const ScoreStaffEntity(
+                part: 'flute',
+                name: 'Flute',
+                abbreviation: 'Fl.',
+                clef: ClefEnum.treble,
+                measures: [
+                  [
+                    ScoreElementEntity(
+                      start: 0,
+                      offset: 0,
+                      duration: 1,
+                      type: 'quarter',
+                      dots: 0,
+                      rest: false,
+                      notes: [
+                        ScoreNoteEntity(
+                          step: 0,
+                          octave: 5,
+                          alter: 0,
+                          accidental: '',
+                          tie: TieEnum.none,
+                        ),
+                      ],
+                    ),
+                  ],
+                  [],
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await controller.load('/songs/sheet.json');
+      controller.setAccompaniment(true);
+      expect(ready().parts, {'piano'});
+      controller.advance(const Duration(milliseconds: 10));
+
+      controller
+        ..notePlayed(60)
+        ..notePlayed(48);
+
+      expect(sounds(controller.advance(const Duration(milliseconds: 100))), {
+        '+72',
+      });
+    },
+  );
+
+  test(
     'given the right hand practised with the other hand on '
     'when the right hand plays '
     'then the song plays the left hand, and lets go when turned off',
     () async {
       await controller.load('/songs/sheet.json');
       controller
-        ..setHands(PlayAlongHands.right)
-        ..setOtherHand(true);
+        ..setHands(PlayAlongHandsEnum.right)
+        ..setAccompaniment(true);
       expect(controller.advance(const Duration(milliseconds: 10)), isEmpty);
 
       controller.notePlayed(60);
@@ -624,7 +712,7 @@ void main() {
         '+48',
       });
 
-      controller.setOtherHand(false);
+      controller.setAccompaniment(false);
       expect(sounds(controller.advance(const Duration(milliseconds: 10))), {
         '-48',
       });
@@ -643,12 +731,12 @@ void main() {
         ..seek(const Duration(seconds: 1))
         ..setLoopEnd();
 
-      await controller.exportLoop(SelectionExport.text);
+      await controller.exportLoop(SelectionExportEnum.text);
 
       final (selection, export) = exports.copied.single;
       expect((selection.from, selection.until), (1.0, 4.0));
       expect(selection.parts, {'piano'});
-      expect(export, SelectionExport.text);
+      expect(export, SelectionExportEnum.text);
     },
   );
 
@@ -724,7 +812,7 @@ void main() {
       await controller.load('/songs/sheet.json');
       controller
         ..setRestartOnMistakes(true)
-        ..setHands(PlayAlongHands.either)
+        ..setHands(PlayAlongHandsEnum.either)
         ..notePlayed(60);
       expect(ready().expectedNotes, {62});
 
@@ -801,15 +889,15 @@ void main() {
       controller
         ..seek(const Duration(milliseconds: 500))
         ..setLoopStart()
-        ..setHands(PlayAlongHands.left);
+        ..setHands(PlayAlongHandsEnum.left);
 
-      await controller.askFingering(FingeringRequestMode.safe);
+      await controller.askFingering(FingeringRequestModeEnum.safe);
 
       final (selection, right, left, mode) = fingerings.requests.single;
       expect(selection.from, 1);
       expect(selection.parts, {'piano'});
       expect((right, left), (false, true));
-      expect(mode, FingeringRequestMode.safe);
+      expect(mode, FingeringRequestModeEnum.safe);
     },
   );
 
@@ -823,10 +911,10 @@ void main() {
         loopStart: 1,
         loopEnd: 2,
         parts: {'piano'},
-        hands: PlayAlongHands.right,
+        hands: PlayAlongHandsEnum.right,
         speed: 0.5,
         noteNames: true,
-        naming: NoteNaming.solfege,
+        naming: NoteNamingEnum.solfege,
         zoom: 1.5,
         horizontal: true,
         leftHandHidden: true,
@@ -837,13 +925,16 @@ void main() {
       expect(ready().expectedNotes, {64, 67});
       expect((ready().loopStart, ready().loopEnd), (1.0, 2.0));
       expect(ready().parts, {'piano'});
-      expect((view.state.hands, view.state.speed), (PlayAlongHands.right, 0.5));
+      expect(
+        (view.state.hands, view.state.speed),
+        (PlayAlongHandsEnum.right, 0.5),
+      );
       expect(cursor.speed, 0.5);
       expect(
         (view.state.noteNames, view.state.naming, view.state.zoom),
         (
           true,
-          NoteNaming.solfege,
+          NoteNamingEnum.solfege,
           1.5,
         ),
       );
@@ -863,7 +954,7 @@ void main() {
 
       controller
         ..setHorizontal(true)
-        ..showHands({PlayAlongHands.left});
+        ..showHands({PlayAlongHandsEnum.left});
       await controller.keepPlace();
 
       final kept = places.places['/songs/sheet.json']!;

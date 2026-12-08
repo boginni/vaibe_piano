@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/piano_control.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_control_enum.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_store.dart';
 
@@ -9,7 +9,7 @@ void main() {
   late FakeSoundPresetRepository repository;
   late SoundPresetsStore store;
   late SoundPresetsController controller;
-  const controls = {PianoControl.reverb: 0.5};
+  const controls = {SoundControlEnum.reverb: 0.5};
 
   setUp(() {
     repository = FakeSoundPresetRepository();

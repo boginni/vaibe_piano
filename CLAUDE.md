@@ -10,12 +10,16 @@ that gap on the side of another task:** point it out and let the user decide (se
 
 Vaibe Piano is a desktop virtual piano.
 - **Input:** a MIDI keyboard, the computer keyboard (A–; as one octave from middle C,
-  space as the sustain pedal), or the mouse.
-- **Sound:** a SoundFont (`.sf2`, e.g. FluidR3) the player chooses from the instrument
+  space as the sustain pedal), the mouse, or the microphone (one note at a time,
+  found by music_lib's `pitch_detection`, as violin_app does; captured with the
+  `record` plugin, through `parecord` on Linux).
+- **Sound:** a SoundFont (`.sf2`, e.g. FluidR3) the player chooses from the sound
   menu and that is kept between runs (`SoundFontFileDatasource`, `shared_preferences`),
-  rendered with `dart_melty_soundfont` and played through `flutter_soloud`. Until one
+  recorded key by key by music_lib's `music_synth` (`SoundFontKeySampler`, the synth
+  piano `SimpleKeySampler`) and played live through `flutter_soloud`. Until one
   is chosen, or when it can't be read, only the built-in synth piano plays.
-- **Also:** a choice of audio output, a metronome, recording of held notes, and a
+- **Also:** a choice of audio output (kept between runs, in the settings dialog,
+  `AudioOutputChoiceDatasource`), a metronome, recording of held notes, and a
   play-along: a score waits on each note or chord until it is played. Scores come from
   MusicXML (`.mxl`, `.musicxml`, `.xml`) or music_transcriber's `sheet.json`.
 - **Platform:** Linux, Windows and macOS desktop. MIDI comes, behind `MidiDatasource`
@@ -29,14 +33,30 @@ Vaibe Piano is a desktop virtual piano.
   isn't sandboxed, so recent songs reopen by path.
 
 Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`, `sustain`,
-`pitch bend`, `control change`, `instrument`, `metronome`, `step`).
+`pitch bend`, `control change`, `sound`, `input`, `metronome`, `step`). There is no
+"instrument" that bundles things: the **input** (where notes come from: MIDI, the
+computer keyboard, the mouse; the microphone to come, several at once), the **sound**
+(what is heard: a SoundFont preset or the synth piano, `SoundEntity`), the
+**instrument view** (what is drawn: the piano keyboard; a fingerboard to come) and the
+**song view** (the score; tiles to come) are independent choices. Don't tie one to
+another (a violin is not "mic + fingerboard + violin sound").
+
+With a song, "play" alone is ambiguous; use these terms in the UI, the code's
+comments and prompts:
+- **Playback**: the app plays the song by itself and you listen (the "Playback"
+  button; `listening`, `toggleListening` in the code).
+- **Practice**: you play and the song waits for your notes.
+- **Accompaniment**: what the app plays *while* you practise: the instruments you
+  don't play and, with one hand practised, the other hand
+  (`PlayAlongViewStoreState.accompaniment`).
+- **Your parts**: the song's instruments you play (`PlayAlongStoreReadyState.parts`).
 
 ## Commands
 
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 161 tests, all passing today
+flutter test                    # 203 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -58,15 +78,15 @@ architecture rules where they conflict:
   `Future`s, `Result` wrapping, logging, allocation-heavy work or `notifyListeners`
   storms between an event and the sound. Repository methods on that path return `void`
   and can't fail in a way the caller handles. Their failures surface once, at
-  instrument load or output selection.
-- **No stuck notes:** losing a device, switching an instrument or an output, or closing
+  sound load or output selection.
+- **No stuck notes:** losing a device, switching a sound or an output, or closing
   the app releases every held and sustained note, the pedal and the pitch bend
-  (`PianoRepository.releaseAll`, called from `PianoController.releaseAll` and
+  (`SynthRepository.releaseAll`, called from `SoundController.releaseAll` and
   `AppController.close`).
 - **Slow work happens off the hot path:** listing audio outputs can stall playback, so
   it runs on demand, never on a timer.
 - **Measure before keeping.** A change to the synth, the voices or the event path is
-  checked by playing it (a fast trill, a held chord with the pedal, an instrument switch
+  checked by playing it (a fast trill, a held chord with the pedal, a sound switch
   mid-chord), not just by tests.
 
 ## Target architecture
@@ -90,7 +110,7 @@ test/src/                          mirrors lib/src/
   `ui/app/app_dependencies.dart` (composition root).
 - `domain` never imports `external/`, `ui/` or Flutter.
 - `external` implements domain contracts and is the only layer touching SDKs and I/O:
-  `Process` (aconnect/aseqdump), WinMM (`win32`), `flutter_soloud`, `dart_melty_soundfont`, files.
+  `Process` (aconnect/aseqdump), WinMM (`win32`), `flutter_soloud`, `music_synth`'s samplers, files.
   Static or singleton SDK calls (`SoLoud.instance`) go behind a class.
 - `dart:io` and platform specifics (ALSA, PipeWire, WinMM) live only in `external/`
   datasources. Paths may use `/` or `\`.
@@ -104,10 +124,10 @@ external/datasources/x_datasource.dart         class XDatasource { ... }   // th
 external/repositories/x_repository_impl.dart   catches, returns Result<T>
 ```
 - **Repositories own business logic and composition.** There is no use-case layer.
-  The sustain-pedal rules in `PianoRepositoryImpl` are the core business logic: keep
+  The sustain-pedal rules in `SynthRepositoryImpl` are the core business logic: keep
   them in one place, pure and unit-tested.
 - **Datasources are the backend:** all I/O happens there and nowhere else.
-- **Failures:** methods off the hot path (load an instrument, list devices, pick an
+- **Failures:** methods off the hot path (load a sound, list devices, pick an
   output) return `Future<Result<T>>` from `error_handler_with_result`. New failures
   extend `Failure` and set `isFatal`. Error text shown to the user comes from l10n,
   never from `'Could not …: $e'` strings built in a controller.
@@ -120,26 +140,26 @@ external/repositories/x_repository_impl.dart   catches, returns Result<T>
 Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/`,
 `components/`.
 - `XStore extends ChangeNotifier implements ValueListenable<XStoreState>`, with a
-  **sealed** `XStoreState` and a factory constructor per state (`PianoStore`,
+  **sealed** `XStoreState` and a factory constructor per state (`SoundStore`,
   `PlayAlongStore`).
 - **A state is a screen, not a variant** (the Cubit pattern, without the package).
   Each state is one distinct thing the page shows, paired with its own component:
   `initial`, `loading`, `empty`, `success`/`ready`, `failure`, plus a domain state
-  only when the page truly looks different. `PianoStore`: `initial` (a blank frame),
-  `loading` (`PianoLoadingComponent`), `failure` (`PianoFailureComponent`), `ready`
-  (`PianoReadyComponent`). Data lives only in the state where it exists
-  (`PianoStoreReadyState.instruments`, `PlayAlongStoreReadyState.song`), so nothing
+  only when the page truly looks different. `SoundStore`: `initial` (nothing),
+  `loading` (`SoundLoadingComponent`), `failure` (`SoundFailureComponent`), `ready`
+  (the sound menu and controls). Data lives only in the state where it exists
+  (`SoundStoreReadyState.sounds`, `PlayAlongStoreReadyState.song`), so nothing
   is `late` or nullable waiting for a load: "the song is null" can't happen. Never
   split one screen into several states that build the same component with small
-  changes (a `running` and a `stopped` metronome, a `listening` song, an
-  instrument loading inside the ready piano): that difference is data inside the
+  changes (a `running` and a `stopped` metronome, a `listening` song, a
+  sound loading inside the ready sound): that difference is data inside the
   state (`PlayAlongStoreReadyState.listening`,
-  `PianoStoreReadyState.loadingInstrument`, a mode enum) or a nested store. Two
+  `SoundStoreReadyState.loadingSound`, a mode enum) or a nested store. Two
   states that build the same component are one state.
 - **A store with states always starts in `initial`**
   (`XStoreState _state = XStoreState.initial();`), the page before the controller
   has acted: an empty form, a blank frame on a page that loads on open
-  (`PianoStore`), no song open (`PlayAlongStore`, which closing a song goes back
+  (`SoundStore`), no song open (`PlayAlongStore`, which closing a song goes back
   to). Only the controller moves it on (`init()` → `loading` → `ready` / `empty` /
   `failure`).
 - **Plain fields sit next to the states** (MobX-style observable fields with
@@ -149,7 +169,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   single screen has fields only, no sealed state, and the page listens with a
   `ListenableBuilder`: `MidiInputStore` (`status`, `failure`), `AudioOutputStore`
   (`listed`, `outputs`, `selected`, `failure`), `MetronomeStore` (`settings`,
-  `running`, `beat`, `following`), `PianoViewStore`, `SoundPresetsStore`,
+  `running`, `beat`, `following`), `PracticeViewStore`, `SoundPresetsStore`,
   `PlayAlongRecentStore`, `PlayAlongCursorStore`. Fields that are read and kept
   together may be one immutable value with `copyWith` (`PlayAlongViewStore`,
   `MidiShortcutsStore`); that is still fields, not a state. Don't invent `initial` /
@@ -157,23 +177,23 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - **Constructors run no logic**, in any class (stores, controllers, routes,
   repositories, datasources, widgets, entities): they only assign fields and create
   the objects the class owns in field initializers (`SoundPresetsStore.name`,
-  `PianoRoute`'s `late final` stores). No loading, I/O, subscriptions, listeners,
+  `PracticeRoute`'s `late final` stores). No loading, I/O, subscriptions, listeners,
   `init()` calls, computation or branching; that starts in an explicit method
   (`controller.init()`, called by the page after the first frame). A value derived
   from the fields is a getter, or a `late final` field when it is read on the hot
   path (`MidiShortcutsStoreState.byNote`). Picking an implementation is a static
   method, not a factory (`MidiDatasource.forThisPlatform`).
 - **The store holds all state** that affects what the player sees or submits: pressed
-  notes, pedal, controls, the selected instrument and output, errors, text typed (a
+  notes, pedal, controls, the selected sound and output, errors, text typed (a
   preset's name), and any controller (`TextEditingController`, `ScrollController`,
   `AnimationController`, `FocusNode`…) needed to restore the widget as the player left
   it. The deciding question is the effect, not the type. The store creates and
   disposes those controllers (`SoundPresetsStore.name`); reading and checking what was
   typed is the controller's. Pages and components keep no variables of their own.
 - **A small widget may keep a controller that only animates what the store already
-  says**, never the state itself: `PlayAlongSheetComponent`'s `Ticker` moves the cursor
+  says**, never the state itself: `PlayAlongClockComponent`'s `Ticker` moves the cursor
   held in `PlayAlongCursorStore`; `PianoKeyboardWidget` tracks which key each pointer
-  is on while it is down, the notes pressed being in `PianoStore`.
+  is on while it is down, the notes pressed being in `HeldNotesStore`.
 - **Per-item state goes in nested stores.** A store (or its ready state) holds a list
   of item stores, each with its own `isExpanded` (say, a `RecentSongItemStore` per song
   in `PlayAlongRecentStore`), and its controller too when that matters.
@@ -193,26 +213,109 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   widget logic.
 - Naming: `XComponent` is a section owned by one page; `XWidget` is a small reusable
   piece (`PianoKeyboardWidget` is a design-system candidate).
-- Features: `piano` (the route, page and keyboard), `devices` (MIDI input and audio
-  output), `metronome`, `play_along`, `midi_shortcuts` and `sound_presets`.
-  `PianoController` orchestrates the others through child controllers, as
-  music_transcriber's `ProjectsController` does with `server_status`. It feeds the
-  player's notes and releases to the play-along after the sound.
+- Features: `practice` (the route, page, layout and `HeldNotesStore`), `sound` (the
+  SoundFont or synth sound, its controls; `SoundController`), `input` (the computer
+  keyboard map, the pedal and held-notes display), `instrument_view` (what is drawn
+  under the song: `InstrumentViewComponent`, today `PianoKeyboardWidget`), `devices`
+  (MIDI input and audio output), `metronome`, `play_along`, `midi_shortcuts` and
+  `sound_presets`. `PracticeController` orchestrates the others through child
+  controllers, as music_transcriber's `ProjectsController` does with
+  `server_status`: a note from any input (`PracticeController.play`) sounds
+  (`SoundController.perform`, nothing while no sound is ready), lights up
+  (`HeldNotesStore`), then the play-along hears it. The microphone's notes don't
+  sound (you hear your instrument) and go through the MIDI shortcuts like the
+  keyboard's (`MicrophoneInputController`, `MicrophoneInputRepository`,
+  music_lib's `PitchNoteTracker`: a note starts once two windows agree on it). The input, the sound, the
+  instrument view and the play-along never know about each other: a new input, sound,
+  view or song view plugs in at `PracticeController` and `PracticePage` alone, and
+  input works without any sound.
+- Practice layout (`PracticeViewStore.view`, `PracticeViewEntity`, kept with
+  `shared_preferences` by `PracticeViewRepository`): the song above the instrument,
+  the song only, or the instrument only (`PracticeLayoutEnum`), arranged by
+  `PracticeLayoutComponent`; the song shown as the sheet, notes falling onto the
+  instrument, or both (`SongViewEnum`); the instrument drawn as a piano keyboard
+  along the bottom or a violin fingerboard down the left (`InstrumentViewEnum`,
+  `ViolinFingerboardWidget`: first position, `ViolinPosition`, the tapes 0, L1, 1,
+  L2, 2, 3, L4, 4, H4, at a real violin's proportions, `ViolinLayout`: the board
+  tapers to the nut, the tapes sit where the string is stopped, and the board
+  below first position stays empty, drawn 30% larger than fitting the height,
+  `ViolinLayout.zoom`, so its far end runs off the bottom; a gap,
+  `PracticeLayoutComponent.gap`, keeps it apart from the lanes of notes). Falling notes (`FallingNotesWidget`,
+  `ui/song_view`) use the instrument's lanes (the keys through `PianoKeyLayout`, or,
+  for the violin, a column beside the fingerboard with a lane per string, each
+  note a thin line with its tape in a large badge, `markers`, on half the
+  piano's time window so notes stand further apart). In playback they are
+  in their instrument's color; while you practise, your notes are in the hand's
+  color (right `primary`, left `secondary`) and the others in their instrument's,
+  faded;
+  with no song, the notes played rise instead, whatever the song view (`NoteTrailStore`, written on the
+  notes' path, its view asleep while nothing moves). The cursor moves on a clock
+  of its own (`PlayAlongClockComponent`) whichever song view shows. Without a song, the space above the instrument view shows
+  how the sound is doing (loading, a failure) and the notes played, with a hint per
+  input that is on.
+- The practice screen (`PracticePage`): a song bar on top (recent songs, open, then
+  the song's controls, `PlayAlongTransportComponent`, and the view, metronome,
+  settings and practice buttons), the song view and instrument view in the middle,
+  a status bar at the bottom (the MIDI input, the notes held, the pedal while down,
+  the sound, which opens the practice panel, and the output, which opens the
+  settings). The **settings dialog** (`_SettingsButton`) holds what applies
+  whatever is played: today the output device. Two side panels hold the rest, split
+  by the terms above. The **playback panel** on the left
+  (`PracticeViewStore.playbackPanelOpen`, open by default, only with a song open):
+  the song (`PlayAlongSongDetailsComponent`), its speed (`PlayAlongSpeedComponent`)
+  and a card per instrument of the song (`music_synth`'s `SynthTrackCardWidget`):
+  its note count, on or muted (`SoundChannelState.muted`,
+  `SoundController.setMuted`: playback and accompaniment don't sound it), its sound
+  from the same menu as yours (the card's `instrumentPicker`), its volume, and a
+  button to its controls and presets. A channel's controls and presets (yours too)
+  are seldom changed, so they open in a dialog (`_SoundControlsButton`), never
+  inline: volume across the top, the others a row each with a line saying what it
+  does, pitch bend upright beside them, and a button that sounds a chord on that
+  channel while held (`SoundController.preview`). The **practice panel** on the right
+  (`PracticeViewStore.practicePanelOpen`), one `PracticeSettingsSectionComponent`
+  per concern: input (with the microphone on, a tuner above it, the note heard,
+  its frequency and cents off, `MicrophoneTunerComponent` over
+  `MicrophoneTunerStore`, apart so only it redraws; and which microphone,
+  `MicrophoneInputStore.selected`), sound (the player's: with a song open, the
+  selected instrument's or a custom one, `SoundStore.matching`), with a song open
+  your parts (ticked in
+  their colors, `PracticeInstrumentListComponent`, the hands under the first
+  two-staff one, `PlayAlongHandsComponent`) and options (accompaniment and
+  restarting on mistakes: `PlayAlongPracticeComponent`). How things are shown is
+  neither: a **view panel** under the song bar, opened from it as the metronome's
+  is (`PracticeViewStore.viewPanelOpen`): the song view and instrument
+  (`PracticeViewsComponent`: the song view, only with a song open, and the
+  virtual instrument), the layout (`PracticeLayoutPickerComponent`, named for the
+  notes played while no song is open) and, with a song open, the sheet's width
+  (`SheetWidthEnum`: page, wide or the whole space, centred, kept with the layout
+  in `PracticeViewEntity`) and options (`PlayAlongViewOptionsComponent`), and the
+  fingering (`PlayAlongFingeringComponent`). The sheet has no margin around it. Both side
+  panels are `PracticeSidePanelComponent` and stay
+  open while playing; with both open, the song bar scrolls sideways. Nothing on the
+  screen is grouped by instrument: a new input, sound or view adds its own section
+  or item. The panel scrolls a `Column`, not a lazy list: a lazy list moves its
+  offset as sections are measured, which shuts any menu open in it.
+- Colors: Flutter's default `ThemeData()`, light or dark as the system is; no seed
+  color. The sheet keeps `sheet_music`'s black paper (shared with music_transcriber).
 - Play-along: `PlayAlongRepositoryImpl` holds the waiting rules (pure, unit-tested);
   `PlayAlongStepModel` turns a score into steps. The cursor moves every frame, so it
   lives in `PlayAlongCursorStore` (the sheet's `ScorePlayhead`), driven by a `Ticker` in
-  `PlayAlongSheetComponent`, never through `PlayAlongStore`. How the sheet is shown
+  `PlayAlongClockComponent`, never through `PlayAlongStore`. How the sheet is shown
   (note names, as letters or do re mi, zoom with Ctrl +/−/0, and lines down the page
-  or one line scrolled sideways, `horizontal`, and which hands' staves are shown,
+  or one line scrolled sideways, `horizontal`, whether it scrolls to keep the
+  cursor in sight, `follow`, and which hands' staves are shown,
   `hiddenHands`, by the same top-staff rule as the steps) is in
   `PlayAlongViewStore`, as music_transcriber's `SheetViewStore` does; each song
   keeps its own (see "Where practice was left").
-- Listening: the song plays the chosen parts from the cursor through
-  `PianoController.perform`, so they sound and light up like the player's notes.
+- Playback (listening in the code): the song plays every instrument from the cursor, each on its own
+  channel (`PracticeController._performAll`), so they sound and light up like the
+  player's notes.
   `PlayAlongController.advance` returns the notes to play each frame, and every way out
-  of listening (stop, close, opening another song) goes through `PianoController`, so
+  of listening (stop, close, opening another song) goes through `PracticeController`, so
   that what sounds is let go (the no-stuck-notes rule).
-- Hands: a step waits on all its notes; with "either hand", on all of one hand's; with
+- Hands are picked as left and right, not exclusive (both: all notes waited on),
+  or "either", which clears them (`PlayAlongHandsComponent` over
+  `PlayAlongHandsEnum`). A step waits on all its notes; with "either hand", on all of one hand's; with
   one hand, only on that hand's, skipping the steps it doesn't play
   (`PlayAlongStepEntity.right`/`left`: the top staff of a part is the right hand, the
   others the left; a one-staff part is either hand's). The choice is in
@@ -224,23 +327,41 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   playing goes on to the loop's end; from after it, to the song's; then back to its
   start. The sheet marks the
   two notes (`ScoreMarkerEntity`, in the sheet scheme's `onSurface` and `error`).
-- The other hand: with one hand practised and `otherHand` on (`PlayAlongViewStore`),
-  `advance` plays the other hand's notes as the cursor passes them, as listening does
-  (`PlayAlongNoteEntity.right`/`left`).
+- Accompaniment: with `accompaniment` on (`PlayAlongViewStore`), `advance` plays
+  the notes of the instruments you don't play and, with one hand practised, the
+  other hand's (`PlayAlongNoteEntity.right`/`left`), as the cursor passes them, as
+  playback does.
 - Restart on mistakes (`PlayAlongViewStore.restartOnMistakes`): a note that isn't the
   step's (nor of the step just played: a late or repeated note of that moment)
   still sounds and is held as wrong (red on the keyboard); letting go of the last one
-  goes back to the loop's start, or the bar's without a loop. The piano feeds
-  the play-along only the player's notes and releases (`perform`); what the song plays
+  goes back to the loop's start, or the bar's without a loop. The practice
+  controller feeds the play-along only the player's notes and releases (`play`); what the song plays
   itself only sounds (`_performAll`).
+- Synth channels (`SynthChannelEntity`: `input`, and `part(id)` per instrument of
+  the song): the player and each of the song's instruments (`SongEntity.instruments`,
+  the parts with pitches, `ScoreInstrumentEntity`) sound on their own channel, with its
+  own sound, controls, presets, sustain and voices (`SoloudKeysChannel`, a mixing bus
+  each), so the same note can sound on several. `SoundController.useInstruments`
+  follows the song open (`PracticeController`), each instrument on the sound
+  closest to it (`SoundRepository.soundFor`: the score's `midi-program`, else its
+  name through `music_synth`'s `GeneralMidiInstrumentEnum.ofName`), else on the player's. What the song plays
+  comes as `SongEventEntity` (part and event). Channels on the same sound share one
+  load (`SoundRepositoryImpl`), freed once none plays it. With a song open the
+  player's sound can match the first instrument they play
+  (`SoundStore.matching`, `SoundController.matchInput`: its sound and controls,
+  following their changes).
+- Instrument colors: `InstrumentColors` (`ui/app/theme`), a `ThemeExtension` read
+  as `context.instrumentColors`, a color per instrument in the score's order. The
+  keyboard lights a note the song holds in its instrument's color
+  (`HeldNotesStoreState.parts`).
 - Sound presets (`ui/sound_presets`): built in (`SoundPresetRepositoryImpl.builtIn`) and
-  saved by name with `shared_preferences`; `PianoController.applyPreset` sets every
-  control. Reverb and resonance reach 200% (`PianoControl.max`): past 100% the reverb
+  saved by name with `shared_preferences`; `SoundController.applyPreset` sets every
+  control. Reverb and resonance reach 200% (`SoundControlEnum.max`): past 100% the reverb
   is all wet in a larger room, the resonance goes on to the filter's limit; a knob's
   whole turn covers a control's whole range.
 - Export: a `SheetSelectionEntity` (a span of the song and its parts; today the loop,
   or the whole song without one) goes out through `SelectionExportRepository`, one
-  `SelectionFormat` strategy per `SelectionExport` (`external/dto/models/
+  `SelectionFormat` strategy per `SelectionExportEnum` (`external/dto/models/
   selection_formats/`), to the clipboard. A new way out is a new `SelectionFormat` and
   enum value; other ways to select build the same entity. `TextSelectionFormat` writes
   English text bar by bar and hand by hand, to paste into a chat.
@@ -260,25 +381,25 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   text export lists them, and the steps carry them (`PlayAlongStepEntity.fingers`)
   for the keyboard to write on the keys to play next. `PlayAlongViewStore.fingering`
   shows or hides them (`ScoreViewOptionsEntity.fingering`); asking, pasting and
-  clearing (asked first) sit beside it in the bar.
+  clearing (asked first) sit beside it in the view panel.
 - MIDI shortcuts (`ui/midi_shortcuts`): a key of the MIDI keyboard can be given an
-  action (`MidiShortcut`, today start over), learnt from the next key pressed and kept
-  with `shared_preferences`. `PianoController` asks `MidiShortcutsController.handle`
+  action (`MidiShortcutEnum`, today start over), learnt from the next key pressed and kept
+  with `shared_preferences`. `PracticeController` asks `MidiShortcutsController.handle`
   before sounding a MIDI event (a map lookup, on the hot path): a shortcut's key fires
   its action and never sounds; the mouse and computer keyboard still play it.
 - Speed (in `PlayAlongViewStore`) paces both listening and the cursor. A metronome
-  following the song (`MetronomeController.follow`) stops its own clock: the piano
+  following the song (`MetronomeController.follow`) stops its own clock: the practice
   controller sounds the steps the cursor passes (`clickBetween`), so the clicks land on
   the song's beats, follow its speed and stop while it waits.
-- The metronome and the sound controls are panels under the top bar
-  (`PianoViewStore`), shut by default; the metronome's button shows a dot while it runs.
+- The metronome is a panel under the song bar (`PracticeViewStore.metronomeOpen`),
+  shut by default; its button shows a dot while it runs.
 - Recent songs: `SongRepositoryImpl.load` remembers each song that opens (latest
   first, at most 10, a missing file forgotten), kept with `shared_preferences`
   (`RecentSongsDatasource`). The file dialog opens in the latest song's folder. The list is
-  in a side drawer (`PlayAlongRecentStore`), opened from the top bar.
+  in a side drawer (`PlayAlongRecentStore`), opened from the song bar.
 - Where practice was left (`SongPlaceRepository`): per song file, the step waited on,
   the loop, the parts, the hands, the speed, the note names, the zoom, one line or
-  many and the hidden hands, kept with `shared_preferences` (all but the first three
+  many, following the cursor and the hidden hands, kept with `shared_preferences` (all but the first three
   sit in `PlayAlongViewStore`, set from
   the place when a song opens). Opening a song goes on from there, and the play-along
   opens the latest recent song when it starts. It is kept from
@@ -330,9 +451,16 @@ CLAUDE.md), as a path dependency:
 | Package | Holds |
 | --- | --- |
 | `sheet_music` | the score model, its engraving and `ScoreView` |
+| `music_synth` | instruments as samples per key (`KeySampler`: SoundFont, synth piano), `HeldNoteRecorder`, General MIDI names, the instrument cards |
+| `pitch_detection` | the pitch of PCM16 audio, its name and MIDI number, notes from it (`PitchNoteTracker`) |
 
-- Change `sheet_music` in `../music_lib`, following its CLAUDE.md. After changing its
-  API, run `flutter analyze` and the tests in music_lib, here and in music_transcriber.
+- Change these in `../music_lib`, following its CLAUDE.md (move, don't copy; add
+  rather than change). After changing an API, run `flutter analyze` and the tests in
+  music_lib and in every app that depends on it (music_transcriber uses
+  `music_synth`, violin_app `pitch_detection`).
+- What stays here: the live player (`SoloudKeysDatasource`: voices, sustain,
+  effects, latency) and the microphone capture (`record`). `music_synth`'s
+  `PcmPlayer` renders ~120 ms ahead and only on Linux, too late for a key press.
 
 - A package never imports the app or another package's `lib/src`. Each has its own
   `pubspec.yaml` (`resolution: workspace`), `README.md`, `CHANGELOG.md` and barrel file.
@@ -359,6 +487,8 @@ CLAUDE.md), as a path dependency:
   quotes, trailing commas, `prefer_final_locals`, `unawaited_futures`, no `print`).
 - **No `///` doc comments or explanatory comments**, except for something truly
   non-obvious (an ALSA quirk, a measured latency, a workaround), as `//` comments.
+- Enum types end with `Enum` and live in a file named after them: `SoundFamilyEnum` in
+  `sound_family_enum.dart`. Generated code is exempt.
 - Small single-purpose classes; split rather than grow. Prefer `const` constructors and
   immutable state.
 
@@ -401,7 +531,7 @@ The refactor to this architecture is done. Left for the user to decide:
 This is one of several music apps the user is building: `music_transcriber`
 (recording → sheet music, with a SoundFont player), `violin_app` (microphone → pitch
 and spectrum) and this piano. They keep validating the same pieces:
-- a SoundFont player (`dart_melty_soundfont` + FluidR3);
+- a SoundFont player (`music_synth` + FluidR3);
 - MIDI notes and note naming (letters and do re mi);
 - real-time audio output on Linux;
 - the same architecture and workspace packages.

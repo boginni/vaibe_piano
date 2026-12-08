@@ -1,4 +1,4 @@
-import '../../../../domain/dto/entities/fingering_request_mode.dart';
+import '../../../../domain/dto/entities/fingering_request_mode_enum.dart';
 import 'fingering_request_model.dart';
 
 // An answer to a FingeringRequestModel, checked line by line: only the lines
@@ -76,7 +76,7 @@ class FingeringAnswerModel {
   static Map<String, String>? _read(
     String given,
     FingeringLineModel line,
-    FingeringRequestMode mode,
+    FingeringRequestModeEnum mode,
   ) {
     final words = given.trim().isEmpty
         ? const <String>[]
@@ -89,9 +89,9 @@ class FingeringAnswerModel {
       final word = words[i];
       final String fingers;
       switch (mode) {
-        case FingeringRequestMode.normal:
+        case FingeringRequestModeEnum.normal:
           fingers = word;
-        case FingeringRequestMode.safe:
+        case FingeringRequestModeEnum.safe:
           final parts = word.split('=');
           if (parts.length != 2) {
             return null;

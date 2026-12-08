@@ -32,7 +32,11 @@ dependencies:
   sheet_music:
     path: ../music_lib/packages/sheet_music
 
-  dart_melty_soundfont: ^2.0.0
+  pitch_detection:
+    path: ../music_lib/packages/pitch_detection
+  music_synth:
+    path: ../music_lib/packages/music_synth
+
   file_selector: ^1.1.0
   flutter_soloud: ^5.1.6
   get_it: ^9.2.1
@@ -42,6 +46,7 @@ dependencies:
   shared_preferences: ^2.5.0
   win32: ^5.15.0
   ffi: ^2.1.0
+  record: ^7.1.1
 
 dev_dependencies:
   flutter_test:

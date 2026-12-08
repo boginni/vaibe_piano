@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcut_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/midi_shortcuts_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/midi_shortcut_repository_impl.dart';
 
@@ -26,10 +26,12 @@ void main() {
       final datasource = _FakeMidiShortcutsDatasource();
       final repository = MidiShortcutRepositoryImpl(datasource);
 
-      await repository.save({MidiShortcut.startOver: 21});
+      await repository.save({MidiShortcutEnum.startOver: 21});
       datasource.saved = {...datasource.saved, 'somethingNew': 22};
 
-      expect((await repository.load()).success, {MidiShortcut.startOver: 21});
+      expect((await repository.load()).success, {
+        MidiShortcutEnum.startOver: 21,
+      });
     },
   );
 }

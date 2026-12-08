@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/piano_control.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/sound_preset_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_control_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/built_in_sound_preset_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/sound_presets_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/sound_preset_repository_impl.dart';
 
@@ -32,14 +32,16 @@ void main() {
     () async {
       final presets = (await repository.list()).success;
 
-      expect([for (final p in presets) p.builtIn], BuiltInSoundPreset.values);
+      expect([
+        for (final p in presets) p.builtIn,
+      ], BuiltInSoundPresetEnum.values);
       for (final preset in presets) {
-        expect(preset.controls.keys, PianoControl.values);
+        expect(preset.controls.keys, SoundControlEnum.values);
         for (final MapEntry(:key, :value) in preset.controls.entries) {
           expect(value, inInclusiveRange(0, key.max));
         }
       }
-      expect(presets.first.controls[PianoControl.reverb], 0);
+      expect(presets.first.controls[SoundControlEnum.reverb], 0);
     },
   );
 
@@ -48,9 +50,9 @@ void main() {
     'when the presets are listed '
     'then they follow the built-in ones by name, the latest setting kept',
     () async {
-      await repository.save('Toccata', {PianoControl.reverb: 1.2});
-      await repository.save('Bach', {PianoControl.reverb: 0.3});
-      await repository.save('Toccata', {PianoControl.reverb: 1.9});
+      await repository.save('Toccata', {SoundControlEnum.reverb: 1.2});
+      await repository.save('Bach', {SoundControlEnum.reverb: 0.3});
+      await repository.save('Toccata', {SoundControlEnum.reverb: 1.9});
 
       final saved = [
         for (final p in (await repository.list()).success)
@@ -58,8 +60,8 @@ void main() {
       ];
 
       expect([for (final p in saved) p.name], ['Bach', 'Toccata']);
-      expect(saved.last.controls[PianoControl.reverb], 1.9);
-      expect(saved.last.controls[PianoControl.cutoff], 1);
+      expect(saved.last.controls[SoundControlEnum.reverb], 1.9);
+      expect(saved.last.controls[SoundControlEnum.cutoff], 1);
     },
   );
 
@@ -68,13 +70,13 @@ void main() {
     'when it is deleted '
     'then only the built-in ones are left',
     () async {
-      await repository.save('Toccata', {PianoControl.reverb: 1.2});
+      await repository.save('Toccata', {SoundControlEnum.reverb: 1.2});
 
       await repository.delete('Toccata');
 
       expect(
         (await repository.list()).success,
-        hasLength(BuiltInSoundPreset.values.length),
+        hasLength(BuiltInSoundPresetEnum.values.length),
       );
     },
   );

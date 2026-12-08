@@ -32,7 +32,7 @@ class MidiInputComponent extends StatelessWidget {
           Icons.circle,
           size: 10,
           color: connected != null
-              ? Colors.greenAccent
+              ? context.colorScheme.primary
               : context.colorScheme.outline,
         ),
         const SizedBox(width: 10),

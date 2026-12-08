@@ -21,6 +21,7 @@ class MusicXmlSongModel extends SongEntity {
     required super.title,
     required super.score,
     required super.timing,
+    super.programs,
   });
 
   static const _defaultTempo = 100.0;
@@ -36,6 +37,16 @@ class MusicXmlSongModel extends SongEntity {
           p.getElement('part-name')?.innerText.trim() ?? '',
           p.getElement('part-abbreviation')?.innerText.trim() ?? '',
         ),
+    };
+    // MusicXML counts programs from 1.
+    final programs = {
+      for (final p in root.findAllElements('score-part'))
+        if (int.tryParse(
+              p.findAllElements('midi-program').firstOrNull?.innerText.trim() ??
+                  '',
+            )
+            case final program? when program >= 1 && program <= 128)
+          p.getAttribute('id') ?? '': program - 1,
     };
     final parts = [
       for (final p in root.findElements('part'))
@@ -98,6 +109,10 @@ class MusicXmlSongModel extends SongEntity {
         lead: 0,
         steady: true,
       ),
+      programs: {
+        for (final (p, part) in parts.indexed)
+          part.id.isEmpty ? 'P${p + 1}' : part.id: ?programs[part.id],
+      },
     );
   }
 

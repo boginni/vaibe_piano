@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import '../../domain/dto/entities/metronome_settings_entity.dart';
-import '../../domain/dto/entities/metronome_sound.dart';
-import '../../domain/dto/entities/percussion.dart';
+import '../../domain/dto/entities/metronome_sound_enum.dart';
+import '../../domain/dto/entities/percussion_enum.dart';
 import '../../domain/repositories/metronome_repository.dart';
 import '../datasources/soloud_percussion_datasource.dart';
 
@@ -68,19 +68,19 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     final onBeat = step % sound.stepsPerBeat == 0;
     final downbeat = onBeat && beat == 0;
 
-    void hit(Percussion voice, double level) =>
+    void hit(PercussionEnum voice, double level) =>
         percussion.hit(voice, level * settings.volume);
 
     switch (sound) {
-      case MetronomeSound.click:
+      case MetronomeSoundEnum.click:
         downbeat ? hit(.clickAccent, _accent) : hit(.click, _normal);
-      case MetronomeSound.woodblock:
+      case MetronomeSoundEnum.woodblock:
         downbeat ? hit(.woodblockAccent, _accent) : hit(.woodblock, _normal);
-      case MetronomeSound.cowbell:
+      case MetronomeSoundEnum.cowbell:
         downbeat ? hit(.cowbellAccent, _accent) : hit(.cowbell, _normal);
-      case MetronomeSound.hiHat:
+      case MetronomeSoundEnum.hiHat:
         hit(.hiHat, downbeat ? _accent : _normal);
-      case MetronomeSound.drumKit:
+      case MetronomeSoundEnum.drumKit:
         hit(.hiHat, onBeat ? 0.55 : 0.3);
         if (!onBeat) {
           return;

@@ -1,16 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/metronome_settings_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/metronome_sound.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/percussion.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/metronome_sound_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/percussion_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/soloud_percussion_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/metronome_repository_impl.dart';
 
 class _FakePercussion implements SoloudPercussionDatasource {
-  final List<Percussion> hits = [];
+  final List<PercussionEnum> hits = [];
   final List<double> volumes = [];
 
   @override
-  void hit(Percussion voice, double volume) {
+  void hit(PercussionEnum voice, double volume) {
     hits.add(voice);
     volumes.add(volume);
   }
@@ -28,7 +28,7 @@ void main() {
     metronome = MetronomeRepositoryImpl(percussion);
   });
 
-  List<List<Percussion>> bar(MetronomeSound sound, int beatsPerBar) {
+  List<List<PercussionEnum>> bar(MetronomeSoundEnum sound, int beatsPerBar) {
     final settings = MetronomeSettingsEntity(
       sound: sound,
       beatsPerBar: beatsPerBar,
@@ -48,9 +48,9 @@ void main() {
       'when a bar plays '
       'then only its first beat is accented', () {
     expect(bar(.click, 3), [
-      [Percussion.clickAccent],
-      [Percussion.click],
-      [Percussion.click],
+      [PercussionEnum.clickAccent],
+      [PercussionEnum.click],
+      [PercussionEnum.click],
     ]);
   });
 
@@ -69,14 +69,14 @@ void main() {
       'when a bar plays '
       'then kick and snare play under eighth-note hi-hats', () {
     expect(bar(.drumKit, 4), [
-      [Percussion.hiHat, Percussion.kick],
-      [Percussion.hiHat],
-      [Percussion.hiHat, Percussion.snare],
-      [Percussion.hiHat],
-      [Percussion.hiHat, Percussion.kick],
-      [Percussion.hiHat],
-      [Percussion.hiHat, Percussion.snare],
-      [Percussion.hiHat],
+      [PercussionEnum.hiHat, PercussionEnum.kick],
+      [PercussionEnum.hiHat],
+      [PercussionEnum.hiHat, PercussionEnum.snare],
+      [PercussionEnum.hiHat],
+      [PercussionEnum.hiHat, PercussionEnum.kick],
+      [PercussionEnum.hiHat],
+      [PercussionEnum.hiHat, PercussionEnum.snare],
+      [PercussionEnum.hiHat],
     ]);
   });
 
@@ -85,8 +85,8 @@ void main() {
       'then there is one kick and two snares', () {
     final hits = bar(.drumKit, 3).expand((hits) => hits);
 
-    expect(hits.where((voice) => voice == Percussion.kick), hasLength(1));
-    expect(hits.where((voice) => voice == Percussion.snare), hasLength(2));
+    expect(hits.where((voice) => voice == PercussionEnum.kick), hasLength(1));
+    expect(hits.where((voice) => voice == PercussionEnum.snare), hasLength(2));
   });
 
   test(
@@ -100,7 +100,7 @@ void main() {
         onBeat: beats.add,
       );
       expect(beats, [0]);
-      expect(percussion.hits, [Percussion.clickAccent]);
+      expect(percussion.hits, [PercussionEnum.clickAccent]);
 
       metronome.stop();
       await Future<void>.delayed(const Duration(milliseconds: 300));

@@ -15,7 +15,7 @@ ScoreElementEntity _element(
   notes: notes,
 );
 
-ScoreNoteEntity _note(int step, int octave, {TieEntity tie = TieEntity.none}) =>
+ScoreNoteEntity _note(int step, int octave, {TieEnum tie = TieEnum.none}) =>
     ScoreNoteEntity(
       step: step,
       octave: octave,
@@ -41,20 +41,20 @@ SongEntity songFixture() => SongEntity(
         part: 'piano',
         name: 'Piano',
         abbreviation: 'Pno.',
-        clef: ClefEntity.treble,
+        clef: ClefEnum.treble,
         measures: [
           [
             _element(0, 1, [_note(0, 4)]),
             _element(1, 1, [_note(1, 4)]),
             _element(2, 2, [
-              _note(2, 4, tie: TieEntity.start),
-              _note(4, 4, tie: TieEntity.start),
+              _note(2, 4, tie: TieEnum.start),
+              _note(4, 4, tie: TieEnum.start),
             ]),
           ],
           [
             _element(4, 2, [
-              _note(2, 4, tie: TieEntity.stop),
-              _note(4, 4, tie: TieEntity.stop),
+              _note(2, 4, tie: TieEnum.stop),
+              _note(4, 4, tie: TieEnum.stop),
             ]),
             _element(6, 2, const []),
           ],
@@ -64,7 +64,7 @@ SongEntity songFixture() => SongEntity(
         part: 'piano',
         name: 'Piano',
         abbreviation: 'Pno.',
-        clef: ClefEntity.bass,
+        clef: ClefEnum.bass,
         measures: [
           [
             _element(0, 4, [_note(0, 3)]),
@@ -79,7 +79,7 @@ SongEntity songFixture() => SongEntity(
         part: 'drums',
         name: 'Drums',
         abbreviation: 'Dr.',
-        clef: ClefEntity.percussion,
+        clef: ClefEnum.percussion,
         measures: [
           [
             _element(0, 1, [_note(3, 4)]),

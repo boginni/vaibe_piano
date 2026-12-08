@@ -27,8 +27,8 @@ void main() {
       expect(
         [for (final s in score.staves) s.clef],
         [
-          ClefEntity.treble,
-          ClefEntity.bass,
+          ClefEnum.treble,
+          ClefEnum.bass,
         ],
       );
       expect(score.groups, [
@@ -62,7 +62,7 @@ void main() {
       expect([for (final e in right) e.notes.length], [2, 2, 1]);
       final held = [for (final e in right.take(2)) e.notes.first];
       expect([for (final n in held) (n.step, n.octave)], [(6, 4), (6, 4)]);
-      expect([for (final n in held) n.tie], [TieEntity.start, TieEntity.stop]);
+      expect([for (final n in held) n.tie], [TieEnum.start, TieEnum.stop]);
       expect(right[0].type, 'quarter');
     },
   );
@@ -130,4 +130,25 @@ void main() {
       expect(untitled.title, 'Minuet in G');
     },
   );
+
+  test('given a score part naming its MIDI program '
+      'when it is read '
+      'then the instrument carries it, counted from 0', () {
+    final withProgram = MusicXmlSongModel.fromXml(
+      musicXmlFixture().replaceFirst(
+        '<part-abbreviation>Pno.</part-abbreviation>',
+        [
+          '<part-abbreviation>Pno.</part-abbreviation>',
+          '<midi-instrument id="P1-I1">',
+          '<midi-program>41</midi-program>',
+          '</midi-instrument>',
+        ].join(),
+      ),
+      fileName: 'x.musicxml',
+    );
+
+    expect(song.instruments.single.program, isNull);
+    expect(withProgram.instruments.single.name, 'Piano');
+    expect(withProgram.instruments.single.program, 40);
+  });
 }

@@ -4,12 +4,23 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import '../../domain/dto/entities/audio_output_entity.dart';
 import '../../domain/failures/audio_output_failure.dart';
 import '../../domain/repositories/audio_output_repository.dart';
+import '../datasources/audio_output_choice_datasource.dart';
 import '../datasources/soloud_engine_datasource.dart';
 
 class AudioOutputRepositoryImpl implements AudioOutputRepository {
-  const AudioOutputRepositoryImpl(this.engine);
+  const AudioOutputRepositoryImpl(this.engine, this.choice);
 
   final SoloudEngineDatasource engine;
+  final AudioOutputChoiceDatasource choice;
+
+  @override
+  Future<Result<String?>> savedOutput() async {
+    try {
+      return Result.success(await choice.read());
+    } catch (e, s) {
+      return Result.failure(AudioOutputsUnavailableFailure(e, s));
+    }
+  }
 
   @override
   Future<Result<List<AudioOutputEntity>>> listOutputs() async {
@@ -28,6 +39,7 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
     final previous = engine.output;
     try {
       await engine.changeOutput(output == null ? null : _find(output.name));
+      await choice.write(output?.name);
       return const Result.success();
     } catch (e, s) {
       return Result.failure(

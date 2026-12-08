@@ -1,19 +1,19 @@
 import '../../../domain/repositories/metronome_repository.dart';
 import '../../../domain/repositories/midi_input_repository.dart';
-import '../../../domain/repositories/piano_repository.dart';
+import '../../../domain/repositories/synth_repository.dart';
 import '../../../domain/repositories/sound_repository.dart';
 import '../app_routes.dart';
 
 class AppController {
   const AppController(
-    this.pianoRepository,
+    this.synthRepository,
     this.midiInputRepository,
     this.metronomeRepository,
     this.soundRepository, {
     required this.appRoutes,
   });
 
-  final PianoRepository pianoRepository;
+  final SynthRepository synthRepository;
   final MidiInputRepository midiInputRepository;
   final MetronomeRepository metronomeRepository;
   final SoundRepository soundRepository;
@@ -23,7 +23,7 @@ class AppController {
   Future<void> close() async {
     metronomeRepository.stop();
     midiInputRepository.stopWatching();
-    pianoRepository.releaseAll();
+    synthRepository.releaseAll();
     await soundRepository.stop();
   }
 }

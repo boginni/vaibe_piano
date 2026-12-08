@@ -24,7 +24,7 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
     final fingers = <double, Map<int, String>>{};
     final handsOf = staffHands(score);
     for (final (index, staff) in score.staves.indexed) {
-      if (!parts.contains(staff.part) || staff.clef == ClefEntity.percussion) {
+      if (!parts.contains(staff.part) || staff.clef == ClefEnum.percussion) {
         continue;
       }
       final (right, left) = handsOf[index];
@@ -83,9 +83,9 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
   }
 
   // The sounding pitch: a bass8vb staff is written an octave up.
-  static int midi(ScoreNoteEntity note, ClefEntity clef) =>
+  static int midi(ScoreNoteEntity note, ClefEnum clef) =>
       (note.octave + 1) * 12 +
       _semitones[note.step] +
       note.alter -
-      (clef == ClefEntity.bass8vb ? 12 : 0);
+      (clef == ClefEnum.bass8vb ? 12 : 0);
 }
