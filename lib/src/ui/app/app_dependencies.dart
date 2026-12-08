@@ -36,6 +36,7 @@ import '../../domain/repositories/play_along_repository.dart';
 import '../../domain/repositories/song_repository.dart';
 import '../../domain/repositories/sound_repository.dart';
 import '../../external/datasources/microphone_datasource.dart';
+import '../../external/datasources/pitch_settings_datasource.dart';
 import '../../external/datasources/midi_datasource.dart';
 import '../../external/datasources/soloud_engine_datasource.dart';
 import '../../external/datasources/soloud_keys_datasource.dart';
@@ -112,7 +113,11 @@ class AppDependencies {
     // One microphone for the process, and the repository owns its listening.
     i.registerLazySingleton(() => MicrophoneDatasource(AudioRecorder()));
     i.registerLazySingleton<MicrophoneInputRepository>(
-      () => MicrophoneInputRepositoryImpl(i.get(), const PitchDetector()),
+      () => MicrophoneInputRepositoryImpl(
+        i.get(),
+        const PitchDetector(),
+        PitchSettingsDatasource(SharedPreferencesAsync()),
+      ),
     );
 
     // --

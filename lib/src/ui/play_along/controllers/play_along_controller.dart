@@ -3,6 +3,9 @@ import 'dart:math' as math;
 
 import 'package:sheet_music/sheet_music.dart';
 
+import '../../../domain/dto/entities/heard_pitch_entity.dart';
+import '../../../domain/dto/entities/live_score_entity.dart';
+import '../../../domain/dto/entities/practice_mode_enum.dart';
 import '../../../domain/dto/entities/note_naming_enum.dart';
 import '../../../domain/dto/entities/fingering_request_mode_enum.dart';
 import '../../../domain/dto/entities/fingering_paste_entity.dart';
@@ -23,6 +26,7 @@ import '../../../domain/repositories/song_repository.dart';
 import 'play_along_cursor_store.dart';
 import 'play_along_recent_store.dart';
 import 'play_along_store.dart';
+import 'play_along_trace_store.dart';
 import 'play_along_view_store.dart';
 
 class PlayAlongController {
@@ -37,6 +41,7 @@ class PlayAlongController {
     required this.viewStore,
     required this.recentStore,
     required this.scoreView,
+    required this.traces,
   });
 
   final SongRepository songRepository;
@@ -49,6 +54,7 @@ class PlayAlongController {
   final PlayAlongViewStore viewStore;
   final PlayAlongRecentStore recentStore;
   final ScoreViewController scoreView;
+  final PlayAlongTraceStore traces;
 
   static const listeningVelocity = 0.7;
 
@@ -90,6 +96,11 @@ class PlayAlongController {
   void setHorizontal(bool on) => _updateView((s) => s.copyWith(horizontal: on));
 
   void setFollow(bool on) => _updateView((s) => s.copyWith(follow: on));
+
+  void setTrace(bool on) {
+    _updateView((s) => s.copyWith(trace: on));
+    _clearTraces();
+  }
 
   void setFingeringExplanation(bool on) =>
       _updateView((s) => s.copyWith(fingeringExplanation: on));
@@ -202,6 +213,7 @@ class PlayAlongController {
         zoomIndex: PlayAlongViewStoreState.zoomIndexOf(place.zoom),
         horizontal: place.horizontal,
         follow: place.follow,
+        trace: place.trace,
         hiddenHands: {
           if (place.rightHandHidden) PlayAlongHandsEnum.right,
           if (place.leftHandHidden) PlayAlongHandsEnum.left,
@@ -272,6 +284,7 @@ class PlayAlongController {
     zoom: viewStore.state.zoom,
     horizontal: viewStore.state.horizontal,
     follow: viewStore.state.follow,
+    trace: viewStore.state.trace,
     rightHandHidden: viewStore.state.hiddenHands.contains(
       PlayAlongHandsEnum.right,
     ),
@@ -300,6 +313,7 @@ class PlayAlongController {
         saved.zoom == place.zoom &&
         saved.horizontal == place.horizontal &&
         saved.follow == place.follow &&
+        saved.trace == place.trace &&
         saved.rightHandHidden == place.rightHandHidden &&
         saved.leftHandHidden == place.leftHandHidden &&
         bar(saved.quarters) == bar(place.quarters)) {
@@ -359,11 +373,36 @@ class PlayAlongController {
     if (state is! PlayAlongStoreReadyState) {
       return;
     }
+    _clearTraces();
     if (state.listening) {
       cursor.update(
         quarters: quarters,
         until: _stop(state, quarters),
         playing: true,
+      );
+      return;
+    }
+    if (_live) {
+      // It waits on the first note; played, the song runs in tempo.
+      final first = playAlongRepository.startLive(
+        state.song,
+        parts: state.parts,
+        hands: viewStore.state.hands,
+        from: quarters,
+        until: _stop(state, quarters),
+      );
+      final at = first?.quarters ?? quarters;
+      store.state = state.copyWith(
+        step: first,
+        wrongNotes: const {},
+        live: const LiveScoreEntity(),
+      );
+      cursor.update(
+        timing: state.song.timing,
+        quarters: at,
+        until: at,
+        playing: true,
+        speed: viewStore.state.speed,
       );
       return;
     }
@@ -491,6 +530,12 @@ class PlayAlongController {
   // note that isn't the step's is held as wrong until it is let go.
   void notePlayed(int note) {
     final state = store.state;
+    if (state is PlayAlongStoreReadyState && _tracing(state)) {
+      _traceStruck(state, note);
+    }
+    if (_live && state is PlayAlongStoreReadyState && !state.listening) {
+      return _strike(state, note);
+    }
     if (viewStore.state.restartOnMistakes &&
         state is PlayAlongStoreReadyState &&
         !state.listening &&
@@ -507,15 +552,193 @@ class PlayAlongController {
   // note held goes back (see _restart).
   void noteReleased(int note) {
     final state = store.state;
+    if (state is PlayAlongStoreReadyState) {
+      _traceReleased(state, note);
+    }
     if (state is! PlayAlongStoreReadyState ||
         !state.wrongNotes.contains(note)) {
       return;
     }
     final wrong = {...state.wrongNotes}..remove(note);
     store.state = state.copyWith(wrongNotes: wrong);
-    if (wrong.isEmpty) {
+    if (wrong.isEmpty && !_live) {
       _restart();
     }
+  }
+
+  // From the microphone: the line bends to the pitch heard, wherever it
+  // goes, while a note is held.
+  void heard(HeardPitchEntity pitch) {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState || traces.lead == null) {
+      return;
+    }
+    traces.leadPitch = 69 + 12 * math.log(pitch.frequency / 440) / math.ln2;
+    traces.line.add((cursor.quarters, traces.leadPitch));
+    _drawTraces(state);
+  }
+
+  bool _tracing(PlayAlongStoreReadyState state) =>
+      viewStore.state.trace && !state.listening;
+
+  // The line goes on to the note struck, unless it fell silent for more
+  // than a beat; a note still held under it goes on as its own stroke.
+  void _traceStruck(PlayAlongStoreReadyState state, int note) {
+    final at = cursor.quarters;
+    if (traces.lead == null && _silentForABeat(state)) {
+      _endLine(state);
+    }
+    if (traces.lead case final lead? when lead != note) {
+      traces.others[lead] = [(at, lead.toDouble())];
+    }
+    traces.others.remove(note);
+    traces.lead = note;
+    traces.leadPitch = note.toDouble();
+    traces.line.add((at, traces.leadPitch));
+    traces.silence
+      ..reset()
+      ..stop();
+    _drawTraces(state);
+  }
+
+  void _traceReleased(PlayAlongStoreReadyState state, int note) {
+    final at = cursor.quarters;
+    if (note == traces.lead) {
+      traces.line.add((at, traces.leadPitch));
+      traces.lead = null;
+      traces.silence
+        ..reset()
+        ..start();
+    } else if (traces.others.remove(note) case final points?) {
+      traces.done.add(_stroke(state, [...points, (at, note.toDouble())]));
+    } else {
+      return;
+    }
+    _drawTraces(state);
+  }
+
+  // Each frame: a line silent for more than a beat ends, even while the
+  // cursor waits.
+  void _traceSilence(PlayAlongStoreReadyState state) {
+    if (traces.lead == null &&
+        traces.line.isNotEmpty &&
+        _silentForABeat(state)) {
+      _endLine(state);
+      _drawTraces(state);
+    }
+  }
+
+  bool _silentForABeat(PlayAlongStoreReadyState state) {
+    final beat = 60 / (state.song.timing.bpm * viewStore.state.speed);
+    return traces.silence.elapsedMicroseconds / 1e6 > beat;
+  }
+
+  void _endLine(PlayAlongStoreReadyState state) {
+    if (traces.line.isNotEmpty) {
+      traces.done.add(_stroke(state, [...traces.line]));
+    }
+    traces.line.clear();
+    traces.silence
+      ..reset()
+      ..stop();
+  }
+
+  // Points of (quarter notes, pitch), on the staff of the first of your
+  // parts their first note fits.
+  ScoreTraceEntity _stroke(
+    PlayAlongStoreReadyState state,
+    List<(double, double)> points,
+  ) {
+    final note = points.first.$2.round();
+    return ScoreTraceEntity(
+      note: note,
+      part: state.parts.firstOrNull,
+      points: [for (final (q, pitch) in points) (q, (pitch - note) * 100)],
+      placement: ScoreTracePlacementEnum.pitch,
+      smooth: false,
+    );
+  }
+
+  void _drawTraces(PlayAlongStoreReadyState state) {
+    final at = cursor.quarters;
+    traces.sheet.traces = [
+      ...traces.done,
+      if (traces.line.isNotEmpty)
+        _stroke(state, [
+          ...traces.line,
+          if (traces.lead != null) (at, traces.leadPitch),
+        ]),
+      for (final MapEntry(:key, :value) in traces.others.entries)
+        _stroke(state, [...value, (at, key.toDouble())]),
+    ];
+  }
+
+  void _clearTraces() {
+    traces.line.clear();
+    traces.lead = null;
+    traces.others.clear();
+    traces.done.clear();
+    traces.silence
+      ..reset()
+      ..stop();
+    if (traces.sheet.traces.isNotEmpty) {
+      traces.sheet.traces = const [];
+    }
+  }
+
+  // Back to the start of the loop, or of the bar, in the new mode.
+  void setPracticeMode(PracticeModeEnum mode) {
+    if (mode == viewStore.state.mode) {
+      return;
+    }
+    _updateView((s) => s.copyWith(mode: mode));
+    final state = store.state;
+    if (state is PlayAlongStoreReadyState && !state.listening) {
+      startFrom(state.step?.quarters ?? cursor.quarters);
+    }
+  }
+
+  bool get _live => viewStore.state.mode == PracticeModeEnum.live;
+
+  // How far from when a note starts it still counts as in time: 0.2 s,
+  // as quarter notes at the song's tempo and speed.
+  static const _inTime = 0.2;
+
+  double _window() {
+    final timing = cursor.timing;
+    return timing == null ? 0 : _inTime * timing.bpm / 60 * cursor.speed;
+  }
+
+  // On the notes' hot path, live: the first right note starts the song;
+  // a note not due now is held as wrong.
+  void _strike(PlayAlongStoreReadyState state, int note) {
+    final inTime = playAlongRepository.strike(
+      note,
+      at: cursor.quarters,
+      window: _window(),
+    );
+    if (inTime && !cursor.moving) {
+      cursor.update(until: _stop(state, cursor.quarters));
+    }
+    store.state = state.copyWith(
+      live: inTime ? state.live.hit() : state.live.mistake(),
+      wrongNotes: inTime ? null : {...state.wrongNotes, note},
+      step: playAlongRepository.upcoming(),
+    );
+  }
+
+  // Each frame, live: the notes gone by unplayed are missed.
+  void _judgePassed(double at) {
+    final missed = playAlongRepository.pass(at, window: _window());
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    final next = playAlongRepository.upcoming();
+    if (missed.isEmpty && identical(next, state.step)) {
+      return;
+    }
+    store.state = state.copyWith(live: state.live.miss(missed), step: next);
   }
 
   void setRestartOnMistakes(bool on) {
@@ -588,6 +811,9 @@ class PlayAlongController {
     final heard = _heard(state);
     final events = <SongEventEntity>[];
     _letGo(events, cursor.quarters, all: heard == null);
+    if (_tracing(state)) {
+      _traceSilence(state);
+    }
     if (!cursor.moving) {
       return events;
     }
@@ -615,6 +841,12 @@ class PlayAlongController {
       }
     }
     cursor.update(quarters: to);
+    if (_live && !state.listening) {
+      _judgePassed(to);
+    }
+    if (_tracing(state) && (traces.lead != null || traces.others.isNotEmpty)) {
+      _drawTraces(state);
+    }
 
     if (to < _stop(state, from)) {
       return events;
@@ -625,7 +857,7 @@ class PlayAlongController {
         store.state = state.copyWith(listening: false);
       }
       startFrom(state.from);
-    } else if (state.loopEnd != null && state.step == null) {
+    } else if (state.loopEnd != null && (_live || state.step == null)) {
       startFrom(state.from);
     }
     return events;
@@ -675,6 +907,7 @@ class PlayAlongController {
   // stopListening).
   void close() {
     stop();
+    _clearTraces();
     store.state = PlayAlongStoreState.initial();
   }
 

@@ -23,9 +23,10 @@ class PracticeLayoutPickerComponent extends StatelessWidget {
     final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
       children: [
-        Text(l10n.layout, style: Theme.of(context).textTheme.labelLarge),
+        Text(l10n.layout, style: Theme.of(context).textTheme.labelMedium),
         SegmentedButton<PracticeLayoutEnum>(
           showSelectedIcon: false,
           segments: [

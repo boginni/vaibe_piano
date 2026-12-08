@@ -1,6 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/dto/entities/live_score_entity.dart';
 import '../../../domain/dto/entities/play_along_note_entity.dart';
 import '../../../domain/dto/entities/play_along_step_entity.dart';
 import '../../../domain/dto/entities/song_entity.dart';
@@ -82,6 +83,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     required this.wrongNotes,
     required this.justPlayed,
     required this.savedPlace,
+    this.live = const LiveScoreEntity(),
   });
 
   static const _unchanged = Object();
@@ -120,6 +122,10 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
   // Where practice was last kept: the place is kept again once it moves on
   // to another bar, or the loop or the parts change.
   final SongPlaceEntity? savedPlace;
+
+  // Practising live: how it is going since it started (or the loop came
+  // round).
+  final LiveScoreEntity live;
 
   double get end => (song.score.bars * song.score.beatsPerBar).toDouble();
 
@@ -166,6 +172,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     Set<int>? wrongNotes,
     Set<int>? justPlayed,
     SongPlaceEntity? savedPlace,
+    LiveScoreEntity? live,
   }) {
     return PlayAlongStoreReadyState(
       path: path,
@@ -185,6 +192,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
       wrongNotes: wrongNotes ?? this.wrongNotes,
       justPlayed: justPlayed ?? this.justPlayed,
       savedPlace: savedPlace ?? this.savedPlace,
+      live: live ?? this.live,
     );
   }
 }

@@ -20,6 +20,7 @@ class SongPlaceEntity {
     required this.zoom,
     this.horizontal = false,
     this.follow = true,
+    this.trace = true,
     this.rightHandHidden = false,
     this.leftHandHidden = false,
   });
@@ -38,6 +39,7 @@ class SongPlaceEntity {
 
   final bool horizontal;
   final bool follow;
+  final bool trace;
   final bool rightHandHidden;
   final bool leftHandHidden;
 
@@ -55,6 +57,7 @@ class SongPlaceEntity {
       other.zoom == zoom &&
       other.horizontal == horizontal &&
       other.follow == follow &&
+      other.trace == trace &&
       other.rightHandHidden == rightHandHidden &&
       other.leftHandHidden == leftHandHidden;
 
@@ -71,6 +74,7 @@ class SongPlaceEntity {
     zoom,
     horizontal,
     follow,
+    trace,
     rightHandHidden,
     leftHandHidden,
   );

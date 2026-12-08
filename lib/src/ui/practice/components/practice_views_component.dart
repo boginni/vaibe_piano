@@ -27,10 +27,19 @@ class PracticeViewsComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final label = Theme.of(context).textTheme.labelLarge;
-    return Column(
+    final label = Theme.of(context).textTheme.labelMedium;
+    Widget group(String title, Widget picker) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        Text(title, style: label),
+        picker,
+      ],
+    );
+    return Wrap(
+      spacing: 24,
+      runSpacing: 8,
       children: [
         if (hasSong) ...[
           Text(l10n.song_shown_as, style: label),
@@ -58,23 +67,25 @@ class PracticeViewsComponent extends StatelessWidget {
             onSelectionChanged: (s) => onSongView(s.first),
           ),
         ],
-        Text(l10n.virtual_instrument, style: label),
-        SegmentedButton<InstrumentViewEnum>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: InstrumentViewEnum.piano,
-              icon: const Icon(Icons.piano),
-              label: Text(l10n.piano),
-            ),
-            ButtonSegment(
-              value: InstrumentViewEnum.violin,
-              icon: const Icon(Icons.straighten),
-              label: Text(l10n.violin),
-            ),
-          ],
-          selected: {instrumentView},
-          onSelectionChanged: (s) => onInstrumentView(s.first),
+        group(
+          l10n.virtual_instrument,
+          SegmentedButton<InstrumentViewEnum>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: InstrumentViewEnum.piano,
+                icon: const Icon(Icons.piano),
+                label: Text(l10n.piano),
+              ),
+              ButtonSegment(
+                value: InstrumentViewEnum.violin,
+                icon: const Icon(Icons.straighten),
+                label: Text(l10n.violin),
+              ),
+            ],
+            selected: {instrumentView},
+            onSelectionChanged: (s) => onInstrumentView(s.first),
+          ),
         ),
       ],
     );

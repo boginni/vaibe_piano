@@ -65,6 +65,7 @@ class PracticeController {
     await Future.wait([
       _initSound(),
       _connectInput(),
+      microphoneInputController.restore(),
       playAlongController.init(
         letterNames: letterNames,
         solfegeNames: solfegeNames,
@@ -186,11 +187,18 @@ class PracticeController {
   }
 
   Future<void> setMicrophone({required bool listening}) => listening
-      ? microphoneInputController.start(onEvent: _playMicrophone)
+      ? microphoneInputController.start(
+          onEvent: _playMicrophone,
+          onPitch: playAlongController.heard,
+        )
       : microphoneInputController.stop();
 
   Future<void> selectMicrophone(MicrophoneEntity? microphone) =>
-      microphoneInputController.select(microphone, onEvent: _playMicrophone);
+      microphoneInputController.select(
+        microphone,
+        onEvent: _playMicrophone,
+        onPitch: playAlongController.heard,
+      );
 
   void _shortcut(MidiShortcutEnum shortcut) => switch (shortcut) {
     MidiShortcutEnum.startOver => playAlongController.startOver(),
@@ -324,6 +332,9 @@ class PracticeController {
   void toggleMetronome() => viewStore.metronomeOpen = !viewStore.metronomeOpen;
 
   void toggleViewPanel() => viewStore.viewPanelOpen = !viewStore.viewPanelOpen;
+
+  void toggleSheetPanel() =>
+      viewStore.sheetPanelOpen = !viewStore.sheetPanelOpen;
 
   void togglePracticePanel() =>
       viewStore.practicePanelOpen = !viewStore.practicePanelOpen;

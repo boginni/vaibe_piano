@@ -16,6 +16,7 @@ import '../../../domain/dto/entities/instrument_view_enum.dart';
 import '../../../domain/dto/entities/piano_range.dart';
 import '../../../domain/dto/entities/practice_layout_enum.dart';
 import '../../../domain/dto/entities/practice_view_entity.dart';
+import '../../../domain/dto/entities/practice_mode_enum.dart';
 import '../../../domain/dto/entities/sheet_width_enum.dart';
 import '../../../domain/dto/entities/song_view_enum.dart';
 import '../../../domain/dto/entities/violin_position.dart';
@@ -25,6 +26,7 @@ import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import '../../devices/components/audio_output_menu_component.dart';
 import '../../devices/components/microphone_input_component.dart';
+import '../../devices/components/microphone_pitch_settings_component.dart';
 import '../../devices/components/microphone_tuner_component.dart';
 import '../../devices/components/midi_input_component.dart';
 import '../../input/components/computer_keyboard_map.dart';
@@ -178,6 +180,7 @@ class _PracticePageState extends State<PracticePage> {
                       children: [
                         _SongBar(controller: controller),
                         _ViewPanel(controller: controller),
+                        _SheetPanel(controller: controller),
                         _MetronomePanel(controller: controller),
                         Expanded(
                           child: ListenableBuilder(
@@ -312,6 +315,7 @@ class _SongBar extends StatelessWidget {
             listenable: Listenable.merge([
               controller.viewStore,
               metronome.store,
+              controller.playAlongController.store,
             ]),
             builder: (context, child) => Row(
               mainAxisSize: MainAxisSize.min,
@@ -323,6 +327,15 @@ class _SongBar extends StatelessWidget {
                   icon: const Icon(Icons.visibility_outlined),
                   selectedIcon: const Icon(Icons.visibility),
                 ),
+                if (controller.playAlongController.store.state
+                    is PlayAlongStoreReadyState)
+                  IconButton(
+                    tooltip: l10n.sheet,
+                    isSelected: controller.viewStore.sheetPanelOpen,
+                    onPressed: controller.toggleSheetPanel,
+                    icon: const Icon(Icons.article_outlined),
+                    selectedIcon: const Icon(Icons.article),
+                  ),
                 IconButton(
                   tooltip: l10n.metronome,
                   isSelected: controller.viewStore.metronomeOpen,
@@ -420,10 +433,46 @@ class _SettingsButton extends StatelessWidget {
 }
 
 // How the song and the instrument are shown, under the song bar as the
-// metronome is: the song view, the instrument, the layout and, with a song
-// open, the sheet's options.
+// metronome is: one row.
 class _ViewPanel extends StatelessWidget {
   const _ViewPanel({required this.controller});
+
+  final PracticeController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final playAlong = controller.playAlongController;
+    return ListenableBuilder(
+      listenable: Listenable.merge([controller.viewStore, playAlong.store]),
+      builder: (context, child) {
+        final view = controller.viewStore.view;
+        final hasSong = playAlong.store.state is PlayAlongStoreReadyState;
+        return _DropPanel(
+          open: controller.viewStore.viewPanelOpen,
+          children: [
+            PracticeViewsComponent(
+              songView: view.songView,
+              instrumentView: view.instrumentView,
+              onSongView: controller.setSongView,
+              onInstrumentView: controller.setInstrumentView,
+              hasSong: hasSong,
+            ),
+            PracticeLayoutPickerComponent(
+              layout: view.layout,
+              onSelect: controller.setLayout,
+              hasSong: hasSong,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// How the sheet is shown, with a song open: its width, staves, cursor, note
+// names, zoom and fingering, in one row.
+class _SheetPanel extends StatelessWidget {
+  const _SheetPanel({required this.controller});
 
   final PracticeController controller;
 
@@ -437,125 +486,94 @@ class _ViewPanel extends StatelessWidget {
         playAlong.viewStore,
       ]),
       builder: (context, child) {
-        final view = controller.viewStore.view;
-        return AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          alignment: Alignment.topCenter,
-          child: !controller.viewStore.viewPanelOpen
-              ? const SizedBox(width: double.infinity)
-              : Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: Wrap(
-                      spacing: 32,
-                      runSpacing: 12,
-                      children: [
-                        PracticeViewsComponent(
-                          songView: view.songView,
-                          instrumentView: view.instrumentView,
-                          onSongView: controller.setSongView,
-                          onInstrumentView: controller.setInstrumentView,
-                          hasSong:
-                              playAlong.store.state is PlayAlongStoreReadyState,
-                        ),
-                        PracticeLayoutPickerComponent(
-                          layout: view.layout,
-                          onSelect: controller.setLayout,
-                          hasSong:
-                              playAlong.store.state is PlayAlongStoreReadyState,
-                        ),
-                        if (playAlong.store.state is PlayAlongStoreReadyState)
-                          SizedBox(
-                            width: 320,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 8,
-                              children: [
-                                Text(
-                                  context.l10n.sheet,
-                                  style: context.textTheme.labelLarge,
-                                ),
-                                SegmentedButton<SheetWidthEnum>(
-                                  showSelectedIcon: false,
-                                  style: const ButtonStyle(
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  segments: [
-                                    ButtonSegment(
-                                      value: SheetWidthEnum.page,
-                                      icon: const Icon(
-                                        Icons.description_outlined,
-                                      ),
-                                      label: Text(context.l10n.page),
-                                    ),
-                                    ButtonSegment(
-                                      value: SheetWidthEnum.wide,
-                                      icon: const Icon(Icons.crop_landscape),
-                                      label: Text(context.l10n.wide),
-                                    ),
-                                    ButtonSegment(
-                                      value: SheetWidthEnum.expand,
-                                      icon: const Icon(Icons.open_in_full),
-                                      label: Text(context.l10n.expand),
-                                    ),
-                                  ],
-                                  selected: {view.sheetWidth},
-                                  onSelectionChanged: (s) =>
-                                      controller.setSheetWidth(s.first),
-                                ),
-                                PlayAlongViewOptionsComponent(
-                                  view: playAlong.viewStore.state,
-                                  onShowHands: playAlong.showHands,
-                                  onNoteNames: playAlong.setNoteNames,
-                                  onNaming: playAlong.setNaming,
-                                  onHorizontal: playAlong.setHorizontal,
-                                  onFollow: playAlong.setFollow,
-                                  onZoomIn: playAlong.zoomIn,
-                                  onZoomOut: playAlong.zoomOut,
-                                  onResetZoom: playAlong.resetZoom,
-                                ),
-                              ],
-                            ),
-                          ),
-                        if (playAlong.store.state case PlayAlongStoreReadyState(
-                          :final hasFingering,
-                        ))
-                          SizedBox(
-                            width: 380,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 8,
-                              children: [
-                                Text(
-                                  context.l10n.fingering,
-                                  style: context.textTheme.labelLarge,
-                                ),
-                                PlayAlongFingeringComponent(
-                                  shown: playAlong.viewStore.state.fingering,
-                                  hasFingering: hasFingering,
-                                  explain: playAlong
-                                      .viewStore
-                                      .state
-                                      .fingeringExplanation,
-                                  onShown: playAlong.setFingering,
-                                  onExplain: playAlong.setFingeringExplanation,
-                                  onAsk: playAlong.askFingering,
-                                  onPaste: playAlong.pasteFingering,
-                                  onRetry: playAlong.copyFingeringRetry,
-                                  onClear: playAlong.clearFingering,
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
+        final song = playAlong.store.state;
+        final sheet = playAlong.viewStore.state;
+        return _DropPanel(
+          open:
+              controller.viewStore.sheetPanelOpen &&
+              song is PlayAlongStoreReadyState,
+          children: [
+            if (song is PlayAlongStoreReadyState) ...[
+              SegmentedButton<SheetWidthEnum>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: [
+                  ButtonSegment(
+                    value: SheetWidthEnum.page,
+                    icon: const Icon(Icons.description_outlined),
+                    label: Text(context.l10n.page),
                   ),
-                ),
+                  ButtonSegment(
+                    value: SheetWidthEnum.wide,
+                    icon: const Icon(Icons.crop_landscape),
+                    label: Text(context.l10n.wide),
+                  ),
+                  ButtonSegment(
+                    value: SheetWidthEnum.expand,
+                    icon: const Icon(Icons.open_in_full),
+                    label: Text(context.l10n.expand),
+                  ),
+                ],
+                selected: {controller.viewStore.view.sheetWidth},
+                onSelectionChanged: (s) => controller.setSheetWidth(s.first),
+              ),
+              PlayAlongViewOptionsComponent(
+                view: sheet,
+                onShowHands: playAlong.showHands,
+                onNoteNames: playAlong.setNoteNames,
+                onNaming: playAlong.setNaming,
+                onHorizontal: playAlong.setHorizontal,
+                onFollow: playAlong.setFollow,
+                onTrace: playAlong.setTrace,
+                onZoomIn: playAlong.zoomIn,
+                onZoomOut: playAlong.zoomOut,
+                onResetZoom: playAlong.resetZoom,
+              ),
+              PlayAlongFingeringComponent(
+                shown: sheet.fingering,
+                hasFingering: song.hasFingering,
+                explain: sheet.fingeringExplanation,
+                onShown: playAlong.setFingering,
+                onExplain: playAlong.setFingeringExplanation,
+                onAsk: playAlong.askFingering,
+                onPaste: playAlong.pasteFingering,
+                onRetry: playAlong.copyFingeringRetry,
+                onClear: playAlong.clearFingering,
+              ),
+            ],
+          ],
         );
       },
     );
   }
+}
+
+// A row of options sliding down under the song bar.
+class _DropPanel extends StatelessWidget {
+  const _DropPanel({required this.open, required this.children});
+
+  final bool open;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+    duration: const Duration(milliseconds: 200),
+    alignment: Alignment.topCenter,
+    child: !open
+        ? const SizedBox(width: double.infinity)
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Wrap(
+                spacing: 24,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: children,
+              ),
+            ),
+          ),
+  );
 }
 
 class _MetronomePanel extends StatelessWidget {
@@ -655,6 +673,24 @@ class _SettingsPanel extends StatelessWidget {
                         onOpen: microphone.refresh,
                         onSelect: controller.selectMicrophone,
                       ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: microphone.togglePitchSettings,
+                          icon: Icon(
+                            mic.pitchSettingsOpen
+                                ? Icons.expand_less
+                                : Icons.tune,
+                            size: 18,
+                          ),
+                          label: Text(l10n.pitch_detection),
+                        ),
+                      ),
+                      if (mic.pitchSettingsOpen)
+                        MicrophonePitchSettingsComponent(
+                          settings: mic.pitchSettings,
+                          onChanged: microphone.setPitchSettings,
+                        ),
                     ],
                   );
                 },
@@ -709,6 +745,39 @@ class _SettingsPanel extends StatelessWidget {
 
 // What plays and what is heard: the inputs, the notes held, the pedal and
 // the sound. The sound opens the settings.
+// Practising live: the notes in time of those due so far, and the wrong
+// ones.
+class _LiveScore extends StatelessWidget {
+  const _LiveScore({required this.controller});
+
+  final PracticeController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final playAlong = controller.playAlongController;
+    return ListenableBuilder(
+      listenable: Listenable.merge([playAlong.store, playAlong.viewStore]),
+      builder: (context, child) {
+        final state = playAlong.store.state;
+        if (state is! PlayAlongStoreReadyState ||
+            state.listening ||
+            playAlong.viewStore.state.mode != PracticeModeEnum.live) {
+          return const SizedBox.shrink();
+        }
+        final live = state.live;
+        return Text(
+          context.l10n.x_of_y_in_time_z_wrong(
+            live.inTime,
+            live.judged,
+            live.wrong,
+          ),
+          style: context.textTheme.titleSmall,
+        );
+      },
+    );
+  }
+}
+
 class _StatusBar extends StatelessWidget {
   const _StatusBar({required this.controller});
 
@@ -748,6 +817,7 @@ class _StatusBar extends StatelessWidget {
                   ),
                 ),
                 if (held.pedalDown) const SustainPedalWidget(pressed: true),
+                _LiveScore(controller: controller),
                 ListenableBuilder(
                   listenable: controller.microphoneInputController.store,
                   builder: (context, child) =>
@@ -916,6 +986,7 @@ class _SongView extends StatelessWidget {
       playhead: playAlong.cursor,
       parts: song.song.parts,
       onSeek: playAlong.seek,
+      traces: playAlong.traces.sheet,
       loopStart: song.loopStart,
       loopEnd: song.loopEnd,
       maxWidth: view.sheetWidth.maxWidth,
@@ -978,8 +1049,35 @@ class _NoteLanes extends StatelessWidget {
   final PlayAlongStoreReadyState? song;
   final bool violin;
 
+  // With the microphone on, what it hears sits under the violin's lanes:
+  // the note played next to the notes coming.
   @override
   Widget build(BuildContext context) {
+    final lanes = _lanes(context);
+    if (!violin) {
+      return lanes;
+    }
+    final microphone = controller.microphoneInputController;
+    return ListenableBuilder(
+      listenable: microphone.store,
+      builder: (context, child) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: lanes),
+          if (microphone.store.listening)
+            ListenableBuilder(
+              listenable: microphone.tunerStore,
+              builder: (context, child) => MicrophoneTunerComponent(
+                pitch: microphone.tunerStore.pitch,
+                compact: true,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _lanes(BuildContext context) {
     final colors = context.instrumentColors;
     final primary = context.colorScheme.primary;
     final secondary = context.colorScheme.secondary;
@@ -1015,9 +1113,14 @@ class _NoteLanes extends StatelessWidget {
     // In playback, each instrument in its color; while you practise, your
     // notes by hand (the right in primary, the left in secondary), the rest
     // in their instrument's color, faded.
+    // Practising live, a note gone by unplayed in the error color.
+    final error = context.colorScheme.error;
     Color color(PlayAlongNoteEntity n) {
       if (song.listening || !song.parts.contains(n.part)) {
         return colors.of(index[n.part] ?? 0);
+      }
+      if (song.live.missed.contains((n.start, n.note))) {
+        return error;
       }
       return n.left && !n.right ? secondary : primary;
     }
@@ -1675,6 +1778,7 @@ class _YourParts extends StatelessWidget {
                   view: view,
                   onAccompaniment: playAlong.setAccompaniment,
                   onRestartOnMistakes: playAlong.setRestartOnMistakes,
+                  onMode: playAlong.setPracticeMode,
                 ),
               ],
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/dto/entities/practice_mode_enum.dart';
 import '../../../domain/dto/entities/note_naming_enum.dart';
 import '../../../domain/dto/entities/play_along_hands_enum.dart';
 
@@ -29,9 +30,11 @@ final class PlayAlongViewStoreState {
     this.hands = PlayAlongHandsEnum.both,
     this.accompaniment = false,
     this.restartOnMistakes = false,
+    this.mode = PracticeModeEnum.wait,
     this.fingering = true,
     this.horizontal = false,
     this.follow = true,
+    this.trace = true,
     this.hiddenHands = const {},
     this.fingeringExplanation = true,
     this.letterNames = const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
@@ -65,6 +68,10 @@ final class PlayAlongViewStoreState {
   // (the bar's, without a loop).
   final bool restartOnMistakes;
 
+  // Waiting on each note, or running in tempo and telling which came in
+  // time.
+  final PracticeModeEnum mode;
+
   // Whether fingering is shown, on the sheet and on the keys.
   final bool fingering;
 
@@ -74,6 +81,9 @@ final class PlayAlongViewStoreState {
 
   // Whether the sheet scrolls to keep the cursor in sight.
   final bool follow;
+
+  // Whether what you play is drawn on the sheet as you practise.
+  final bool trace;
 
   // The hands whose staves are left off the sheet: PlayAlongHandsEnum.right
   // (a part's top staff) or .left (its others). A one-staff part stays.
@@ -120,9 +130,11 @@ final class PlayAlongViewStoreState {
     PlayAlongHandsEnum? hands,
     bool? accompaniment,
     bool? restartOnMistakes,
+    PracticeModeEnum? mode,
     bool? fingering,
     bool? horizontal,
     bool? follow,
+    bool? trace,
     Set<PlayAlongHandsEnum>? hiddenHands,
     bool? fingeringExplanation,
     List<String>? letterNames,
@@ -136,9 +148,11 @@ final class PlayAlongViewStoreState {
       hands: hands ?? this.hands,
       accompaniment: accompaniment ?? this.accompaniment,
       restartOnMistakes: restartOnMistakes ?? this.restartOnMistakes,
+      mode: mode ?? this.mode,
       fingering: fingering ?? this.fingering,
       horizontal: horizontal ?? this.horizontal,
       follow: follow ?? this.follow,
+      trace: trace ?? this.trace,
       hiddenHands: hiddenHands ?? this.hiddenHands,
       fingeringExplanation: fingeringExplanation ?? this.fingeringExplanation,
       letterNames: letterNames ?? this.letterNames,

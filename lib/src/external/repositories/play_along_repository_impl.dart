@@ -17,6 +17,11 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   PlayAlongHandsEnum _hands = PlayAlongHandsEnum.both;
   void Function(PlayAlongStepEntity? step)? _onStep;
 
+  // Live: the notes judged (played or missed), and the first step not yet
+  // gone by.
+  final Set<(double, int)> _judged = {};
+  int _passed = 0;
+
   @override
   void start(
     SongEntity song, {
@@ -69,6 +74,72 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     _onStep?.call(_steps.elementAtOrNull(_next));
   }
 
+  @override
+  PlayAlongStepEntity? startLive(
+    SongEntity song, {
+    required Set<String> parts,
+    required PlayAlongHandsEnum hands,
+    required double from,
+    double? until,
+  }) {
+    start(
+      song,
+      parts: parts,
+      hands: hands,
+      from: from,
+      until: until,
+      onStep: (_) {},
+    );
+    _onStep = null;
+    _judged.clear();
+    _passed = _next;
+    return _steps.elementAtOrNull(_next);
+  }
+
+  // The earliest such note, so a quick repeated note is judged in order.
+  @override
+  bool strike(int note, {required double at, required double window}) {
+    for (var i = _passed; i < _steps.length; i++) {
+      final step = _steps[i];
+      if (step.quarters > at + window) {
+        break;
+      }
+      final key = (step.quarters, note);
+      if (step.quarters >= at - window &&
+          step.notes.contains(note) &&
+          _judged.add(key)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  List<(double, int)> pass(double at, {required double window}) {
+    final missed = <(double, int)>[];
+    while (_passed < _steps.length && _steps[_passed].quarters + window < at) {
+      final step = _steps[_passed];
+      for (final note in step.notes) {
+        if (_judged.add((step.quarters, note))) {
+          missed.add((step.quarters, note));
+        }
+      }
+      _passed++;
+    }
+    return missed;
+  }
+
+  @override
+  PlayAlongStepEntity? upcoming() {
+    for (var i = _passed; i < _steps.length; i++) {
+      final step = _steps[i];
+      if (step.notes.any((n) => !_judged.contains((step.quarters, n)))) {
+        return step;
+      }
+    }
+    return null;
+  }
+
   static List<PlayAlongStepEntity> _forHands(
     List<PlayAlongStepEntity> steps,
     PlayAlongHandsEnum hands,
@@ -94,6 +165,8 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     _next = 0;
     _struck.clear();
     _onStep = null;
+    _judged.clear();
+    _passed = 0;
   }
 
   @override

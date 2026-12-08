@@ -2,6 +2,7 @@ import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/microphone_entity.dart';
+import '../../../domain/dto/entities/pitch_settings_entity.dart';
 
 class MicrophoneInputStore extends ChangeNotifier {
   bool _listening = false;
@@ -9,6 +10,22 @@ class MicrophoneInputStore extends ChangeNotifier {
   Failure? _failure;
   List<MicrophoneEntity> _microphones = const [];
   MicrophoneEntity? _selected;
+  PitchSettingsEntity _pitchSettings = const PitchSettingsEntity();
+  bool _pitchSettingsOpen = false;
+
+  PitchSettingsEntity get pitchSettings => _pitchSettings;
+
+  set pitchSettings(PitchSettingsEntity value) {
+    _pitchSettings = value;
+    notifyListeners();
+  }
+
+  bool get pitchSettingsOpen => _pitchSettingsOpen;
+
+  set pitchSettingsOpen(bool value) {
+    _pitchSettingsOpen = value;
+    notifyListeners();
+  }
 
   List<MicrophoneEntity> get microphones => _microphones;
 

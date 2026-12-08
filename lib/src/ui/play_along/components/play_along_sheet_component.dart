@@ -11,6 +11,7 @@ class PlayAlongSheetComponent extends StatelessWidget {
     required this.playhead,
     required this.parts,
     required this.onSeek,
+    this.traces,
     this.loopStart,
     this.loopEnd,
     this.maxWidth = double.infinity,
@@ -20,6 +21,7 @@ class PlayAlongSheetComponent extends StatelessWidget {
   final ScorePlayhead playhead;
   final List<String> parts;
   final ValueChanged<Duration> onSeek;
+  final ScoreTraceStore? traces;
   final double? loopStart;
   final double? loopEnd;
 
@@ -46,6 +48,7 @@ class PlayAlongSheetComponent extends StatelessWidget {
               onSeek: onSeek,
               allHiddenText: context.l10n.every_part_is_hidden,
               markers: _loopMarkers(sheetScheme(context.colorScheme)),
+              traces: traces,
             ),
           ),
         ),

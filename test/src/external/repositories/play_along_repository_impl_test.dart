@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sheet_music/sheet_music.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_step_entity.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
@@ -164,6 +166,90 @@ void main() {
         ..notePlayed(62);
 
       expect(reached, [0.0, 1.0, null]);
+    },
+  );
+
+  test('given A4, B4, A4, A4, C4 to play '
+      'when A4, B4 and A4 are struck once each '
+      'then it waits on the second A4, not past it', () {
+    ScoreElementEntity note(double start, int step) => ScoreElementEntity(
+      start: start,
+      offset: start % 4,
+      duration: 1,
+      type: 'quarter',
+      dots: 0,
+      rest: false,
+      notes: [
+        ScoreNoteEntity(
+          step: step,
+          octave: 4,
+          alter: 0,
+          accidental: '',
+          tie: TieEnum.none,
+        ),
+      ],
+    );
+    repository.start(
+      SongEntity(
+        title: 'Repeated',
+        timing: const TimingEntity(
+          bpm: 120,
+          beatsPerBar: 4,
+          lead: 0,
+          steady: true,
+        ),
+        score: ScoreEntity(
+          sharps: 0,
+          beatsPerBar: 4,
+          bars: 2,
+          groups: const [],
+          staves: [
+            ScoreStaffEntity(
+              part: 'piano',
+              name: 'Piano',
+              abbreviation: 'Pno.',
+              clef: ClefEnum.treble,
+              measures: [
+                [note(0, 5), note(1, 6), note(2, 5), note(3, 5)],
+                [note(4, 0)],
+              ],
+            ),
+          ],
+        ),
+      ),
+      parts: {'piano'},
+      hands: PlayAlongHandsEnum.both,
+      from: 0,
+      onStep: (step) => reached.add(step?.quarters),
+    );
+
+    repository
+      ..notePlayed(69)
+      ..notePlayed(71)
+      ..notePlayed(69);
+
+    expect(reached, [0.0, 1.0, 2.0, 3.0]);
+  });
+
+  test(
+    'given a live practice from the start '
+    'when C4 is struck in time, again, and D4 early, then time goes by '
+    'then only the first counts, and the notes gone by unplayed are missed',
+    () {
+      final first = repository.startLive(
+        songFixture(),
+        parts: {'piano'},
+        hands: PlayAlongHandsEnum.both,
+        from: 0,
+      );
+      expect(first?.quarters, 0);
+
+      expect(repository.strike(60, at: 0.1, window: 0.4), isTrue);
+      expect(repository.strike(60, at: 0.1, window: 0.4), isFalse);
+      expect(repository.strike(62, at: 0.1, window: 0.4), isFalse);
+
+      expect(repository.pass(1.5, window: 0.4), [(0.0, 48), (1.0, 62)]);
+      expect(repository.upcoming()?.quarters, 2);
     },
   );
 }

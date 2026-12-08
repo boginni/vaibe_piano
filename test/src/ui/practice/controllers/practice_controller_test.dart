@@ -28,6 +28,7 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_trace_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 import 'package:vaibe_piano/src/ui/practice/controllers/held_notes_store.dart';
 import 'package:vaibe_piano/src/ui/practice/controllers/note_trail_store.dart';
@@ -108,6 +109,7 @@ void main() {
         cursor: PlayAlongCursorStore(),
         viewStore: PlayAlongViewStore(),
         recentStore: PlayAlongRecentStore(),
+        traces: PlayAlongTraceStore(),
         scoreView: ScoreViewController(
           store: ScoreViewStore(),
           playback: ScorePlaybackStore(),

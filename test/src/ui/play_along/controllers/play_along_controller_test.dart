@@ -1,5 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/heard_pitch_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/practice_mode_enum.dart';
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/note_naming_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_place_entity.dart';
@@ -15,6 +19,7 @@ import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_trace_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 
@@ -30,6 +35,7 @@ void main() {
   late PlayAlongViewStore view;
   late PlayAlongRecentStore recent;
   late ScoreViewStore sheet;
+  late PlayAlongTraceStore traces;
   late PlayAlongController controller;
   late FakeSelectionExportRepository exports;
   late FakeFingeringRepository fingerings;
@@ -52,6 +58,7 @@ void main() {
       cursor: cursor,
       viewStore: view,
       recentStore: recent,
+      traces: traces = PlayAlongTraceStore(),
       scoreView: ScoreViewController(
         store: sheet,
         playback: ScorePlaybackStore(),
@@ -1025,4 +1032,157 @@ void main() {
       expect(store.state, isA<PlayAlongStoreReadyState>());
     },
   );
+
+  test(
+    'given a song practised live '
+    'when its first notes are played, then time runs past the next '
+    'then the cursor waits for the first, runs in tempo, and the next is missed',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller.setPracticeMode(PracticeModeEnum.live);
+      expect(cursor.moving, isFalse);
+
+      controller
+        ..notePlayed(60)
+        ..notePlayed(48);
+      expect(cursor.moving, isTrue);
+      expect(ready().live.inTime, 2);
+
+      controller.advance(const Duration(milliseconds: 750));
+      expect(ready().live.missed, {(1.0, 62)});
+      expect(ready().step?.quarters, 2);
+
+      controller.notePlayed(61);
+      expect(ready().live.wrong, 1);
+      expect(ready().wrongNotes, {61});
+    },
+  );
+
+  group('given a song practised live with what is played drawn', () {
+    List<ScoreTraceEntity> drawn() => traces.sheet.traces;
+    late _FakeStopwatch silence;
+
+    setUp(() async {
+      await controller.load('/songs/sheet.json');
+      controller.setPracticeMode(PracticeModeEnum.live);
+      traces.silence = silence = _FakeStopwatch();
+    });
+
+    test(
+      'when a key is held through half a beat, then let go '
+      'then the line runs flat from where it was struck to where it ended',
+      () {
+        controller.notePlayed(60);
+        controller.advance(const Duration(milliseconds: 250));
+        expect(drawn().single.points.last, (0.5, 0.0));
+
+        controller.noteReleased(60);
+
+        expect(drawn().single.note, 60);
+        expect(drawn().single.points, [(0.0, 0.0), (0.5, 0.0)]);
+      },
+    );
+
+    test(
+      'when the next note comes within a beat of letting go '
+      'then the line runs on to it',
+      () {
+        controller
+          ..notePlayed(60)
+          ..noteReleased(60);
+        silence.seconds = 0.4;
+        controller
+          ..advance(const Duration(milliseconds: 100))
+          ..notePlayed(64);
+
+        expect(drawn().single.points.map((p) => p.$2).toSet(), {0.0, 400.0});
+      },
+    );
+
+    test(
+      'when more than a beat goes by in silence '
+      'then the line ends and the next note starts another',
+      () {
+        controller
+          ..notePlayed(60)
+          ..noteReleased(60);
+        silence.seconds = 0.6;
+        controller
+          ..advance(const Duration(milliseconds: 16))
+          ..notePlayed(64);
+
+        expect(drawn().map((t) => t.note), [60, 64]);
+      },
+    );
+
+    test(
+      'when a note is struck while another is held '
+      'then the line moves on to it and the held one goes on alone',
+      () {
+        controller
+          ..notePlayed(60)
+          ..notePlayed(67)
+          ..noteReleased(60);
+
+        expect(drawn(), hasLength(2));
+        expect(drawn().first.note, 60);
+        expect(drawn().first.points.map((p) => p.$2).toSet(), {0.0});
+        expect(drawn().last.points.map((p) => p.$2).toSet(), {0.0, 700.0});
+      },
+    );
+
+    test(
+      'when the microphone hears it a little sharp '
+      'then the line bends up by its cents',
+      () {
+        controller
+          ..notePlayed(60)
+          ..heard(
+            HeardPitchEntity(
+              frequency: 440 * math.pow(2, (60 - 69 + 0.3) / 12).toDouble(),
+              note: 60,
+              cents: 30,
+            ),
+          );
+
+        expect(drawn().single.points.last.$2, closeTo(30, 1e-6));
+      },
+    );
+
+    test('when practice starts over then the strokes are cleared', () {
+      controller
+        ..notePlayed(60)
+        ..noteReleased(60)
+        ..startOver();
+
+      expect(drawn(), isEmpty);
+    });
+
+    test('when drawing is turned off then notes played draw nothing', () {
+      controller
+        ..setTrace(false)
+        ..notePlayed(60);
+
+      expect(drawn(), isEmpty);
+    });
+  });
+}
+
+class _FakeStopwatch implements Stopwatch {
+  double seconds = 0;
+
+  @override
+  int get elapsedMicroseconds => (seconds * 1e6).round();
+
+  @override
+  void reset() {}
+
+  @override
+  void start() {}
+
+  @override
+  void stop() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

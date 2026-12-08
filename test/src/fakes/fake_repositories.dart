@@ -10,6 +10,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/metronome_settings_entity.da
 import 'package:vaibe_piano/src/domain/dto/entities/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/heard_pitch_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/microphone_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/pitch_settings_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_input_status_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along_note_entity.dart';
@@ -238,6 +239,31 @@ class FakePlayAlongRepository implements PlayAlongRepository {
   void notePlayed(int note) => played.add(note);
 
   @override
+  PlayAlongStepEntity? startLive(
+    SongEntity song, {
+    required Set<String> parts,
+    required PlayAlongHandsEnum hands,
+    required double from,
+    double? until,
+  }) {
+    started = true;
+    startedFrom.add(from);
+    return null;
+  }
+
+  @override
+  bool strike(int note, {required double at, required double window}) {
+    played.add(note);
+    return false;
+  }
+
+  @override
+  List<(double, int)> pass(double at, {required double window}) => const [];
+
+  @override
+  PlayAlongStepEntity? upcoming() => null;
+
+  @override
   void stop() => started = false;
 
   List<PlayAlongNoteEntity> notes = const [];
@@ -420,5 +446,23 @@ class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
   Future<void> stopWatching() async {
     stops++;
     onEvent = null;
+  }
+
+  PitchSettingsEntity? used;
+  Result<PitchSettingsEntity> saved = const Result.success(
+    PitchSettingsEntity(),
+  );
+  PitchSettingsEntity? kept;
+
+  @override
+  void usePitchSettings(PitchSettingsEntity settings) => used = settings;
+
+  @override
+  Future<Result<PitchSettingsEntity>> savedPitchSettings() async => saved;
+
+  @override
+  Future<Result<void>> savePitchSettings(PitchSettingsEntity settings) async {
+    kept = settings;
+    return const Result.success();
   }
 }

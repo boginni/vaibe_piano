@@ -29,6 +29,7 @@ import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_trace_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
@@ -113,6 +114,7 @@ void main() {
               cursor: PlayAlongCursorStore(),
               viewStore: PlayAlongViewStore(),
               recentStore: PlayAlongRecentStore(),
+              traces: PlayAlongTraceStore(),
               scoreView: ScoreViewController(
                 store: ScoreViewStore(),
                 playback: ScorePlaybackStore(),
@@ -355,7 +357,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Do Re Mi'), findsNothing);
 
-    await tester.tap(find.byTooltip('View'));
+    await tester.tap(find.byTooltip('Sheet'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.widgetWithText(FilterChip, 'Note names'));
@@ -375,7 +377,7 @@ void main() {
     await tester.tap(find.byTooltip('Open a song'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.byTooltip('View'));
+    await tester.tap(find.byTooltip('Sheet'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('100%'), findsOneWidget);
@@ -470,7 +472,7 @@ void main() {
         tester.widget(find.byType(PianoKeyboardWidget));
     expect(keyboard().fingers, {60: '1'});
 
-    await tester.tap(find.byTooltip('View'));
+    await tester.tap(find.byTooltip('Sheet'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.widgetWithText(FilterChip, 'Fingering'));

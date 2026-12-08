@@ -8,6 +8,7 @@ class PracticeViewStore extends ChangeNotifier {
   PracticeViewEntity _view = const PracticeViewEntity();
   bool _metronomeOpen = false;
   bool _viewPanelOpen = false;
+  bool _sheetPanelOpen = false;
   bool _practicePanelOpen = false;
   bool _playbackPanelOpen = true;
 
@@ -24,6 +25,14 @@ class PracticeViewStore extends ChangeNotifier {
 
   set viewPanelOpen(bool value) {
     _viewPanelOpen = value;
+    notifyListeners();
+  }
+
+  // How the sheet is shown, with a song open: a panel of its own.
+  bool get sheetPanelOpen => _sheetPanelOpen;
+
+  set sheetPanelOpen(bool value) {
+    _sheetPanelOpen = value;
     notifyListeners();
   }
 

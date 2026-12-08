@@ -7,7 +7,7 @@ import '../controllers/play_along_view_store.dart';
 
 // How the sheet looks: which staves, following the cursor, note names, one
 // line or many, zoom.
-// Laid out for a narrow column.
+// Laid out in a row.
 class PlayAlongViewOptionsComponent extends StatelessWidget {
   const PlayAlongViewOptionsComponent({
     super.key,
@@ -17,6 +17,7 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
     required this.onNaming,
     required this.onHorizontal,
     required this.onFollow,
+    required this.onTrace,
     required this.onZoomIn,
     required this.onZoomOut,
     required this.onResetZoom,
@@ -28,6 +29,7 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
   final ValueChanged<NoteNamingEnum> onNaming;
   final ValueChanged<bool> onHorizontal;
   final ValueChanged<bool> onFollow;
+  final ValueChanged<bool> onTrace;
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
   final VoidCallback onResetZoom;
@@ -35,9 +37,10 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
+    return Wrap(
+      spacing: 16,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         SegmentedButton<PlayAlongHandsEnum>(
           multiSelectionEnabled: true,
@@ -73,6 +76,14 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
               onSelected: onFollow,
             ),
             FilterChip(
+              avatar: const Icon(Icons.gesture),
+              label: Text(l10n.draw_what_i_play),
+              tooltip: l10n
+                  .draws_each_note_you_play_on_the_sheet_as_you_play_it_bent_by_how_far_off_tune_it_is,
+              selected: view.trace,
+              onSelected: onTrace,
+            ),
+            FilterChip(
               avatar: const Icon(Icons.abc),
               label: Text(l10n.note_names),
               tooltip: l10n.write_each_notes_name_above_its_staff,
@@ -99,6 +110,7 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
           ],
         ),
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
               tooltip: l10n.one_line_scrolled_sideways,
@@ -107,7 +119,6 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
               icon: const Icon(Icons.view_stream),
               selectedIcon: const Icon(Icons.view_column),
             ),
-            const Spacer(),
             IconButton(
               tooltip: l10n.zoom_out,
               onPressed: view.canZoomOut ? onZoomOut : null,

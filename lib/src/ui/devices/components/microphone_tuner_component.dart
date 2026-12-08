@@ -7,9 +7,16 @@ import '../../../domain/dto/entities/note_name.dart';
 // What the microphone hears, large: the nearest note, the frequency and how
 // far from the note, on a meter from 50 cents flat to 50 sharp.
 class MicrophoneTunerComponent extends StatelessWidget {
-  const MicrophoneTunerComponent({super.key, required this.pitch});
+  const MicrophoneTunerComponent({
+    super.key,
+    required this.pitch,
+    this.compact = false,
+  });
 
   final HeardPitchEntity? pitch;
+
+  // Smaller, for a narrow column (under the violin's lanes of notes).
+  final bool compact;
 
   // Within this many cents a note sounds in tune to most ears.
   static const inTune = 5.0;
@@ -36,26 +43,27 @@ class MicrophoneTunerComponent extends StatelessWidget {
     return Card.filled(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(compact ? 8 : 16),
         child: Column(
-          spacing: 8,
+          spacing: compact ? 4 : 8,
           children: [
             Text(
               pitch == null ? '–' : NoteName.letter(pitch.note),
-              style: text.displayLarge?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w600,
-              ),
+              style: (compact ? text.headlineMedium : text.displayLarge)
+                  ?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 16,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: compact ? 8 : 16,
               children: [
                 Text(
                   pitch == null
                       ? l10n.x_hz('–')
                       : l10n.x_hz(pitch.frequency.toStringAsFixed(1)),
-                  style: text.titleMedium,
+                  style: compact ? text.bodySmall : text.titleMedium,
                 ),
                 Text(
                   cents == null
@@ -64,7 +72,10 @@ class MicrophoneTunerComponent extends StatelessWidget {
                           '${cents >= 0 ? '+' : '−'}'
                           '${cents.abs().toStringAsFixed(0)}',
                         ),
-                  style: text.titleMedium?.copyWith(color: color),
+                  style: (compact ? text.bodySmall : text.titleMedium)
+                      ?.copyWith(
+                        color: color,
+                      ),
                 ),
               ],
             ),
@@ -80,7 +91,8 @@ class MicrophoneTunerComponent extends StatelessWidget {
                 ),
               ),
             ),
-            Text(verdict, style: text.bodyMedium?.copyWith(color: color)),
+            if (!compact)
+              Text(verdict, style: text.bodyMedium?.copyWith(color: color)),
           ],
         ),
       ),

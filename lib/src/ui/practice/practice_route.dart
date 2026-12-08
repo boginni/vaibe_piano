@@ -20,6 +20,7 @@ import '../play_along/controllers/play_along_controller.dart';
 import '../play_along/controllers/play_along_cursor_store.dart';
 import '../play_along/controllers/play_along_recent_store.dart';
 import '../play_along/controllers/play_along_store.dart';
+import '../play_along/controllers/play_along_trace_store.dart';
 import '../play_along/controllers/play_along_view_store.dart';
 import '../sound_presets/controllers/sound_presets_controller.dart';
 import '../sound_presets/controllers/sound_presets_store.dart';
@@ -62,6 +63,7 @@ class PracticeRoute extends AppRoute {
   late final metronomeStore = MetronomeStore();
   late final playAlongStore = PlayAlongStore();
   late final playAlongCursorStore = PlayAlongCursorStore();
+  late final playAlongTraceStore = PlayAlongTraceStore();
   late final playAlongViewStore = PlayAlongViewStore();
   late final playAlongRecentStore = PlayAlongRecentStore();
   late final scoreViewStore = ScoreViewStore();
@@ -120,6 +122,7 @@ class PracticeRoute extends AppRoute {
           cursor: playAlongCursorStore,
           viewStore: playAlongViewStore,
           recentStore: playAlongRecentStore,
+          traces: playAlongTraceStore,
           scoreView: ScoreViewController(
             store: scoreViewStore,
             playback: scorePlaybackStore,

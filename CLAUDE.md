@@ -45,7 +45,8 @@ With a song, "play" alone is ambiguous; use these terms in the UI, the code's
 comments and prompts:
 - **Playback**: the app plays the song by itself and you listen (the "Playback"
   button; `listening`, `toggleListening` in the code).
-- **Practice**: you play and the song waits for your notes.
+- **Practice**: you play; the song waits for your notes, or, live, runs in
+  tempo and tells which came in time (`PracticeModeEnum`).
 - **Accompaniment**: what the app plays *while* you practise: the instruments you
   don't play and, with one hand practised, the other hand
   (`PlayAlongViewStoreState.accompaniment`).
@@ -56,7 +57,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 203 tests, all passing today
+flutter test                    # 220 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -225,7 +226,14 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   (`HeldNotesStore`), then the play-along hears it. The microphone's notes don't
   sound (you hear your instrument) and go through the MIDI shortcuts like the
   keyboard's (`MicrophoneInputController`, `MicrophoneInputRepository`,
-  music_lib's `PitchNoteTracker`: a note starts once two windows agree on it). The input, the sound, the
+  music_lib's `PitchNoteTracker`: a note starts once two windows agree on it,
+  and ends after about 90 ms of silence, holding through a pitch within a
+  semitone, so a long note isn't heard as struck again and again). How the
+  pitch is found and cleaned (`PitchSettingsEntity`: McLeod or the original
+  autocorrelation, a clarity floor, a gate relative to the loudest lately,
+  jumps taken once several readings agree, a running median; `pitch_detection`'s
+  `PitchReadingFilter`) is set under the microphone ("Pitch detection") and kept
+  with `shared_preferences` (`PitchSettingsDatasource`). The input, the sound, the
   instrument view and the play-along never know about each other: a new input, sound,
   view or song view plugs in at `PracticeController` and `PracticePage` alone, and
   input works without any sound.
@@ -280,16 +288,20 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   selected instrument's or a custom one, `SoundStore.matching`), with a song open
   your parts (ticked in
   their colors, `PracticeInstrumentListComponent`, the hands under the first
-  two-staff one, `PlayAlongHandsComponent`) and options (accompaniment and
-  restarting on mistakes: `PlayAlongPracticeComponent`). How things are shown is
-  neither: a **view panel** under the song bar, opened from it as the metronome's
-  is (`PracticeViewStore.viewPanelOpen`): the song view and instrument
-  (`PracticeViewsComponent`: the song view, only with a song open, and the
-  virtual instrument), the layout (`PracticeLayoutPickerComponent`, named for the
-  notes played while no song is open) and, with a song open, the sheet's width
-  (`SheetWidthEnum`: page, wide or the whole space, centred, kept with the layout
-  in `PracticeViewEntity`) and options (`PlayAlongViewOptionsComponent`), and the
-  fingering (`PlayAlongFingeringComponent`). The sheet has no margin around it. Both side
+  two-staff one, `PlayAlongHandsComponent`) and options (waiting or live,
+  accompaniment and, while waiting, restarting on mistakes:
+  `PlayAlongPracticeComponent`). How things are shown is neither: two panels
+  under the song bar, opened from it as the metronome's is, each one row. The
+  **view panel** (`PracticeViewStore.viewPanelOpen`): the song view, only with a
+  song open, and the virtual instrument (`PracticeViewsComponent`), and the
+  layout (`PracticeLayoutPickerComponent`, named for the notes played while no
+  song is open). The **sheet panel**, with a song open
+  (`PracticeViewStore.sheetPanelOpen`): the sheet's width (`SheetWidthEnum`:
+  page, wide or the whole space, centred, kept with the layout in
+  `PracticeViewEntity`), its options (`PlayAlongViewOptionsComponent`) and the
+  fingering (`PlayAlongFingeringComponent`). With the microphone on, the violin's
+  lanes of notes have the tuner, compact, under them: the note played beside the
+  notes coming. The sheet has no margin around it. Both side
   panels are `PracticeSidePanelComponent` and stay
   open while playing; with both open, the song bar scrolls sideways. Nothing on the
   screen is grouped by instrument: a new input, sound or view adds its own section
@@ -327,6 +339,26 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   playing goes on to the loop's end; from after it, to the song's; then back to its
   start. The sheet marks the
   two notes (`ScoreMarkerEntity`, in the sheet scheme's `onSurface` and `error`).
+- Live practice (`PlayAlongViewStore.mode`, `PracticeModeEnum.live`): the cursor
+  waits on the first note, then runs in tempo; a note struck within 0.2 s of
+  when one of the step's starts (in quarter notes at the tempo and speed) is in
+  time, one gone by unplayed is missed (drawn in the error color in the falling
+  notes), any other is wrong (held red on the keyboard), counted in
+  `PlayAlongStoreReadyState.live` (`LiveScoreEntity`, shown in the status bar).
+  The rules are `PlayAlongRepository.startLive`, `strike`, `pass` and
+  `upcoming` (pure, unit-tested); a loop comes round waiting on its first note
+  again, the count starting over. Not kept with the song's place.
+- What you play is drawn on the sheet while you practise
+  (`PlayAlongViewStore.trace`, "Draw what I play" in the sheet panel, kept with
+  the song's place): one line through the notes played, from each one struck
+  to the next, ended by more than a beat of silence (a note held under the
+  line's goes on as its own stroke), on the staff of your first part, at the
+  pitch the microphone hears (`PlayAlongController.heard`), each point at its
+  pitch, linear between the notes' places on the staff
+  (`ScoreTracePlacementEnum.pitch`), joined by straight lines. The strokes are `sheet_music`'s
+  `ScoreTraceEntity`, kept in `PlayAlongTraceStore` (its `sheet`, a
+  `ScoreTraceStore` the sheet repaints from alone, like the cursor), stretched
+  to the cursor each frame, and cleared when practice starts again.
 - Accompaniment: with `accompaniment` on (`PlayAlongViewStore`), `advance` plays
   the notes of the instruments you don't play and, with one hand practised, the
   other hand's (`PlayAlongNoteEntity.right`/`left`), as the cursor passes them, as

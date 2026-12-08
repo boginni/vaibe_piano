@@ -15,6 +15,7 @@ class SongPlaceModel extends SongPlaceEntity {
     required super.zoom,
     super.horizontal,
     super.follow,
+    super.trace,
     super.rightHandHidden,
     super.leftHandHidden,
   });
@@ -36,6 +37,7 @@ class SongPlaceModel extends SongPlaceEntity {
     zoom: (json['zoom'] as num?)?.toDouble() ?? 1,
     horizontal: json['horizontal'] as bool? ?? false,
     follow: json['follow'] as bool? ?? true,
+    trace: json['trace'] as bool? ?? true,
     rightHandHidden: json['rightHandHidden'] as bool? ?? false,
     leftHandHidden: json['leftHandHidden'] as bool? ?? false,
   );
@@ -52,6 +54,7 @@ class SongPlaceModel extends SongPlaceEntity {
     'zoom': place.zoom,
     'horizontal': place.horizontal,
     'follow': place.follow,
+    'trace': place.trace,
     'rightHandHidden': place.rightHandHidden,
     'leftHandHidden': place.leftHandHidden,
   };
