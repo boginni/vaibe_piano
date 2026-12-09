@@ -11,9 +11,10 @@ class ShellSidePanelComponent extends StatelessWidget {
     required this.closeTooltip,
     required this.onClose,
     required this.children,
+    this.width = 400,
   });
 
-  static const width = 400.0;
+  final double width;
 
   final bool open;
   final bool left;

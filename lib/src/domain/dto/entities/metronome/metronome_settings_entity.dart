@@ -1,10 +1,10 @@
-import 'metronome_sound_enum.dart';
+import 'metronome_tick_sound_enum.dart';
 
 class MetronomeSettingsEntity {
   const MetronomeSettingsEntity({
     this.bpm = 100,
     this.beatsPerBar = 4,
-    this.sound = MetronomeSoundEnum.click,
+    this.tickSound = MetronomeTickSoundEnum.click,
     this.volume = 0.8,
   });
 
@@ -14,26 +14,27 @@ class MetronomeSettingsEntity {
 
   final int bpm;
   final int beatsPerBar;
-  final MetronomeSoundEnum sound;
+  final MetronomeTickSoundEnum tickSound;
   final double volume;
 
-  int get stepsPerBar => beatsPerBar * sound.stepsPerBeat;
+  int get stepsPerBar => beatsPerBar * tickSound.stepsPerBeat;
 
   Duration get stepInterval => Duration(
-    microseconds: (Duration.microsecondsPerMinute / (bpm * sound.stepsPerBeat))
-        .round(),
+    microseconds:
+        (Duration.microsecondsPerMinute / (bpm * tickSound.stepsPerBeat))
+            .round(),
   );
 
   MetronomeSettingsEntity copyWith({
     int? bpm,
     int? beatsPerBar,
-    MetronomeSoundEnum? sound,
+    MetronomeTickSoundEnum? tickSound,
     double? volume,
   }) {
     return MetronomeSettingsEntity(
       bpm: (bpm ?? this.bpm).clamp(minBpm, maxBpm),
       beatsPerBar: beatsPerBar ?? this.beatsPerBar,
-      sound: sound ?? this.sound,
+      tickSound: tickSound ?? this.tickSound,
       volume: (volume ?? this.volume).clamp(0.0, 1.0),
     );
   }

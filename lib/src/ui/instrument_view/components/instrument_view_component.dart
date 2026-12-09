@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
-import 'piano_keyboard_widget.dart';
-import 'violin_fingerboard_widget.dart';
+import '../piano/components/piano_keyboard_widget.dart';
+import '../piano/controllers/piano_store.dart';
+import '../violin/components/violin_fingerboard_widget.dart';
+import '../violin/controllers/violin_store.dart';
 
 class InstrumentViewComponent extends StatelessWidget {
   const InstrumentViewComponent({
     super.key,
     required this.view,
+    required this.pianoStore,
+    required this.violinStore,
     required this.notes,
     required this.expectedNotes,
     required this.wrongNotes,
@@ -18,9 +22,9 @@ class InstrumentViewComponent extends StatelessWidget {
     required this.noteNames,
   });
 
-  static const violinWidth = 234.0;
-
   final InstrumentViewEnum view;
+  final PianoStore pianoStore;
+  final ViolinStore violinStore;
   final Set<int> notes;
   final Set<int> expectedNotes;
   final Set<int> wrongNotes;
@@ -32,10 +36,28 @@ class InstrumentViewComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (view) {
-    InstrumentViewEnum.piano => _piano(),
-    InstrumentViewEnum.violin => SizedBox(
-      width: violinWidth,
+    InstrumentViewEnum.piano => LayoutBuilder(
+      builder: (context, constraints) => SizedBox(
+        height: (constraints.maxWidth / 52 * 6).clamp(120.0, 280.0),
+        child: PianoKeyboardWidget(
+          store: pianoStore,
+          pressedNotes: notes,
+          expectedNotes: expectedNotes,
+          wrongNotes: wrongNotes,
+          fingers: fingers,
+          noteColors: noteColors,
+          onKeyDown: onNoteDown,
+          onKeyUp: onNoteUp,
+          noteNames: noteNames,
+        ),
+      ),
+    ),
+    InstrumentViewEnum.violin => ListenableBuilder(
+      listenable: violinStore,
+      builder: (context, child) =>
+          SizedBox(width: violinStore.width, child: child),
       child: ViolinFingerboardWidget(
+        store: violinStore,
         pressedNotes: notes,
         expectedNotes: expectedNotes,
         wrongNotes: wrongNotes,
@@ -46,20 +68,4 @@ class InstrumentViewComponent extends StatelessWidget {
       ),
     ),
   };
-
-  Widget _piano() => LayoutBuilder(
-    builder: (context, constraints) => SizedBox(
-      height: (constraints.maxWidth / 52 * 6).clamp(120.0, 280.0),
-      child: PianoKeyboardWidget(
-        pressedNotes: notes,
-        expectedNotes: expectedNotes,
-        wrongNotes: wrongNotes,
-        fingers: fingers,
-        noteColors: noteColors,
-        onKeyDown: onNoteDown,
-        onKeyUp: onNoteUp,
-        noteNames: noteNames,
-      ),
-    ),
-  );
 }

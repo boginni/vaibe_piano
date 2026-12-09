@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/violin_position.dart';
-import 'package:vaibe_piano/src/ui/instrument_view/components/violin_fingerboard_widget.dart';
+import 'package:vaibe_piano/src/ui/instrument_view/violin/components/violin_layout.dart';
 
 void main() {
   test('given a tall, narrow fingerboard '
@@ -11,7 +11,7 @@ void main() {
       'then they sit where a real string is stopped, and first position '
       'fits while the empty end of the board runs off the bottom', () {
     const layout = ViolinLayout(Size(180, 800));
-    const nut = ViolinLayout.nut;
+    final nut = layout.nut;
     double down(int tape) => layout.tapeY(tape) - nut;
 
     expect(down(7) / (layout.boardBottom - nut), closeTo(328 / 270 / 3, 0.01));
@@ -31,7 +31,7 @@ void main() {
 
     for (var note = 55; note <= 84; note++) {
       final position = ViolinPosition.of(note)!;
-      final y = math.max(ViolinLayout.nut, layout.tapeY(position.tape));
+      final y = math.max(layout.nut, layout.tapeY(position.tape));
       final at = Offset(layout.stringX(position.string, y: y), y);
       expect(layout.noteAt(at), note, reason: '$position');
     }

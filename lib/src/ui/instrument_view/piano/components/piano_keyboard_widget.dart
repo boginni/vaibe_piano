@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/note_name.dart';
+import '../../../../domain/dto/entities/note_name.dart';
+import '../controllers/piano_store.dart';
 import 'piano_key_layout.dart';
 
-class PianoKeyboardWidget extends StatefulWidget {
+class PianoKeyboardWidget extends StatelessWidget {
   const PianoKeyboardWidget({
     super.key,
+    required this.store,
     required this.pressedNotes,
     this.expectedNotes = const {},
     this.wrongNotes = const {},
@@ -17,52 +19,43 @@ class PianoKeyboardWidget extends StatefulWidget {
     required this.noteNames,
   });
 
+  final PianoStore store;
   final Set<int> pressedNotes;
-
   final Map<int, Color> noteColors;
-
   final Set<int> expectedNotes;
-
   final Set<int> wrongNotes;
-
   final Map<int, String> fingers;
   final ValueChanged<int> onKeyDown;
   final ValueChanged<int> onKeyUp;
   final List<String> noteNames;
 
-  @override
-  State<PianoKeyboardWidget> createState() => _PianoKeyboardWidgetState();
-}
-
-class _PianoKeyboardWidgetState extends State<PianoKeyboardWidget> {
-  final Map<int, int> _pointerNotes = {};
-
   void _track(PointerEvent event, Size size) {
     final note = PianoKeyLayout(size).noteAt(event.localPosition);
-    final previous = _pointerNotes[event.pointer];
+    final previous = store.pointerNotes[event.pointer];
     if (note == previous) {
       return;
     }
     if (previous != null) {
-      widget.onKeyUp(previous);
+      onKeyUp(previous);
     }
     if (note != null) {
-      _pointerNotes[event.pointer] = note;
-      widget.onKeyDown(note);
+      store.pointerNotes[event.pointer] = note;
+      onKeyDown(note);
     } else {
-      _pointerNotes.remove(event.pointer);
+      store.pointerNotes.remove(event.pointer);
     }
   }
 
   void _lift(PointerEvent event) {
-    final note = _pointerNotes.remove(event.pointer);
+    final note = store.pointerNotes.remove(event.pointer);
     if (note != null) {
-      widget.onKeyUp(note);
+      onKeyUp(note);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
@@ -74,15 +67,15 @@ class _PianoKeyboardWidgetState extends State<PianoKeyboardWidget> {
           child: CustomPaint(
             size: size,
             painter: _KeyboardPainter(
-              pressedNotes: Set.of(widget.pressedNotes),
-              expectedNotes: Set.of(widget.expectedNotes),
-              wrongNotes: Set.of(widget.wrongNotes),
-              fingers: Map.of(widget.fingers),
-              noteColors: Map.of(widget.noteColors),
-              noteNames: widget.noteNames,
-              accent: Theme.of(context).colorScheme.primary,
-              expected: Theme.of(context).colorScheme.tertiary,
-              wrong: Theme.of(context).colorScheme.error,
+              pressedNotes: Set.of(pressedNotes),
+              expectedNotes: Set.of(expectedNotes),
+              wrongNotes: Set.of(wrongNotes),
+              fingers: Map.of(fingers),
+              noteColors: Map.of(noteColors),
+              noteNames: noteNames,
+              accent: scheme.primary,
+              expected: scheme.tertiary,
+              wrong: scheme.error,
             ),
           ),
         );

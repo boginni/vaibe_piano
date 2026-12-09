@@ -2,9 +2,11 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/ui/instrument_view/piano/controllers/piano_store.dart';
+import 'package:vaibe_piano/src/ui/instrument_view/violin/controllers/violin_store.dart';
 import 'package:music_synth/music_synth.dart';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
-import 'package:vaibe_piano/src/ui/instrument_view/components/piano_keyboard_widget.dart';
+import 'package:vaibe_piano/src/ui/instrument_view/piano/components/piano_keyboard_widget.dart';
 import 'package:vaibe_piano/src/external/dto/models/fingering/fingering_score_model.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
@@ -110,6 +112,8 @@ void main() {
             store: ShellStore(),
             heldNotesStore: HeldNotesStore(),
             noteTrailStore: NoteTrailStore(),
+            pianoStore: PianoStore(),
+            violinStore: ViolinStore(),
             soundController: sound,
             microphoneInputController: MicrophoneInputController(
               FakeMicrophoneInputRepository(),

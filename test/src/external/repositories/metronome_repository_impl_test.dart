@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_settings_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_sound_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_tick_sound_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/metronome/percussion_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/soloud_percussion_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/metronome_repository_impl.dart';
@@ -28,9 +28,12 @@ void main() {
     metronome = MetronomeRepositoryImpl(percussion);
   });
 
-  List<List<PercussionEnum>> bar(MetronomeSoundEnum sound, int beatsPerBar) {
+  List<List<PercussionEnum>> bar(
+    MetronomeTickSoundEnum tickSound,
+    int beatsPerBar,
+  ) {
     final settings = MetronomeSettingsEntity(
-      sound: sound,
+      tickSound: tickSound,
       beatsPerBar: beatsPerBar,
       volume: 1,
     );
@@ -57,7 +60,7 @@ void main() {
   test('given half volume '
       'when the hi-hat plays '
       'then the accent is louder and both scale with the volume', () {
-    const settings = MetronomeSettingsEntity(sound: .hiHat, volume: 0.5);
+    const settings = MetronomeSettingsEntity(tickSound: .hiHat, volume: 0.5);
     metronome.playStep(settings, 0);
     metronome.playStep(settings, 1);
 

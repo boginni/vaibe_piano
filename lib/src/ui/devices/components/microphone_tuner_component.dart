@@ -10,6 +10,7 @@ class MicrophoneTunerComponent extends StatelessWidget {
     required this.pitch,
     required this.noteNames,
     this.compact = false,
+    this.inTune = 5,
   });
 
   final HeardPitchEntity? pitch;
@@ -17,7 +18,7 @@ class MicrophoneTunerComponent extends StatelessWidget {
 
   final bool compact;
 
-  static const inTune = 5.0;
+  final double inTune;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +87,7 @@ class MicrophoneTunerComponent extends StatelessWidget {
                   color: color,
                   track: scheme.outlineVariant,
                   centre: scheme.onSurfaceVariant,
+                  inTune: inTune,
                 ),
               ),
             ),
@@ -104,12 +106,14 @@ class _MeterPainter extends CustomPainter {
     required this.color,
     required this.track,
     required this.centre,
+    required this.inTune,
   });
 
   final double? cents;
   final Color color;
   final Color track;
   final Color centre;
+  final double inTune;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -129,7 +133,7 @@ class _MeterPainter extends CustomPainter {
       ..color = centre
       ..strokeWidth = 2;
     canvas.drawLine(Offset(half, 0), Offset(half, size.height), tick);
-    final inTune = half * MicrophoneTunerComponent.inTune / 50;
+    final inTune = half * this.inTune / 50;
     canvas.drawRect(
       Rect.fromLTRB(half - inTune, mid - 4, half + inTune, mid + 4),
       Paint()..color = centre.withValues(alpha: 0.3),
@@ -148,5 +152,5 @@ class _MeterPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MeterPainter old) =>
-      old.cents != cents || old.color != color;
+      old.cents != cents || old.color != color || old.inTune != inTune;
 }

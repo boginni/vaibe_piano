@@ -174,7 +174,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   single screen has fields only, no sealed state, and the page listens with a
   `ListenableBuilder`: `MidiInputStore` (`status`, `failure`), `AudioOutputStore`
   (`listed`, `outputs`, `selected`, `failure`), `MetronomeStore` (`settings`,
-  `running`, `beat`, `following`), `ShellStore`, `SoundPresetsStore`,
+  `running`, `currentBeat`, `followingSong`), `ShellStore`, `SoundPresetsStore`,
   `PlayAlongRecentStore`, `PlayAlongCursorStore`. Fields that are read and kept
   together may be one immutable value with `copyWith` (`PlayAlongViewStore`,
   `MidiShortcutsStore`); that is still fields, not a state. Don't invent `initial` /
@@ -197,8 +197,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   typed is the controller's. Pages and components keep no variables of their own.
 - **A small widget may keep a controller that only animates what the store already
   says**, never the state itself: `PlayAlongClockComponent`'s `Ticker` moves the cursor
-  held in `PlayAlongCursorStore`; `PianoKeyboardWidget` tracks which key each pointer
-  is on while it is down, the notes pressed being in `HeldNotesStore`.
+  held in `PlayAlongCursorStore`. Which key each pointer is on while it is down
+  is state too: it is in `PianoStore` / `ViolinStore`, the notes pressed in
+  `HeldNotesStore`.
 - **Per-item state goes in nested stores.** A store (or its ready state) holds a list
   of item stores, each with its own `isExpanded` (say, a `RecentSongItemStore` per song
   in `PlayAlongRecentStore`), and its controller too when that matters.
@@ -291,7 +292,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `ShellLayoutComponent`; the song shown as the sheet, notes falling onto the
   instrument, or both (`SongViewEnum`); the instrument drawn as a piano keyboard
   along the bottom or a violin fingerboard down the left (`InstrumentViewEnum`,
-  `ViolinFingerboardWidget`: first position, `ViolinPosition`, the tapes 0, L1, 1,
+  `ViolinFingerboardWidget`, under `instrument_view/violin/` as the piano's
+  are under `instrument_view/piano/`, each with its store (`PianoStore`,
+  `ViolinStore`: the pointers down, the violin's zoom and width): first position, `ViolinPosition`, the tapes 0, L1, 1,
   L2, 2, 3, L4, 4, H4, at a real violin's proportions, `ViolinLayout`: the board
   tapers to the nut, the tapes sit where the string is stopped, and the board
   below first position stays empty, drawn 30% larger than fitting the height,
@@ -468,8 +471,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   before sounding a MIDI event (a map lookup, on the hot path): a shortcut's key fires
   its action and never sounds; the mouse and computer keyboard still play it.
 - Speed (in `PlayAlongViewStore`) paces both listening and the cursor. A metronome
-  following the song (`MetronomeController.follow`) stops its own clock: the practice
-  controller sounds the steps the cursor passes (`clickBetween`), so the clicks land on
+  following the song (`MetronomeController.followSong`) stops its own clock: the practice
+  controller sounds the steps the cursor passes (`clickStepsBetween`), so the clicks land on
   the song's beats, follow its speed and stop while it waits.
 - The metronome is a panel under the song bar (`ShellStore.metronomeOpen`),
   shut by default; its button shows a dot while it runs.

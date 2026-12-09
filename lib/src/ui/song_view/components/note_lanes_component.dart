@@ -7,7 +7,7 @@ import '../../app/extensions/context_extensions.dart';
 import '../../devices/components/microphone_tuner_component.dart';
 import '../../devices/controllers/microphone_input_store.dart';
 import '../../devices/controllers/microphone_tuner_store.dart';
-import '../../instrument_view/components/piano_key_layout.dart';
+import '../../instrument_view/piano/components/piano_key_layout.dart';
 import '../../play_along/controllers/play_along_cursor_store.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import 'falling_notes_widget.dart';
@@ -23,12 +23,12 @@ class NoteLanesComponent extends StatelessWidget {
     required this.violin,
     required this.noteNames,
     this.song,
+    this.ahead = 8,
+    this.behind = 4,
   });
 
-  static const _ahead = 8.0;
-  static const _behind = 4.0;
-
-  static const violinWidth = 4 * 60.0;
+  final double ahead;
+  final double behind;
 
   final NoteTrailStore trail;
   final PlayAlongCursorStore cursor;
@@ -38,8 +38,8 @@ class NoteLanesComponent extends StatelessWidget {
   final List<String> noteNames;
   final PlayAlongStoreReadyState? song;
 
-  double get _aheadHere => violin ? _ahead / 2 : _ahead;
-  double get _behindHere => violin ? _behind / 2 : _behind;
+  double get _aheadHere => violin ? ahead / 2 : ahead;
+  double get _behindHere => violin ? behind / 2 : behind;
 
   @override
   Widget build(BuildContext context) {

@@ -4,6 +4,8 @@ import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
 import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../instrument_view/components/instrument_view_component.dart';
+import '../../instrument_view/piano/controllers/piano_store.dart';
+import '../../instrument_view/violin/controllers/violin_store.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../../play_along/controllers/play_along_view_store.dart';
 import '../controllers/held_notes_store.dart';
@@ -12,6 +14,8 @@ class ShellInstrumentViewComponent extends StatelessWidget {
   const ShellInstrumentViewComponent({
     super.key,
     required this.view,
+    required this.pianoStore,
+    required this.violinStore,
     required this.heldNotesStore,
     required this.songStore,
     required this.sheetStore,
@@ -21,6 +25,8 @@ class ShellInstrumentViewComponent extends StatelessWidget {
   });
 
   final InstrumentViewEnum view;
+  final PianoStore pianoStore;
+  final ViolinStore violinStore;
   final HeldNotesStore heldNotesStore;
   final PlayAlongStore songStore;
   final PlayAlongViewStore sheetStore;
@@ -53,6 +59,8 @@ class ShellInstrumentViewComponent extends StatelessWidget {
       final song = songStore.state;
       return InstrumentViewComponent(
         view: view,
+        pianoStore: pianoStore,
+        violinStore: violinStore,
         notes: heldNotesStore.state.notes,
         expectedNotes: switch (song) {
           PlayAlongStoreReadyState() => song.expectedNotes,

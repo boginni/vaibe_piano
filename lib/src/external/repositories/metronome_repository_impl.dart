@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import '../../domain/dto/entities/metronome/metronome_settings_entity.dart';
-import '../../domain/dto/entities/metronome/metronome_sound_enum.dart';
+import '../../domain/dto/entities/metronome/metronome_tick_sound_enum.dart';
 import '../../domain/dto/entities/metronome/percussion_enum.dart';
 import '../../domain/repositories/metronome_repository.dart';
 import '../datasources/soloud_percussion_datasource.dart';
@@ -41,7 +41,7 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     if (!_running) {
       return;
     }
-    if (settings.sound != previous.sound) {
+    if (settings.tickSound != previous.tickSound) {
       _restart();
     } else if (settings.bpm != previous.bpm) {
       _schedule(_stepAt + settings.stepInterval);
@@ -58,7 +58,7 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
 
   @override
   void playStep(MetronomeSettingsEntity settings, int step) {
-    final sound = settings.sound;
+    final sound = settings.tickSound;
     final beat = step ~/ sound.stepsPerBeat;
     final onBeat = step % sound.stepsPerBeat == 0;
     final downbeat = onBeat && beat == 0;
@@ -67,15 +67,15 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
         percussion.hit(voice, level * settings.volume);
 
     switch (sound) {
-      case MetronomeSoundEnum.click:
+      case MetronomeTickSoundEnum.click:
         downbeat ? hit(.clickAccent, _accent) : hit(.click, _normal);
-      case MetronomeSoundEnum.woodblock:
+      case MetronomeTickSoundEnum.woodblock:
         downbeat ? hit(.woodblockAccent, _accent) : hit(.woodblock, _normal);
-      case MetronomeSoundEnum.cowbell:
+      case MetronomeTickSoundEnum.cowbell:
         downbeat ? hit(.cowbellAccent, _accent) : hit(.cowbell, _normal);
-      case MetronomeSoundEnum.hiHat:
+      case MetronomeTickSoundEnum.hiHat:
         hit(.hiHat, downbeat ? _accent : _normal);
-      case MetronomeSoundEnum.drumKit:
+      case MetronomeTickSoundEnum.drumKit:
         hit(.hiHat, onBeat ? 0.55 : 0.3);
         if (!onBeat) {
           return;
@@ -99,8 +99,8 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     _step %= settings.stepsPerBar;
     playStep(settings, _step);
     _schedule(_stepAt + settings.stepInterval);
-    if (_step % settings.sound.stepsPerBeat == 0) {
-      _onBeat?.call(_step ~/ settings.sound.stepsPerBeat);
+    if (_step % settings.tickSound.stepsPerBeat == 0) {
+      _onBeat?.call(_step ~/ settings.tickSound.stepsPerBeat);
     }
     _step++;
   }

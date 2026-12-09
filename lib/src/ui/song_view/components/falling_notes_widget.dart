@@ -31,6 +31,7 @@ class FallingNotesWidget extends StatefulWidget {
     this.guides,
     this.wake,
     this.idle,
+    this.markerWidth = 6,
   });
 
   final double Function() now;
@@ -46,6 +47,7 @@ class FallingNotesWidget extends StatefulWidget {
 
   final Listenable? wake;
   final bool Function()? idle;
+  final double markerWidth;
 
   @override
   State<FallingNotesWidget> createState() => _FallingNotesWidgetState();
@@ -171,8 +173,6 @@ class _FallingNotesPainter extends CustomPainter {
     }
   }
 
-  static const _markerWidth = 6.0;
-
   void _paintMarker(
     Canvas canvas,
     ({double left, double width}) lane,
@@ -186,12 +186,12 @@ class _FallingNotesPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTRB(
-          center - _markerWidth / 2,
+          center - widget.markerWidth / 2,
           top,
-          center + _markerWidth / 2,
+          center + widget.markerWidth / 2,
           bottom - 1,
         ),
-        const Radius.circular(_markerWidth / 2),
+        Radius.circular(widget.markerWidth / 2),
       ),
       paint,
     );

@@ -3,12 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/note_name.dart';
-import '../../../domain/dto/entities/instrument_view/violin_position.dart';
+import '../../../../domain/dto/entities/instrument_view/violin_position.dart';
+import '../../../../domain/dto/entities/note_name.dart';
+import '../controllers/violin_store.dart';
+import 'violin_layout.dart';
 
-class ViolinFingerboardWidget extends StatefulWidget {
+class ViolinFingerboardWidget extends StatelessWidget {
   const ViolinFingerboardWidget({
     super.key,
+    required this.store,
     required this.pressedNotes,
     this.expectedNotes = const {},
     this.wrongNotes = const {},
@@ -18,6 +21,7 @@ class ViolinFingerboardWidget extends StatefulWidget {
     required this.noteNames,
   });
 
+  final ViolinStore store;
   final Set<int> pressedNotes;
   final Set<int> expectedNotes;
   final Set<int> wrongNotes;
@@ -26,146 +30,71 @@ class ViolinFingerboardWidget extends StatefulWidget {
   final ValueChanged<int> onNoteUp;
   final List<String> noteNames;
 
-  @override
-  State<ViolinFingerboardWidget> createState() =>
-      _ViolinFingerboardWidgetState();
-}
-
-class _ViolinFingerboardWidgetState extends State<ViolinFingerboardWidget> {
-  final Map<int, int> _pointerNotes = {};
-
   void _track(PointerEvent event, Size size) {
-    final note = ViolinLayout(size).noteAt(event.localPosition);
-    final previous = _pointerNotes[event.pointer];
+    final note = ViolinLayout(
+      size,
+      zoom: store.zoom,
+    ).noteAt(event.localPosition);
+    final previous = store.pointerNotes[event.pointer];
     if (note == previous) {
       return;
     }
     if (previous != null) {
-      widget.onNoteUp(previous);
+      onNoteUp(previous);
     }
     if (note == null) {
-      _pointerNotes.remove(event.pointer);
+      store.pointerNotes.remove(event.pointer);
       return;
     }
-    _pointerNotes[event.pointer] = note;
-    widget.onNoteDown(note);
+    store.pointerNotes[event.pointer] = note;
+    onNoteDown(note);
   }
 
   void _lift(PointerEvent event) {
-    final note = _pointerNotes.remove(event.pointer);
+    final note = store.pointerNotes.remove(event.pointer);
     if (note != null) {
-      widget.onNoteUp(note);
+      onNoteUp(note);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final size = constraints.biggest;
-        return Listener(
-          onPointerDown: (e) => _track(e, size),
-          onPointerMove: (e) {
-            if (_pointerNotes.containsKey(e.pointer)) {
-              _track(e, size);
-            }
-          },
-          onPointerUp: _lift,
-          onPointerCancel: _lift,
-          child: ClipRect(
-            child: CustomPaint(
-              size: size,
-              painter: _FingerboardPainter(
-                pressedNotes: Set.of(widget.pressedNotes),
-                expectedNotes: Set.of(widget.expectedNotes),
-                wrongNotes: Set.of(widget.wrongNotes),
-                noteColors: Map.of(widget.noteColors),
-                noteNames: widget.noteNames,
-                accent: scheme.primary,
-                expected: scheme.tertiary,
-                wrong: scheme.error,
-                text: scheme.onSurfaceVariant,
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, child) => LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+          return Listener(
+            onPointerDown: (e) => _track(e, size),
+            onPointerMove: (e) {
+              if (store.pointerNotes.containsKey(e.pointer)) {
+                _track(e, size);
+              }
+            },
+            onPointerUp: _lift,
+            onPointerCancel: _lift,
+            child: ClipRect(
+              child: CustomPaint(
+                size: size,
+                painter: _FingerboardPainter(
+                  pressedNotes: Set.of(pressedNotes),
+                  expectedNotes: Set.of(expectedNotes),
+                  wrongNotes: Set.of(wrongNotes),
+                  noteColors: Map.of(noteColors),
+                  noteNames: noteNames,
+                  zoom: store.zoom,
+                  accent: scheme.primary,
+                  expected: scheme.tertiary,
+                  wrong: scheme.error,
+                  text: scheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
-  }
-}
-
-class ViolinLayout {
-  const ViolinLayout(this.size);
-
-  static const double labels = 28;
-  static const double nut = 26;
-  static const double _margin = 8;
-
-  static const double _scaleLength = 328;
-  static const double _boardLength = 270;
-  static const double _boardAtNut = 24;
-  static const double _boardAtEnd = 42;
-
-  static const double _spreadAtNut = 16.5;
-  static const double _spreadAtBridge = 34;
-
-  final Size size;
-
-  static const double zoom = 1.3;
-
-  double get _scale => math.max(
-    0,
-    math.min(
-      (size.height - nut - _margin) / _boardLength * zoom,
-      (size.width - labels - _margin) / _boardAtEnd,
-    ),
-  );
-
-  double get _centerX => labels + (size.width - labels) / 2;
-
-  double get boardBottom => nut + _boardLength * _scale;
-
-  double _millimetresDown(double y) => (y - nut) / math.max(_scale, 1e-9);
-
-  double boardHalfWidth(double y) {
-    final along = (_millimetresDown(y) / _boardLength).clamp(0.0, 1.0);
-    return (_boardAtNut + (_boardAtEnd - _boardAtNut) * along) / 2 * _scale;
-  }
-
-  double stringX(int string, {double y = nut}) {
-    final along = (_millimetresDown(y) / _scaleLength).clamp(0.0, 1.0);
-    final spread =
-        (_spreadAtNut + (_spreadAtBridge - _spreadAtNut) * along) * _scale;
-    return _centerX + spread * (string / 3 - 0.5);
-  }
-
-  double tapeY(int tape) {
-    if (tape == 0) {
-      return nut - 12;
-    }
-    return nut + _scaleLength * (1 - math.pow(2, -tape / 12)) * _scale;
-  }
-
-  int? noteAt(Offset position) {
-    if (!(Offset.zero & size).contains(position)) {
-      return null;
-    }
-    var tape = 0;
-    for (var t = 1; t < ViolinPosition.tapes.length; t++) {
-      if ((position.dy - tapeY(t)).abs() < (position.dy - tapeY(tape)).abs()) {
-        tape = t;
-      }
-    }
-    final y = math.max(nut, tapeY(tape));
-    var string = 0;
-    for (var s = 1; s < 4; s++) {
-      if ((position.dx - stringX(s, y: y)).abs() <
-          (position.dx - stringX(string, y: y)).abs()) {
-        string = s;
-      }
-    }
-    return ViolinPosition.openStrings[string] + tape;
   }
 }
 
@@ -176,6 +105,7 @@ class _FingerboardPainter extends CustomPainter {
     required this.wrongNotes,
     required this.noteColors,
     required this.noteNames,
+    required this.zoom,
     required this.accent,
     required this.expected,
     required this.wrong,
@@ -187,6 +117,7 @@ class _FingerboardPainter extends CustomPainter {
   final Set<int> wrongNotes;
   final Map<int, Color> noteColors;
   final List<String> noteNames;
+  final double zoom;
   final Color accent;
   final Color expected;
   final Color wrong;
@@ -194,15 +125,15 @@ class _FingerboardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final layout = ViolinLayout(size);
+    final layout = ViolinLayout(size, zoom: zoom);
     final bottom = layout.boardBottom;
-    final atNut = layout.boardHalfWidth(ViolinLayout.nut);
+    final atNut = layout.boardHalfWidth(layout.nut);
     final atEnd = layout.boardHalfWidth(bottom);
     final center = layout.stringX(0) / 2 + layout.stringX(3) / 2;
     canvas.drawPath(
       Path()
-        ..moveTo(center - atNut, ViolinLayout.nut)
-        ..lineTo(center + atNut, ViolinLayout.nut)
+        ..moveTo(center - atNut, layout.nut)
+        ..lineTo(center + atNut, layout.nut)
         ..lineTo(center + atEnd, bottom - 10)
         ..quadraticBezierTo(center + atEnd, bottom, center + atEnd - 10, bottom)
         ..lineTo(center - atEnd + 10, bottom)
@@ -211,7 +142,7 @@ class _FingerboardPainter extends CustomPainter {
       Paint()..color = const Color(0xFF1E1A18),
     );
     canvas.drawRect(
-      Rect.fromLTWH(center - atNut, ViolinLayout.nut - 4, atNut * 2, 5),
+      Rect.fromLTWH(center - atNut, layout.nut - 4, atNut * 2, 5),
       Paint()..color = const Color(0xFFE8E2D6),
     );
 
@@ -234,7 +165,7 @@ class _FingerboardPainter extends CustomPainter {
     for (var string = 0; string < 4; string++) {
       final x = layout.stringX(string);
       canvas.drawLine(
-        Offset(x, ViolinLayout.nut - 4),
+        Offset(x, layout.nut - 4),
         Offset(layout.stringX(string, y: bottom), bottom),
         Paint()
           ..color = const Color(0xFFC9C2B4)
@@ -287,7 +218,7 @@ class _FingerboardPainter extends CustomPainter {
     }
     final y = layout.tapeY(position.tape);
     return Offset(
-      layout.stringX(position.string, y: math.max(ViolinLayout.nut, y)),
+      layout.stringX(position.string, y: math.max(layout.nut, y)),
       y,
     );
   }
@@ -327,5 +258,6 @@ class _FingerboardPainter extends CustomPainter {
       !setEquals(old.expectedNotes, expectedNotes) ||
       !setEquals(old.wrongNotes, wrongNotes) ||
       !mapEquals(old.noteColors, noteColors) ||
-      !listEquals(old.noteNames, noteNames);
+      !listEquals(old.noteNames, noteNames) ||
+      old.zoom != zoom;
 }

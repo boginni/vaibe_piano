@@ -111,7 +111,7 @@ class _ShellPageState extends State<ShellPage> {
     }
     if (key == ComputerKeyboardMap.metronome) {
       if (down) {
-        controller.metronomeController.toggle();
+        controller.metronomeController.toggleRunning();
       }
       return KeyEventResult.handled;
     }
@@ -306,11 +306,11 @@ class _ShellPageState extends State<ShellPage> {
                             ShellMetronomePanelComponent(
                               shellStore: shell,
                               metronomeStore: metronome.store,
-                              onToggle: metronome.toggle,
-                              onBpm: metronome.setBpm,
-                              onBeatsPerBar: metronome.setBeatsPerBar,
-                              onSound: metronome.setSound,
-                              onVolume: metronome.setVolume,
+                              onRunningToggled: metronome.toggleRunning,
+                              onBpmChanged: metronome.setBpm,
+                              onBeatsPerBarChanged: metronome.setBeatsPerBar,
+                              onTickSoundChanged: metronome.setTickSound,
+                              onVolumeChanged: metronome.setVolume,
                             ),
                             Expanded(
                               child: ListenableBuilder(
@@ -357,6 +357,8 @@ class _ShellPageState extends State<ShellPage> {
                                       instrument: ShellInstrumentViewComponent(
                                         noteNames: noteNames,
                                         view: shell.view.instrumentView,
+                                        pianoStore: controller.pianoStore,
+                                        violinStore: controller.violinStore,
                                         heldNotesStore:
                                             controller.heldNotesStore,
                                         songStore: playAlong.store,

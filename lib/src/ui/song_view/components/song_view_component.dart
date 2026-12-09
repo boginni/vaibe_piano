@@ -30,6 +30,7 @@ class SongViewComponent extends StatelessWidget {
     required this.onAdvance,
     required this.onCloseSong,
     required this.noteNames,
+    this.violinLanesWidth = 240,
   });
 
   final PlayAlongStore songStore;
@@ -45,6 +46,7 @@ class SongViewComponent extends StatelessWidget {
   final ValueChanged<Duration> onAdvance;
   final VoidCallback onCloseSong;
   final List<String> noteNames;
+  final double violinLanesWidth;
 
   NoteLanesComponent _lanes({
     required bool violin,
@@ -69,7 +71,7 @@ class SongViewComponent extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: NoteLanesComponent.violinWidth,
+              width: violinLanesWidth,
               child: _lanes(violin: true),
             ),
             Expanded(child: Center(child: status)),
@@ -111,18 +113,17 @@ class SongViewComponent extends StatelessWidget {
       maxWidth: view.sheetWidth.maxWidth,
     );
     final falling = _lanes(violin: violin, song: song);
-    const violinWidth = NoteLanesComponent.violinWidth;
     return switch (view.songView) {
       SongViewEnum.sheet => sheet,
       SongViewEnum.falling when violin => Align(
         alignment: Alignment.centerLeft,
-        child: SizedBox(width: violinWidth, child: falling),
+        child: SizedBox(width: violinLanesWidth, child: falling),
       ),
       SongViewEnum.falling => falling,
       SongViewEnum.fallingAndSheet when violin => Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(width: violinWidth, child: falling),
+          SizedBox(width: violinLanesWidth, child: falling),
           Expanded(child: sheet),
         ],
       ),

@@ -2,33 +2,33 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/metronome/metronome_settings_entity.dart';
-import '../../../domain/dto/entities/metronome/metronome_sound_enum.dart';
+import '../../../domain/dto/entities/metronome/metronome_tick_sound_enum.dart';
 import '../../app/extensions/context_extensions.dart';
-import '../../app/extensions/metronome_sound_extensions.dart';
+import '../../app/extensions/metronome_tick_sound_extensions.dart';
 
 class MetronomeComponent extends StatelessWidget {
   const MetronomeComponent({
     super.key,
     required this.settings,
     required this.running,
-    required this.beat,
-    required this.onToggle,
-    required this.onBpm,
-    required this.onBeatsPerBar,
-    required this.onSound,
-    required this.onVolume,
+    required this.currentBeat,
+    required this.onRunningToggled,
+    required this.onBpmChanged,
+    required this.onBeatsPerBarChanged,
+    required this.onTickSoundChanged,
+    required this.onVolumeChanged,
   });
 
   final MetronomeSettingsEntity settings;
   final bool running;
 
-  final int? beat;
+  final int? currentBeat;
 
-  final VoidCallback onToggle;
-  final ValueChanged<int> onBpm;
-  final ValueChanged<int> onBeatsPerBar;
-  final ValueChanged<MetronomeSoundEnum> onSound;
-  final ValueChanged<double> onVolume;
+  final VoidCallback onRunningToggled;
+  final ValueChanged<int> onBpmChanged;
+  final ValueChanged<int> onBeatsPerBarChanged;
+  final ValueChanged<MetronomeTickSoundEnum> onTickSoundChanged;
+  final ValueChanged<double> onVolumeChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +43,7 @@ class MetronomeComponent extends StatelessWidget {
         IconButton.filledTonal(
           tooltip: running ? l10n.stop_metronome_m : l10n.start_metronome_m,
           icon: Icon(running ? Icons.stop : Icons.play_arrow),
-          onPressed: onToggle,
+          onPressed: onRunningToggled,
         ),
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -51,7 +51,7 @@ class MetronomeComponent extends StatelessWidget {
             IconButton(
               tooltip: l10n.slower,
               icon: const Icon(Icons.remove),
-              onPressed: () => onBpm(settings.bpm - 1),
+              onPressed: () => onBpmChanged(settings.bpm - 1),
             ),
             SizedBox(
               width: 72,
@@ -64,7 +64,7 @@ class MetronomeComponent extends StatelessWidget {
             IconButton(
               tooltip: l10n.faster,
               icon: const Icon(Icons.add),
-              onPressed: () => onBpm(settings.bpm + 1),
+              onPressed: () => onBpmChanged(settings.bpm + 1),
             ),
             SizedBox(
               width: 200,
@@ -72,7 +72,7 @@ class MetronomeComponent extends StatelessWidget {
                 min: MetronomeSettingsEntity.minBpm.toDouble(),
                 max: MetronomeSettingsEntity.maxBpm.toDouble(),
                 value: settings.bpm.toDouble(),
-                onChanged: (value) => onBpm(value.round()),
+                onChanged: (value) => onBpmChanged(value.round()),
               ),
             ),
           ],
@@ -87,16 +87,16 @@ class MetronomeComponent extends StatelessWidget {
           ],
           onChanged: (beats) {
             if (beats != null) {
-              onBeatsPerBar(beats);
+              onBeatsPerBarChanged(beats);
             }
           },
         ),
-        DropdownButton<MetronomeSoundEnum>(
-          value: settings.sound,
+        DropdownButton<MetronomeTickSoundEnum>(
+          value: settings.tickSound,
           underline: const SizedBox.shrink(),
           focusColor: Colors.transparent,
           items: [
-            for (final sound in MetronomeSoundEnum.values)
+            for (final sound in MetronomeTickSoundEnum.values)
               DropdownMenuItem(
                 value: sound,
                 child: Text(sound.label(context)),
@@ -104,7 +104,7 @@ class MetronomeComponent extends StatelessWidget {
           ],
           onChanged: (sound) {
             if (sound != null) {
-              onSound(sound);
+              onTickSoundChanged(sound);
             }
           },
         ),
@@ -118,7 +118,7 @@ class MetronomeComponent extends StatelessWidget {
             ),
             SizedBox(
               width: 120,
-              child: Slider(value: settings.volume, onChanged: onVolume),
+              child: Slider(value: settings.volume, onChanged: onVolumeChanged),
             ),
           ],
         ),
@@ -131,7 +131,7 @@ class MetronomeComponent extends StatelessWidget {
                 child: Icon(
                   Icons.circle,
                   size: i == 0 ? 14 : 10,
-                  color: i == beat
+                  color: i == currentBeat
                       ? colorScheme.primary
                       : colorScheme.outlineVariant,
                 ),

@@ -1,5 +1,5 @@
 import '../../../domain/dto/entities/metronome/metronome_settings_entity.dart';
-import '../../../domain/dto/entities/metronome/metronome_sound_enum.dart';
+import '../../../domain/dto/entities/metronome/metronome_tick_sound_enum.dart';
 import '../../../domain/repositories/metronome_repository.dart';
 import 'metronome_store.dart';
 
@@ -9,19 +9,22 @@ class MetronomeController {
   final MetronomeRepository repository;
   final MetronomeStore store;
 
-  void toggle() => store.running ? stop() : start();
+  void toggleRunning() => store.running ? stop() : start();
 
   void start() {
     store
       ..running = true
-      ..beat = null
-      ..following = false;
-    repository.start(store.settings, onBeat: (beat) => store.beat = beat);
+      ..currentBeat = null
+      ..followingSong = false;
+    repository.start(
+      store.settings,
+      onBeat: (beat) => store.currentBeat = beat,
+    );
   }
 
-  bool get following => store.running && store.following;
+  bool get followingSong => store.running && store.followingSong;
 
-  void follow({required int bpm, required int beatsPerBar}) {
+  void followSong({required int bpm, required int beatsPerBar}) {
     repository.stop();
     store
       ..settings = store.settings.copyWith(
@@ -32,16 +35,16 @@ class MetronomeController {
             : null,
       )
       ..running = true
-      ..beat = null
-      ..following = true;
+      ..currentBeat = null
+      ..followingSong = true;
   }
 
-  void clickBetween(double from, double to) {
-    if (!following) {
+  void clickStepsBetween(double from, double to) {
+    if (!followingSong) {
       return;
     }
     final settings = store.settings;
-    final perBeat = settings.sound.stepsPerBeat;
+    final perBeat = settings.tickSound.stepsPerBeat;
     const eps = 1e-9;
     int? beat;
     for (
@@ -56,7 +59,7 @@ class MetronomeController {
       }
     }
     if (beat != null) {
-      store.beat = beat;
+      store.currentBeat = beat;
     }
   }
 
@@ -64,8 +67,8 @@ class MetronomeController {
     repository.stop();
     store
       ..running = false
-      ..beat = null
-      ..following = false;
+      ..currentBeat = null
+      ..followingSong = false;
   }
 
   void setBpm(int bpm) => _update(store.settings.copyWith(bpm: bpm));
@@ -73,8 +76,8 @@ class MetronomeController {
   void setBeatsPerBar(int beatsPerBar) =>
       _update(store.settings.copyWith(beatsPerBar: beatsPerBar));
 
-  void setSound(MetronomeSoundEnum sound) =>
-      _update(store.settings.copyWith(sound: sound));
+  void setTickSound(MetronomeTickSoundEnum tickSound) =>
+      _update(store.settings.copyWith(tickSound: tickSound));
 
   void setVolume(double volume) =>
       _update(store.settings.copyWith(volume: volume));

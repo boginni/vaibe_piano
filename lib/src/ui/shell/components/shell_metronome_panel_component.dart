@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/metronome/metronome_sound_enum.dart';
+import '../../../domain/dto/entities/metronome/metronome_tick_sound_enum.dart';
 import '../../metronome/components/metronome_component.dart';
 import '../../metronome/controllers/metronome_store.dart';
 import '../controllers/shell_store.dart';
@@ -10,20 +10,20 @@ class ShellMetronomePanelComponent extends StatelessWidget {
     super.key,
     required this.shellStore,
     required this.metronomeStore,
-    required this.onToggle,
-    required this.onBpm,
-    required this.onBeatsPerBar,
-    required this.onSound,
-    required this.onVolume,
+    required this.onRunningToggled,
+    required this.onBpmChanged,
+    required this.onBeatsPerBarChanged,
+    required this.onTickSoundChanged,
+    required this.onVolumeChanged,
   });
 
   final ShellStore shellStore;
   final MetronomeStore metronomeStore;
-  final VoidCallback onToggle;
-  final ValueChanged<int> onBpm;
-  final ValueChanged<int> onBeatsPerBar;
-  final ValueChanged<MetronomeSoundEnum> onSound;
-  final ValueChanged<double> onVolume;
+  final VoidCallback onRunningToggled;
+  final ValueChanged<int> onBpmChanged;
+  final ValueChanged<int> onBeatsPerBarChanged;
+  final ValueChanged<MetronomeTickSoundEnum> onTickSoundChanged;
+  final ValueChanged<double> onVolumeChanged;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -40,12 +40,12 @@ class ShellMetronomePanelComponent extends StatelessWidget {
                 builder: (context, child) => MetronomeComponent(
                   settings: metronomeStore.settings,
                   running: metronomeStore.running,
-                  beat: metronomeStore.beat,
-                  onToggle: onToggle,
-                  onBpm: onBpm,
-                  onBeatsPerBar: onBeatsPerBar,
-                  onSound: onSound,
-                  onVolume: onVolume,
+                  currentBeat: metronomeStore.currentBeat,
+                  onRunningToggled: onRunningToggled,
+                  onBpmChanged: onBpmChanged,
+                  onBeatsPerBarChanged: onBeatsPerBarChanged,
+                  onTickSoundChanged: onTickSoundChanged,
+                  onVolumeChanged: onVolumeChanged,
                 ),
               ),
             ),

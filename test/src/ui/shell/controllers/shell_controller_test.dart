@@ -1,5 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/ui/instrument_view/piano/controllers/piano_store.dart';
+import 'package:vaibe_piano/src/ui/instrument_view/violin/controllers/violin_store.dart';
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
@@ -106,6 +108,8 @@ void main() {
       store: ShellStore(),
       heldNotesStore: heldNotes,
       noteTrailStore: trail = NoteTrailStore(),
+      pianoStore: PianoStore(),
+      violinStore: ViolinStore(),
       soundController: soundController,
       microphoneInputController: MicrophoneInputController(
         mic,
@@ -319,7 +323,7 @@ void main() {
       controller.toggleMetronomeSync();
       controller.closeSong();
 
-      expect(controller.metronomeController.following, isFalse);
+      expect(controller.metronomeController.followingSong, isFalse);
       expect(controller.metronomeController.store.running, isFalse);
     },
   );

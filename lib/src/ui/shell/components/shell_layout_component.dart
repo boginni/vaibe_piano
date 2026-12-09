@@ -10,6 +10,7 @@ class ShellLayoutComponent extends StatelessWidget {
     required this.song,
     required this.status,
     required this.instrument,
+    this.gap = 32,
   });
 
   final ScreenLayoutEnum layout;
@@ -18,7 +19,7 @@ class ShellLayoutComponent extends StatelessWidget {
   final Widget status;
   final Widget instrument;
 
-  static const gap = 32.0;
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +35,7 @@ class ShellLayoutComponent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               instrument,
-              const SizedBox(width: gap),
+              SizedBox(width: gap),
               Expanded(child: main),
             ],
           )

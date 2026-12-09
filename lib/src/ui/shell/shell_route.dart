@@ -23,6 +23,8 @@ import '../play_along/controllers/play_along_store.dart';
 import '../play_along/controllers/play_along_trace_store.dart';
 import '../play_along/controllers/play_along_view_store.dart';
 import '../practice/controllers/practice_controller.dart';
+import '../instrument_view/piano/controllers/piano_store.dart';
+import '../instrument_view/violin/controllers/violin_store.dart';
 import '../settings/controllers/settings_controller.dart';
 import '../settings/controllers/settings_store.dart';
 import '../sound_presets/controllers/sound_presets_controller.dart';
@@ -57,6 +59,8 @@ class ShellRoute extends AppRoute {
   late final settingsStore = SettingsStore();
   late final heldNotesStore = HeldNotesStore();
   late final noteTrailStore = NoteTrailStore();
+  late final pianoStore = PianoStore();
+  late final violinStore = ViolinStore();
   late final soundStore = SoundStore();
   late final midiShortcutsStore = MidiShortcutsStore();
   late final soundPresetsStore = SoundPresetsStore();
@@ -113,6 +117,8 @@ class ShellRoute extends AppRoute {
         store: store,
         heldNotesStore: heldNotesStore,
         noteTrailStore: noteTrailStore,
+        pianoStore: pianoStore,
+        violinStore: violinStore,
         soundController: soundController,
         midiInputController: MidiInputController(
           AppDependencies.get(),

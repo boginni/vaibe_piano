@@ -89,7 +89,7 @@ class ShellSongBarComponent extends StatelessWidget {
                       showTitle: !shellStore.playbackPanelOpen,
                       finished: state.finished,
                       listening: listening,
-                      metronomeFollows: metronomeStore.following,
+                      metronomeFollows: metronomeStore.followingSong,
                       loopStart: state.loopStart,
                       loopEnd: state.loopEnd,
                       onListen: onListen,

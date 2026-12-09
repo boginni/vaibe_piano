@@ -5,8 +5,8 @@ import '../../../domain/dto/entities/metronome/metronome_settings_entity.dart';
 class MetronomeStore extends ChangeNotifier {
   MetronomeSettingsEntity _settings = const MetronomeSettingsEntity();
   bool _running = false;
-  int? _beat;
-  bool _following = false;
+  int? _currentBeat;
+  bool _followingSong = false;
 
   MetronomeSettingsEntity get settings => _settings;
 
@@ -22,17 +22,17 @@ class MetronomeStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  int? get beat => _beat;
+  int? get currentBeat => _currentBeat;
 
-  set beat(int? value) {
-    _beat = value;
+  set currentBeat(int? value) {
+    _currentBeat = value;
     notifyListeners();
   }
 
-  bool get following => _following;
+  bool get followingSong => _followingSong;
 
-  set following(bool value) {
-    _following = value;
+  set followingSong(bool value) {
+    _followingSong = value;
     notifyListeners();
   }
 }

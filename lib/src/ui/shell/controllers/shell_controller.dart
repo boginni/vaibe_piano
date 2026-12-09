@@ -24,6 +24,8 @@ import '../../play_along/controllers/play_along_controller.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../../practice/controllers/practice_controller.dart';
 import '../../settings/controllers/settings_controller.dart';
+import '../../instrument_view/piano/controllers/piano_store.dart';
+import '../../instrument_view/violin/controllers/violin_store.dart';
 import 'held_notes_store.dart';
 import 'note_trail_store.dart';
 import 'shell_store.dart';
@@ -34,6 +36,8 @@ class ShellController {
     required this.store,
     required this.heldNotesStore,
     required this.noteTrailStore,
+    required this.pianoStore,
+    required this.violinStore,
     required this.soundController,
     required this.midiInputController,
     required this.microphoneInputController,
@@ -51,6 +55,8 @@ class ShellController {
   final ShellStore store;
   final HeldNotesStore heldNotesStore;
   final NoteTrailStore noteTrailStore;
+  final PianoStore pianoStore;
+  final ViolinStore violinStore;
   final SoundController soundController;
   final MidiInputController midiInputController;
   final MicrophoneInputController microphoneInputController;
@@ -194,7 +200,7 @@ class ShellController {
     _performAll(playAlongController.advance(by));
     final to = playAlongController.cursor.quarters;
     if (to > from) {
-      metronomeController.clickBetween(from, to);
+      metronomeController.clickStepsBetween(from, to);
     }
   }
 
@@ -207,7 +213,7 @@ class ShellController {
     } finally {
       await _useSongInstruments();
     }
-    if (metronomeController.following) {
+    if (metronomeController.followingSong) {
       _followSong();
     }
   }
@@ -219,7 +225,7 @@ class ShellController {
     } finally {
       await _useSongInstruments();
     }
-    if (metronomeController.following) {
+    if (metronomeController.followingSong) {
       _followSong();
     }
   }
@@ -227,7 +233,7 @@ class ShellController {
   void closeSong() {
     unawaited(playAlongController.keepPlace());
     _performAll(playAlongController.stopListening());
-    if (metronomeController.following) {
+    if (metronomeController.followingSong) {
       metronomeController.stop();
     }
     playAlongController.close();
@@ -236,12 +242,12 @@ class ShellController {
 
   void setPlayAlongSpeed(double speed) {
     playAlongController.setSpeed(speed);
-    if (metronomeController.following) {
+    if (metronomeController.followingSong) {
       _followSong();
     }
   }
 
-  void toggleMetronomeSync() => metronomeController.following
+  void toggleMetronomeSync() => metronomeController.followingSong
       ? metronomeController.stop()
       : _followSong();
 
@@ -249,7 +255,7 @@ class ShellController {
     final bpm = playAlongController.bpm;
     final state = playAlongController.store.state;
     if (bpm != null && state is PlayAlongStoreReadyState) {
-      metronomeController.follow(
+      metronomeController.followSong(
         bpm: bpm,
         beatsPerBar: state.song.score.beatsPerBar,
       );
