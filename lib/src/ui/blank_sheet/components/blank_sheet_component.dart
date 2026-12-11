@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:sheet_music/sheet_music.dart';
 
 import '../../app/extensions/context_extensions.dart';
+import '../../app/widgets/sheet_controls_widget.dart';
 import '../controllers/blank_sheet_cursor_store.dart';
 import '../controllers/blank_sheet_store.dart';
 import 'blank_sheet_clock_component.dart';
-import 'blank_sheet_note_component.dart';
 
 class BlankSheetComponent extends StatelessWidget {
   const BlankSheetComponent({
@@ -18,6 +18,8 @@ class BlankSheetComponent extends StatelessWidget {
     required this.onAdvance,
     required this.onClear,
     required this.onExport,
+    required this.onPause,
+    required this.onOpenExports,
     this.maxWidth = double.infinity,
   });
 
@@ -30,8 +32,14 @@ class BlankSheetComponent extends StatelessWidget {
   final ValueChanged<Duration> onAdvance;
   final VoidCallback onClear;
 
-  // Saves what was played to a file, once the sheet stops.
+  // Saves what was played so far to a file.
   final VoidCallback onExport;
+
+  // Pauses the sheet, or lets it go on.
+  final VoidCallback onPause;
+
+  // Shows the exports' folder in the file manager.
+  final VoidCallback onOpenExports;
   final double maxWidth;
 
   @override
@@ -67,42 +75,26 @@ class BlankSheetComponent extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             child!,
-            if (!store.started)
-              Center(child: status)
-            else
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  spacing: 8,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 8,
-                      children: [
-                        if (!store.running)
-                          IconButton.filledTonal(
-                            onPressed: onExport,
-                            icon: const Icon(Icons.file_download_outlined),
-                            tooltip: context.l10n.export_what_was_played,
-                          ),
-                        IconButton.filledTonal(
-                          onPressed: onClear,
-                          icon: const Icon(Icons.restart_alt),
-                          tooltip: context.l10n.clear_the_sheet,
-                        ),
-                      ],
-                    ),
-                    if (store.failure != null)
-                      BlankSheetNoteComponent(
-                        context.l10n.could_not_export_what_was_played,
-                      )
-                    else if (store.exported case final path?)
-                      BlankSheetNoteComponent(context.l10n.saved_to_x(path)),
-                  ],
-                ),
+            if (!store.started) Center(child: status),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: SheetControlsWidget(
+                paused: store.paused,
+                played: store.started,
+                onPause: onPause,
+                onExport: onExport,
+                onOpenExports: onOpenExports,
+                onClear: onClear,
+                clearTooltip: context.l10n.clear_the_sheet,
+                failed: store.failure != null,
+                note: store.failure != null
+                    ? context.l10n.could_not_reach_the_exports
+                    : store.exported == null
+                    ? null
+                    : context.l10n.saved_to_x(store.exported!),
               ),
+            ),
           ],
         ),
       ),

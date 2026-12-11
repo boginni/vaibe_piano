@@ -1,4 +1,5 @@
 import 'package:app_l10n/app_l10n.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
@@ -53,28 +54,35 @@ class MicrophoneTunerComponent extends StatelessWidget {
           children: [
             Text(
               pitch == null ? '–' : NoteName.named(pitch.note, noteNames),
+              maxLines: 1,
               style: (compact ? text.headlineMedium : text.displayLarge)
                   ?.copyWith(
                     color: color,
                     fontWeight: FontWeight.w600,
                   ),
             ),
-            Wrap(
-              alignment: WrapAlignment.center,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               spacing: compact ? 8 : 16,
               children: [
-                Text(
-                  pitch == null
-                      ? l10n.x_hz('–')
-                      : l10n.x_hz(pitch.frequency.toStringAsFixed(1)),
-                  style: compact ? text.bodySmall : text.titleMedium,
+                Flexible(
+                  child: Text(
+                    pitch == null
+                        ? l10n.x_hz('–')
+                        : l10n.x_hz(pitch.frequency.toStringAsFixed(1)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: compact ? text.bodySmall : text.titleMedium,
+                  ),
                 ),
-                Text(
-                  cents == null ? l10n.x_cents('–') : centsOf(cents),
-                  style: (compact ? text.bodySmall : text.titleMedium)
-                      ?.copyWith(
-                        color: color,
-                      ),
+                Flexible(
+                  child: Text(
+                    cents == null ? l10n.x_cents('–') : centsOf(cents),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: (compact ? text.bodySmall : text.titleMedium)
+                        ?.copyWith(color: color),
+                  ),
                 ),
               ],
             ),
@@ -92,35 +100,34 @@ class MicrophoneTunerComponent extends StatelessWidget {
               ),
             ),
             if (!compact)
-              Text(verdict, style: text.bodyMedium?.copyWith(color: color)),
-            if (pitches.length > 1)
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 4,
-                children: [
-                  for (final other in pitches.skip(1))
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: NoteName.named(other.note, noteNames),
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          TextSpan(
-                            text:
-                                ' ${l10n.x_hz(other.frequency.toStringAsFixed(1))} ',
-                          ),
-                          TextSpan(
-                            text: centsOf(other.cents),
-                            style: TextStyle(color: colorOf(other.cents)),
-                          ),
-                        ],
-                      ),
-                      style: text.bodySmall,
-                    ),
-                ],
+              Text(
+                verdict,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodyMedium?.copyWith(color: color),
               ),
+            SizedBox(
+              height: compact ? 16 : 22,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _SharesPainter(
+                  pitches: pitches,
+                  names: [
+                    for (final p in pitches) NoteName.named(p.note, noteNames),
+                  ],
+                  first: color,
+                  others: scheme.secondaryContainer,
+                  onOthers: scheme.onSecondaryContainer,
+                  onFirst: cents == null
+                      ? scheme.surface
+                      : cents.abs() <= inTune
+                      ? scheme.onPrimary
+                      : scheme.onError,
+                  track: scheme.outlineVariant,
+                  label: compact ? text.labelSmall : text.labelMedium,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -181,4 +188,90 @@ class _MeterPainter extends CustomPainter {
   @override
   bool shouldRepaint(_MeterPainter old) =>
       old.cents != cents || old.color != color || old.inTune != inTune;
+}
+
+// The notes sounding side by side, each as wide as its share of their
+// strengths, the first in the tuner's color; an empty track in silence, so
+// the card keeps its size.
+class _SharesPainter extends CustomPainter {
+  const _SharesPainter({
+    required this.pitches,
+    required this.names,
+    required this.first,
+    required this.others,
+    required this.onFirst,
+    required this.onOthers,
+    required this.track,
+    required this.label,
+  });
+
+  final List<HeardPitchEntity> pitches;
+  final List<String> names;
+  final Color first;
+  final Color others;
+  final Color onFirst;
+  final Color onOthers;
+  final Color track;
+  final TextStyle? label;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = Radius.circular(size.height / 2);
+    final whole = RRect.fromRectAndRadius(Offset.zero & size, radius);
+    canvas.drawRRect(whole, Paint()..color = track.withValues(alpha: 0.4));
+    final total = pitches.fold(0.0, (sum, p) => sum + p.strength);
+    if (total <= 0) {
+      return;
+    }
+    canvas
+      ..save()
+      ..clipRRect(whole);
+    var x = 0.0;
+    for (final (i, pitch) in pitches.indexed) {
+      final share = pitch.strength / total;
+      final width = size.width * share;
+      final rect = Rect.fromLTWH(x, 0, width, size.height);
+      canvas.drawRect(rect, Paint()..color = i == 0 ? first : others);
+      if (i > 0) {
+        canvas.drawLine(
+          rect.topLeft,
+          rect.bottomLeft,
+          Paint()
+            ..color = track
+            ..strokeWidth = 1,
+        );
+      }
+      final text = TextPainter(
+        text: TextSpan(
+          text: '${names[i]} ${(share * 100).round()}%',
+          style: label?.copyWith(color: i == 0 ? onFirst : onOthers),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      if (text.width + 8 <= width) {
+        text.paint(
+          canvas,
+          Offset(
+            x + (width - text.width) / 2,
+            (size.height - text.height) / 2,
+          ),
+        );
+      }
+      x += width;
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_SharesPainter old) =>
+      !listEquals(old.names, names) ||
+      old.first != first ||
+      old.others != others ||
+      old.track != track ||
+      old.pitches.length != pitches.length ||
+      [
+        for (final (i, p) in pitches.indexed)
+          if (p.strength != old.pitches[i].strength) i,
+      ].isNotEmpty;
 }

@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
 import '../../../domain/dto/entities/shell/free_play_view_enum.dart';
 import '../../../domain/dto/entities/shell/screen_layout_enum.dart';
+import '../../../domain/dto/entities/song_view/lane_label_enum.dart';
 import '../../../domain/dto/entities/song_view/song_view_enum.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../controllers/shell_store.dart';
 import 'shell_drop_panel_component.dart';
 import 'shell_free_play_picker_component.dart';
+import 'shell_lane_label_picker_component.dart';
 import 'shell_layout_picker_component.dart';
 import 'shell_views_component.dart';
 
@@ -22,6 +24,7 @@ class ShellViewPanelComponent extends StatelessWidget {
     required this.onFreePlayView,
     required this.onBlankSheetNotes,
     required this.onBlankSheetDots,
+    required this.onLaneLabel,
   });
 
   final ShellStore shellStore;
@@ -32,6 +35,7 @@ class ShellViewPanelComponent extends StatelessWidget {
   final ValueChanged<FreePlayViewEnum> onFreePlayView;
   final ValueChanged<bool> onBlankSheetNotes;
   final ValueChanged<bool> onBlankSheetDots;
+  final ValueChanged<LaneLabelEnum> onLaneLabel;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -58,6 +62,10 @@ class ShellViewPanelComponent extends StatelessWidget {
               onNotes: onBlankSheetNotes,
               onDots: onBlankSheetDots,
             ),
+          ShellLaneLabelPickerComponent(
+            label: view.laneLabel,
+            onSelect: onLaneLabel,
+          ),
           ShellLayoutPickerComponent(
             layout: view.layout,
             onSelect: onLayout,

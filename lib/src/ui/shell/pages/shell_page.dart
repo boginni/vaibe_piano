@@ -9,6 +9,7 @@ import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../input/components/computer_keyboard_map.dart';
 import '../../blank_sheet/components/blank_sheet_component.dart';
+import '../../play_along/components/play_along_session_controls_component.dart';
 import '../../play_along/components/play_along_recent_component.dart';
 import '../../practice/components/practice_input_section_component.dart';
 import '../components/shell_instrument_view_component.dart';
@@ -285,6 +286,7 @@ class _ShellPageState extends State<ShellPage> {
                               onFreePlayView: controller.setFreePlayView,
                               onBlankSheetNotes: controller.setBlankSheetNotes,
                               onBlankSheetDots: controller.setBlankSheetDots,
+                              onLaneLabel: controller.setLaneLabel,
                             ),
                             ShellSheetPanelComponent(
                               shellStore: shell,
@@ -348,6 +350,16 @@ class _ShellPageState extends State<ShellPage> {
                                         onSeek: playAlong.seek,
                                         onAdvance: controller.advancePlayAlong,
                                         onCloseSong: controller.closeSong,
+                                        songControls:
+                                            PlayAlongSessionControlsComponent(
+                                              store: playAlong.session,
+                                              onPause: controller
+                                                  .togglePlayAlongPause,
+                                              onExport: playAlong.exportSession,
+                                              onOpenExports:
+                                                  playAlong.openExports,
+                                              onClear: playAlong.clearPlayed,
+                                            ),
                                         blankSheet: BlankSheetComponent(
                                           store: blankSheet.store,
                                           cursor: blankSheet.cursor,
@@ -366,6 +378,8 @@ class _ShellPageState extends State<ShellPage> {
                                               controller.advanceBlankSheet,
                                           onClear: controller.clearBlankSheet,
                                           onExport: blankSheet.export,
+                                          onPause: blankSheet.togglePause,
+                                          onOpenExports: blankSheet.openExports,
                                           maxWidth:
                                               shell.view.sheetWidth.maxWidth,
                                         ),

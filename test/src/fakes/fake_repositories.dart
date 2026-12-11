@@ -216,6 +216,17 @@ class FakeSongRepository implements SongRepository {
     ];
     return const Result.success();
   }
+
+  bool open = true;
+
+  @override
+  Future<Result<bool>> wasOpen() async => Result.success(open);
+
+  @override
+  Future<Result<void>> closed() async {
+    open = false;
+    return const Result.success();
+  }
 }
 
 class FakePlayAlongRepository implements PlayAlongRepository {
@@ -498,5 +509,13 @@ class FakeSessionExportRepository implements SessionExportRepository {
   Future<Result<String>> export(PlayedSessionEntity session) async {
     exported.add(session);
     return result;
+  }
+
+  int opened = 0;
+
+  @override
+  Future<Result<void>> openFolder() async {
+    opened++;
+    return const Result.success(null);
   }
 }

@@ -44,20 +44,47 @@ void main() {
     expect(find.text('Play a note to see its pitch'), findsOneWidget);
   });
 
-  testWidgets('given a B3 heard with a B4 over it, and a C4 held on a key '
-      'when shown '
-      'then the first is large and the others are listed under it', (
-    tester,
-  ) async {
-    await pumpAll(tester, const [
-      HeardPitchEntity(frequency: 246.9, note: 59, cents: -1),
-      HeardPitchEntity(frequency: 494.5, note: 71, cents: 2.2),
-      HeardPitchEntity(frequency: 261.6, note: 60, cents: 0),
-    ]);
+  for (final compact in [false, true]) {
+    testWidgets('given the ${compact ? 'compact ' : ''}tuner '
+        'when it goes from silence to three notes, one held on a key '
+        'then it keeps its size, the first note large', (tester) async {
+      Future<Size> sizeWith(List<HeardPitchEntity> pitches) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppL10n.localizationsDelegates,
+            supportedLocales: AppL10n.supportedLocales,
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: 240,
+                  child: MicrophoneTunerComponent(
+                    pitches: pitches,
+                    noteNames: const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+                    compact: compact,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        return tester.getSize(find.byType(Card));
+      }
 
-    expect(find.text('B3'), findsOneWidget);
-    expect(find.textContaining('B4'), findsOneWidget);
-    expect(find.textContaining('494.5 Hz'), findsOneWidget);
-    expect(find.textContaining('C4'), findsOneWidget);
-  });
+      final silent = await sizeWith(const []);
+      final three = await sizeWith(const [
+        HeardPitchEntity(frequency: 246.9, note: 59, cents: -1),
+        HeardPitchEntity(
+          frequency: 494.5,
+          note: 71,
+          cents: 2.2,
+          strength: 0.4,
+        ),
+        HeardPitchEntity(frequency: 261.6, note: 60, cents: 0),
+      ]);
+
+      expect(three, silent);
+      expect(find.text('B3'), findsOneWidget);
+    });
+  }
 }

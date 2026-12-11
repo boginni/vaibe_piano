@@ -23,6 +23,7 @@ import '../play_along/controllers/play_along_controller.dart';
 import '../play_along/controllers/play_along_cursor_store.dart';
 import '../play_along/controllers/play_along_recent_store.dart';
 import '../play_along/controllers/play_along_store.dart';
+import '../play_along/controllers/play_along_session_store.dart';
 import '../play_along/controllers/play_along_trace_store.dart';
 import '../play_along/controllers/play_along_view_store.dart';
 import '../practice/controllers/practice_controller.dart';
@@ -77,6 +78,7 @@ class ShellRoute extends AppRoute {
   late final playAlongStore = PlayAlongStore();
   late final playAlongCursorStore = PlayAlongCursorStore();
   late final playAlongTraceStore = PlayAlongTraceStore();
+  late final playAlongSessionStore = PlayAlongSessionStore();
   late final playAlongViewStore = PlayAlongViewStore();
   late final playAlongRecentStore = PlayAlongRecentStore();
   late final scoreViewStore = ScoreViewStore();
@@ -110,11 +112,13 @@ class ShellRoute extends AppRoute {
     AppDependencies.get(),
     AppDependencies.get(),
     AppDependencies.get(),
+    AppDependencies.get(),
     store: playAlongStore,
     cursor: playAlongCursorStore,
     viewStore: playAlongViewStore,
     recentStore: playAlongRecentStore,
     traces: playAlongTraceStore,
+    session: playAlongSessionStore,
     scoreView: ScoreViewController(
       store: scoreViewStore,
       playback: scorePlaybackStore,

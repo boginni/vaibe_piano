@@ -53,11 +53,16 @@ class ShellFreePlayPickerComponent extends StatelessWidget {
                   icon: const Icon(Icons.description_outlined),
                   label: Text(l10n.blank_sheet),
                 ),
+                ButtonSegment(
+                  value: FreePlayViewEnum.both,
+                  icon: const Icon(Icons.vertical_split_outlined),
+                  label: Text(l10n.both),
+                ),
               ],
               selected: {view},
               onSelectionChanged: (s) => onView(s.first),
             ),
-            if (view == FreePlayViewEnum.sheet) ...[
+            if (view.showsSheet) ...[
               FilterChip(
                 label: Text(l10n.write_notes),
                 selected: notes,

@@ -31,6 +31,7 @@ class SongViewComponent extends StatelessWidget {
     required this.onCloseSong,
     required this.noteNames,
     required this.blankSheet,
+    required this.songControls,
     this.violinLanesWidth = 240,
   });
 
@@ -50,6 +51,9 @@ class SongViewComponent extends StatelessWidget {
 
   // What shows the notes played without a song, when it is the blank sheet.
   final Widget blankSheet;
+
+  // Over the song's sheet: pause, export, the exports' folder, clear.
+  final Widget songControls;
   final double violinLanesWidth;
 
   NoteLanesComponent _lanes({
@@ -62,6 +66,7 @@ class SongViewComponent extends StatelessWidget {
     tunerStore: tunerStore,
     strings: violin ? view.instrumentView.strings : null,
     noteNames: noteNames,
+    label: view.laneLabel,
     song: song,
   );
 
@@ -74,6 +79,26 @@ class SongViewComponent extends StatelessWidget {
         PlayAlongStoreInitialState()
             when view.freePlayView == FreePlayViewEnum.sheet =>
           blankSheet,
+        PlayAlongStoreInitialState()
+            when view.freePlayView == FreePlayViewEnum.both && violin =>
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: violinLanesWidth,
+                child: _lanes(violin: true),
+              ),
+              Expanded(child: blankSheet),
+            ],
+          ),
+        PlayAlongStoreInitialState()
+            when view.freePlayView == FreePlayViewEnum.both =>
+          Column(
+            children: [
+              Expanded(flex: 2, child: blankSheet),
+              Expanded(flex: 3, child: _lanes(violin: false)),
+            ],
+          ),
         PlayAlongStoreInitialState() when violin => Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -109,15 +134,21 @@ class SongViewComponent extends StatelessWidget {
   }
 
   Widget _readyView(PlayAlongStoreReadyState song, {required bool violin}) {
-    final sheet = PlayAlongSheetComponent(
-      scoreView: scoreView,
-      playhead: cursor,
-      parts: song.song.parts,
-      onSeek: onSeek,
-      traces: traces,
-      loopStart: song.loopStart,
-      loopEnd: song.loopEnd,
-      maxWidth: view.sheetWidth.maxWidth,
+    final sheet = Stack(
+      fit: StackFit.expand,
+      children: [
+        PlayAlongSheetComponent(
+          scoreView: scoreView,
+          playhead: cursor,
+          parts: song.song.parts,
+          onSeek: onSeek,
+          traces: traces,
+          loopStart: song.loopStart,
+          loopEnd: song.loopEnd,
+          maxWidth: view.sheetWidth.maxWidth,
+        ),
+        Positioned(top: 8, right: 8, child: songControls),
+      ],
     );
     final falling = _lanes(violin: violin, song: song);
     return switch (view.songView) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import '../../../domain/dto/entities/song_view/lane_label_enum.dart';
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
@@ -181,7 +182,7 @@ class ShellController {
   }
 
   bool get _blankSheetShown =>
-      store.view.freePlayView == FreePlayViewEnum.sheet &&
+      store.view.freePlayView.showsSheet &&
       playAlongController.store.state is PlayAlongStoreInitialState;
 
   void _keepBlankSheetTempo() {
@@ -250,6 +251,9 @@ class ShellController {
       dots: on,
     );
   }
+
+  Future<void> setLaneLabel(LaneLabelEnum label) =>
+      _setView(store.view.copyWith(laneLabel: label));
 
   void _playMidi(MidiEvent event) {
     if (!midiShortcutsController.handle(event, _shortcut)) {
@@ -322,6 +326,8 @@ class ShellController {
   }
 
   void toggleListening() => _performAll(playAlongController.toggleListening());
+
+  void togglePlayAlongPause() => _performAll(playAlongController.togglePause());
 
   Future<void> openSong({required String label}) async {
     _performAll(playAlongController.stopListening());

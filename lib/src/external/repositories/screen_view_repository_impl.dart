@@ -3,6 +3,7 @@ import 'package:error_handler_with_result/error_handler_with_result.dart';
 import '../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
 import '../../domain/dto/entities/shell/free_play_view_enum.dart';
 import '../../domain/dto/entities/shell/screen_layout_enum.dart';
+import '../../domain/dto/entities/song_view/lane_label_enum.dart';
 import '../../domain/dto/entities/song_view/song_view_enum.dart';
 import '../../domain/dto/entities/shell/screen_view_entity.dart';
 import '../../domain/dto/entities/shell/sheet_width_enum.dart';
@@ -43,6 +44,9 @@ class ScreenViewRepositoryImpl implements ScreenViewRepository {
               saved['blankSheetNotes'] as bool? ?? defaults.blankSheetNotes,
           blankSheetDots:
               saved['blankSheetDots'] as bool? ?? defaults.blankSheetDots,
+          laneLabel:
+              LaneLabelEnum.values.asNameMap()[saved['laneLabel']] ??
+              defaults.laneLabel,
         ),
       );
     } catch (e, s) {
@@ -62,6 +66,7 @@ class ScreenViewRepositoryImpl implements ScreenViewRepository {
         'freePlayView': view.freePlayView.name,
         'blankSheetNotes': view.blankSheetNotes,
         'blankSheetDots': view.blankSheetDots,
+        'laneLabel': view.laneLabel.name,
       });
       return const Result.success();
     } catch (e, s) {

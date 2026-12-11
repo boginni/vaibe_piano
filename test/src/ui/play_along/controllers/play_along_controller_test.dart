@@ -19,6 +19,7 @@ import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_session_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_trace_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
@@ -40,6 +41,7 @@ void main() {
   late FakeSelectionExportRepository exports;
   late FakeFingeringRepository fingerings;
   late FakeSongPlaceRepository places;
+  late FakeSessionExportRepository sessions;
 
   setUp(() {
     songs = FakeSongRepository()..song = Result.success(songFixture());
@@ -54,11 +56,13 @@ void main() {
       exports = FakeSelectionExportRepository(),
       fingerings = FakeFingeringRepository(),
       places = FakeSongPlaceRepository(),
+      sessions = FakeSessionExportRepository(),
       store: store,
       cursor: cursor,
       viewStore: view,
       recentStore: recent,
       traces: traces = PlayAlongTraceStore(),
+      session: PlayAlongSessionStore(),
       scoreView: ScoreViewController(
         store: sheet,
         playback: ScorePlaybackStore(),
@@ -1027,6 +1031,31 @@ void main() {
   );
 
   test(
+    'given the latest song closed before the app quit '
+    'when the play-along starts '
+    'then it starts with no song',
+    () async {
+      songs.recentSongs = [
+        RecentSongEntity(
+          path: '/songs/sheet.json',
+          title: 'Fixture',
+          openedAt: DateTime(2026),
+        ),
+      ];
+      await controller.init();
+
+      controller.close();
+      await pumpEventQueue();
+      songs.loaded.clear();
+      await controller.init();
+
+      expect(songs.open, isFalse);
+      expect(songs.loaded, isEmpty);
+      expect(store.state, isA<PlayAlongStoreInitialState>());
+    },
+  );
+
+  test(
     'given a song practised live '
     'when its first notes are played, then time runs past the next '
     'then the cursor waits for the first, runs in tempo, and the next is missed',
@@ -1136,4 +1165,111 @@ void main() {
       expect(drawn(), isEmpty);
     });
   });
+
+  test(
+    'given a song practised, its first chord played with the microphone on '
+    'when what was played is exported '
+    "then it holds the notes, the readings and the song's notes over that time",
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..notePlayed(60)
+        ..heard(const [HeardPitchEntity(frequency: 261.6, note: 60, cents: 0)])
+        ..advance(const Duration(milliseconds: 250))
+        ..noteReleased(60);
+
+      await controller.exportSession();
+
+      final session = sessions.exported.single;
+      expect(session.title, songFixture().title);
+      expect(session.notes.single.note, 60);
+      expect(session.heard.single.$2.single.note, 60);
+      expect(session.expected.map((n) => n.note), contains(60));
+      expect(controller.session.exported, '/home/exports/session.txt');
+    },
+  );
+
+  test(
+    'given something played over a song '
+    'when the song closes '
+    'then what was played is forgotten',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..notePlayed(60)
+        ..noteReleased(60)
+        ..close();
+
+      expect(controller.session.played, isEmpty);
+      expect(controller.session.struck, isEmpty);
+    },
+  );
+
+  test(
+    'given a song practised '
+    'when paused and its first chord is played, then time passes '
+    'then nothing is taken: the cursor holds and nothing is logged',
+    () async {
+      await controller.load('/songs/sheet.json');
+
+      controller.togglePause();
+      controller
+        ..notePlayed(60)
+        ..notePlayed(48)
+        ..advance(const Duration(milliseconds: 250));
+
+      expect(controller.session.paused, isTrue);
+      expect(ready().expectedNotes, {60, 48});
+      expect(cursor.quarters, 0);
+      expect(controller.session.started, isFalse);
+    },
+  );
+
+  test(
+    'given a paused song '
+    'when it goes on and the first chord is played '
+    'then the song moves on',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..togglePause()
+        ..togglePause()
+        ..notePlayed(60)
+        ..notePlayed(48);
+
+      expect(controller.session.paused, isFalse);
+      expect(ready().expectedNotes, {62});
+    },
+  );
+
+  test(
+    'given a song being listened to '
+    'when paused '
+    'then the playback stops',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..listen()
+        ..togglePause();
+
+      expect(ready().listening, isFalse);
+    },
+  );
+
+  test(
+    'given notes played and drawn over a song '
+    'when what was played is cleared '
+    'then the log and the dots are gone',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..notePlayed(60)
+        ..heard(const [HeardPitchEntity(frequency: 261.6, note: 60, cents: 0)])
+        ..clearPlayed();
+
+      expect(controller.session.started, isFalse);
+      expect(controller.session.heard, isEmpty);
+      expect(traces.sheet.traces, isEmpty);
+    },
+  );
 }

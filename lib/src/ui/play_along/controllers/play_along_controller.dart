@@ -3,6 +3,9 @@ import 'dart:math' as math;
 
 import 'package:sheet_music/sheet_music.dart';
 
+import '../../../domain/dto/entities/blank_sheet/played_note_entity.dart';
+import '../../../domain/dto/entities/blank_sheet/played_session_entity.dart';
+import '../../../domain/repositories/session_export_repository.dart';
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/play_along/live_score_entity.dart';
 import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
@@ -27,6 +30,7 @@ import 'play_along_cursor_store.dart';
 import 'play_along_recent_store.dart';
 import 'play_along_store.dart';
 import 'play_along_trace_store.dart';
+import 'play_along_session_store.dart';
 import 'play_along_view_store.dart';
 
 class PlayAlongController {
@@ -35,13 +39,15 @@ class PlayAlongController {
     this.playAlongRepository,
     this.selectionExportRepository,
     this.fingeringRepository,
-    this.songPlaceRepository, {
+    this.songPlaceRepository,
+    this.sessionExportRepository, {
     required this.store,
     required this.cursor,
     required this.viewStore,
     required this.recentStore,
     required this.scoreView,
     required this.traces,
+    required this.session,
   });
 
   final SongRepository songRepository;
@@ -49,12 +55,14 @@ class PlayAlongController {
   final SelectionExportRepository selectionExportRepository;
   final FingeringRepository fingeringRepository;
   final SongPlaceRepository songPlaceRepository;
+  final SessionExportRepository sessionExportRepository;
   final PlayAlongStore store;
   final PlayAlongCursorStore cursor;
   final PlayAlongViewStore viewStore;
   final PlayAlongRecentStore recentStore;
   final ScoreViewController scoreView;
   final PlayAlongTraceStore traces;
+  final PlayAlongSessionStore session;
 
   static const listeningVelocity = 0.7;
 
@@ -67,7 +75,14 @@ class PlayAlongController {
     );
     await _showRecent();
     final last = recentStore.songs.firstOrNull;
-    if (last != null && store.state is PlayAlongStoreInitialState) {
+    if (last == null || store.state is! PlayAlongStoreInitialState) {
+      return;
+    }
+    final open = await songRepository.wasOpen();
+    if (open.isFailure) {
+      open.failure.throwError();
+    }
+    if (open.success) {
       await load(last.path);
     }
   }
@@ -215,6 +230,9 @@ class PlayAlongController {
     final kept = {...?place?.parts}
       ..retainAll(song.parts.where(song.isPitched));
     final parts = kept.isEmpty ? _yours(song) : kept;
+    session
+      ..clear()
+      ..paused = false;
     final ready = PlayAlongStoreState.ready(
       path: path,
       song: song,
@@ -491,7 +509,15 @@ class PlayAlongController {
   }
 
   void notePlayed(int note) {
+    if (session.paused) {
+      return;
+    }
     final state = store.state;
+    if (state is PlayAlongStoreReadyState && !state.listening) {
+      session
+        ..struck[note] = cursor.quarters
+        ..started = true;
+    }
     if (_live && state is PlayAlongStoreReadyState && !state.listening) {
       return _strike(state, note);
     }
@@ -508,6 +534,11 @@ class PlayAlongController {
   }
 
   void noteReleased(int note) {
+    if (session.struck.remove(note) case final start?) {
+      session.played.add(
+        PlayedNoteEntity(note: note, start: start, end: cursor.quarters),
+      );
+    }
     final state = store.state;
     if (state is! PlayAlongStoreReadyState ||
         !state.wrongNotes.contains(note)) {
@@ -545,8 +576,13 @@ class PlayAlongController {
 
   // What the microphone hears: kept for the primary, and drawn.
   void heard(List<HeardPitchEntity> pitches) {
-    if (pitches.isEmpty) {
+    if (pitches.isEmpty || session.paused) {
       return;
+    }
+    if (store.state case PlayAlongStoreReadyState(listening: false)) {
+      session
+        ..heard.add((cursor.quarters, pitches))
+        ..started = true;
     }
     traces.recent.add(_midi(primary(pitches)));
     if (traces.recent.length > _recentPitches) {
@@ -559,7 +595,9 @@ class PlayAlongController {
   // dot where the cursor is, at its pitch.
   void sounding(List<HeardPitchEntity> pitches) {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState || !_tracing(state)) {
+    if (state is! PlayAlongStoreReadyState ||
+        !_tracing(state) ||
+        session.paused) {
       return;
     }
     final at = cursor.quarters;
@@ -590,6 +628,52 @@ class PlayAlongController {
         dots: true,
       ),
   ];
+
+  // What was played since the song opened, with the song's notes of the
+  // player's parts over that time.
+  Future<void> exportSession() async {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    final times = [
+      for (final n in session.played) ...[n.start, n.end],
+      for (final (at, _) in session.heard) at,
+    ];
+    final from = times.isEmpty ? 0.0 : times.reduce(math.min);
+    final to = times.isEmpty ? 0.0 : times.reduce(math.max);
+    final timing = state.song.timing;
+    session.failure = null;
+    final result = await sessionExportRepository.export(
+      PlayedSessionEntity(
+        title: state.song.title,
+        description:
+            'Tempo: ${timing.bpm.round()} BPM, ${timing.beatsPerBar} beats '
+            'a bar, at ${(viewStore.state.speed * 100).round()}% speed.',
+        notes: [...session.played],
+        heard: [...session.heard],
+        expected: [
+          for (final n in state.notes)
+            if (state.parts.contains(n.part) && n.end > from && n.start <= to)
+              PlayedNoteEntity(note: n.note, start: n.start, end: n.end),
+        ],
+      ),
+    );
+    if (result.isFailure) {
+      session.failure = result.failure;
+      result.failure.throwError();
+    }
+    session.exported = result.success;
+  }
+
+  Future<void> openExports() async {
+    session.failure = null;
+    final result = await sessionExportRepository.openFolder();
+    if (result.isFailure) {
+      session.failure = result.failure;
+      result.failure.throwError();
+    }
+  }
 
   void _clearTraces() {
     traces.dots.clear();
@@ -692,7 +776,26 @@ class PlayAlongController {
     return released;
   }
 
+  // Pausing stops playback and holds the cursor; nothing played reaches the
+  // song until it goes on. What sounds is let go.
+  List<SongEventEntity> togglePause() {
+    if (session.paused) {
+      session.paused = false;
+      return const [];
+    }
+    final events = stopListening();
+    session.paused = true;
+    return events;
+  }
+
+  // Clears what was drawn and logged while practising.
+  void clearPlayed() {
+    _clearTraces();
+    session.clear();
+  }
+
   List<SongEventEntity> toggleListening() {
+    session.paused = false;
     final state = store.state;
     if (state is PlayAlongStoreReadyState && state.listening) {
       return stopListening();
@@ -708,6 +811,11 @@ class PlayAlongController {
       return const [];
     }
     _keepWhenMoved(state);
+    if (session.paused) {
+      final events = <SongEventEntity>[];
+      _letGo(events, cursor.quarters, all: true);
+      return events;
+    }
     final heard = _heard(state);
     final events = <SongEventEntity>[];
     _letGo(events, cursor.quarters, all: heard == null);
@@ -794,7 +902,18 @@ class PlayAlongController {
   void close() {
     stop();
     _clearTraces();
+    session
+      ..clear()
+      ..paused = false;
     store.state = PlayAlongStoreState.initial();
+    unawaited(_forgetOpen());
+  }
+
+  Future<void> _forgetOpen() async {
+    final result = await songRepository.closed();
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
   }
 
   Future<void> _showRecent() async {

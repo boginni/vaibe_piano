@@ -51,6 +51,14 @@ class _FakeRecentSongsDatasource implements RecentSongsDatasource {
 
   @override
   Future<void> write(List<Map<String, dynamic>> songs) async => saved = songs;
+
+  bool? open;
+
+  @override
+  Future<bool?> readOpen() async => open;
+
+  @override
+  Future<void> writeOpen(bool open) async => this.open = open;
 }
 
 void main() {
@@ -178,4 +186,18 @@ void main() {
       expect(await recentPaths(), ['/b/two.musicxml']);
     },
   );
+
+  test('given nothing kept about the song open '
+      'when asked whether it was open '
+      'then it was, so the latest song opens as before', () async {
+    expect((await repository.wasOpen()).success, isTrue);
+  });
+
+  test('given a song closed '
+      'when asked whether it was open '
+      'then it was not', () async {
+    await repository.closed();
+
+    expect((await repository.wasOpen()).success, isFalse);
+  });
 }

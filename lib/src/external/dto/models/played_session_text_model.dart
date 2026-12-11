@@ -1,3 +1,4 @@
+import '../../../domain/dto/entities/blank_sheet/played_note_entity.dart';
 import '../../../domain/dto/entities/blank_sheet/played_session_entity.dart';
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/note_name.dart';
@@ -9,20 +10,24 @@ abstract final class PlayedSessionTextModel {
 
   static String toText(PlayedSessionEntity session) {
     final out = StringBuffer()
-      ..writeln('Vaibe Piano, blank sheet')
+      ..writeln('Vaibe Piano, ${session.title}')
       ..writeln(
-        'Instrument shown: ${session.instrument.name}. '
-        'Tempo: ${session.bpm} BPM, ${session.beatsPerBar} beats a bar. '
-        'Times are in beats from the start.',
-      )
+        '${session.description} '
+        'Times are in quarter notes from the start.',
+      );
+    if (session.expected.isNotEmpty) {
+      out
+        ..writeln()
+        ..writeln(
+          'Notes of the song to play (start-end: note), '
+          '${session.expected.length}:',
+        );
+      _notes(out, session.expected);
+    }
+    out
       ..writeln()
       ..writeln('Notes played (start-end: note), ${session.notes.length}:');
-    for (final note in session.notes) {
-      out.writeln(
-        '${_beat(note.start)}-${_beat(note.end)}: '
-        '${NoteName.named(note.note, _letters)}',
-      );
-    }
+    _notes(out, session.notes);
     out
       ..writeln()
       ..writeln(
@@ -34,6 +39,15 @@ abstract final class PlayedSessionTextModel {
       out.writeln('${_beat(at)}: ${pitches.map(_pitch).join(', ')}');
     }
     return out.toString();
+  }
+
+  static void _notes(StringBuffer out, List<PlayedNoteEntity> notes) {
+    for (final note in notes) {
+      out.writeln(
+        '${_beat(note.start)}-${_beat(note.end)}: '
+        '${NoteName.named(note.note, _letters)}',
+      );
+    }
   }
 
   static String _beat(double beats) => beats.toStringAsFixed(3);

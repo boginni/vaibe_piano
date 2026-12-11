@@ -2,6 +2,7 @@ import '../instrument_view/instrument_view_enum.dart';
 import 'free_play_view_enum.dart';
 import 'screen_layout_enum.dart';
 import 'sheet_width_enum.dart';
+import '../song_view/lane_label_enum.dart';
 import '../song_view/song_view_enum.dart';
 
 final class ScreenViewEntity {
@@ -14,6 +15,7 @@ final class ScreenViewEntity {
     this.freePlayView = FreePlayViewEnum.rising,
     this.blankSheetNotes = true,
     this.blankSheetDots = true,
+    this.laneLabel = LaneLabelEnum.finger,
   });
 
   final ScreenLayoutEnum layout;
@@ -27,6 +29,7 @@ final class ScreenViewEntity {
   final FreePlayViewEnum freePlayView;
   final bool blankSheetNotes;
   final bool blankSheetDots;
+  final LaneLabelEnum laneLabel;
 
   ScreenViewEntity copyWith({
     ScreenLayoutEnum? layout,
@@ -37,6 +40,7 @@ final class ScreenViewEntity {
     FreePlayViewEnum? freePlayView,
     bool? blankSheetNotes,
     bool? blankSheetDots,
+    LaneLabelEnum? laneLabel,
   }) => ScreenViewEntity(
     layout: layout ?? this.layout,
     songView: songView ?? this.songView,
@@ -46,6 +50,7 @@ final class ScreenViewEntity {
     freePlayView: freePlayView ?? this.freePlayView,
     blankSheetNotes: blankSheetNotes ?? this.blankSheetNotes,
     blankSheetDots: blankSheetDots ?? this.blankSheetDots,
+    laneLabel: laneLabel ?? this.laneLabel,
   );
 
   @override
@@ -58,7 +63,8 @@ final class ScreenViewEntity {
       other.practicePanelOpen == practicePanelOpen &&
       other.freePlayView == freePlayView &&
       other.blankSheetNotes == blankSheetNotes &&
-      other.blankSheetDots == blankSheetDots;
+      other.blankSheetDots == blankSheetDots &&
+      other.laneLabel == laneLabel;
 
   @override
   int get hashCode => Object.hash(
@@ -70,5 +76,6 @@ final class ScreenViewEntity {
     freePlayView,
     blankSheetNotes,
     blankSheetDots,
+    laneLabel,
   );
 }

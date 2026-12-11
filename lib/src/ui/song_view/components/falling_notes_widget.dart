@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -32,6 +34,8 @@ class FallingNotesWidget extends StatefulWidget {
     this.wake,
     this.idle,
     this.markerWidth = 6,
+    this.badge = Colors.black,
+    this.onBadge = Colors.white,
   });
 
   final double Function() now;
@@ -48,6 +52,11 @@ class FallingNotesWidget extends StatefulWidget {
   final Listenable? wake;
   final bool Function()? idle;
   final double markerWidth;
+
+  // A marker's label sits on this, ringed in the note's color, so it reads
+  // whatever that color is.
+  final Color badge;
+  final Color onBadge;
 
   @override
   State<FallingNotesWidget> createState() => _FallingNotesWidgetState();
@@ -153,7 +162,15 @@ class _FallingNotesPainter extends CustomPainter {
           ? span.color.withValues(alpha: 0.35)
           : span.color;
       if (widget.markers) {
-        _paintMarker(canvas, lane, top, bottom, color, span.label);
+        _paintMarker(
+          canvas,
+          lane,
+          top,
+          bottom,
+          color,
+          span.label,
+          faded: span.faded,
+        );
         continue;
       }
       final rect = Rect.fromLTRB(
@@ -168,7 +185,7 @@ class _FallingNotesPainter extends CustomPainter {
       );
       final label = span.label;
       if (label != null && rect.height > 14 && rect.width > 8) {
-        _paintLabel(canvas, rect, label);
+        _paintLabel(canvas, rect, label, span.color, faded: span.faded);
       }
     }
   }
@@ -179,8 +196,9 @@ class _FallingNotesPainter extends CustomPainter {
     double top,
     double bottom,
     Color color,
-    String? label,
-  ) {
+    String? label, {
+    required bool faded,
+  }) {
     final center = lane.left + lane.width / 2;
     final paint = Paint()..color = color;
     canvas.drawRRect(
@@ -195,13 +213,16 @@ class _FallingNotesPainter extends CustomPainter {
       ),
       paint,
     );
+    if (label == null) {
+      return;
+    }
     final text = TextPainter(
       text: TextSpan(
-        text: label ?? '',
-        style: const TextStyle(
-          color: Colors.white,
+        text: label,
+        style: TextStyle(
+          color: faded ? widget.onBadge.withValues(alpha: 0.6) : widget.onBadge,
           fontWeight: FontWeight.w800,
-          fontSize: 24,
+          fontSize: 22,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -214,22 +235,40 @@ class _FallingNotesPainter extends CustomPainter {
             ? top + text.height / 2 + 2
             : bottom - text.height / 2 - 2,
       ),
-      width: text.width + 16,
+      width: math.max(text.width + 16, text.height + 6),
       height: text.height + 6,
     );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(badge, Radius.circular(badge.height / 2)),
-      paint,
+    final shape = RRect.fromRectAndRadius(
+      badge,
+      Radius.circular(badge.height / 2),
     );
+    canvas
+      ..drawRRect(shape, Paint()..color = widget.badge)
+      ..drawRRect(
+        shape.deflate(1.5),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
     text.paint(canvas, badge.center - Offset(text.width / 2, text.height / 2));
   }
 
-  void _paintLabel(Canvas canvas, Rect rect, String label) {
+  void _paintLabel(
+    Canvas canvas,
+    Rect rect,
+    String label,
+    Color color, {
+    required bool faded,
+  }) {
+    final light =
+        !faded &&
+        ThemeData.estimateBrightnessForColor(color) == Brightness.light;
     final text = TextPainter(
       text: TextSpan(
         text: label,
         style: TextStyle(
-          color: Colors.white,
+          color: light ? Colors.black : Colors.white,
           fontWeight: FontWeight.w700,
           fontSize: (rect.width * 0.5).clamp(8.0, 16.0),
         ),

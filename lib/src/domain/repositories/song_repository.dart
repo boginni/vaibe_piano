@@ -11,4 +11,10 @@ abstract interface class SongRepository {
   Future<Result<List<RecentSongEntity>>> recent();
 
   Future<Result<void>> forget(String path);
+
+  // Whether the latest song was left open, to open it again at start.
+  Future<Result<bool>> wasOpen();
+
+  // The song was closed: the app starts without one.
+  Future<Result<void>> closed();
 }

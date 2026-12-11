@@ -38,6 +38,7 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_session_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_trace_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
@@ -99,11 +100,13 @@ void main() {
       FakeSelectionExportRepository(),
       FakeFingeringRepository(),
       FakeSongPlaceRepository(),
+      FakeSessionExportRepository(),
       store: PlayAlongStore(),
       cursor: PlayAlongCursorStore(),
       viewStore: PlayAlongViewStore(),
       recentStore: PlayAlongRecentStore(),
       traces: PlayAlongTraceStore(),
+      session: PlayAlongSessionStore(),
       scoreView: ScoreViewController(
         store: ScoreViewStore(),
         playback: ScorePlaybackStore(),
@@ -587,5 +590,17 @@ void main() {
     expect(views.saved.last.freePlayView, FreePlayViewEnum.sheet);
     expect(controller.blankSheetController.store.running, isTrue);
     expect(controller.blankSheetController.store.struck.keys, [60]);
+  });
+
+  test('given no song open '
+      'when both the rising notes and the sheet are chosen and a key played '
+      'then the sheet writes it and the note rises', () async {
+    await init();
+
+    await controller.setFreePlayView(FreePlayViewEnum.both);
+    controller.pressKey(62);
+
+    expect(controller.blankSheetController.store.struck.keys, [62]);
+    expect(controller.noteTrailStore.notes.map((n) => n.note), contains(62));
   });
 }

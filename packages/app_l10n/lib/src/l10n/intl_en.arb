@@ -415,6 +415,14 @@
   "draw_dots": "Draw dots",
   "export_what_was_played": "Export what was played",
   "saved_to_x": "Saved to {x}",
-  "could_not_export_what_was_played": "Could not export what was played",
-  "@saved_to_x": {"placeholders": {"x": {"type": "String"}}}
+  "@saved_to_x": {"placeholders": {"x": {"type": "String"}}},
+  "pause": "Pause",
+  "go_on": "Go on",
+  "paused": "Paused",
+  "open_the_exports_folder": "Open the exports folder",
+  "could_not_reach_the_exports": "Could not reach the exports folder",
+  "falling_notes_show": "Falling notes show",
+  "finger": "Finger",
+  "note_name": "Note name",
+  "clear_what_was_drawn": "Clear what was drawn and played"
 }

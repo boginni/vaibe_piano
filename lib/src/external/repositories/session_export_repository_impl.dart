@@ -17,11 +17,31 @@ class SessionExportRepositoryImpl implements SessionExportRepository {
       final now = DateTime.now();
       String two(int n) => n.toString().padLeft(2, '0');
       final name =
-          'blank-sheet-${now.year}${two(now.month)}${two(now.day)}-'
+          '${_slug(session.title)}-${now.year}${two(now.month)}${two(now.day)}-'
           '${two(now.hour)}${two(now.minute)}${two(now.second)}.txt';
       return Result.success(
         await datasource.write(name, PlayedSessionTextModel.toText(session)),
       );
+    } catch (e, s) {
+      return Result.failure(SessionExportFailure(e, s));
+    }
+  }
+
+  static String _slug(String title) {
+    final slug = title
+        .toLowerCase()
+        .replaceAll(RegExp('[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    return slug.isEmpty
+        ? 'session'
+        : slug.substring(0, slug.length.clamp(0, 40));
+  }
+
+  @override
+  Future<Result<void>> openFolder() async {
+    try {
+      await datasource.openFolder();
+      return const Result.success(null);
     } catch (e, s) {
       return Result.failure(SessionExportFailure(e, s));
     }

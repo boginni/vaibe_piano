@@ -4,6 +4,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/instrument_v
 import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_layout_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_view_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/shell/sheet_width_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/song_view/lane_label_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/song_view/song_view_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/screen_view_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/screen_view_repository_impl.dart';
@@ -84,5 +85,14 @@ void main() {
     await repository.save(const ScreenViewEntity(practicePanelOpen: true));
 
     expect((await repository.load()).success.practicePanelOpen, isTrue);
+  });
+
+  test('given note names chosen for the falling notes '
+      'when the view is loaded again '
+      'then they show names', () async {
+    const view = ScreenViewEntity(laneLabel: LaneLabelEnum.note);
+    await repository.save(view);
+
+    expect((await repository.load()).success, view);
   });
 }

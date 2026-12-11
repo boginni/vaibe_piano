@@ -85,8 +85,28 @@ class SongRepositoryImpl implements SongRepository {
     }
   }
 
+  @override
+  Future<Result<bool>> wasOpen() async {
+    try {
+      return Result.success(await recentSongs.readOpen() ?? true);
+    } catch (e, s) {
+      return Result.failure(RecentSongsFailure(e, s));
+    }
+  }
+
+  @override
+  Future<Result<void>> closed() async {
+    try {
+      await recentSongs.writeOpen(false);
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(RecentSongsFailure(e, s));
+    }
+  }
+
   Future<Result<void>> _remember(RecentSongEntity song) async {
     try {
+      await recentSongs.writeOpen(true);
       await _write(
         [
           song,

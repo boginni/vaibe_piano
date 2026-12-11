@@ -32,6 +32,19 @@ class BlankSheetStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _paused = false;
+
+  // Whether the player has stopped the sheet: it takes nothing played.
+  bool get paused => _paused;
+
+  set paused(bool value) {
+    if (value == _paused) {
+      return;
+    }
+    _paused = value;
+    notifyListeners();
+  }
+
   String? _exported;
   Failure? _failure;
 

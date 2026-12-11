@@ -161,7 +161,7 @@ void main() {
       final session = exports.exported.single;
       expect(session.notes.single.note, 59);
       expect(session.heard.single.$2.map((p) => p.note), [59, 71]);
-      expect(session.bpm, 120);
+      expect(session.description, contains('120 BPM'));
       expect(store.exported, '/home/exports/session.txt');
     },
   );
@@ -180,5 +180,44 @@ void main() {
     expect(store.played, isEmpty);
     expect(store.heard, isEmpty);
     expect(store.exported, isNull);
+  });
+
+  test(
+    'given a note held '
+    'when the sheet is paused '
+    'then the note is written, the clock stops and new notes are ignored',
+    () {
+      controller
+        ..noteOn(69)
+        ..advance(quarter)
+        ..togglePause();
+
+      expect(store.paused, isTrue);
+      expect(store.running, isFalse);
+      expect(written().single.notes.single.step, 5);
+
+      controller
+        ..noteOn(71)
+        ..heard([pitch(71)])
+        ..advance(quarter);
+      expect(store.running, isFalse);
+      expect(store.struck, isEmpty);
+      expect(store.heard, isEmpty);
+    },
+  );
+
+  test('given a paused sheet '
+      'when it goes on and a note is played '
+      'then the cursor runs again after the last note', () {
+    controller
+      ..noteOn(69)
+      ..advance(quarter)
+      ..togglePause()
+      ..togglePause()
+      ..noteOn(71);
+
+    expect(store.paused, isFalse);
+    expect(store.running, isTrue);
+    expect(cursor.quarters, 1);
   });
 }

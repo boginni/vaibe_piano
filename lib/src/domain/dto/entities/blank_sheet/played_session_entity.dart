@@ -1,22 +1,25 @@
 import '../devices/heard_pitch_entity.dart';
-import '../instrument_view/instrument_view_enum.dart';
 import 'played_note_entity.dart';
 
-// What was played on the blank sheet, to look at outside the app: the notes
-// played, and every reading of the microphone with all it heard, in beats
-// from the start.
+// What was played, to look at outside the app: the notes played, every
+// reading of the microphone with all it heard, and, practising a song, the
+// song's notes the player had to play over that time; in quarter notes from
+// the start.
 final class PlayedSessionEntity {
   const PlayedSessionEntity({
-    required this.instrument,
-    required this.bpm,
-    required this.beatsPerBar,
+    required this.title,
+    required this.description,
     required this.notes,
     required this.heard,
+    this.expected = const [],
   });
 
-  final InstrumentViewEnum instrument;
-  final int bpm;
-  final int beatsPerBar;
+  // What was played on: the blank sheet, or the song's title.
+  final String title;
+
+  // A line on how it was played: the instrument shown, the tempo.
+  final String description;
   final List<PlayedNoteEntity> notes;
   final List<(double, List<HeardPitchEntity>)> heard;
+  final List<PlayedNoteEntity> expected;
 }

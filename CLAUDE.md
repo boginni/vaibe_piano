@@ -57,7 +57,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 271 tests, all passing today
+flutter test                    # 286 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -310,7 +310,11 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `ui/song_view`) use the instrument's lanes (the keys through `PianoKeyLayout`, or,
   for the violin, a column beside the fingerboard with a lane per string, each
   note a thin line with its tape in a large badge, `markers`, on half the
-  piano's time window so notes stand further apart). In playback they are
+  piano's time window so notes stand further apart). The badge is the
+  theme's container color with its text color, ringed in the note's, so it
+  reads whatever the note's color; the lanes show the finger or the note's
+  name (`ScreenViewEntity.laneLabel`, `LaneLabelEnum`, "Falling notes show"
+  in the view panel; on the piano, the name on the bar or nothing). In playback they are
   in their instrument's color; while you practise, your notes are in the hand's
   color (right `primary`, left `secondary`) and the others in their instrument's,
   faded;
@@ -343,8 +347,10 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   per concern: input (the microphone on or off kept between runs,
   `SettingsEntity.microphone`, listening again at start; with it on, a tuner above it, the note heard,
   its frequency and cents off, `MicrophoneTunerComponent` over
-  `MicrophoneTunerStore`, apart so only it redraws; it lists every note
-  sounding, the microphone's, the primary first, and the keys held; and which microphone,
+  `MicrophoneTunerStore`, apart so only it redraws; under it a bar of every note
+  sounding, the microphone's, the primary first, and the keys held, each as
+  wide as its share of their strengths (`HeardPitchEntity.strength`), always
+  drawn, empty in silence, so the card keeps its size; and which microphone,
   `MicrophoneInputStore.selected`), sound (the player's: with a song open, the
   selected instrument's or a custom one, `SoundStore.matching`), with a song open
   your parts (ticked in
@@ -410,8 +416,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `upcoming` (pure, unit-tested); a loop comes round waiting on its first note
   again, the count starting over. Not kept with the song's place.
 - The blank sheet (`ui/blank_sheet`): without a song, the notes played can
-  show on a blank sheet instead of rising (`ScreenViewEntity.freePlayView`,
-  `FreePlayViewEnum`, "Notes played as" in the view panel), the falling notes'
+  show on a blank sheet instead of rising, or on both, the sheet above the
+  rising notes (`ScreenViewEntity.freePlayView`, `FreePlayViewEnum`, "Notes
+  played as" in the view panel), the falling notes'
   equivalent for sheets: the instrument's clefs (`SheetWritingRepository.blank`:
   treble and bass for the piano, treble for the violin, `sheet_music`'s alto
   for the viola) and nothing else. The first note starts a cursor at the
@@ -426,10 +433,15 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   happen on the next frame, only when a chord is done or the sheet needs
   more bars; the clock ticks only while the cursor runs; dots closer than a
   32nd and 3 cents to the last of their note are dropped; and after 32 bars
-  the sheet starts over. Once stopped, "Export what was played"
+  the sheet starts over. Its buttons (pause, export, the exports folder,
+  clear) are always there, disabled until they can act, the same over a
+  song's sheet (`SheetControlsWidget`, `ui/app/widgets`). A pause button (`BlankSheetController.togglePause`,
+  not kept between runs) writes the notes held, stops the cursor and leaves
+  the sheet deaf until it goes on, after the last note. Once stopped, "Export what was played"
   (`SessionExportRepository`) writes the notes and every microphone reading,
   all it heard, as text (`PlayedSessionTextModel`, in letters) to
-  "Vaibe Piano exports" in the home folder, and shows the path.
+  "Vaibe Piano exports" in the home folder, and shows the path; a button
+  opens that folder in the file manager (`xdg-open`, `open`, `explorer`).
 - What you play is drawn on the sheet while you practise
   (`PlayAlongViewStore.trace`, "Draw what I play" in the sheet panel, kept with
   the song's place), whatever the input: every source gives the pitches
@@ -447,6 +459,15 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   (`PlayAlongController.primary`, the rule `PlayAlongRepository.primaryPitch`):
   the one nearest the step's notes or the median of the latest primaries, else
   the strongest; the detection reports every note, the play-along picks.
+- What you play over a song is logged too (`PlayAlongSessionStore`: the
+  notes and every microphone reading, at the cursor, while not in
+  playback; cleared when the song opens or closes) and exported the same
+  way, from the same buttons over the song's sheet
+  (`PlayAlongController.exportSession`), with the song's notes of your
+  parts over that time. There, pause (`togglePause`, through
+  `ShellController.togglePlayAlongPause` so what sounds is let go) stops
+  playback and holds the cursor, the song taking nothing played until it
+  goes on; clear (`clearPlayed`) wipes the dots and the log.
 - Accompaniment: with `accompaniment` on (`PlayAlongViewStore`), `advance` plays
   the notes of the instruments you don't play and, with one hand practised, the
   other hand's (`PlayAlongNoteEntity.right`/`left`), as the cursor passes them, as
@@ -522,7 +543,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   many, following the cursor and the hidden hands, kept with `shared_preferences` (all but the first three
   sit in `PlayAlongViewStore`, set from
   the place when a song opens). Opening a song goes on from there, and the play-along
-  opens the latest recent song when it starts. It is kept from
+  opens the latest recent song when it starts, unless it was closed by hand
+  (`SongRepository.closed`, `wasOpen`). It is kept from
   `PlayAlongController.advance` (a frame, never the notes' path) when practice moves
   to another bar or anything else kept changes, and exactly by `keepPlace` before the
   song closes, another opens or the app quits.

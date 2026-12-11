@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/instrument_view/piano_range.dart';
+import '../../../domain/dto/entities/note_name.dart';
 import '../../../domain/dto/entities/play_along/play_along_note_entity.dart';
+import '../../../domain/dto/entities/song_view/lane_label_enum.dart';
 import '../../../domain/dto/entities/instrument_view/bowed_strings_entity.dart';
 import '../../../domain/dto/entities/instrument_view/violin_position.dart';
 import '../../app/extensions/context_extensions.dart';
@@ -23,6 +25,7 @@ class NoteLanesComponent extends StatelessWidget {
     required this.tunerStore,
     required this.strings,
     required this.noteNames,
+    required this.label,
     this.song,
     this.ahead = 8,
     this.behind = 4,
@@ -41,6 +44,7 @@ class NoteLanesComponent extends StatelessWidget {
 
   bool get violin => strings != null;
   final List<String> noteNames;
+  final LaneLabelEnum label;
   final PlayAlongStoreReadyState? song;
 
   double get _aheadHere => violin ? ahead / 2 : ahead;
@@ -76,6 +80,8 @@ class NoteLanesComponent extends StatelessWidget {
     final colors = context.instrumentColors;
     final primary = context.colorScheme.primary;
     final secondary = context.colorScheme.secondary;
+    final badge = context.colorScheme.surfaceContainerHighest;
+    final onBadge = context.colorScheme.onSurface;
     final song = this.song;
     if (song == null) {
       return FallingNotesWidget(
@@ -97,6 +103,8 @@ class NoteLanesComponent extends StatelessWidget {
         ],
         lane: violin ? _violinLane : _pianoLane,
         guides: violin ? _violinGuides : _pianoGuides,
+        badge: badge,
+        onBadge: onBadge,
       );
     }
     final index = {
@@ -135,11 +143,19 @@ class NoteLanesComponent extends StatelessWidget {
       },
       lane: violin ? _violinLane : _pianoLane,
       guides: violin ? _violinGuides : _pianoGuides,
+      badge: badge,
+      onBadge: onBadge,
     );
   }
 
-  String? _label(int note) =>
-      violin ? ViolinPosition.of(note, strings: strings!)?.label : null;
+  String? _label(int note) => switch (label) {
+    LaneLabelEnum.note => NoteName.named(note, noteNames),
+    LaneLabelEnum.finger when violin => ViolinPosition.of(
+      note,
+      strings: strings!,
+    )?.label,
+    LaneLabelEnum.finger => null,
+  };
 
   static ({double left, double width})? _pianoLane(int note, double width) {
     if (!PianoRange.contains(note)) {

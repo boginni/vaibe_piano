@@ -109,7 +109,7 @@ class BlankSheetController {
 
   // On the notes' path: only notes down, and the clock started.
   void noteOn(int note) {
-    if (store.score == null) {
+    if (store.score == null || store.paused) {
       return;
     }
     if (!store.running) {
@@ -137,6 +137,23 @@ class BlankSheetController {
     }
   }
 
+  // Pausing writes the notes held where the cursor is and stops it; nothing
+  // played reaches the sheet until it goes on, after the last note.
+  void togglePause() {
+    if (store.paused) {
+      store.paused = false;
+      return;
+    }
+    releaseAll();
+    if (store.score case final score?) {
+      _update(_flush(score), score);
+    }
+    store
+      ..running = false
+      ..paused = true;
+    cursor.update(playing: false);
+  }
+
   void _start() {
     final beat = store.started ? store.lastEnd.ceilToDouble() : 0.0;
     store
@@ -148,6 +165,9 @@ class BlankSheetController {
 
   // What the microphone hears: kept for the export, and drawn.
   void heard(List<HeardPitchEntity> pitches) {
+    if (store.paused) {
+      return;
+    }
     if (store.running && pitches.isNotEmpty) {
       store.heard.add((cursor.quarters, pitches));
     }
@@ -158,9 +178,10 @@ class BlankSheetController {
     store.failure = null;
     final result = await exportRepository.export(
       PlayedSessionEntity(
-        instrument: store.instrument,
-        bpm: store.bpm,
-        beatsPerBar: store.beatsPerBar,
+        title: 'blank sheet',
+        description:
+            'Instrument shown: ${store.instrument.name}. '
+            'Tempo: ${store.bpm} BPM, ${store.beatsPerBar} beats a bar.',
         notes: [...store.played],
         heard: [...store.heard],
       ),
@@ -170,6 +191,15 @@ class BlankSheetController {
       result.failure.throwError();
     }
     store.exported = result.success;
+  }
+
+  Future<void> openExports() async {
+    store.failure = null;
+    final result = await exportRepository.openFolder();
+    if (result.isFailure) {
+      store.failure = result.failure;
+      result.failure.throwError();
+    }
   }
 
   // Each pitch sounding, from whatever input, a dot where the cursor is.

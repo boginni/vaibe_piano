@@ -121,22 +121,24 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
         _send(notes.next(frequency), onEvent);
         _onPitch?.call([?_heard(frequency)]);
       } else {
-        final frequencies = [
-          for (final pitch
-              in multiDetector
-                  .detect(window, MicrophoneDatasource.sampleRate, multi)
-                  .pitches)
-            pitch.frequency,
-        ];
-        _sendAll(multiNotes.next(frequencies), onEvent);
-        _onPitch?.call([for (final f in frequencies) ?_heard(f)]);
+        final pitches = multiDetector
+            .detect(window, MicrophoneDatasource.sampleRate, multi)
+            .pitches;
+        _sendAll(
+          multiNotes.next([for (final pitch in pitches) pitch.frequency]),
+          onEvent,
+        );
+        _onPitch?.call([
+          for (final pitch in pitches)
+            ?_heard(pitch.frequency, strength: pitch.strength),
+        ]);
       }
     }
   }
 
   static const _mapper = PitchClassMapper();
 
-  static HeardPitchEntity? _heard(double? frequency) {
+  static HeardPitchEntity? _heard(double? frequency, {double strength = 1}) {
     if (frequency == null || frequency <= 0) {
       return null;
     }
@@ -145,6 +147,7 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
       frequency: frequency,
       note: pitch.midiNumber,
       cents: pitch.centsOffset,
+      strength: strength,
     );
   }
 

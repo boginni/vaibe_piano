@@ -283,5 +283,13 @@
   "draw_dots": "Desenhar pontos",
   "export_what_was_played": "Exportar o que foi tocado",
   "saved_to_x": "Salvo em {x}",
-  "could_not_export_what_was_played": "Não foi possível exportar o que foi tocado"
+  "pause": "Pausar",
+  "go_on": "Continuar",
+  "paused": "Pausada",
+  "open_the_exports_folder": "Abrir a pasta das exportações",
+  "could_not_reach_the_exports": "Não foi possível acessar a pasta das exportações",
+  "falling_notes_show": "As notas que caem mostram",
+  "finger": "Dedo",
+  "note_name": "Nome da nota",
+  "clear_what_was_drawn": "Limpar o que foi desenhado e tocado"
 }

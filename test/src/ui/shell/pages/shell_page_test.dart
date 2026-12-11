@@ -36,6 +36,7 @@ import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
+import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_session_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_trace_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
@@ -93,11 +94,13 @@ void main() {
       FakeSelectionExportRepository(),
       fingerings,
       FakeSongPlaceRepository(),
+      FakeSessionExportRepository(),
       store: PlayAlongStore(),
       cursor: PlayAlongCursorStore(),
       viewStore: PlayAlongViewStore(),
       recentStore: PlayAlongRecentStore(),
       traces: PlayAlongTraceStore(),
+      session: PlayAlongSessionStore(),
       scoreView: ScoreViewController(
         store: ScoreViewStore(),
         playback: ScorePlaybackStore(),
