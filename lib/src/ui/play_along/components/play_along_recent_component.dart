@@ -11,12 +11,14 @@ class PlayAlongRecentComponent extends StatelessWidget {
     required this.onOpenFile,
     required this.onOpen,
     required this.onForget,
+    required this.preview,
   });
 
   final List<RecentSongEntity> recent;
   final VoidCallback onOpenFile;
   final ValueChanged<String> onOpen;
   final ValueChanged<String> onForget;
+  final Widget Function(RecentSongEntity song) preview;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +61,7 @@ class PlayAlongRecentComponent extends StatelessWidget {
             Expanded(
               child: ListView(
                 children: [
-                  for (final song in recent)
+                  for (final song in recent) ...[
                     ListTile(
                       dense: true,
                       leading: const Icon(Icons.music_note_outlined),
@@ -78,6 +80,11 @@ class PlayAlongRecentComponent extends StatelessWidget {
                         onPressed: () => onForget(song.path),
                       ),
                     ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 48, right: 16),
+                      child: preview(song),
+                    ),
+                  ],
                 ],
               ),
             ),

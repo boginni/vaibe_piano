@@ -1,18 +1,20 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_selector/file_selector.dart';
+import 'package:feature_file_picker/feature_file_picker.dart';
 
 class SongFileDatasource {
-  const SongFileDatasource();
+  const SongFileDatasource(this.picker);
+
+  final FilePicker picker;
 
   Future<String?> pick({
     required String label,
     required List<String> extensions,
     String? initialDirectory,
   }) async {
-    final file = await openFile(
-      acceptedTypeGroups: [XTypeGroup(label: label, extensions: extensions)],
+    final file = await picker.pickFile(
+      types: [FileTypeGroupEntity(label: label, extensions: extensions)],
       initialDirectory: initialDirectory,
     );
     return file?.path;

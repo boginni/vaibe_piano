@@ -173,6 +173,7 @@ class ShellRoute extends AppRoute {
           store: settingsStore,
         ),
         blankSheetController: blankSheetController,
+        previewPlayer: AppDependencies.get(),
       ),
     );
   }

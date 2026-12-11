@@ -2,8 +2,10 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:media_playback_components/media_playback_components.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/extensions/picker_texts_extensions.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
@@ -211,6 +213,11 @@ class _ShellPageState extends State<ShellPage> {
               NoteNamingEnum.solfege => l10n.do_re_mi_fa_sol_la_si.split(','),
             };
         return Scaffold(
+          onDrawerChanged: (open) {
+            if (!open) {
+              controller.previewPlayer.stop();
+            }
+          },
           drawer: ValueListenableBuilder(
             valueListenable: playAlong.recentStore,
             builder: (context, recent, child) => PlayAlongRecentComponent(
@@ -218,6 +225,11 @@ class _ShellPageState extends State<ShellPage> {
               onOpenFile: () => controller.openSong(label: l10n.scores),
               onOpen: controller.openRecentSong,
               onForget: playAlong.forget,
+              preview: (song) => MediaPreviewView(
+                media: MediaEntity.ofPath(song.path),
+                controller: controller.previewPlayer,
+                texts: context.mediaPreviewTexts,
+              ),
             ),
           ),
           body: Focus(

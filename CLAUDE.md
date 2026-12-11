@@ -57,7 +57,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 286 tests, all passing today
+flutter test                    # 290 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -538,6 +538,14 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   first, at most 10, a missing file forgotten), kept with `shared_preferences`
   (`RecentSongsDatasource`). The file dialog opens in the latest song's folder. The list is
   in a side drawer (`PlayAlongRecentStore`), opened from the song bar.
+- Previews: a play button under each song of the drawer and of the file dialog, heard
+  without opening the song (music_lib's `MediaPlayerController`, one for the app).
+  `SongFormatReader` turns any `SongFormat` file into notes, so a new format can be
+  previewed too; `PreviewSynthDatasource` plays them on the chosen SoundFont, else the
+  built-in synth. Closing the drawer or the dialog stops it.
+- The file dialog is `feature_support_lib`'s `CustomFilePicker`, drawn by the app
+  (registered in `AppDependencies` with `MediaFilePickerPlugin`), for songs and
+  SoundFonts; its texts are in `picker_texts_extensions.dart`.
 - Where practice was left (`SongPlaceRepository`): per song file, the step waited on,
   the loop, the parts, the hands, the speed, whether note names show, the zoom, one line or
   many, following the cursor and the hidden hands, kept with `shared_preferences` (all but the first three
@@ -594,12 +602,16 @@ CLAUDE.md), as a path dependency:
 | --- | --- |
 | `sheet_music` | the score model, its engraving and `ScoreView` |
 | `music_synth` | instruments as samples per key (`KeySampler`: SoundFont, synth piano), `HeldNoteRecorder`, General MIDI names, the instrument cards |
+| `media_playback_components` | the preview player (`MediaPlayerController`, its engines) and its widgets |
+| `media_file_picker` | the previews in the file dialog (`MediaFilePickerPlugin`) |
 | `pitch_detection` | the pitch of PCM16 audio, its name and MIDI number, notes from it (`PitchNoteTracker`) |
 
 - Change these in `../music_lib`, following its CLAUDE.md (move, don't copy; add
   rather than change). After changing an API, run `flutter analyze` and the tests in
   music_lib and in every app that depends on it (music_transcriber uses
   `music_synth`, violin_app `pitch_detection`).
+- `feature_file_picker` and `feature_custom_file_picker` come the same way from
+  `../feature_support_lib`.
 - What stays here: the live player (`SoloudKeysDatasource`: voices, sustain,
   effects, latency) and the microphone capture (`record`). `music_synth`'s
   `PcmPlayer` renders ~120 ms ahead and only on Linux, too late for a key press.

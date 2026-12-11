@@ -37,7 +37,16 @@ dependencies:
   music_synth:
     path: ../music_lib/packages/music_synth
 
-  file_selector: ^1.1.0
+  media_playback_components:
+    path: ../music_lib/packages/media_playback_components
+  media_file_picker:
+    path: ../music_lib/packages/media_file_picker
+
+  feature_file_picker:
+    path: ../feature_support_lib/packages/feature_file_picker
+  feature_custom_file_picker:
+    path: ../feature_support_lib/packages/feature_custom_file_picker
+
   flutter_soloud: ^5.1.6
   get_it: ^9.2.1
   go_router: ^14.8.1

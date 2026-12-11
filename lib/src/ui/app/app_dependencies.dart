@@ -1,3 +1,7 @@
+import 'package:feature_custom_file_picker/feature_custom_file_picker.dart';
+import 'package:feature_file_picker/feature_file_picker.dart';
+import 'package:media_file_picker/media_file_picker.dart';
+import 'package:media_playback_components/media_playback_components.dart';
 import 'package:music_synth/music_synth.dart';
 import 'package:pitch_detection/pitch_detection.dart';
 import 'package:record/record.dart';
@@ -51,11 +55,14 @@ import '../../external/datasources/soloud_keys_datasource.dart';
 import '../../external/datasources/soloud_percussion_datasource.dart';
 import '../../external/datasources/midi_shortcuts_datasource.dart';
 import '../../external/datasources/recent_songs_datasource.dart';
+import '../../external/datasources/preview_synth_datasource.dart';
 import '../../external/datasources/song_file_datasource.dart';
 import '../../external/datasources/sound_font_file_datasource.dart';
 import '../../external/datasources/soundfont_datasource.dart';
 import '../../external/dto/models/song_formats/music_xml_song_format.dart';
 import '../../external/dto/models/song_formats/sheet_json_song_format.dart';
+import '../../external/dto/models/song_formats/song_format.dart';
+import '../../external/dto/models/song_formats/song_format_reader.dart';
 import '../../external/repositories/midi_shortcut_repository_impl.dart';
 import '../../external/repositories/audio_output_repository_impl.dart';
 import '../../external/repositories/metronome_repository_impl.dart';
@@ -65,9 +72,16 @@ import '../../external/repositories/synth_repository_impl.dart';
 import '../../external/repositories/play_along_repository_impl.dart';
 import '../../external/repositories/song_repository_impl.dart';
 import '../../external/repositories/sound_repository_impl.dart';
+import 'app_routes.dart';
+import 'extensions/picker_texts_extensions.dart';
 
 class AppDependencies {
   static final GetIt _app = GetIt.asNewInstance();
+
+  static const _songFormats = <SongFormat>[
+    MusicXmlSongFormat(),
+    SheetJsonSongFormat(),
+  ];
 
   static void init() {
     _init(_app);
@@ -78,8 +92,46 @@ class AppDependencies {
     i.registerLazySingleton(() => SoloudKeysDatasource(SoLoud.instance));
     i.registerLazySingleton(() => SoloudPercussionDatasource(SoLoud.instance));
 
+    i.registerLazySingleton(AppRoutes.new);
+
+    i.registerLazySingleton<FilePicker>(
+      () => CustomFilePicker(
+        navigatorKey: i.get<AppRoutes>().navigatorKey,
+        texts: (context) => context.filePickerTexts,
+        plugins: [
+          MediaFilePickerPlugin(
+            player: i.get(),
+            texts: (context) => context.mediaPreviewTexts,
+          ),
+        ],
+      ),
+    );
+
+    i.registerLazySingleton(() => PreviewSynthDatasource(i.get()));
+    i.registerLazySingleton(
+      () => MediaPlayerController(
+        store: MediaPlayerStore(),
+        engines: [
+          SynthMediaEngine(
+            // Looked up when a song is played: the picker these datasources
+            // need is the one this player is in.
+            synth: () => i.get<PreviewSynthDatasource>().open(),
+            player: SongPlayer(PcmPlayer(SoLoudAudioOutput(SoLoud.instance))),
+            readers: [
+              SongFormatReader(
+                (path) => i.get<SongFileDatasource>().read(path),
+                _songFormats,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
     i.registerLazySingleton(SoundFontDatasource.new);
-    i.registerFactory(() => SoundFontFileDatasource(SharedPreferencesAsync()));
+    i.registerFactory(
+      () => SoundFontFileDatasource(SharedPreferencesAsync(), i.get()),
+    );
 
     i.registerFactory<KeySampler>(() => const SimpleKeySampler());
 
@@ -122,13 +174,10 @@ class AppDependencies {
       () => MetronomeRepositoryImpl(i.get()),
     );
 
-    i.registerFactory(() => const SongFileDatasource());
+    i.registerFactory(() => SongFileDatasource(i.get()));
     i.registerFactory(() => RecentSongsDatasource(SharedPreferencesAsync()));
     i.registerFactory<SongRepository>(
-      () => SongRepositoryImpl(i.get(), i.get(), const [
-        MusicXmlSongFormat(),
-        SheetJsonSongFormat(),
-      ]),
+      () => SongRepositoryImpl(i.get(), i.get(), _songFormats),
     );
 
     i.registerFactory(() => MidiShortcutsDatasource(SharedPreferencesAsync()));

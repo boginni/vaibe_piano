@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'src/ui/app/app_dependencies.dart';
-import 'src/ui/app/app_routes.dart';
 import 'src/ui/app/app_widget.dart';
 import 'src/ui/app/controllers/app_controller.dart';
 
@@ -17,7 +16,7 @@ void main() {
         AppDependencies.get(),
         AppDependencies.get(),
         AppDependencies.get(),
-        appRoutes: AppRoutes(),
+        appRoutes: AppDependencies.get(),
       ),
     ),
   );

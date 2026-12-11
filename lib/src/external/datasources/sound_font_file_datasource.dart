@@ -1,19 +1,20 @@
 import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
+import 'package:feature_file_picker/feature_file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SoundFontFileDatasource {
-  const SoundFontFileDatasource(this.preferences);
+  const SoundFontFileDatasource(this.preferences, this.picker);
 
   static const _key = 'sound_font_path';
 
   final SharedPreferencesAsync preferences;
+  final FilePicker picker;
 
   Future<String?> pick({required String label}) async {
-    final file = await openFile(
-      acceptedTypeGroups: [
-        XTypeGroup(label: label, extensions: const ['sf2']),
+    final file = await picker.pickFile(
+      types: [
+        FileTypeGroupEntity(label: label, extensions: const ['sf2']),
       ],
       initialDirectory: _folder(await read()),
     );

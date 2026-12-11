@@ -2,6 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:media_playback_components/media_playback_components.dart';
 import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_controller.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_cursor_store.dart';
@@ -56,6 +57,7 @@ import 'package:vaibe_piano/src/ui/practice/controllers/practice_controller.dart
 import 'package:vaibe_piano/src/ui/play_along/components/play_along_sheet_component.dart';
 
 import '../../../fakes/fake_repositories.dart';
+import '../../../fakes/fake_media_engine.dart';
 import '../../../fixtures/song_fixture.dart';
 
 void main() {
@@ -66,6 +68,8 @@ void main() {
   late FakeFingeringRepository fingerings;
   late FakeScreenViewRepository views;
   late FakeSettingsRepository settingsRepository;
+  late MediaPlayerStore previews;
+  late FakeMediaEngine previewEngine;
 
   Future<void> pumpPage(
     WidgetTester tester, {
@@ -120,6 +124,10 @@ void main() {
             store: ShellStore(),
             heldNotesStore: HeldNotesStore(),
             keysHeldStore: KeysHeldStore(),
+            previewPlayer: MediaPlayerController(
+              store: previews = MediaPlayerStore(),
+              engines: [previewEngine = FakeMediaEngine()],
+            ),
             blankSheetController: BlankSheetController(
               const SheetWritingRepositoryImpl(),
               FakeSessionExportRepository(),
@@ -490,6 +498,41 @@ void main() {
     expect(songs.loaded, ['/songs/sheet.json', '/songs/sheet.json']);
     expect(find.text('Fixture'), findsOneWidget);
     expect(find.byType(Drawer), findsNothing);
+  });
+
+  testWidgets('given a recent song '
+      'when its preview is played and the drawer closed '
+      'then it plays without opening the song, and stops', (tester) async {
+    await pumpPage(tester);
+    songs
+      ..recentSongs = [
+        RecentSongEntity(
+          path: '/songs/sheet.json',
+          title: 'Fixture',
+          openedAt: DateTime(2026),
+        ),
+      ]
+      ..picked = const Result.success('/songs/sheet.json')
+      ..song = Result.success(songFixture());
+    await tester.tap(find.byTooltip('Open a song'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byTooltip('Close the song'));
+    await tester.pumpAndSettle();
+    songs.loaded.clear();
+    await tester.tap(find.byTooltip('Recent songs'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Play a preview'));
+    await tester.pump();
+    expect(previewEngine.opened, ['/songs/sheet.json']);
+    expect(previews.playing, isTrue);
+    expect(songs.loaded, isEmpty);
+
+    await tester.tapAt(const Offset(1500, 450));
+    await tester.pumpAndSettle();
+    expect(find.byType(Drawer), findsNothing);
+    expect(previews.media, isNull);
   });
 
   testWidgets('given the settings open '

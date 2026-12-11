@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:feature_file_picker/feature_file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vaibe_piano/src/domain/failures/song_failure.dart';
@@ -13,6 +14,9 @@ import 'package:vaibe_piano/src/external/repositories/song_repository_impl.dart'
 import '../../fixtures/music_xml_fixture.dart';
 
 class _FakeSongFileDatasource implements SongFileDatasource {
+  @override
+  FilePicker get picker => throw UnimplementedError();
+
   List<String>? offered;
   String? openedIn;
   final Set<String> missing = {};

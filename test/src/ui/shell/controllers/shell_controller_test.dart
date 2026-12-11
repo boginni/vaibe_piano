@@ -1,5 +1,6 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:media_playback_components/media_playback_components.dart';
 import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_controller.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_cursor_store.dart';
@@ -117,6 +118,10 @@ void main() {
       store: ShellStore(),
       heldNotesStore: heldNotes,
       keysHeldStore: KeysHeldStore(),
+      previewPlayer: MediaPlayerController(
+        store: MediaPlayerStore(),
+        engines: const [],
+      ),
       blankSheetController: BlankSheetController(
         const SheetWritingRepositoryImpl(),
         FakeSessionExportRepository(),

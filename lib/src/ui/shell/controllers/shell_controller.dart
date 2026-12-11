@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:media_playback_components/media_playback_components.dart';
+
 import '../../../domain/dto/entities/song_view/lane_label_enum.dart';
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
@@ -55,6 +57,7 @@ class ShellController {
     required this.practiceController,
     required this.settingsController,
     required this.blankSheetController,
+    required this.previewPlayer,
   });
 
   static const double pointerVelocity = 0.75;
@@ -76,6 +79,7 @@ class ShellController {
   final PracticeController practiceController;
   final SettingsController settingsController;
   final BlankSheetController blankSheetController;
+  final MediaPlayerController previewPlayer;
 
   Future<void> init({
     required List<String> letterNames,
