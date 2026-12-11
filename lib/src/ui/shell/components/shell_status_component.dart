@@ -1,7 +1,6 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
 import '../../../domain/dto/entities/shell/screen_layout_enum.dart';
 import '../../devices/controllers/microphone_input_store.dart';
 import '../../devices/controllers/midi_input_store.dart';
@@ -66,7 +65,7 @@ class ShellStatusComponent extends StatelessWidget {
                 if (microphoneInputStore.listening)
                   l10n.play_near_the_microphone,
                 if (shellStore.view.layout != ScreenLayoutEnum.song)
-                  shellStore.view.instrumentView == InstrumentViewEnum.violin
+                  shellStore.view.instrumentView.strings != null
                       ? l10n.click_the_strings_on_the_left
                       : l10n.click_the_keys_below,
                 l10n.use_a_on_your_computer_keyboard,

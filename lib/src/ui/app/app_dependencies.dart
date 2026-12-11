@@ -6,12 +6,17 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../domain/repositories/screen_view_repository.dart';
+import '../../domain/repositories/session_export_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
+import '../../domain/repositories/sheet_writing_repository.dart';
+import '../../external/datasources/session_export_datasource.dart';
 import '../../external/datasources/screen_view_datasource.dart';
 import '../../external/datasources/settings_datasource.dart';
 import '../../external/datasources/audio_output_choice_datasource.dart';
 import '../../external/repositories/screen_view_repository_impl.dart';
+import '../../external/repositories/session_export_repository_impl.dart';
 import '../../external/repositories/settings_repository_impl.dart';
+import '../../external/repositories/sheet_writing_repository_impl.dart';
 import '../../domain/repositories/song_place_repository.dart';
 import '../../external/datasources/song_places_datasource.dart';
 import '../../external/repositories/song_place_repository_impl.dart';
@@ -108,6 +113,7 @@ class AppDependencies {
       () => MicrophoneInputRepositoryImpl(
         i.get(),
         const PitchDetector(),
+        const MultiPitchDetector(),
         PitchSettingsDatasource(SharedPreferencesAsync()),
       ),
     );
@@ -166,6 +172,12 @@ class AppDependencies {
     );
 
     i.registerLazySingleton<PlayAlongRepository>(PlayAlongRepositoryImpl.new);
+    i.registerFactory<SheetWritingRepository>(
+      () => const SheetWritingRepositoryImpl(),
+    );
+    i.registerFactory<SessionExportRepository>(
+      () => const SessionExportRepositoryImpl(SessionExportDatasource()),
+    );
   }
 
   static T get<T extends Object>() => _app.get<T>();

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../../domain/dto/entities/play_along/play_along_note_entity.dart';
 import '../../domain/dto/entities/play_along/play_along_step_entity.dart';
@@ -120,6 +122,31 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       _passed++;
     }
     return missed;
+  }
+
+  @override
+  int primaryPitch(
+    List<double> pitches, {
+    required Set<int> expected,
+    double? recent,
+  }) {
+    final targets = [for (final note in expected) note.toDouble(), ?recent];
+    if (targets.isEmpty || pitches.length < 2) {
+      return 0;
+    }
+    var best = 0;
+    var nearest = double.infinity;
+    for (final (i, pitch) in pitches.indexed) {
+      var distance = double.infinity;
+      for (final target in targets) {
+        distance = math.min(distance, (pitch - target).abs());
+      }
+      if (distance < nearest) {
+        best = i;
+        nearest = distance;
+      }
+    }
+    return best;
   }
 
   @override

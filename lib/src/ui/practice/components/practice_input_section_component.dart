@@ -79,7 +79,7 @@ class PracticeInputSectionComponent extends StatelessWidget {
                   ListenableBuilder(
                     listenable: tunerStore,
                     builder: (context, child) => MicrophoneTunerComponent(
-                      pitch: tunerStore.pitch,
+                      pitches: tunerStore.pitches,
                       noteNames: noteNames,
                     ),
                   ),

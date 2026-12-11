@@ -27,6 +27,9 @@ class SettingsController {
   Future<void> setNaming(NoteNamingEnum naming) =>
       _save(settings.copyWith(naming: naming));
 
+  Future<void> setMicrophone(bool listening) =>
+      _save(settings.copyWith(microphone: listening));
+
   Future<void> _save(SettingsEntity changed) async {
     final saved = await repository.save(changed);
     if (saved.isFailure) {

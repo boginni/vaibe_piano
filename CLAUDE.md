@@ -57,7 +57,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 233 tests, all passing today
+flutter test                    # 271 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -281,7 +281,10 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   pitch is found and cleaned (`PitchSettingsEntity`: McLeod or the original
   autocorrelation, a clarity floor, a gate relative to the loudest lately,
   jumps taken once several readings agree, a running median; `pitch_detection`'s
-  `PitchReadingFilter`) is set under the microphone ("Pitch detection") and kept
+  `PitchReadingFilter`; or several notes at once, `PitchSettingsEntity.maxNotes`,
+  by `MultiPitchDetector` on twice the window and `MultiPitchNoteTracker`, each
+  note started and let go on its own, the pitch handler given every pitch heard,
+  strongest first) is set under the microphone ("Pitch detection") and kept
   with `shared_preferences` (`PitchSettingsDatasource`). The input, the sound, the
   instrument view and the play-along never know about each other: a new input, sound,
   view or song view plugs in at `ShellController` and `ShellPage` alone, and
@@ -291,7 +294,11 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   the song only, or the instrument only (`ScreenLayoutEnum`), arranged by
   `ShellLayoutComponent`; the song shown as the sheet, notes falling onto the
   instrument, or both (`SongViewEnum`); the instrument drawn as a piano keyboard
-  along the bottom or a violin fingerboard down the left (`InstrumentViewEnum`,
+  along the bottom or a violin's or a viola's fingerboard down the left
+  (`InstrumentViewEnum`, its `strings` a `BowedStringsEntity`: the open strings
+  and the sizes, the viola's C G D A on a neck 16% larger every way, drawn at
+  the violin's scale in a column as much wider; everything drawn for the
+  violin takes one,
   `ViolinFingerboardWidget`, under `instrument_view/violin/` as the piano's
   are under `instrument_view/piano/`, each with its store (`PianoStore`,
   `ViolinStore`: the pointers down, the violin's zoom and width): first position, `ViolinPosition`, the tapes 0, L1, 1,
@@ -331,10 +338,13 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   inline: volume across the top, the others a row each with a line saying what it
   does, pitch bend upright beside them, and a button that sounds a chord on that
   channel while held (`SoundController.preview`). The **practice panel** on the right
-  (`ShellStore.practicePanelOpen`), one `ShellPanelSectionComponent`
-  per concern: input (with the microphone on, a tuner above it, the note heard,
+  (`ShellStore.practicePanelOpen`, kept with the layout as
+  `ScreenViewEntity.practicePanelOpen`), one `ShellPanelSectionComponent`
+  per concern: input (the microphone on or off kept between runs,
+  `SettingsEntity.microphone`, listening again at start; with it on, a tuner above it, the note heard,
   its frequency and cents off, `MicrophoneTunerComponent` over
-  `MicrophoneTunerStore`, apart so only it redraws; and which microphone,
+  `MicrophoneTunerStore`, apart so only it redraws; it lists every note
+  sounding, the microphone's, the primary first, and the keys held; and which microphone,
   `MicrophoneInputStore.selected`), sound (the player's: with a song open, the
   selected instrument's or a custom one, `SoundStore.matching`), with a song open
   your parts (ticked in
@@ -399,17 +409,44 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   The rules are `PlayAlongRepository.startLive`, `strike`, `pass` and
   `upcoming` (pure, unit-tested); a loop comes round waiting on its first note
   again, the count starting over. Not kept with the song's place.
+- The blank sheet (`ui/blank_sheet`): without a song, the notes played can
+  show on a blank sheet instead of rising (`ScreenViewEntity.freePlayView`,
+  `FreePlayViewEnum`, "Notes played as" in the view panel), the falling notes'
+  equivalent for sheets: the instrument's clefs (`SheetWritingRepository.blank`:
+  treble and bass for the piano, treble for the violin, `sheet_music`'s alto
+  for the viola) and nothing else. The first note starts a cursor at the
+  metronome's tempo (taken while the sheet is blank); after two bars of
+  silence it stops, and the next note goes on after the last. Notes from any
+  input are written once let go (`blankSheetNotes`, "Write notes"): rounded to
+  sixteenths, split at bar lines into tied values, a chord's notes on their
+  staves, cut where the next note on the staff starts, accidentals once per
+  bar (`SheetWritingRepositoryImpl`, pure, unit-tested); and the pitches
+  sounding are drawn as dots (`blankSheetDots`, "Draw dots"). Kept cheap:
+  the notes' path only records notes down and up; writing and laying out
+  happen on the next frame, only when a chord is done or the sheet needs
+  more bars; the clock ticks only while the cursor runs; dots closer than a
+  32nd and 3 cents to the last of their note are dropped; and after 32 bars
+  the sheet starts over. Once stopped, "Export what was played"
+  (`SessionExportRepository`) writes the notes and every microphone reading,
+  all it heard, as text (`PlayedSessionTextModel`, in letters) to
+  "Vaibe Piano exports" in the home folder, and shows the path.
 - What you play is drawn on the sheet while you practise
   (`PlayAlongViewStore.trace`, "Draw what I play" in the sheet panel, kept with
-  the song's place): one line through the notes played, from each one struck
-  to the next, ended by more than a beat of silence (a note held under the
-  line's goes on as its own stroke), on the staff of your first part, at the
-  pitch the microphone hears (`PlayAlongController.heard`), each point at its
-  pitch, linear between the notes' places on the staff
-  (`ScoreTracePlacementEnum.pitch`), joined by straight lines. The strokes are `sheet_music`'s
-  `ScoreTraceEntity`, kept in `PlayAlongTraceStore` (its `sheet`, a
-  `ScoreTraceStore` the sheet repaints from alone, like the cursor), stretched
-  to the cursor each frame, and cleared when practice starts again.
+  the song's place), whatever the input: every source gives the pitches
+  sounding as `HeardPitchEntity`s, and the drawing sees only those
+  (`PlayAlongController.sounding`). The microphone gives every pitch of each
+  window (`heard`); MIDI, the computer keyboard and the mouse, the notes held
+  on a key (`KeysHeldStore`, the shell's), at their exact pitch each frame
+  (`ShellController.advancePlayAlong`). Each pitch is drawn raw, a soft dot where the cursor is, at its exact pitch
+  (`ScoreTracePlacementEnum.pitch`), nothing joining them; a trace per nearest
+  note, so each goes on the staff that note is written on (`sheet_music`'s
+  `ScoreTraceEntity.dots`). They are kept in `PlayAlongTraceStore` (its `sheet`,
+  a `ScoreTraceStore` the sheet repaints from alone, like the cursor) and
+  cleared when practice starts again.
+  Of the pitches heard together, the tuner shows the primary
+  (`PlayAlongController.primary`, the rule `PlayAlongRepository.primaryPitch`):
+  the one nearest the step's notes or the median of the latest primaries, else
+  the strongest; the detection reports every note, the play-along picks.
 - Accompaniment: with `accompaniment` on (`PlayAlongViewStore`), `advance` plays
   the notes of the instruments you don't play and, with one hand practised, the
   other hand's (`PlayAlongNoteEntity.right`/`left`), as the cursor passes them, as

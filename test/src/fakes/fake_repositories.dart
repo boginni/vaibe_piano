@@ -1,4 +1,6 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/blank_sheet/played_session_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/session_export_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_place_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/song_place_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/fingering_request_mode_enum.dart';
@@ -217,6 +219,13 @@ class FakeSongRepository implements SongRepository {
 }
 
 class FakePlayAlongRepository implements PlayAlongRepository {
+  @override
+  int primaryPitch(
+    List<double> pitches, {
+    required Set<int> expected,
+    double? recent,
+  }) => 0;
+
   final List<int> played = [];
   bool started = false;
 
@@ -432,7 +441,7 @@ class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
   Result<void> started = const Result.success();
   int stops = 0;
 
-  void Function(HeardPitchEntity? pitch)? onPitch;
+  void Function(List<HeardPitchEntity> pitches)? onPitch;
   MicrophoneEntity? device;
   List<MicrophoneEntity> microphones = const [
     MicrophoneEntity(id: 'built-in', name: 'Built-in microphone'),
@@ -447,7 +456,7 @@ class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
   Future<Result<void>> watch({
     MicrophoneEntity? device,
     required void Function(MidiEvent event) onEvent,
-    required void Function(HeardPitchEntity? pitch) onPitch,
+    required void Function(List<HeardPitchEntity> pitches) onPitch,
     required void Function(Failure failure) onFailure,
   }) async {
     this.device = device;
@@ -478,5 +487,16 @@ class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
   Future<Result<void>> savePitchSettings(PitchSettingsEntity settings) async {
     kept = settings;
     return const Result.success();
+  }
+}
+
+class FakeSessionExportRepository implements SessionExportRepository {
+  final List<PlayedSessionEntity> exported = [];
+  Result<String> result = const Result.success('/home/exports/session.txt');
+
+  @override
+  Future<Result<String>> export(PlayedSessionEntity session) async {
+    exported.add(session);
+    return result;
   }
 }

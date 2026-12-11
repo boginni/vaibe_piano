@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import '../../../domain/dto/entities/shell/free_play_view_enum.dart';
 import '../../../domain/dto/entities/shell/screen_layout_enum.dart';
 import '../../../domain/dto/entities/shell/screen_view_entity.dart';
 import '../../../domain/dto/entities/song_view/song_view_enum.dart';
@@ -26,7 +29,9 @@ import '../../practice/controllers/practice_controller.dart';
 import '../../settings/controllers/settings_controller.dart';
 import '../../instrument_view/piano/controllers/piano_store.dart';
 import '../../instrument_view/violin/controllers/violin_store.dart';
+import '../../blank_sheet/controllers/blank_sheet_controller.dart';
 import 'held_notes_store.dart';
+import 'keys_held_store.dart';
 import 'note_trail_store.dart';
 import 'shell_store.dart';
 
@@ -35,6 +40,7 @@ class ShellController {
     this.viewRepository, {
     required this.store,
     required this.heldNotesStore,
+    required this.keysHeldStore,
     required this.noteTrailStore,
     required this.pianoStore,
     required this.violinStore,
@@ -47,6 +53,7 @@ class ShellController {
     required this.midiShortcutsController,
     required this.practiceController,
     required this.settingsController,
+    required this.blankSheetController,
   });
 
   static const double pointerVelocity = 0.75;
@@ -54,6 +61,7 @@ class ShellController {
   final ScreenViewRepository viewRepository;
   final ShellStore store;
   final HeldNotesStore heldNotesStore;
+  final KeysHeldStore keysHeldStore;
   final NoteTrailStore noteTrailStore;
   final PianoStore pianoStore;
   final ViolinStore violinStore;
@@ -66,6 +74,7 @@ class ShellController {
   final MidiShortcutsController midiShortcutsController;
   final PracticeController practiceController;
   final SettingsController settingsController;
+  final BlankSheetController blankSheetController;
 
   Future<void> init({
     required List<String> letterNames,
@@ -84,6 +93,10 @@ class ShellController {
       _initSettings(),
     ]);
     await _useSongInstruments();
+    _openBlankSheet();
+    if (settingsController.settings.microphone) {
+      await _listen(true);
+    }
   }
 
   Future<void> _useSongInstruments() async {
@@ -141,6 +154,9 @@ class ShellController {
   void releaseAll() {
     soundController.releaseAll();
     heldNotesStore.state = const HeldNotesStoreState();
+    keysHeldStore.notes.clear();
+    blankSheetController.releaseAll();
+    microphoneInputController.showKeys(const []);
     final now = noteTrailStore.now;
     for (final entry in noteTrailStore.notes) {
       entry.end ??= now;
@@ -149,7 +165,13 @@ class ShellController {
 
   void play(MidiEvent event, {bool sound = true}) {
     _perform(SynthChannelEntity.input, event, sound: sound);
+    final blank = _blankSheetShown;
     switch (event) {
+      case NoteOn(:final note) when blank:
+        _keepBlankSheetTempo();
+        blankSheetController.noteOn(note);
+      case NoteOff(:final note) when blank:
+        blankSheetController.noteOff(note);
       case NoteOn(:final note):
         playAlongController.notePlayed(note);
       case NoteOff(:final note):
@@ -158,9 +180,94 @@ class ShellController {
     }
   }
 
+  bool get _blankSheetShown =>
+      store.view.freePlayView == FreePlayViewEnum.sheet &&
+      playAlongController.store.state is PlayAlongStoreInitialState;
+
+  void _keepBlankSheetTempo() {
+    final settings = metronomeController.store.settings;
+    blankSheetController.setTempo(
+      bpm: settings.bpm,
+      beatsPerBar: settings.beatsPerBar,
+    );
+  }
+
+  void _openBlankSheet() {
+    final settings = metronomeController.store.settings;
+    blankSheetController
+      ..setOptions(
+        notes: store.view.blankSheetNotes,
+        dots: store.view.blankSheetDots,
+      )
+      ..open(
+        store.view.instrumentView,
+        bpm: settings.bpm,
+        beatsPerBar: settings.beatsPerBar,
+      );
+  }
+
+  void clearBlankSheet() => _openBlankSheet();
+
+  // What the microphone hears: the song's, or the blank sheet's while shown.
+  void _heard(List<HeardPitchEntity> pitches) {
+    playAlongController.heard(pitches);
+    if (_blankSheetShown) {
+      blankSheetController.heard(pitches);
+    }
+  }
+
+  void advanceBlankSheet(Duration by) {
+    blankSheetController.advance(by);
+    if (keysHeldStore.notes.isNotEmpty) {
+      blankSheetController.sounding(_keysSounding());
+    }
+  }
+
+  List<HeardPitchEntity> _keysSounding() => [
+    for (final note in keysHeldStore.notes)
+      HeardPitchEntity(
+        frequency: 440 * math.pow(2, (note - 69) / 12).toDouble(),
+        note: note,
+        cents: 0,
+      ),
+  ];
+
+  Future<void> setFreePlayView(FreePlayViewEnum view) async {
+    releaseAll();
+    await _setView(store.view.copyWith(freePlayView: view));
+    _openBlankSheet();
+  }
+
+  Future<void> setBlankSheetNotes(bool on) async {
+    await _setView(store.view.copyWith(blankSheetNotes: on));
+    blankSheetController.setOptions(notes: on, dots: store.view.blankSheetDots);
+  }
+
+  Future<void> setBlankSheetDots(bool on) async {
+    await _setView(store.view.copyWith(blankSheetDots: on));
+    blankSheetController.setOptions(
+      notes: store.view.blankSheetNotes,
+      dots: on,
+    );
+  }
+
   void _playMidi(MidiEvent event) {
     if (!midiShortcutsController.handle(event, _shortcut)) {
-      play(event);
+      _playKey(event);
+    }
+  }
+
+  void _playKey(MidiEvent event) {
+    switch (event) {
+      case NoteOn(:final note):
+        keysHeldStore.notes.add(note);
+      case NoteOff(:final note):
+        keysHeldStore.notes.remove(note);
+      default:
+    }
+    play(event);
+    if (event is NoteOn || event is NoteOff) {
+      microphoneInputController.showKeys(keysHeldStore.notes);
     }
   }
 
@@ -170,10 +277,16 @@ class ShellController {
     }
   }
 
-  Future<void> setMicrophone({required bool listening}) => listening
+  Future<void> setMicrophone({required bool listening}) async {
+    await _listen(listening);
+    await settingsController.setMicrophone(listening);
+  }
+
+  Future<void> _listen(bool listening) => listening
       ? microphoneInputController.start(
           onEvent: _playMicrophone,
-          onPitch: playAlongController.heard,
+          onPitch: _heard,
+          primary: playAlongController.primary,
         )
       : microphoneInputController.stop();
 
@@ -181,16 +294,17 @@ class ShellController {
       microphoneInputController.select(
         microphone,
         onEvent: _playMicrophone,
-        onPitch: playAlongController.heard,
+        onPitch: _heard,
+        primary: playAlongController.primary,
       );
 
   void _shortcut(MidiShortcutEnum shortcut) => switch (shortcut) {
     MidiShortcutEnum.startOver => playAlongController.startOver(),
   };
 
-  void pressKey(int note) => play(NoteOn(note, pointerVelocity));
+  void pressKey(int note) => _playKey(NoteOn(note, pointerVelocity));
 
-  void releaseKey(int note) => play(NoteOff(note));
+  void releaseKey(int note) => _playKey(NoteOff(note));
 
   void setPedal({required bool pressed}) =>
       play(SustainPedal(pressed: pressed));
@@ -198,6 +312,9 @@ class ShellController {
   void advancePlayAlong(Duration by) {
     final from = playAlongController.cursor.quarters;
     _performAll(playAlongController.advance(by));
+    if (keysHeldStore.notes.isNotEmpty) {
+      playAlongController.sounding(_keysSounding());
+    }
     final to = playAlongController.cursor.quarters;
     if (to > from) {
       metronomeController.clickStepsBetween(from, to);
@@ -310,8 +427,9 @@ class ShellController {
 
   void toggleSheetPanel() => store.sheetPanelOpen = !store.sheetPanelOpen;
 
-  void togglePracticePanel() =>
-      store.practicePanelOpen = !store.practicePanelOpen;
+  Future<void> togglePracticePanel() => _setView(
+    store.view.copyWith(practicePanelOpen: !store.view.practicePanelOpen),
+  );
 
   void togglePlaybackPanel() =>
       store.playbackPanelOpen = !store.playbackPanelOpen;
@@ -325,8 +443,11 @@ class ShellController {
   Future<void> setSheetWidth(SheetWidthEnum sheetWidth) =>
       _setView(store.view.copyWith(sheetWidth: sheetWidth));
 
-  Future<void> setInstrumentView(InstrumentViewEnum instrumentView) =>
-      _setView(store.view.copyWith(instrumentView: instrumentView));
+  Future<void> setInstrumentView(InstrumentViewEnum instrumentView) async {
+    await _setView(store.view.copyWith(instrumentView: instrumentView));
+    releaseAll();
+    _openBlankSheet();
+  }
 
   Future<void> _setView(ScreenViewEntity view) async {
     store.view = view;

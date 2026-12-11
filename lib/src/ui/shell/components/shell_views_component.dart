@@ -79,6 +79,11 @@ class ShellViewsComponent extends StatelessWidget {
                 icon: const Icon(Icons.straighten),
                 label: Text(l10n.violin),
               ),
+              ButtonSegment(
+                value: InstrumentViewEnum.viola,
+                icon: const Icon(Icons.straighten),
+                label: Text(l10n.viola),
+              ),
             ],
             selected: {instrumentView},
             onSelectionChanged: (s) => onInstrumentView(s.first),

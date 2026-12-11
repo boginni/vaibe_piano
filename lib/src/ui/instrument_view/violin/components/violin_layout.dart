@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../domain/dto/entities/instrument_view/bowed_strings_entity.dart';
 import '../../../../domain/dto/entities/instrument_view/violin_position.dart';
 
 class ViolinLayout {
@@ -11,27 +12,32 @@ class ViolinLayout {
     this.labels = 28,
     this.nut = 26,
     this.margin = 8,
+    this.strings = BowedStringsEntity.violin,
   });
 
   final double zoom;
   final double labels;
   final double nut;
   final double margin;
+  final BowedStringsEntity strings;
 
-  static const double _scaleLength = 328;
-  static const double _boardLength = 270;
-  static const double _boardAtNut = 24;
-  static const double _boardAtEnd = 42;
-
-  static const double _spreadAtNut = 16.5;
-  static const double _spreadAtBridge = 34;
+  double get _scaleLength => strings.scaleLength;
+  double get _boardLength => strings.boardLength;
+  double get _boardAtNut => strings.boardAtNut;
+  double get _boardAtEnd => strings.boardAtEnd;
+  double get _spreadAtNut => strings.spreadAtNut;
+  double get _spreadAtBridge => strings.spreadAtBridge;
 
   final Size size;
 
   double get _scale => math.max(
     0,
     math.min(
-      (size.height - nut - margin) / _boardLength * zoom,
+      // At the violin's scale whatever is drawn, so a larger instrument
+      // looks larger.
+      (size.height - nut - margin) /
+          BowedStringsEntity.violin.boardLength *
+          zoom,
       (size.width - labels - margin) / _boardAtEnd,
     ),
   );
@@ -79,6 +85,6 @@ class ViolinLayout {
         string = s;
       }
     }
-    return ViolinPosition.openStrings[string] + tape;
+    return strings.openStrings[string] + tape;
   }
 }

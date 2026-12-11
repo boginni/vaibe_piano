@@ -252,4 +252,40 @@ void main() {
       expect(repository.upcoming()?.quarters, 2);
     },
   );
+
+  group('given pitches heard together, strongest first', () {
+    final repository = PlayAlongRepositoryImpl();
+
+    test('when a note is expected '
+        'then the primary is the one nearest it, even if weaker', () {
+      expect(
+        repository.primaryPitch([81, 61.2], expected: {60}, recent: null),
+        1,
+      );
+    });
+
+    test('when nothing is expected '
+        'then the primary is the one nearest what was played lately', () {
+      expect(
+        repository.primaryPitch([81, 62.1], expected: const {}, recent: 62),
+        1,
+      );
+    });
+
+    test('when nothing is expected nor was played '
+        'then the primary is the strongest', () {
+      expect(
+        repository.primaryPitch([81, 62], expected: const {}, recent: null),
+        0,
+      );
+    });
+
+    test('when two are as near '
+        'then the primary is the stronger', () {
+      expect(
+        repository.primaryPitch([61, 59], expected: {60}, recent: null),
+        0,
+      );
+    });
+  });
 }

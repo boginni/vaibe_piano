@@ -269,5 +269,19 @@
   "each_reading_is_about_23_ms": "Cada leitura dura cerca de 23 ms; mais é mais estável, porém mais lento para trocar de nota.",
   "smoothing": "Suavização",
   "the_pitch_is_the_middle_of_this_many_readings_one_wild_reading_vanishes": "A altura é a mediana de tantas leituras: uma leitura absurda some, um glissando sobrevive, um pouco depois.",
-  "reset_to_defaults": "Restaurar padrões"
+  "reset_to_defaults": "Restaurar padrões",
+  "viola": "Viola",
+  "notes_at_once": "Notas ao mesmo tempo",
+  "more_than_one_finds_chords_and_double_stops_from_the_notes_partials_the_rules_below_are_for_one_note": "Mais de uma encontra acordes e cordas duplas pelos harmônicos das notas. Uma nota uma oitava acima de outra se perde. As regras abaixo são para uma nota.",
+  "weakest_note": "Nota mais fraca",
+  "a_note_weaker_than_this_share_of_the_strongest_isnt_heard_lower_finds_quiet_notes_and_ghosts": "Uma nota mais fraca que esta parte da mais forte não é ouvida. Mais baixo encontra notas suaves, e fantasmas também.",
+  "clear_the_sheet": "Limpar a partitura",
+  "notes_played_as": "Notas tocadas como",
+  "rising_notes": "Notas subindo",
+  "blank_sheet": "Partitura em branco",
+  "write_notes": "Escrever notas",
+  "draw_dots": "Desenhar pontos",
+  "export_what_was_played": "Exportar o que foi tocado",
+  "saved_to_x": "Salvo em {x}",
+  "could_not_export_what_was_played": "Não foi possível exportar o que foi tocado"
 }

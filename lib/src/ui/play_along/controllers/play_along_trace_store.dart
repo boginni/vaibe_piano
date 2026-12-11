@@ -3,14 +3,15 @@ import 'package:sheet_music/sheet_music.dart';
 class PlayAlongTraceStore {
   final sheet = ScoreTraceStore();
 
+  // The pitches heard while the cursor ran forward, by the note nearest
+  // each: where the cursor was and the cents off that note.
+  final Map<int, List<(double, double)>> dots = {};
+
+  // What was drawn before the cursor last went back.
   final List<ScoreTraceEntity> done = [];
 
-  final List<(double, double)> line = [];
+  double? last;
 
-  int? lead;
-  double leadPitch = 0;
-
-  Stopwatch silence = Stopwatch();
-
-  final Map<int, List<(double, double)>> others = {};
+  // The primary pitches heard lately, latest last.
+  final List<double> recent = [];
 }

@@ -10,6 +10,8 @@ class PitchSettingsModel extends PitchSettingsEntity {
     super.maxJumpCents,
     super.jumpWindows,
     super.median,
+    super.maxNotes,
+    super.minStrength,
   });
 
   factory PitchSettingsModel.fromJson(Map<String, dynamic> json) {
@@ -26,6 +28,8 @@ class PitchSettingsModel extends PitchSettingsEntity {
           (json['maxJumpCents'] as num?)?.toDouble() ?? d.maxJumpCents,
       jumpWindows: (json['jumpWindows'] as num?)?.toInt() ?? d.jumpWindows,
       median: (json['median'] as num?)?.toInt() ?? d.median,
+      maxNotes: (json['maxNotes'] as num?)?.toInt() ?? d.maxNotes,
+      minStrength: (json['minStrength'] as num?)?.toDouble() ?? d.minStrength,
     );
   }
 
@@ -37,5 +41,7 @@ class PitchSettingsModel extends PitchSettingsEntity {
     'maxJumpCents': settings.maxJumpCents,
     'jumpWindows': settings.jumpWindows,
     'median': settings.median,
+    'maxNotes': settings.maxNotes,
+    'minStrength': settings.minStrength,
   };
 }

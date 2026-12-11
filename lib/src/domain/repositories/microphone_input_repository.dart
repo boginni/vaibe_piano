@@ -11,7 +11,8 @@ abstract interface class MicrophoneInputRepository {
   Future<Result<void>> watch({
     MicrophoneEntity? device,
     required void Function(MidiEvent event) onEvent,
-    required void Function(HeardPitchEntity? pitch) onPitch,
+    // Every pitch heard in a window, strongest first; empty in silence.
+    required void Function(List<HeardPitchEntity> pitches) onPitch,
     required void Function(Failure failure) onFailure,
   });
 

@@ -46,9 +46,10 @@ void main() {
       'then the tuner shows it, then nothing', () async {
     await controller.start(onEvent: (_) {});
 
-    repository.onPitch!(
-      const HeardPitchEntity(frequency: 442, note: 69, cents: 7.9),
-    );
+    repository.onPitch!(const [
+      HeardPitchEntity(frequency: 442, note: 69, cents: 7.9),
+      HeardPitchEntity(frequency: 262, note: 60, cents: 2),
+    ]);
     expect(tuner.pitch?.note, 69);
 
     await controller.stop();
@@ -56,17 +57,34 @@ void main() {
   });
 
   test('given the microphone listening with a pitch handler '
-      'when it hears a pitch, then silence '
-      'then the handler gets the pitch only', () async {
-    final heard = <HeardPitchEntity>[];
+      'when it hears two pitches, then silence '
+      'then the handler gets the pitches only', () async {
+    final heard = <List<HeardPitchEntity>>[];
     await controller.start(onEvent: (_) {}, onPitch: heard.add);
 
-    repository.onPitch!(
-      const HeardPitchEntity(frequency: 442, note: 69, cents: 7.9),
-    );
-    repository.onPitch!(null);
+    repository.onPitch!(const [
+      HeardPitchEntity(frequency: 442, note: 69, cents: 7.9),
+      HeardPitchEntity(frequency: 262, note: 60, cents: 2),
+    ]);
+    repository.onPitch!(const []);
 
-    expect(heard.single.note, 69);
+    expect([for (final p in heard.single) p.note], [69, 60]);
+  });
+
+  test('given the microphone listening with a primary pitch chosen '
+      'when it hears two pitches '
+      'then the tuner shows the one chosen', () async {
+    await controller.start(
+      onEvent: (_) {},
+      primary: (pitches) => pitches.last,
+    );
+
+    repository.onPitch!(const [
+      HeardPitchEntity(frequency: 442, note: 69, cents: 7.9),
+      HeardPitchEntity(frequency: 262, note: 60, cents: 2),
+    ]);
+
+    expect(tuner.pitch?.note, 60);
   });
 
   test(
@@ -96,4 +114,22 @@ void main() {
     expect(repository.used, changed);
     expect(repository.kept, changed);
   });
+
+  test(
+    'given the microphone hearing a note '
+    'when two keys are held, then let go '
+    'then the tuner shows what is heard and the keys, then what is heard',
+    () async {
+      await controller.start(onEvent: (_) {});
+      repository.onPitch!(const [
+        HeardPitchEntity(frequency: 442, note: 69, cents: 7.9),
+      ]);
+
+      controller.showKeys({60, 64});
+      expect(tuner.pitches.map((p) => p.note), [69, 60, 64]);
+
+      controller.showKeys(const []);
+      expect(tuner.pitches.map((p) => p.note), [69]);
+    },
+  );
 }

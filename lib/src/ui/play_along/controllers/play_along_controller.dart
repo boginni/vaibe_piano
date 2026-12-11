@@ -492,9 +492,6 @@ class PlayAlongController {
 
   void notePlayed(int note) {
     final state = store.state;
-    if (state is PlayAlongStoreReadyState && _tracing(state)) {
-      _traceStruck(state, note);
-    }
     if (_live && state is PlayAlongStoreReadyState && !state.listening) {
       return _strike(state, note);
     }
@@ -512,9 +509,6 @@ class PlayAlongController {
 
   void noteReleased(int note) {
     final state = store.state;
-    if (state is PlayAlongStoreReadyState) {
-      _traceReleased(state, note);
-    }
     if (state is! PlayAlongStoreReadyState ||
         !state.wrongNotes.contains(note)) {
       return;
@@ -526,113 +520,82 @@ class PlayAlongController {
     }
   }
 
-  void heard(HeardPitchEntity pitch) {
+  static const _recentPitches = 7;
+
+  static double _midi(HeardPitchEntity pitch) =>
+      69 + 12 * math.log(pitch.frequency / 440) / math.ln2;
+
+  // The one of the pitches heard together that is being played: the
+  // nearest to the note the sheet expects or to the median of the latest.
+  HeardPitchEntity primary(List<HeardPitchEntity> pitches) {
+    if (pitches.length < 2) {
+      return pitches.single;
+    }
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState || traces.lead == null) {
+    final recent = [...traces.recent]..sort();
+    final index = playAlongRepository.primaryPitch(
+      [for (final pitch in pitches) _midi(pitch)],
+      expected: state is PlayAlongStoreReadyState && !state.listening
+          ? state.step?.notes ?? const {}
+          : const {},
+      recent: recent.isEmpty ? null : recent[recent.length ~/ 2],
+    );
+    return pitches[index];
+  }
+
+  // What the microphone hears: kept for the primary, and drawn.
+  void heard(List<HeardPitchEntity> pitches) {
+    if (pitches.isEmpty) {
       return;
     }
-    traces.leadPitch = 69 + 12 * math.log(pitch.frequency / 440) / math.ln2;
-    traces.line.add((cursor.quarters, traces.leadPitch));
-    _drawTraces(state);
+    traces.recent.add(_midi(primary(pitches)));
+    if (traces.recent.length > _recentPitches) {
+      traces.recent.removeAt(0);
+    }
+    sounding(pitches);
+  }
+
+  // The pitches sounding now, from whatever input: each drawn as it is, a
+  // dot where the cursor is, at its pitch.
+  void sounding(List<HeardPitchEntity> pitches) {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState || !_tracing(state)) {
+      return;
+    }
+    final at = cursor.quarters;
+    if (traces.last case final last? when at < last) {
+      traces.done.addAll(_dotsOf(state));
+      traces.dots.clear();
+    }
+    traces.last = at;
+    for (final pitch in pitches) {
+      final midi = _midi(pitch);
+      final note = midi.round();
+      traces.dots.putIfAbsent(note, () => []).add((at, (midi - note) * 100));
+    }
+    traces.sheet.traces = [...traces.done, ..._dotsOf(state)];
   }
 
   bool _tracing(PlayAlongStoreReadyState state) =>
       viewStore.state.trace && !state.listening;
 
-  void _traceStruck(PlayAlongStoreReadyState state, int note) {
-    final at = cursor.quarters;
-    if (traces.lead == null && _silentForABeat(state)) {
-      _endLine(state);
-    }
-    if (traces.lead case final lead? when lead != note) {
-      traces.others[lead] = [(at, lead.toDouble())];
-    }
-    traces.others.remove(note);
-    traces.lead = note;
-    traces.leadPitch = note.toDouble();
-    traces.line.add((at, traces.leadPitch));
-    traces.silence
-      ..reset()
-      ..stop();
-    _drawTraces(state);
-  }
-
-  void _traceReleased(PlayAlongStoreReadyState state, int note) {
-    final at = cursor.quarters;
-    if (note == traces.lead) {
-      traces.line.add((at, traces.leadPitch));
-      traces.lead = null;
-      traces.silence
-        ..reset()
-        ..start();
-    } else if (traces.others.remove(note) case final points?) {
-      traces.done.add(_stroke(state, [...points, (at, note.toDouble())]));
-    } else {
-      return;
-    }
-    _drawTraces(state);
-  }
-
-  void _traceSilence(PlayAlongStoreReadyState state) {
-    if (traces.lead == null &&
-        traces.line.isNotEmpty &&
-        _silentForABeat(state)) {
-      _endLine(state);
-      _drawTraces(state);
-    }
-  }
-
-  bool _silentForABeat(PlayAlongStoreReadyState state) {
-    final beat = 60 / (state.song.timing.bpm * viewStore.state.speed);
-    return traces.silence.elapsedMicroseconds / 1e6 > beat;
-  }
-
-  void _endLine(PlayAlongStoreReadyState state) {
-    if (traces.line.isNotEmpty) {
-      traces.done.add(_stroke(state, [...traces.line]));
-    }
-    traces.line.clear();
-    traces.silence
-      ..reset()
-      ..stop();
-  }
-
-  ScoreTraceEntity _stroke(
-    PlayAlongStoreReadyState state,
-    List<(double, double)> points,
-  ) {
-    final note = points.first.$2.round();
-    return ScoreTraceEntity(
-      note: note,
-      part: state.parts.firstOrNull,
-      points: [for (final (q, pitch) in points) (q, (pitch - note) * 100)],
-      placement: ScoreTracePlacementEnum.pitch,
-      smooth: false,
-    );
-  }
-
-  void _drawTraces(PlayAlongStoreReadyState state) {
-    final at = cursor.quarters;
-    traces.sheet.traces = [
-      ...traces.done,
-      if (traces.line.isNotEmpty)
-        _stroke(state, [
-          ...traces.line,
-          if (traces.lead != null) (at, traces.leadPitch),
-        ]),
-      for (final MapEntry(:key, :value) in traces.others.entries)
-        _stroke(state, [...value, (at, key.toDouble())]),
-    ];
-  }
+  // A trace per note, so each goes on the staff that note is written on.
+  List<ScoreTraceEntity> _dotsOf(PlayAlongStoreReadyState state) => [
+    for (final MapEntry(:key, :value) in traces.dots.entries)
+      ScoreTraceEntity(
+        note: key,
+        part: state.parts.firstOrNull,
+        points: value,
+        placement: ScoreTracePlacementEnum.pitch,
+        dots: true,
+      ),
+  ];
 
   void _clearTraces() {
-    traces.line.clear();
-    traces.lead = null;
-    traces.others.clear();
+    traces.dots.clear();
     traces.done.clear();
-    traces.silence
-      ..reset()
-      ..stop();
+    traces.last = null;
+    traces.recent.clear();
     if (traces.sheet.traces.isNotEmpty) {
       traces.sheet.traces = const [];
     }
@@ -748,9 +711,6 @@ class PlayAlongController {
     final heard = _heard(state);
     final events = <SongEventEntity>[];
     _letGo(events, cursor.quarters, all: heard == null);
-    if (_tracing(state)) {
-      _traceSilence(state);
-    }
     if (!cursor.moving) {
       return events;
     }
@@ -781,10 +741,6 @@ class PlayAlongController {
     if (_live && !state.listening) {
       _judgePassed(to);
     }
-    if (_tracing(state) && (traces.lead != null || traces.others.isNotEmpty)) {
-      _drawTraces(state);
-    }
-
     if (to < _stop(state, from)) {
       return events;
     }

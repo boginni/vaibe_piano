@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:sheet_music/sheet_music.dart';
 
 import '../app/app_dependencies.dart';
+import '../blank_sheet/controllers/blank_sheet_controller.dart';
+import '../blank_sheet/controllers/blank_sheet_cursor_store.dart';
+import '../blank_sheet/controllers/blank_sheet_store.dart';
 import '../devices/controllers/audio_output_controller.dart';
 import '../devices/controllers/audio_output_store.dart';
 import '../devices/controllers/microphone_input_controller.dart';
@@ -30,6 +33,7 @@ import '../settings/controllers/settings_store.dart';
 import '../sound_presets/controllers/sound_presets_controller.dart';
 import '../sound_presets/controllers/sound_presets_store.dart';
 import 'controllers/held_notes_store.dart';
+import 'controllers/keys_held_store.dart';
 import 'controllers/note_trail_store.dart';
 import 'controllers/shell_controller.dart';
 import 'controllers/shell_store.dart';
@@ -58,6 +62,7 @@ class ShellRoute extends AppRoute {
   late final store = ShellStore();
   late final settingsStore = SettingsStore();
   late final heldNotesStore = HeldNotesStore();
+  late final keysHeldStore = KeysHeldStore();
   late final noteTrailStore = NoteTrailStore();
   late final pianoStore = PianoStore();
   late final violinStore = ViolinStore();
@@ -76,6 +81,18 @@ class ShellRoute extends AppRoute {
   late final playAlongRecentStore = PlayAlongRecentStore();
   late final scoreViewStore = ScoreViewStore();
   late final scorePlaybackStore = ScorePlaybackStore();
+  late final blankSheetStore = BlankSheetStore();
+  late final blankSheetCursorStore = BlankSheetCursorStore();
+  late final blankSheetController = BlankSheetController(
+    AppDependencies.get(),
+    AppDependencies.get(),
+    store: blankSheetStore,
+    cursor: blankSheetCursorStore,
+    scoreView: ScoreViewController(
+      store: ScoreViewStore(),
+      playback: ScorePlaybackStore(),
+    ),
+  );
 
   late final soundController = SoundController(
     AppDependencies.get(),
@@ -116,6 +133,7 @@ class ShellRoute extends AppRoute {
         AppDependencies.get(),
         store: store,
         heldNotesStore: heldNotesStore,
+        keysHeldStore: keysHeldStore,
         noteTrailStore: noteTrailStore,
         pianoStore: pianoStore,
         violinStore: violinStore,
@@ -150,6 +168,7 @@ class ShellRoute extends AppRoute {
           AppDependencies.get(),
           store: settingsStore,
         ),
+        blankSheetController: blankSheetController,
       ),
     );
   }

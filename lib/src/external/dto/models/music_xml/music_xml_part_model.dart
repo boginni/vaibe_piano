@@ -152,6 +152,7 @@ class MusicXmlPartModel {
       'F' when octave == -1 => (ClefEnum.bass8vb, 1),
       'F' => (ClefEnum.bass, 0),
       'percussion' => (ClefEnum.percussion, 0),
+      'C' when clef.getElement('line')?.innerText == '3' => (ClefEnum.alto, 0),
       _ => (ClefEnum.treble, 0),
     };
   }

@@ -52,12 +52,15 @@ class InstrumentViewComponent extends StatelessWidget {
         ),
       ),
     ),
-    InstrumentViewEnum.violin => ListenableBuilder(
+    InstrumentViewEnum.violin || InstrumentViewEnum.viola => ListenableBuilder(
       listenable: violinStore,
-      builder: (context, child) =>
-          SizedBox(width: violinStore.width, child: child),
+      builder: (context, child) => SizedBox(
+        width: violinStore.width * view.strings!.sizeToViolin,
+        child: child,
+      ),
       child: ViolinFingerboardWidget(
         store: violinStore,
+        strings: view.strings!,
         pressedNotes: notes,
         expectedNotes: expectedNotes,
         wrongNotes: wrongNotes,

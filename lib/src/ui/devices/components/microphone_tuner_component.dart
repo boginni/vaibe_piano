@@ -7,13 +7,14 @@ import '../../../domain/dto/entities/note_name.dart';
 class MicrophoneTunerComponent extends StatelessWidget {
   const MicrophoneTunerComponent({
     super.key,
-    required this.pitch,
+    required this.pitches,
     required this.noteNames,
     this.compact = false,
     this.inTune = 5,
   });
 
-  final HeardPitchEntity? pitch;
+  // Every note sounding; the first is shown large, the others under it.
+  final List<HeardPitchEntity> pitches;
   final List<String> noteNames;
 
   final bool compact;
@@ -25,13 +26,17 @@ class MicrophoneTunerComponent extends StatelessWidget {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final pitch = this.pitch;
+    final pitch = pitches.firstOrNull;
     final cents = pitch?.cents;
-    final color = cents == null
+    Color colorOf(double? cents) => cents == null
         ? scheme.onSurfaceVariant
         : cents.abs() <= inTune
         ? scheme.primary
         : scheme.error;
+    String centsOf(double cents) => l10n.x_cents(
+      '${cents >= 0 ? '+' : '−'}${cents.abs().toStringAsFixed(0)}',
+    );
+    final color = colorOf(cents);
     final verdict = cents == null
         ? l10n.play_a_note_to_tune
         : cents.abs() <= inTune
@@ -65,12 +70,7 @@ class MicrophoneTunerComponent extends StatelessWidget {
                   style: compact ? text.bodySmall : text.titleMedium,
                 ),
                 Text(
-                  cents == null
-                      ? l10n.x_cents('–')
-                      : l10n.x_cents(
-                          '${cents >= 0 ? '+' : '−'}'
-                          '${cents.abs().toStringAsFixed(0)}',
-                        ),
+                  cents == null ? l10n.x_cents('–') : centsOf(cents),
                   style: (compact ? text.bodySmall : text.titleMedium)
                       ?.copyWith(
                         color: color,
@@ -93,6 +93,34 @@ class MicrophoneTunerComponent extends StatelessWidget {
             ),
             if (!compact)
               Text(verdict, style: text.bodyMedium?.copyWith(color: color)),
+            if (pitches.length > 1)
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  for (final other in pitches.skip(1))
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: NoteName.named(other.note, noteNames),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          TextSpan(
+                            text:
+                                ' ${l10n.x_hz(other.frequency.toStringAsFixed(1))} ',
+                          ),
+                          TextSpan(
+                            text: centsOf(other.cents),
+                            style: TextStyle(color: colorOf(other.cents)),
+                          ),
+                        ],
+                      ),
+                      style: text.bodySmall,
+                    ),
+                ],
+              ),
           ],
         ),
       ),

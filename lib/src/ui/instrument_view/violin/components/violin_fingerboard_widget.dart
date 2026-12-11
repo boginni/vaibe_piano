@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../domain/dto/entities/instrument_view/bowed_strings_entity.dart';
 import '../../../../domain/dto/entities/instrument_view/violin_position.dart';
 import '../../../../domain/dto/entities/note_name.dart';
 import '../controllers/violin_store.dart';
@@ -19,9 +20,11 @@ class ViolinFingerboardWidget extends StatelessWidget {
     required this.onNoteDown,
     required this.onNoteUp,
     required this.noteNames,
+    this.strings = BowedStringsEntity.violin,
   });
 
   final ViolinStore store;
+  final BowedStringsEntity strings;
   final Set<int> pressedNotes;
   final Set<int> expectedNotes;
   final Set<int> wrongNotes;
@@ -34,6 +37,7 @@ class ViolinFingerboardWidget extends StatelessWidget {
     final note = ViolinLayout(
       size,
       zoom: store.zoom,
+      strings: strings,
     ).noteAt(event.localPosition);
     final previous = store.pointerNotes[event.pointer];
     if (note == previous) {
@@ -84,6 +88,7 @@ class ViolinFingerboardWidget extends StatelessWidget {
                   noteColors: Map.of(noteColors),
                   noteNames: noteNames,
                   zoom: store.zoom,
+                  strings: strings,
                   accent: scheme.primary,
                   expected: scheme.tertiary,
                   wrong: scheme.error,
@@ -106,6 +111,7 @@ class _FingerboardPainter extends CustomPainter {
     required this.noteColors,
     required this.noteNames,
     required this.zoom,
+    required this.strings,
     required this.accent,
     required this.expected,
     required this.wrong,
@@ -118,6 +124,7 @@ class _FingerboardPainter extends CustomPainter {
   final Map<int, Color> noteColors;
   final List<String> noteNames;
   final double zoom;
+  final BowedStringsEntity strings;
   final Color accent;
   final Color expected;
   final Color wrong;
@@ -125,7 +132,7 @@ class _FingerboardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final layout = ViolinLayout(size, zoom: zoom);
+    final layout = ViolinLayout(size, zoom: zoom, strings: strings);
     final bottom = layout.boardBottom;
     final atNut = layout.boardHalfWidth(layout.nut);
     final atEnd = layout.boardHalfWidth(bottom);
@@ -173,7 +180,7 @@ class _FingerboardPainter extends CustomPainter {
       );
       _paintText(
         canvas,
-        NoteName.pitchName(ViolinPosition.openStrings[string], noteNames),
+        NoteName.pitchName(strings.openStrings[string], noteNames),
         Offset(x, 7),
         text,
         12,
@@ -195,7 +202,7 @@ class _FingerboardPainter extends CustomPainter {
     }
     for (final note in pressedNotes) {
       final at = _at(layout, note);
-      final position = ViolinPosition.of(note);
+      final position = ViolinPosition.of(note, strings: strings);
       if (at == null || position == null) {
         continue;
       }
@@ -212,7 +219,7 @@ class _FingerboardPainter extends CustomPainter {
   }
 
   Offset? _at(ViolinLayout layout, int note) {
-    final position = ViolinPosition.of(note);
+    final position = ViolinPosition.of(note, strings: strings);
     if (position == null) {
       return null;
     }
@@ -259,5 +266,6 @@ class _FingerboardPainter extends CustomPainter {
       !setEquals(old.wrongNotes, wrongNotes) ||
       !mapEquals(old.noteColors, noteColors) ||
       !listEquals(old.noteNames, noteNames) ||
-      old.zoom != zoom;
+      old.zoom != zoom ||
+      old.strings != strings;
 }

@@ -29,6 +29,15 @@ abstract interface class PlayAlongRepository {
 
   PlayAlongStepEntity? upcoming();
 
+  // Which of the pitches heard together (MIDI numbers, strongest first) is
+  // the one being played: the nearest to a note expected or to what was
+  // played lately; the strongest when there is neither.
+  int primaryPitch(
+    List<double> pitches, {
+    required Set<int> expected,
+    double? recent,
+  });
+
   void stop();
 
   List<PlayAlongNoteEntity> notesOf(

@@ -401,5 +401,20 @@
   "each_reading_is_about_23_ms": "Each reading is about 23 ms; more is steadier but slower to change note.",
   "smoothing": "Smoothing",
   "the_pitch_is_the_middle_of_this_many_readings_one_wild_reading_vanishes": "The pitch is the middle of this many readings: one wild reading vanishes, a slide survives, a little later.",
-  "reset_to_defaults": "Reset to defaults"
+  "reset_to_defaults": "Reset to defaults",
+  "viola": "Viola",
+  "notes_at_once": "Notes at once",
+  "more_than_one_finds_chords_and_double_stops_from_the_notes_partials_the_rules_below_are_for_one_note": "More than one finds chords and double stops from the notes' partials. A note an octave above another is missed. The rules below are for one note.",
+  "weakest_note": "Weakest note",
+  "a_note_weaker_than_this_share_of_the_strongest_isnt_heard_lower_finds_quiet_notes_and_ghosts": "A note weaker than this share of the strongest isn't heard. Lower finds quiet notes, and ghosts too.",
+  "clear_the_sheet": "Clear the sheet",
+  "notes_played_as": "Notes played as",
+  "rising_notes": "Rising notes",
+  "blank_sheet": "Blank sheet",
+  "write_notes": "Write notes",
+  "draw_dots": "Draw dots",
+  "export_what_was_played": "Export what was played",
+  "saved_to_x": "Saved to {x}",
+  "could_not_export_what_was_played": "Could not export what was played",
+  "@saved_to_x": {"placeholders": {"x": {"type": "String"}}}
 }

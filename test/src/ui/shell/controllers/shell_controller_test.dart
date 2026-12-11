@@ -1,8 +1,13 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
+import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_controller.dart';
+import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_cursor_store.dart';
+import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_store.dart';
 import 'package:vaibe_piano/src/ui/instrument_view/piano/controllers/piano_store.dart';
 import 'package:vaibe_piano/src/ui/instrument_view/violin/controllers/violin_store.dart';
 import 'package:sheet_music/sheet_music.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/free_play_view_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/settings/note_naming_enum.dart';
@@ -36,6 +41,7 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart'
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_trace_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
+import 'package:vaibe_piano/src/ui/shell/controllers/keys_held_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/note_trail_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_controller.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_store.dart';
@@ -107,6 +113,17 @@ void main() {
       views,
       store: ShellStore(),
       heldNotesStore: heldNotes,
+      keysHeldStore: KeysHeldStore(),
+      blankSheetController: BlankSheetController(
+        const SheetWritingRepositoryImpl(),
+        FakeSessionExportRepository(),
+        store: BlankSheetStore(),
+        cursor: BlankSheetCursorStore(),
+        scoreView: ScoreViewController(
+          store: ScoreViewStore(),
+          playback: ScorePlaybackStore(),
+        ),
+      ),
       noteTrailStore: trail = NoteTrailStore(),
       pianoStore: PianoStore(),
       violinStore: ViolinStore(),
@@ -497,5 +514,78 @@ void main() {
     expect(settingsRepository.saved, [
       const SettingsEntity(naming: NoteNamingEnum.solfege),
     ]);
+  });
+
+  test(
+    'given a song open with what is played drawn '
+    'when a key is held through two frames, then let go '
+    'then each frame draws a dot at its pitch, and none once let go',
+    () async {
+      await init();
+      await controller.playAlongController.load('/songs/sheet.json');
+      List<ScoreTraceEntity> drawn() =>
+          controller.playAlongController.traces.sheet.traces;
+
+      controller
+        ..pressKey(62)
+        ..advancePlayAlong(const Duration(milliseconds: 10))
+        ..advancePlayAlong(const Duration(milliseconds: 10));
+
+      expect(drawn().single.note, 62);
+      expect(drawn().single.points.map((p) => p.$2), [0, 0]);
+
+      controller
+        ..releaseKey(62)
+        ..advancePlayAlong(const Duration(milliseconds: 10));
+
+      expect(drawn().single.points, hasLength(2));
+    },
+  );
+
+  test('given the practice panel shut '
+      'when it is opened '
+      'then it shows open and the view is saved with it', () async {
+    await init();
+
+    await controller.togglePracticePanel();
+
+    expect(controller.store.practicePanelOpen, isTrue);
+    expect(views.saved.last.practicePanelOpen, isTrue);
+  });
+
+  test('given the microphone off '
+      'when it is turned on '
+      'then it listens and that is saved', () async {
+    await init();
+
+    await controller.setMicrophone(listening: true);
+
+    expect(mic.onEvent, isNotNull);
+    expect(settingsRepository.saved.last.microphone, isTrue);
+  });
+
+  test('given the microphone left on last time '
+      'when the app starts '
+      'then it listens', () async {
+    settingsRepository.loaded = const Result.success(
+      SettingsEntity(microphone: true),
+    );
+
+    await init();
+
+    expect(mic.onEvent, isNotNull);
+  });
+
+  test('given no song open '
+      'when the blank sheet is chosen and a key is played '
+      'then the choice is saved and the sheet starts writing', () async {
+    await init();
+
+    await controller.setFreePlayView(FreePlayViewEnum.sheet);
+    controller.pressKey(60);
+
+    expect(views.saved.last.freePlayView, FreePlayViewEnum.sheet);
+    expect(controller.blankSheetController.store.running, isTrue);
+    expect(controller.blankSheetController.store.struck.keys, [60]);
   });
 }

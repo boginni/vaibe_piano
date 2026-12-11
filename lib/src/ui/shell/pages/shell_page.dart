@@ -4,11 +4,11 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../input/components/computer_keyboard_map.dart';
+import '../../blank_sheet/components/blank_sheet_component.dart';
 import '../../play_along/components/play_along_recent_component.dart';
 import '../../practice/components/practice_input_section_component.dart';
 import '../components/shell_instrument_view_component.dart';
@@ -199,6 +199,7 @@ class _ShellPageState extends State<ShellPage> {
     final metronome = controller.metronomeController;
     final midiInput = controller.midiInputController;
     final microphone = controller.microphoneInputController;
+    final blankSheet = controller.blankSheetController;
     final shortcuts = controller.midiShortcutsController;
     return ValueListenableBuilder(
       valueListenable: controller.settingsController.store,
@@ -281,6 +282,9 @@ class _ShellPageState extends State<ShellPage> {
                               onSongView: controller.setSongView,
                               onInstrumentView: controller.setInstrumentView,
                               onLayout: controller.setLayout,
+                              onFreePlayView: controller.setFreePlayView,
+                              onBlankSheetNotes: controller.setBlankSheetNotes,
+                              onBlankSheetDots: controller.setBlankSheetDots,
                             ),
                             ShellSheetPanelComponent(
                               shellStore: shell,
@@ -319,8 +323,8 @@ class _ShellPageState extends State<ShellPage> {
                                     ShellLayoutComponent(
                                       layout: shell.view.layout,
                                       sideways:
-                                          shell.view.instrumentView ==
-                                          InstrumentViewEnum.violin,
+                                          shell.view.instrumentView.strings !=
+                                          null,
                                       song: SongViewComponent(
                                         noteNames: noteNames,
                                         songStore: playAlong.store,
@@ -344,6 +348,27 @@ class _ShellPageState extends State<ShellPage> {
                                         onSeek: playAlong.seek,
                                         onAdvance: controller.advancePlayAlong,
                                         onCloseSong: controller.closeSong,
+                                        blankSheet: BlankSheetComponent(
+                                          store: blankSheet.store,
+                                          cursor: blankSheet.cursor,
+                                          scoreView: blankSheet.scoreView,
+                                          status: ShellStatusComponent(
+                                            noteNames: noteNames,
+                                            soundStore: sound.store,
+                                            heldNotesStore:
+                                                controller.heldNotesStore,
+                                            midiInputStore: midiInput.store,
+                                            microphoneInputStore:
+                                                microphone.store,
+                                            shellStore: shell,
+                                          ),
+                                          onAdvance:
+                                              controller.advanceBlankSheet,
+                                          onClear: controller.clearBlankSheet,
+                                          onExport: blankSheet.export,
+                                          maxWidth:
+                                              shell.view.sheetWidth.maxWidth,
+                                        ),
                                       ),
                                       status: ShellStatusComponent(
                                         noteNames: noteNames,

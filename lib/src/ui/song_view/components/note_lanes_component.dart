@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/instrument_view/piano_range.dart';
 import '../../../domain/dto/entities/play_along/play_along_note_entity.dart';
+import '../../../domain/dto/entities/instrument_view/bowed_strings_entity.dart';
 import '../../../domain/dto/entities/instrument_view/violin_position.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../devices/components/microphone_tuner_component.dart';
@@ -20,7 +21,7 @@ class NoteLanesComponent extends StatelessWidget {
     required this.cursor,
     required this.microphoneStore,
     required this.tunerStore,
-    required this.violin,
+    required this.strings,
     required this.noteNames,
     this.song,
     this.ahead = 8,
@@ -34,7 +35,11 @@ class NoteLanesComponent extends StatelessWidget {
   final PlayAlongCursorStore cursor;
   final MicrophoneInputStore microphoneStore;
   final MicrophoneTunerStore tunerStore;
-  final bool violin;
+  // The bowed instrument whose strings are the lanes; the piano's keys when
+  // null.
+  final BowedStringsEntity? strings;
+
+  bool get violin => strings != null;
   final List<String> noteNames;
   final PlayAlongStoreReadyState? song;
 
@@ -57,7 +62,7 @@ class NoteLanesComponent extends StatelessWidget {
             ListenableBuilder(
               listenable: tunerStore,
               builder: (context, child) => MicrophoneTunerComponent(
-                pitch: tunerStore.pitch,
+                pitches: tunerStore.pitches,
                 noteNames: noteNames,
                 compact: true,
               ),
@@ -133,7 +138,8 @@ class NoteLanesComponent extends StatelessWidget {
     );
   }
 
-  String? _label(int note) => violin ? ViolinPosition.of(note)?.label : null;
+  String? _label(int note) =>
+      violin ? ViolinPosition.of(note, strings: strings!)?.label : null;
 
   static ({double left, double width})? _pianoLane(int note, double width) {
     if (!PianoRange.contains(note)) {
@@ -151,8 +157,8 @@ class NoteLanesComponent extends StatelessWidget {
     ];
   }
 
-  static ({double left, double width})? _violinLane(int note, double width) {
-    final position = ViolinPosition.of(note);
+  ({double left, double width})? _violinLane(int note, double width) {
+    final position = ViolinPosition.of(note, strings: strings!);
     if (position == null) {
       return null;
     }

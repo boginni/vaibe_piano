@@ -52,9 +52,19 @@ void main() {
     );
 
     final sliders = tester.widgetList<Slider>(find.byType(Slider)).toList();
-    expect(sliders[4].onChanged, isNull);
+    expect(sliders[5].onChanged, isNull);
 
     await tester.tap(find.text('Reset to defaults'));
     expect(changes.single, const PitchSettingsEntity());
+  });
+
+  testWidgets('given one note at a time '
+      'when set to hear several '
+      'then the weakest note rule shows', (tester) async {
+    await pump(tester, const PitchSettingsEntity());
+    expect(find.text('Weakest note'), findsNothing);
+
+    await pump(tester, const PitchSettingsEntity(maxNotes: 3));
+    expect(find.text('Weakest note'), findsOneWidget);
   });
 }

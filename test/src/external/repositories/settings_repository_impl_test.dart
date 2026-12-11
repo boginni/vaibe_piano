@@ -47,4 +47,12 @@ void main() {
 
     expect((await repository.load()).success, settings);
   });
+
+  test('given the microphone left on '
+      'when the settings load again '
+      'then it is on', () async {
+    await repository.save(const SettingsEntity(microphone: true));
+
+    expect((await repository.load()).success.microphone, isTrue);
+  });
 }

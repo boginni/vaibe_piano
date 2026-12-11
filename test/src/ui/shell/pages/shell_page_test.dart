@@ -2,6 +2,10 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
+import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_controller.dart';
+import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_cursor_store.dart';
+import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_store.dart';
 import 'package:vaibe_piano/src/ui/instrument_view/piano/controllers/piano_store.dart';
 import 'package:vaibe_piano/src/ui/instrument_view/violin/controllers/violin_store.dart';
 import 'package:music_synth/music_synth.dart';
@@ -38,6 +42,7 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
+import 'package:vaibe_piano/src/ui/shell/controllers/keys_held_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/note_trail_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_controller.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_store.dart';
@@ -111,6 +116,17 @@ void main() {
             views,
             store: ShellStore(),
             heldNotesStore: HeldNotesStore(),
+            keysHeldStore: KeysHeldStore(),
+            blankSheetController: BlankSheetController(
+              const SheetWritingRepositoryImpl(),
+              FakeSessionExportRepository(),
+              store: BlankSheetStore(),
+              cursor: BlankSheetCursorStore(),
+              scoreView: ScoreViewController(
+                store: ScoreViewStore(),
+                playback: ScorePlaybackStore(),
+              ),
+            ),
             noteTrailStore: NoteTrailStore(),
             pianoStore: PianoStore(),
             violinStore: ViolinStore(),

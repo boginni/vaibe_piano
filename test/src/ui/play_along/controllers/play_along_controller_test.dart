@@ -1053,129 +1053,87 @@ void main() {
 
   group('given a song practised live with what is played drawn', () {
     List<ScoreTraceEntity> drawn() => traces.sheet.traces;
-    late _FakeStopwatch silence;
+    HeardPitchEntity pitchAt(double midi) => HeardPitchEntity(
+      frequency: 440 * math.pow(2, (midi - 69) / 12).toDouble(),
+      note: midi.round(),
+      cents: 0,
+    );
 
     setUp(() async {
       await controller.load('/songs/sheet.json');
       controller.setPracticeMode(PracticeModeEnum.live);
-      traces.silence = silence = _FakeStopwatch();
     });
 
-    test(
-      'when a key is held through half a beat, then let go '
-      'then the line runs flat from where it was struck to where it ended',
-      () {
-        controller.notePlayed(60);
-        controller.advance(const Duration(milliseconds: 250));
-        expect(drawn().single.points.last, (0.5, 0.0));
+    test('when the microphone hears a pitch a little sharp '
+        'then a dot is drawn where the cursor is, at its cents', () {
+      controller.heard([pitchAt(60.3)]);
 
-        controller.noteReleased(60);
+      expect(drawn().single.note, 60);
+      expect(drawn().single.dots, isTrue);
+      expect(drawn().single.points.single.$1, 0);
+      expect(drawn().single.points.single.$2, closeTo(30, 1e-6));
+    });
 
-        expect(drawn().single.note, 60);
-        expect(drawn().single.points, [(0.0, 0.0), (0.5, 0.0)]);
-      },
-    );
+    test('when it hears two pitches at once, then one as the cursor moves '
+        'then each is a dot, by the note nearest it', () {
+      controller
+        ..heard([pitchAt(62.1), pitchAt(69)])
+        ..notePlayed(60)
+        ..advance(const Duration(milliseconds: 250));
+      controller.heard([pitchAt(61.8)]);
 
-    test(
-      'when the next note comes within a beat of letting go '
-      'then the line runs on to it',
-      () {
-        controller
-          ..notePlayed(60)
-          ..noteReleased(60);
-        silence.seconds = 0.4;
-        controller
-          ..advance(const Duration(milliseconds: 100))
-          ..notePlayed(64);
+      final byNote = {for (final t in drawn()) t.note: t.points};
+      expect(byNote.keys, unorderedEquals([62, 69]));
+      expect(byNote[62]!.map((p) => p.$1), [0, 0.5]);
+      expect(byNote[62]!.last.$2, closeTo(-20, 1e-6));
+      expect(byNote[69], hasLength(1));
+    });
 
-        expect(drawn().single.points.map((p) => p.$2).toSet(), {0.0, 400.0});
-      },
-    );
-
-    test(
-      'when more than a beat goes by in silence '
-      'then the line ends and the next note starts another',
-      () {
-        controller
-          ..notePlayed(60)
-          ..noteReleased(60);
-        silence.seconds = 0.6;
-        controller
-          ..advance(const Duration(milliseconds: 16))
-          ..notePlayed(64);
-
-        expect(drawn().map((t) => t.note), [60, 64]);
-      },
-    );
-
-    test(
-      'when a note is struck while another is held '
-      'then the line moves on to it and the held one goes on alone',
-      () {
-        controller
-          ..notePlayed(60)
-          ..notePlayed(67)
-          ..noteReleased(60);
-
-        expect(drawn(), hasLength(2));
-        expect(drawn().first.note, 60);
-        expect(drawn().first.points.map((p) => p.$2).toSet(), {0.0});
-        expect(drawn().last.points.map((p) => p.$2).toSet(), {0.0, 700.0});
-      },
-    );
-
-    test(
-      'when the microphone hears it a little sharp '
-      'then the line bends up by its cents',
-      () {
-        controller
-          ..notePlayed(60)
-          ..heard(
-            HeardPitchEntity(
-              frequency: 440 * math.pow(2, (60 - 69 + 0.3) / 12).toDouble(),
-              note: 60,
-              cents: 30,
-            ),
-          );
-
-        expect(drawn().single.points.last.$2, closeTo(30, 1e-6));
-      },
-    );
-
-    test('when practice starts over then the strokes are cleared', () {
+    test('when notes are struck '
+        'then the strike alone draws nothing: only pitches sounding do', () {
       controller
         ..notePlayed(60)
-        ..noteReleased(60)
+        ..noteReleased(60);
+
+      expect(drawn(), isEmpty);
+    });
+
+    test('when pitches sounding come from any input '
+        'then they are drawn as those heard are', () {
+      controller.sounding([pitchAt(64)]);
+
+      expect(drawn().single.note, 64);
+      expect(drawn().single.points.single.$2, 0);
+    });
+
+    test('when the microphone hears a note an octave and more away louder '
+        'than one a semitone from the note expected '
+        'then the one near the note expected is the primary', () {
+      final expected =
+          (store.state as PlayAlongStoreReadyState).step!.notes.first;
+
+      final primary = controller.primary([
+        pitchAt(expected + 21.0),
+        pitchAt(expected + 1.0),
+      ]);
+
+      expect(primary.note, expected + 1);
+    });
+
+    test('when practice starts over then the dots are cleared', () {
+      controller
+        ..heard([pitchAt(60)])
         ..startOver();
 
       expect(drawn(), isEmpty);
     });
 
-    test('when drawing is turned off then notes played draw nothing', () {
+    test('when drawing is turned off then pitches heard draw nothing', () {
       controller
         ..setTrace(false)
-        ..notePlayed(60);
+        ..heard([pitchAt(60)]);
 
       expect(drawn(), isEmpty);
     });
   });
-}
-
-class _FakeStopwatch implements Stopwatch {
-  double seconds = 0;
-
-  @override
-  int get elapsedMicroseconds => (seconds * 1e6).round();
-
-  @override
-  void reset() {}
-
-  @override
-  void start() {}
-
-  @override
-  void stop() {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

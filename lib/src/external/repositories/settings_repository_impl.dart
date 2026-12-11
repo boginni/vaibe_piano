@@ -21,6 +21,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
           naming:
               NoteNamingEnum.values.asNameMap()[saved['naming']] ??
               defaults.naming,
+          microphone: saved['microphone'] as bool? ?? defaults.microphone,
         ),
       );
     } catch (e, s) {
@@ -31,7 +32,10 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<Result<void>> save(SettingsEntity settings) async {
     try {
-      await datasource.write({'naming': settings.naming.name});
+      await datasource.write({
+        'naming': settings.naming.name,
+        'microphone': settings.microphone,
+      });
       return const Result.success();
     } catch (e, s) {
       return Result.failure(SettingsFailure(e, s));

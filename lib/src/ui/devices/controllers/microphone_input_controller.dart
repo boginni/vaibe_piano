@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/devices/microphone_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
@@ -55,7 +57,8 @@ class MicrophoneInputController {
   Future<void> select(
     MicrophoneEntity? microphone, {
     required void Function(MidiEvent event) onEvent,
-    void Function(HeardPitchEntity pitch)? onPitch,
+    void Function(List<HeardPitchEntity> pitches)? onPitch,
+    HeardPitchEntity Function(List<HeardPitchEntity> pitches)? primary,
   }) async {
     if (microphone == store.selected) {
       return;
@@ -63,13 +66,16 @@ class MicrophoneInputController {
     store.selected = microphone;
     if (store.listening) {
       await stop();
-      await start(onEvent: onEvent, onPitch: onPitch);
+      await start(onEvent: onEvent, onPitch: onPitch, primary: primary);
     }
   }
 
   Future<void> start({
     required void Function(MidiEvent event) onEvent,
-    void Function(HeardPitchEntity pitch)? onPitch,
+    void Function(List<HeardPitchEntity> pitches)? onPitch,
+    // Which of the pitches heard together the tuner shows; the strongest
+    // without one.
+    HeardPitchEntity Function(List<HeardPitchEntity> pitches)? primary,
   }) async {
     if (store.listening || store.starting) {
       return;
@@ -80,17 +86,24 @@ class MicrophoneInputController {
     final started = await repository.watch(
       device: store.selected,
       onEvent: onEvent,
-      onPitch: (pitch) {
-        tunerStore.pitch = pitch;
-        if (pitch != null) {
-          onPitch?.call(pitch);
+      onPitch: (pitches) {
+        if (pitches.isEmpty) {
+          tunerStore.heard = const [];
+          return;
         }
+        final shown = primary?.call(pitches) ?? pitches.first;
+        tunerStore.heard = [
+          shown,
+          for (final pitch in pitches)
+            if (!identical(pitch, shown)) pitch,
+        ];
+        onPitch?.call(pitches);
       },
       onFailure: (failure) {
         store
           ..listening = false
           ..failure = failure;
-        tunerStore.pitch = null;
+        tunerStore.heard = const [];
         failure.throwError();
       },
     );
@@ -108,6 +121,16 @@ class MicrophoneInputController {
     }
     store.listening = false;
     await repository.stopWatching();
-    tunerStore.pitch = null;
+    tunerStore.heard = const [];
   }
+
+  // The notes held on a key, shown on the tuner beside what is heard.
+  void showKeys(Iterable<int> notes) => tunerStore.keys = [
+    for (final note in notes)
+      HeardPitchEntity(
+        frequency: 440 * math.pow(2, (note - 69) / 12).toDouble(),
+        note: note,
+        cents: 0,
+      ),
+  ];
 }

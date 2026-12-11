@@ -23,6 +23,34 @@ class MicrophonePitchSettingsComponent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _Rule(
+          label: l10n.notes_at_once,
+          value: '${s.maxNotes}',
+          explanation: l10n
+              .more_than_one_finds_chords_and_double_stops_from_the_notes_partials_the_rules_below_are_for_one_note,
+          slider: Slider(
+            value: s.maxNotes.toDouble(),
+            min: 1,
+            max: 6,
+            divisions: 5,
+            onChanged: (v) => onChanged(s.copyWith(maxNotes: v.round())),
+          ),
+        ),
+        if (s.several)
+          _Rule(
+            label: l10n.weakest_note,
+            value: l10n.x_percent((s.minStrength * 100).round()),
+            explanation: l10n
+                .a_note_weaker_than_this_share_of_the_strongest_isnt_heard_lower_finds_quiet_notes_and_ghosts,
+            slider: Slider(
+              value: s.minStrength,
+              min: 0.1,
+              max: 0.9,
+              divisions: 16,
+              onChanged: (v) => onChanged(s.copyWith(minStrength: v)),
+            ),
+          ),
+        const SizedBox(height: 12),
         SegmentedButton<PitchDetectionMethodEnum>(
           showSelectedIcon: false,
           segments: [

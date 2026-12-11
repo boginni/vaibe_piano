@@ -7,7 +7,6 @@ class ShellStore extends ChangeNotifier {
   bool _metronomeOpen = false;
   bool _viewPanelOpen = false;
   bool _sheetPanelOpen = false;
-  bool _practicePanelOpen = false;
   bool _playbackPanelOpen = true;
 
   ScreenViewEntity get view => _view;
@@ -38,12 +37,7 @@ class ShellStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get practicePanelOpen => _practicePanelOpen;
-
-  set practicePanelOpen(bool value) {
-    _practicePanelOpen = value;
-    notifyListeners();
-  }
+  bool get practicePanelOpen => _view.practicePanelOpen;
 
   bool get playbackPanelOpen => _playbackPanelOpen;
 

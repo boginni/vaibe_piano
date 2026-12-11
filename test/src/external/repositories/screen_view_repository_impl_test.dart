@@ -77,4 +77,12 @@ void main() {
 
     expect((await repository.load()).success, view);
   });
+
+  test('given the practice panel left open '
+      'when the view is loaded again '
+      'then it is open', () async {
+    await repository.save(const ScreenViewEntity(practicePanelOpen: true));
+
+    expect((await repository.load()).success.practicePanelOpen, isTrue);
+  });
 }

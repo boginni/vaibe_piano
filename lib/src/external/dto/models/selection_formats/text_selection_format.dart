@@ -212,5 +212,6 @@ class TextSelectionFormat implements SelectionFormat {
     ClefEnum.bass => 'bass',
     ClefEnum.bass8vb => 'bass, an octave lower',
     ClefEnum.percussion => 'percussion',
+    ClefEnum.alto => 'alto',
   };
 }

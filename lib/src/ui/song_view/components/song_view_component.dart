@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sheet_music/sheet_music.dart';
 
-import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import '../../../domain/dto/entities/shell/free_play_view_enum.dart';
 import '../../../domain/dto/entities/shell/screen_view_entity.dart';
 import '../../../domain/dto/entities/song_view/song_view_enum.dart';
 import '../../devices/controllers/microphone_input_store.dart';
@@ -30,6 +30,7 @@ class SongViewComponent extends StatelessWidget {
     required this.onAdvance,
     required this.onCloseSong,
     required this.noteNames,
+    required this.blankSheet,
     this.violinLanesWidth = 240,
   });
 
@@ -46,6 +47,9 @@ class SongViewComponent extends StatelessWidget {
   final ValueChanged<Duration> onAdvance;
   final VoidCallback onCloseSong;
   final List<String> noteNames;
+
+  // What shows the notes played without a song, when it is the blank sheet.
+  final Widget blankSheet;
   final double violinLanesWidth;
 
   NoteLanesComponent _lanes({
@@ -56,17 +60,20 @@ class SongViewComponent extends StatelessWidget {
     cursor: cursor,
     microphoneStore: microphoneStore,
     tunerStore: tunerStore,
-    violin: violin,
+    strings: violin ? view.instrumentView.strings : null,
     noteNames: noteNames,
     song: song,
   );
 
   @override
   Widget build(BuildContext context) {
-    final violin = view.instrumentView == InstrumentViewEnum.violin;
+    final violin = view.instrumentView.strings != null;
     return ValueListenableBuilder(
       valueListenable: songStore,
       builder: (context, song, child) => switch (song) {
+        PlayAlongStoreInitialState()
+            when view.freePlayView == FreePlayViewEnum.sheet =>
+          blankSheet,
         PlayAlongStoreInitialState() when violin => Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

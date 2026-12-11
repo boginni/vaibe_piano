@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/bowed_strings_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/violin_position.dart';
 
 void main() {
@@ -37,5 +38,50 @@ void main() {
       'then they have no place in first position', () {
     expect(where(54), isNull);
     expect(where(85), isNull);
+  });
+
+  test('given notes in first position '
+      'when placed on the viola '
+      'then they go on its C G D A strings, a fifth below the violin', () {
+    String? onViola(int note) =>
+        switch (ViolinPosition.of(note, strings: BowedStringsEntity.viola)) {
+          final p? => '${'CGDA'[p.string]} ${p.label}',
+          null => null,
+        };
+
+    expect(
+      {
+        for (final note in [47, 48, 52, 55, 69, 76, 77, 78])
+          note: onViola(note),
+      },
+      {
+        47: null,
+        48: 'C 0',
+        52: 'C 2',
+        55: 'G 0',
+        69: 'A 0',
+        76: 'A 4',
+        77: 'A H4',
+        78: null,
+      },
+    );
+  });
+
+  test('given the viola '
+      'when compared with the violin '
+      'then it is at least 15% larger every way', () {
+    const viola = BowedStringsEntity.viola;
+    const violin = BowedStringsEntity.violin;
+    for (final (a, b) in [
+      (viola.scaleLength, violin.scaleLength),
+      (viola.boardLength, violin.boardLength),
+      (viola.boardAtNut, violin.boardAtNut),
+      (viola.boardAtEnd, violin.boardAtEnd),
+      (viola.spreadAtNut, violin.spreadAtNut),
+      (viola.spreadAtBridge, violin.spreadAtBridge),
+    ]) {
+      expect(a / b, greaterThanOrEqualTo(1.15));
+    }
+    expect(viola.sizeToViolin, greaterThanOrEqualTo(1.15));
   });
 }
