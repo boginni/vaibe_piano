@@ -11,6 +11,7 @@ class SoundPresetsComponent extends StatelessWidget {
     required this.presets,
     required this.recent,
     required this.nameField,
+    required this.enabled,
     required this.onApply,
     required this.onOverwrite,
     required this.onRestore,
@@ -22,6 +23,7 @@ class SoundPresetsComponent extends StatelessWidget {
   final List<SoundPresetEntity> presets;
   final List<SoundPresetEntity> recent;
   final TextEditingController nameField;
+  final bool enabled;
   final ValueChanged<SoundPresetEntity> onApply;
   final ValueChanged<SoundPresetEntity> onOverwrite;
   final ValueChanged<BuiltInSoundPresetEnum> onRestore;
@@ -99,7 +101,9 @@ class SoundPresetsComponent extends StatelessWidget {
         ),
       ],
       builder: (context, menu, child) => OutlinedButton.icon(
-        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+        onPressed: enabled
+            ? () => menu.isOpen ? menu.close() : menu.open()
+            : null,
         icon: const Icon(Icons.tune),
         label: Text(l10n.presets),
       ),

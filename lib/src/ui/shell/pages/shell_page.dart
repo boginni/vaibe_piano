@@ -53,12 +53,12 @@ import '../../settings/controllers/settings_store.dart';
 import '../components/shell_song_bar_component.dart';
 import '../../song_view/components/song_view_component.dart';
 import '../../sound/components/sound_channel_controls_button_component.dart';
+import '../../sound/components/sound_channel_controls_component.dart';
 import '../../sound/components/sound_channel_menu_component.dart';
 import '../../levels/components/levels_dialog_component.dart';
 import '../../practice/components/practice_pick_component.dart';
 import '../../practice/components/practice_song_component.dart';
 import '../../scoring/components/scoring_result_component.dart';
-import '../../sound/components/sound_preset_base_component.dart';
 import '../components/shell_status_bar_component.dart';
 import '../components/shell_status_component.dart';
 import '../components/shell_view_panel_component.dart';
@@ -166,14 +166,14 @@ class _ShellPageState extends State<ShellPage> {
     );
   }
 
-  Widget soundControls(SynthChannelEntity channel, String title) {
+  Widget soundControls(SynthChannelEntity channel, {bool enabled = true}) {
     final sound = controller.soundController;
     final presets = sound.soundPresetsController;
-    return SoundChannelControlsButtonComponent(
+    return SoundChannelControlsComponent(
       soundStore: sound.store,
       presetsStore: presets.store,
       channel: channel,
-      title: title,
+      enabled: enabled,
       onControl: (control, value) => sound.setControl(channel, control, value),
       onPitchBend: (amount) => sound.setPitchBend(channel, amount),
       onPreview: ({required down}) => sound.preview(channel, down: down),
@@ -188,6 +188,12 @@ class _ShellPageState extends State<ShellPage> {
       onDeletePreset: presets.delete,
     );
   }
+
+  Widget soundControlsButton(SynthChannelEntity channel, String title) =>
+      SoundChannelControlsButtonComponent(
+        title: title,
+        controls: soundControls(channel),
+      );
 
   Future<void> openLevels() => showDialog<void>(
     context: context,
@@ -346,15 +352,8 @@ class _ShellPageState extends State<ShellPage> {
       songStore: controller.playAlongController.store,
       onMatch: controller.practiceController.setMatchInstrument,
       soundMenu: soundMenu(SynthChannelEntity.input),
-      soundControls: soundControls(
-        SynthChannelEntity.input,
-        context.l10n.my_sound,
-      ),
-      preset: SoundPresetBaseComponent(
-        soundStore: sound.store,
-        presetsStore: sound.soundPresetsController.store,
-        channel: SynthChannelEntity.input,
-      ),
+      soundControls: ({required enabled}) =>
+          soundControls(SynthChannelEntity.input, enabled: enabled),
     );
   }
 
@@ -499,7 +498,7 @@ class _ShellPageState extends State<ShellPage> {
                                 volume,
                               ),
                               soundMenu: soundMenu,
-                              soundControls: soundControls,
+                              soundControls: soundControlsButton,
                             ),
                       ),
                       Expanded(

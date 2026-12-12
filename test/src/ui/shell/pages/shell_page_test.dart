@@ -53,6 +53,7 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_session_sto
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_trace_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
+import 'package:vaibe_piano/src/ui/sound/components/sound_controls_component.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
@@ -347,8 +348,8 @@ void main() {
   testWidgets('given a sound ready '
       'when it opens '
       'then the metronome and the settings are shut away, '
-      'the sound in the status bar opens the settings, and its controls '
-      'open in a dialog', (
+      'and the sound in the status bar opens the settings, its presets '
+      'above its controls', (
     tester,
   ) async {
     await pumpPage(tester);
@@ -358,17 +359,16 @@ void main() {
 
     await tester.tap(find.widgetWithIcon(TextButton, Icons.piano));
     await tester.pumpAndSettle();
-    expect(find.byType(Slider), findsNothing);
-    await tester.tap(find.text('Sound controls'));
-    await tester.pumpAndSettle();
+    expect(find.text('Sound controls'), findsNothing);
     expect(find.byType(Slider), findsWidgets);
+    expect(
+      tester.getBottomLeft(find.text('Presets')).dy,
+      lessThan(tester.getTopLeft(find.byType(Slider).first).dy),
+    );
 
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-    expect(find.text('Sound controls'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('Sound controls'), findsNothing);
+    expect(find.byType(Slider), findsNothing);
   });
 
   testWidgets('given a sound ready '
@@ -604,11 +604,6 @@ void main() {
       'a full reverb', (tester) async {
     await pumpPage(tester);
     await openSettings(tester, 'Instruments');
-    await tester.tap(find.text('Sound controls'));
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.text('Presets'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Presets'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cathedral organ'));
@@ -619,6 +614,51 @@ void main() {
     expect(
       synth.performed.whereType<ControlChange>().map((c) => c.control),
       containsAll(SoundControlEnum.values),
+    );
+  });
+
+  testWidgets('given a song open '
+      'when the sound follows the instrument, then is a custom one '
+      'then its controls are always in the settings, and can be changed only '
+      'when custom, while the instrument keeps its own in a dialog', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    songs
+      ..picked = const Result.success('/songs/sheet.json')
+      ..song = Result.success(songFixture());
+    await tester.tap(find.byTooltip('Open a song'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final controls = find.byType(SoundControlsComponent);
+    bool canChange() =>
+        tester.widget<SoundControlsComponent>(controls).onControl != null;
+
+    // The cursor never rests with a song open, so nothing settles.
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    await tap(find.byTooltip('Settings'));
+    await tap(find.widgetWithText(ListTile, 'Instruments'));
+    await tap(find.text('Selected instrument'));
+    expect((controls.evaluate().length, canChange()), (1, false));
+    await tap(find.text('Presets'));
+    expect(find.text('Cathedral organ'), findsNothing);
+
+    await tap(find.text('Custom'));
+    expect((controls.evaluate().length, canChange()), (1, true));
+    await tap(find.byTooltip('Close'));
+    expect(controls, findsNothing);
+
+    await tap(find.text('Sound controls'));
+    expect(canChange(), isTrue);
+    expect(
+      tester.getBottomLeft(find.text('Presets')).dy,
+      lessThan(tester.getTopLeft(controls).dy),
     );
   });
 

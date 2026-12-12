@@ -67,7 +67,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 406 tests, all passing today
+flutter test                    # 407 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -406,11 +406,12 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   its note count, on or muted (`SoundChannelState.muted`,
   `SoundController.setMuted`: playback and accompaniment don't sound it), its sound
   from the same menu as yours (the card's `instrumentPicker`), its volume, and a
-  button to its controls and presets. A channel's controls and presets (yours too)
-  are seldom changed, so they open in a dialog (`_SoundControlsButton`), never
-  inline: volume across the top, the others a row each with a line saying what it
-  does, pitch bend upright beside them, and a button that sounds a chord on that
-  channel while held (`SoundController.preview`). The **practice panel** on the right
+  button that opens its presets and controls in a dialog
+  (`SoundChannelControlsButtonComponent`), the card being too narrow for them. A
+  channel's presets and controls are one component (`SoundChannelControlsComponent`):
+  the presets first, with a button that sounds a chord on that channel while held
+  (`SoundController.preview`), then volume, the others a row each with a line saying
+  what it does, and pitch bend upright beside them. The **practice panel** on the right
   (`ShellStore.practicePanelOpen`, kept with the layout as
   `ScreenViewEntity.practicePanelOpen`) is only about the song, with no tabs
   (`PracticeSongComponent`, made of `ShellPanelSectionComponent`s): how to
@@ -433,8 +434,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   wide as its share of their strengths (`HeardPitchEntity.strength`), always
   drawn, empty in silence, so it keeps its size; the presets and the fine tuning.
   **Instruments** (`SettingsInstrumentsComponent`) is the player's sound: with a song
-  open, the selected instrument's or a custom one, `SoundStore.matching`, and the
-  preset it is based on, `SoundPresetBaseComponent`. How things are shown is neither: two panels
+  open, the selected instrument's or a custom one, `SoundStore.matching`, with
+  its presets and controls always there, never in a dialog, disabled while it is the
+  instrument's. How things are shown is neither: two panels
   under the song bar, opened from it as the metronome's is, each one row. The
   **view panel** (`ShellStore.viewPanelOpen`): the song view, only with a
   song open, and the virtual instrument (`ShellViewsComponent`), and the
