@@ -24,6 +24,7 @@ import 'package:vaibe_piano/src/domain/repositories/selection_export_repository.
 import 'package:vaibe_piano/src/domain/repositories/sound_preset_repository.dart';
 import 'package:vaibe_piano/src/external/repositories/sound_preset_repository_impl.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_presets/built_in_sound_preset_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound_presets/sound_preset_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/selection_export_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/sheet_selection_entity.dart';
@@ -57,6 +58,20 @@ class FakeSoundRepository implements SoundRepository {
   Future<Result<bool>> chooseSoundFont({required String label}) async {
     chooseLabels.add(label);
     return chosen;
+  }
+
+  List<String> soundFonts = [];
+  final List<String> used = [];
+
+  @override
+  Future<Result<List<String>>> recentSoundFonts() async =>
+      Result.success(soundFonts);
+
+  @override
+  Future<Result<bool>> useSoundFont(String path) async {
+    used.add(path);
+    soundFonts = [path, ...soundFonts.where((p) => p != path)];
+    return const Result.success(true);
   }
 
   @override
@@ -112,6 +127,11 @@ class FakeSynthRepository implements SynthRepository {
 
   @override
   void releaseAll() => releases++;
+
+  bool reverbAdded = false;
+
+  @override
+  void setReverbAdded(bool added) => reverbAdded = added;
 }
 
 class FakeMidiInputRepository implements MidiInputRepository {
@@ -356,10 +376,20 @@ class FakeSelectionExportRepository implements SelectionExportRepository {
 
 class FakeSoundPresetRepository implements SoundPresetRepository {
   final Map<String, Map<SoundControlEnum, double>> saved = {};
+  final Map<BuiltInSoundPresetEnum, Map<SoundControlEnum, double>> edited = {};
+  List<String> recentIds = [];
 
   @override
   Future<Result<List<SoundPresetEntity>>> list() async => Result.success([
-    ...SoundPresetRepositoryImpl.builtIn,
+    for (final preset in SoundPresetRepositoryImpl.builtIn)
+      if (edited[preset.builtIn] case final controls?)
+        SoundPresetEntity(
+          builtIn: preset.builtIn,
+          controls: controls,
+          edited: true,
+        )
+      else
+        preset,
     for (final MapEntry(:key, :value) in saved.entries)
       SoundPresetEntity(name: key, controls: value),
   ]);
@@ -376,6 +406,30 @@ class FakeSoundPresetRepository implements SoundPresetRepository {
   @override
   Future<Result<void>> delete(String name) async {
     saved.remove(name);
+    return const Result.success();
+  }
+
+  @override
+  Future<Result<void>> editBuiltIn(
+    BuiltInSoundPresetEnum preset,
+    Map<SoundControlEnum, double> controls,
+  ) async {
+    edited[preset] = controls;
+    return const Result.success();
+  }
+
+  @override
+  Future<Result<void>> restoreBuiltIn(BuiltInSoundPresetEnum preset) async {
+    edited.remove(preset);
+    return const Result.success();
+  }
+
+  @override
+  Future<Result<List<String>>> recent() async => Result.success(recentIds);
+
+  @override
+  Future<Result<void>> used(SoundPresetEntity preset) async {
+    recentIds = [preset.id, ...recentIds.where((id) => id != preset.id)];
     return const Result.success();
   }
 }

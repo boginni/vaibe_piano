@@ -5,15 +5,20 @@ import 'dart:ui' show AppExitResponse;
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
+import '../../domain/dto/entities/settings/settings_entity.dart';
+import '../../domain/dto/entities/settings/theme_mode_enum.dart';
+import '../settings/controllers/settings_store.dart';
 import 'controllers/app_controller.dart';
 
 class AppWidget extends StatefulWidget {
   const AppWidget({
     super.key,
     required this.controller,
+    required this.settingsStore,
   });
 
   final AppController controller;
+  final SettingsStore settingsStore;
 
   @override
   State<AppWidget> createState() => _AppWidgetState();
@@ -47,14 +52,30 @@ class _AppWidgetState extends State<AppWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      onGenerateTitle: (context) => context.l10n.vaibe_piano,
-      debugShowCheckedModeBanner: false,
-      theme: theme,
-      darkTheme: darkTheme,
-      supportedLocales: AppL10n.supportedLocales,
-      localizationsDelegates: AppL10n.localizationsDelegates,
-      routerConfig: widget.controller.appRoutes.routes,
+    return ValueListenableBuilder(
+      valueListenable: widget.settingsStore,
+      builder: (context, state, child) {
+        final settings = switch (state) {
+          SettingsStoreSuccessState(:final settings) => settings,
+          _ => const SettingsEntity(),
+        };
+        final code = settings.language.code;
+        return MaterialApp.router(
+          onGenerateTitle: (context) => context.l10n.vaibe_piano,
+          debugShowCheckedModeBanner: false,
+          theme: theme,
+          darkTheme: darkTheme,
+          themeMode: switch (settings.themeMode) {
+            ThemeModeEnum.system => ThemeMode.system,
+            ThemeModeEnum.light => ThemeMode.light,
+            ThemeModeEnum.dark => ThemeMode.dark,
+          },
+          locale: code == null ? null : Locale(code),
+          supportedLocales: AppL10n.supportedLocales,
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          routerConfig: widget.controller.appRoutes.routes,
+        );
+      },
     );
   }
 }

@@ -1,3 +1,5 @@
+import '../settings/controllers/settings_store.dart';
+
 import 'package:feature_custom_file_picker/feature_custom_file_picker.dart';
 import 'package:feature_file_picker/feature_file_picker.dart';
 import 'package:media_file_picker/media_file_picker.dart';
@@ -93,6 +95,8 @@ class AppDependencies {
     i.registerLazySingleton(() => SoloudPercussionDatasource(SoLoud.instance));
 
     i.registerLazySingleton(AppRoutes.new);
+    // The app's theme and language follow the settings, above every route.
+    i.registerLazySingleton(SettingsStore.new);
 
     i.registerLazySingleton<FilePicker>(
       () => CustomFilePicker(

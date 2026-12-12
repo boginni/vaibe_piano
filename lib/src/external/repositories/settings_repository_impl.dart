@@ -1,6 +1,8 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
+import '../../domain/dto/entities/settings/language_enum.dart';
 import '../../domain/dto/entities/settings/note_naming_enum.dart';
+import '../../domain/dto/entities/settings/theme_mode_enum.dart';
 import '../../domain/dto/entities/settings/settings_entity.dart';
 import '../../domain/failures/settings_failure.dart';
 import '../../domain/repositories/settings_repository.dart';
@@ -22,6 +24,13 @@ class SettingsRepositoryImpl implements SettingsRepository {
               NoteNamingEnum.values.asNameMap()[saved['naming']] ??
               defaults.naming,
           microphone: saved['microphone'] as bool? ?? defaults.microphone,
+          reverbAdded: saved['reverb_added'] as bool? ?? defaults.reverbAdded,
+          themeMode:
+              ThemeModeEnum.values.asNameMap()[saved['theme_mode']] ??
+              defaults.themeMode,
+          language:
+              LanguageEnum.values.asNameMap()[saved['language']] ??
+              defaults.language,
         ),
       );
     } catch (e, s) {
@@ -35,6 +44,9 @@ class SettingsRepositoryImpl implements SettingsRepository {
       await datasource.write({
         'naming': settings.naming.name,
         'microphone': settings.microphone,
+        'reverb_added': settings.reverbAdded,
+        'theme_mode': settings.themeMode.name,
+        'language': settings.language.name,
       });
       return const Result.success();
     } catch (e, s) {

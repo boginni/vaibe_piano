@@ -14,18 +14,33 @@ class FakeKeysDatasource implements SoloudKeysDatasource {
 
 class FakeKeysChannel implements SoloudKeysChannel {
   final List<String> calls = [];
+  final List<double> volumes = [];
 
   @override
   Duration attackTime = Duration.zero;
 
   @override
-  void play(int key, double volume) => calls.add('on $key');
+  double releaseScale = 1;
+
+  @override
+  void play(int key, double volume) {
+    calls.add('on $key');
+    volumes.add(volume);
+  }
 
   @override
   void release(int key) => calls.add('off $key');
 
   @override
   void setPitchBend(double semitones) => calls.add('bend $semitones');
+
+  bool added = false;
+
+  @override
+  bool get reverbAdded => added;
+
+  @override
+  set reverbAdded(bool value) => added = value;
 
   @override
   void setReverbMix(double wet) => calls.add('reverb $wet');

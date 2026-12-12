@@ -13,9 +13,12 @@ class SynthRepositoryImpl implements SynthRepository {
   final SoloudKeysDatasource keys;
 
   final Map<SynthChannelEntity, _Channel> _channels = {};
+  bool _reverbAdded = false;
 
   _Channel _channel(SynthChannelEntity channel) =>
-      _channels[channel] ??= _Channel(keys.channel(channel.id));
+      _channels[channel] ??= _Channel(
+        keys.channel(channel.id)..reverbAdded = _reverbAdded,
+      );
 
   @override
   void perform(SynthChannelEntity channel, MidiEvent event) =>
@@ -30,6 +33,14 @@ class SynthRepositoryImpl implements SynthRepository {
       channel.releaseAll();
     }
   }
+
+  @override
+  void setReverbAdded(bool added) {
+    _reverbAdded = added;
+    for (final channel in _channels.values) {
+      channel.keys.reverbAdded = added;
+    }
+  }
 }
 
 class _Channel {
@@ -41,12 +52,14 @@ class _Channel {
   static const double _maxResonance = 6;
   static const double _topResonance = 20;
   static const double _bendRange = 2;
+  static const double _evenTouch = 100 / 127;
 
   final SoloudKeysChannel keys;
 
   final Set<int> _held = {};
   final Set<int> _sustained = {};
   bool _pedalDown = false;
+  double _touch = 1;
 
   void perform(MidiEvent event) {
     switch (event) {
@@ -88,13 +101,18 @@ class _Channel {
     keys.setPitchBend(0);
   }
 
-  double _volumeOf(double velocity) =>
-      0.08 + 0.92 * math.pow(velocity.clamp(0.0, 1.0), 1.6);
+  double _volumeOf(double velocity) {
+    final touched =
+        _evenTouch + _touch * (velocity.clamp(0.0, 1.0) - _evenTouch);
+    return 0.08 + 0.92 * math.pow(touched, 1.6);
+  }
 
   void _setControl(SoundControlEnum control, double amount) {
     switch (control) {
       case .volume:
         keys.setVolume(SoundControlEnum.volumeGain(amount));
+      case .velocity:
+        _touch = amount;
       case .cutoff:
         keys.setCutoff(_minCutoff * math.pow(_maxCutoff / _minCutoff, amount));
       case .resonance:
@@ -108,6 +126,8 @@ class _Channel {
         keys.attackTime = Duration(
           milliseconds: (1500 * amount * amount).round(),
         );
+      case .release:
+        keys.releaseScale = amount;
       case .chorus:
         keys.setChorusMix(0.6 * amount);
       case .delay:

@@ -5,6 +5,7 @@ class SoundEntity {
     required this.id,
     required this.name,
     required this.family,
+    this.bank,
   });
 
   static const synthPiano = SoundEntity(
@@ -16,6 +17,8 @@ class SoundEntity {
   final String id;
   final String name;
   final SoundFamilyEnum family;
+
+  final int? bank;
 
   @override
   bool operator ==(Object other) => other is SoundEntity && other.id == id;

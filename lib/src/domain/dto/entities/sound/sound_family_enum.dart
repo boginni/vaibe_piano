@@ -16,6 +16,7 @@ enum SoundFamilyEnum {
   percussive,
   soundEffects,
   drumKits,
+  bank,
   builtIn;
 
   factory SoundFamilyEnum.ofProgram(int program) => values[program ~/ 8];

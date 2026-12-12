@@ -117,6 +117,12 @@ class ShellController {
   Future<void> _initSettings() async {
     await settingsController.init();
     playAlongController.setNaming(settingsController.settings.naming);
+    soundController.setReverbAdded(settingsController.settings.reverbAdded);
+  }
+
+  Future<void> setReverbAdded(bool added) async {
+    soundController.setReverbAdded(added);
+    await settingsController.setReverbAdded(added);
   }
 
   Future<void> setNaming(NoteNamingEnum naming) async {

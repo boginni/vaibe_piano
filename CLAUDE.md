@@ -14,9 +14,14 @@ Vaibe Piano is a desktop virtual piano.
   found by music_lib's `pitch_detection`, as violin_app does; captured with the
   `record` plugin, through `parecord` on Linux).
 - **Sound:** a SoundFont (`.sf2`, e.g. FluidR3) the player chooses from the sound
-  menu and that is kept between runs (`SoundFontFileDatasource`, `shared_preferences`),
+  menu and that is kept between runs (`SoundFontFileDatasource`, `shared_preferences`,
+  with the last 10 used offered again under "Recent SoundFonts"),
   recorded key by key by music_lib's `music_synth` (`SoundFontKeySampler`, the synth
-  piano `SimpleKeySampler`) and played live through `flutter_soloud`. Until one
+  piano `SimpleKeySampler`) and played live through `flutter_soloud`. A General
+  MIDI SoundFont's presets are grouped by family; one whose names don't match
+  their numbers (`SoundFontPresetsModel.isGeneralMidi`: a quarter of bank 0's
+  must), as an organ's, by bank in its own order, and no song part is matched
+  to its presets by number (`SoundRepository.soundFor`). Until one
   is chosen, or when it can't be read, only the built-in synth piano plays.
 - **Also:** a choice of audio output (kept between runs, in the settings dialog,
   `AudioOutputChoiceDatasource`), a metronome, recording of held notes, and a
@@ -57,7 +62,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 290 tests, all passing today
+flutter test                    # 314 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -246,7 +251,11 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   settings and emits them as a new `success` state. A new setting is a field
   of `SettingsEntity` and a setter on `SettingsController`; what other features
   must follow (the sheet's naming) is passed on by `ShellController`. The
-  dialog (`SettingsDialogComponent`) shows the output
+  theme (system, light, dark) and the language (system, English,
+  Português) are settings too, applied by `AppWidget` above every route,
+  so `SettingsStore` is the one store registered in `AppDependencies` (a
+  lazy singleton) and `ShellRoute` takes it from there. The
+  dialog (`SettingsDialogComponent`, scrolling) shows the output
   (`SettingsOutputComponent`, from `AudioOutputStore`: it is a device, not a
   saved setting) and one component per settings state.
 - **Note naming is global**: letters (C D E) or do re mi, a setting
@@ -497,9 +506,25 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   (`HeldNotesStoreState.parts`).
 - Sound presets (`ui/sound_presets`): built in (`SoundPresetRepositoryImpl.builtIn`) and
   saved by name with `shared_preferences`; `SoundController.applyPreset` sets every
-  control. Reverb and resonance reach 200% (`SoundControlEnum.max`): past 100% the reverb
+  control. The current settings can be saved into any of them: a built-in one is
+  then kept edited (`editBuiltIn`, marked "(edited)") until restored
+  (`restoreBuiltIn`); the last four used are offered first (`used`, `recent`). Reverb and resonance reach 200% (`SoundControlEnum.max`): past 100% the reverb
   is all wet in a larger room, the resonance goes on to the filter's limit; a knob's
-  whole turn covers a control's whole range.
+  whole turn covers a control's whole range. A key let go fades over the
+  SoundFont's own release for that key (`music_synth`'s `KeySampleEntity.release`,
+  made a linear fade of 0.28 of it in `SoundRepositoryImpl`; 220 ms for the synth
+  piano), times the Release control (`SoundControlEnum.release`, MIDI CC 72,
+  100% as the sound has it, up to 200%), kept between 10 ms and 6 s
+  (`SoloudKeysChannel.releaseFade`): an organ stops at once, a bell rings on.
+  How much the touch sets a note's volume is the Velocity control
+  (`SoundControlEnum.velocity`): at 0% every note sounds as at a medium touch,
+  as a pipe organ does (the built-in organ presets).
+  SoLoud's reverb crossfades (its dry is 1 − wet: the note starts softer
+  and swells as the room fills); "Reverb under the note" in the settings
+  (`SettingsEntity.reverbAdded`, `SynthRepository.setReverbAdded`) lowers
+  the wet and raises the bus to match (`SoloudKeysChannel.reverbMix`), so
+  the note keeps its full strength with the same reverb under it. The echo
+  already adds.
 - Export: a `SheetSelectionEntity` (a span of the song and its parts; today the loop,
   or the whole song without one) goes out through `SelectionExportRepository`, one
   `SelectionFormat` strategy per `SelectionExportEnum` (`external/dto/models/

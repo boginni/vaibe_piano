@@ -3,21 +3,28 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/sound_presets/built_in_sound_preset_enum.dart';
 import '../../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
+import '../../app/extensions/context_extensions.dart';
 
 class SoundPresetsComponent extends StatelessWidget {
   const SoundPresetsComponent({
     super.key,
     required this.presets,
+    required this.recent,
     required this.name,
     required this.onApply,
+    required this.onOverwrite,
+    required this.onRestore,
     required this.onStartNaming,
     required this.onSave,
     required this.onDelete,
   });
 
   final List<SoundPresetEntity> presets;
+  final List<SoundPresetEntity> recent;
   final TextEditingController name;
   final ValueChanged<SoundPresetEntity> onApply;
+  final ValueChanged<SoundPresetEntity> onOverwrite;
+  final ValueChanged<BuiltInSoundPresetEnum> onRestore;
   final VoidCallback onStartNaming;
   final VoidCallback onSave;
   final ValueChanged<String> onDelete;
@@ -25,34 +32,70 @@ class SoundPresetsComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final builtIn = [
+      for (final preset in presets)
+        if (preset.builtIn != null) preset,
+    ];
     final saved = [
       for (final preset in presets)
         if (preset.name != null) preset,
     ];
     return MenuAnchor(
       menuChildren: [
-        for (final preset in presets)
-          if (preset.builtIn case final builtIn?)
+        if (recent.isNotEmpty) ...[
+          _header(context, l10n.recently_used),
+          for (final preset in recent)
             MenuItemButton(
+              leadingIcon: const Icon(Icons.history, size: 18),
               onPressed: () => onApply(preset),
-              child: Text(_builtInName(context, builtIn)),
+              child: Text(label(context, preset)),
             ),
-        if (saved.isNotEmpty) const Divider(),
-        for (final preset in saved)
+          const Divider(),
+        ],
+        _header(context, l10n.built_in),
+        for (final preset in builtIn)
           MenuItemButton(
             onPressed: () => onApply(preset),
-            trailingIcon: IconButton(
-              tooltip: l10n.delete_this_preset,
-              icon: const Icon(Icons.close, size: 18),
-              onPressed: () => onDelete(preset.name!),
+            trailingIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _overwriteButton(context, preset),
+                IconButton(
+                  tooltip: l10n.restore_the_original,
+                  icon: const Icon(Icons.restore, size: 18),
+                  onPressed: preset.edited
+                      ? () => onRestore(preset.builtIn!)
+                      : null,
+                ),
+              ],
             ),
-            child: Text(preset.name!),
+            child: Text(label(context, preset)),
           ),
+        if (saved.isNotEmpty) ...[
+          const Divider(),
+          _header(context, l10n.yours),
+          for (final preset in saved)
+            MenuItemButton(
+              onPressed: () => onApply(preset),
+              trailingIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _overwriteButton(context, preset),
+                  IconButton(
+                    tooltip: l10n.delete_this_preset,
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: () => onDelete(preset.name!),
+                  ),
+                ],
+              ),
+              child: Text(preset.name!),
+            ),
+        ],
         const Divider(),
         MenuItemButton(
-          leadingIcon: const Icon(Icons.save_outlined),
+          leadingIcon: const Icon(Icons.add),
           onPressed: () => _askName(context),
-          child: Text(l10n.save_these_settings),
+          child: Text(l10n.save_these_settings_as_a_new_preset),
         ),
       ],
       builder: (context, menu, child) => OutlinedButton.icon(
@@ -62,6 +105,23 @@ class SoundPresetsComponent extends StatelessWidget {
       ),
     );
   }
+
+  Widget _header(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+    child: Text(
+      text,
+      style: context.textTheme.labelSmall?.copyWith(
+        color: context.colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+
+  Widget _overwriteButton(BuildContext context, SoundPresetEntity preset) =>
+      IconButton(
+        tooltip: context.l10n.save_the_current_settings_into_this_preset,
+        icon: const Icon(Icons.save_outlined, size: 18),
+        onPressed: () => onOverwrite(preset),
+      );
 
   Future<void> _askName(BuildContext context) async {
     final l10n = context.l10n;
@@ -93,13 +153,20 @@ class SoundPresetsComponent extends StatelessWidget {
     }
   }
 
-  static String _builtInName(
-    BuildContext context,
-    BuiltInSoundPresetEnum preset,
-  ) => switch (preset) {
-    BuiltInSoundPresetEnum.piano => context.l10n.clean_piano,
-    BuiltInSoundPresetEnum.concertHall => context.l10n.concert_hall,
-    BuiltInSoundPresetEnum.cathedralOrgan => context.l10n.cathedral_organ,
-    BuiltInSoundPresetEnum.softPad => context.l10n.soft_pad,
-  };
+  static String label(BuildContext context, SoundPresetEntity preset) {
+    final builtIn = preset.builtIn;
+    if (builtIn == null) {
+      return preset.name!;
+    }
+    final name = switch (builtIn) {
+      .piano => context.l10n.clean_piano,
+      .concertHall => context.l10n.concert_hall,
+      .harpsichord => context.l10n.harpsichord,
+      .cathedralOrgan => context.l10n.cathedral_organ,
+      .baroqueOrgan => context.l10n.baroque_organ,
+      .theatreOrgan => context.l10n.theatre_organ,
+      .softPad => context.l10n.soft_pad,
+    };
+    return preset.edited ? context.l10n.x_edited(name) : name;
+  }
 }

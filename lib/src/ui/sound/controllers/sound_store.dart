@@ -53,10 +53,12 @@ sealed class SoundStoreState {
   factory SoundStoreState.ready({
     required List<SoundEntity> sounds,
     required SoundEntity sound,
+    List<String> soundFonts = const [],
     Failure? failure,
   }) {
     return SoundStoreReadyState(
       sounds: sounds,
+      soundFonts: soundFonts,
       channels: {SynthChannelEntity.input: SoundChannelState.initial(sound)},
       failure: failure,
     );
@@ -80,6 +82,7 @@ class SoundStoreFailureState extends SoundStoreState {
 class SoundStoreReadyState extends SoundStoreState {
   const SoundStoreReadyState({
     required this.sounds,
+    this.soundFonts = const [],
     required this.channels,
     required this.failure,
   });
@@ -87,6 +90,8 @@ class SoundStoreReadyState extends SoundStoreState {
   static const _unchanged = Object();
 
   final List<SoundEntity> sounds;
+
+  final List<String> soundFonts;
   final Map<SynthChannelEntity, SoundChannelState> channels;
 
   final Failure? failure;
@@ -127,11 +132,13 @@ class SoundStoreReadyState extends SoundStoreState {
 
   SoundStoreReadyState copyWith({
     List<SoundEntity>? sounds,
+    List<String>? soundFonts,
     Map<SynthChannelEntity, SoundChannelState>? channels,
     Object? failure = _unchanged,
   }) {
     return SoundStoreReadyState(
       sounds: sounds ?? this.sounds,
+      soundFonts: soundFonts ?? this.soundFonts,
       channels: channels ?? this.channels,
       failure: identical(failure, _unchanged)
           ? this.failure

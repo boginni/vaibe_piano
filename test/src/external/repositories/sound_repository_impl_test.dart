@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_synth/music_synth.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/score_instrument_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_family_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
@@ -87,6 +88,42 @@ class _Unused
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+class _Font implements SoundFontDatasource, SoundFontFileDatasource {
+  _Font(this.presets);
+
+  final List<SynthInstrumentEntity> presets;
+
+  @override
+  Future<String?> read() async => 'font.sf2';
+
+  @override
+  Future<List<SynthInstrumentEntity>> open(String path) async => presets;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+SoundRepositoryImpl _withFont(List<SynthInstrumentEntity> presets) {
+  final unused = _Unused();
+  final font = _Font(presets);
+  return SoundRepositoryImpl(
+    unused,
+    _Keys(),
+    unused,
+    font,
+    font,
+    _SynthPiano(),
+  );
+}
+
+SynthInstrumentEntity _preset(int bank, int program, String name) =>
+    SynthInstrumentEntity(
+      program: program,
+      name: name,
+      bank: bank,
+      percussion: false,
+    );
+
 void main() {
   const input = SynthChannelEntity.input;
   const song = SynthChannelEntity.part('P1');
@@ -164,5 +201,73 @@ void main() {
       async.elapse(SoloudKeysChannel.fadeTime * 2);
       expect(keys.disposed, [1]);
     });
+  });
+
+  test(
+    'given a General MIDI SoundFont '
+    'when its sounds are listed '
+    'then they are grouped by family and a song part finds its organ',
+    () async {
+      final repository = _withFont([
+        _preset(0, 19, 'Church Organ'),
+        _preset(0, 0, 'Yamaha Grand Piano'),
+        _preset(0, 40, 'Violin'),
+      ]);
+
+      final sounds = (await repository.listSounds()).success;
+
+      expect(
+        [for (final s in sounds) (s.name, s.family, s.bank)],
+        [
+          ('Yamaha Grand Piano', SoundFamilyEnum.piano, null),
+          ('Church Organ', SoundFamilyEnum.organ, null),
+          ('Violin', SoundFamilyEnum.strings, null),
+          ('Synth piano', SoundFamilyEnum.builtIn, null),
+        ],
+      );
+      expect(
+        repository
+            .soundFor(
+              const ScoreInstrumentEntity(
+                part: 'P1',
+                name: 'Organ',
+                program: 19,
+              ),
+            )
+            ?.name,
+        'Church Organ',
+      );
+    },
+  );
+
+  test('given a SoundFont whose numbers are not General MIDI, as an organ font '
+      'when its sounds are listed '
+      'then they are grouped by bank in its order and no song part is matched '
+      'by number', () async {
+    final repository = _withFont([
+      _preset(1, 0, 'Viola 8'),
+      _preset(0, 1, 'Prestant 4'),
+      _preset(0, 0, 'Montre 8'),
+      _preset(0, 2, 'Doublette 2'),
+    ]);
+
+    final sounds = (await repository.listSounds()).success;
+
+    expect(
+      [for (final s in sounds) (s.name, s.family, s.bank)],
+      [
+        ('Montre 8', SoundFamilyEnum.bank, 0),
+        ('Prestant 4', SoundFamilyEnum.bank, 0),
+        ('Doublette 2', SoundFamilyEnum.bank, 0),
+        ('Viola 8', SoundFamilyEnum.bank, 1),
+        ('Synth piano', SoundFamilyEnum.builtIn, null),
+      ],
+    );
+    expect(
+      repository.soundFor(
+        const ScoreInstrumentEntity(part: 'P1', name: 'Piano', program: 0),
+      ),
+      isNull,
+    );
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound_presets/built_in_sound_preset_enum.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_store.dart';
 
@@ -59,4 +60,51 @@ void main() {
       expect(store.name.text, isEmpty);
     },
   );
+
+  test('given the built-in cathedral organ '
+      'when the current settings are saved into it, then it is restored '
+      'then it is listed as edited with them, then as it was', () async {
+    await controller.init();
+    final organ = store.presets.firstWhere(
+      (p) => p.builtIn == BuiltInSoundPresetEnum.cathedralOrgan,
+    );
+
+    await controller.overwrite(organ, controls);
+    final edited = store.presets.firstWhere((p) => p.id == organ.id);
+    expect((edited.edited, edited.controls), (true, controls));
+
+    await controller.restore(BuiltInSoundPresetEnum.cathedralOrgan);
+    final restored = store.presets.firstWhere((p) => p.id == organ.id);
+    expect((restored.edited, restored.controls), (false, organ.controls));
+  });
+
+  test('given a preset of yours '
+      'when the current settings are saved into it '
+      'then it keeps its name with the new settings', () async {
+    repository.saved['Warm'] = {SoundControlEnum.reverb: 0.1};
+    await controller.init();
+
+    await controller.overwrite(
+      store.presets.firstWhere((p) => p.name == 'Warm'),
+      controls,
+    );
+
+    expect(repository.saved, {'Warm': controls});
+  });
+
+  test('given presets used one after another '
+      'when the presets are listed '
+      'then the latest used come first', () async {
+    repository.saved['Warm'] = controls;
+    await controller.init();
+    final warm = store.presets.firstWhere((p) => p.name == 'Warm');
+    final organ = store.presets.firstWhere(
+      (p) => p.builtIn == BuiltInSoundPresetEnum.baroqueOrgan,
+    );
+
+    await controller.used(organ);
+    await controller.used(warm);
+
+    expect(store.recent.map((p) => p.id), [warm.id, organ.id]);
+  });
 }

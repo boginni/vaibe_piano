@@ -7,4 +7,6 @@ abstract interface class SynthRepository {
   void release(SynthChannelEntity channel);
 
   void releaseAll();
+
+  void setReverbAdded(bool added);
 }

@@ -7,6 +7,8 @@ class SoundFontFileDatasource {
   const SoundFontFileDatasource(this.preferences, this.picker);
 
   static const _key = 'sound_font_path';
+  static const _recentKey = 'sound_font_recent';
+  static const _mostRecent = 10;
 
   final SharedPreferencesAsync preferences;
   final FilePicker picker;
@@ -23,7 +25,23 @@ class SoundFontFileDatasource {
 
   Future<String?> read() => preferences.getString(_key);
 
-  Future<void> write(String path) => preferences.setString(_key, path);
+  Future<void> write(String path) async {
+    final recent = await readRecent();
+    await preferences.setString(_key, path);
+    await preferences.setStringList(_recentKey, [
+      path,
+      ...recent.where((p) => p != path).take(_mostRecent - 1),
+    ]);
+  }
+
+  Future<List<String>> readRecent() async {
+    final current = await read();
+    final recent = await preferences.getStringList(_recentKey) ?? [];
+    return [
+      if (current != null && !recent.contains(current)) current,
+      ...recent,
+    ].where((path) => File(path).existsSync()).toList();
+  }
 
   static String? _folder(String? path) {
     if (path == null) {

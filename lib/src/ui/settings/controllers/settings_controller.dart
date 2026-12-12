@@ -1,4 +1,6 @@
+import '../../../domain/dto/entities/settings/language_enum.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
+import '../../../domain/dto/entities/settings/theme_mode_enum.dart';
 import '../../../domain/dto/entities/settings/settings_entity.dart';
 import '../../../domain/repositories/settings_repository.dart';
 import 'settings_store.dart';
@@ -29,6 +31,15 @@ class SettingsController {
 
   Future<void> setMicrophone(bool listening) =>
       _save(settings.copyWith(microphone: listening));
+
+  Future<void> setThemeMode(ThemeModeEnum mode) =>
+      _save(settings.copyWith(themeMode: mode));
+
+  Future<void> setLanguage(LanguageEnum language) =>
+      _save(settings.copyWith(language: language));
+
+  Future<void> setReverbAdded(bool added) =>
+      _save(settings.copyWith(reverbAdded: added));
 
   Future<void> _save(SettingsEntity changed) async {
     final saved = await repository.save(changed);

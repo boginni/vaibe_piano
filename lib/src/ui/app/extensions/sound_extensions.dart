@@ -9,6 +9,13 @@ extension SoundL10n on SoundEntity {
       this == SoundEntity.synthPiano ? context.l10n.synth_piano : name;
 }
 
+extension SoundGroupL10n on SoundEntity {
+  String groupLabel(BuildContext context) => switch (bank) {
+    final bank? => context.l10n.bank_x(bank),
+    null => family.label(context),
+  };
+}
+
 extension SoundFamilyL10n on SoundFamilyEnum {
   String label(BuildContext context) => switch (this) {
     .piano => context.l10n.piano,
@@ -28,6 +35,7 @@ extension SoundFamilyL10n on SoundFamilyEnum {
     .percussive => context.l10n.percussive,
     .soundEffects => context.l10n.sound_effects,
     .drumKits => context.l10n.drum_kits,
+    .bank => context.l10n.sounds,
     .builtIn => context.l10n.built_in,
   };
 }

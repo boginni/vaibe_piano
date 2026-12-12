@@ -11,6 +11,10 @@ abstract interface class SoundRepository {
 
   Future<Result<bool>> chooseSoundFont({required String label});
 
+  Future<Result<List<String>>> recentSoundFonts();
+
+  Future<Result<bool>> useSoundFont(String path);
+
   Future<Result<void>> selectSound(
     SynthChannelEntity channel,
     SoundEntity sound,

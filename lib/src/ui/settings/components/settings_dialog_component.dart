@@ -12,12 +12,14 @@ class SettingsDialogComponent extends StatelessWidget {
     return AlertDialog(
       title: Text(l10n.settings),
       content: SizedBox(
-        width: 400,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 16,
-          children: children,
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            children: children,
+          ),
         ),
       ),
       actions: [

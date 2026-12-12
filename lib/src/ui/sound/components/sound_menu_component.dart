@@ -14,6 +14,8 @@ class SoundMenuComponent extends StatelessWidget {
     required this.loading,
     required this.onSelect,
     required this.onChooseSoundFont,
+    this.soundFonts = const [],
+    this.onUseSoundFont,
   });
 
   final List<SoundEntity> sounds;
@@ -23,17 +25,21 @@ class SoundMenuComponent extends StatelessWidget {
   final ValueChanged<SoundEntity>? onSelect;
   final VoidCallback? onChooseSoundFont;
 
+  final List<String> soundFonts;
+  final ValueChanged<String>? onUseSoundFont;
+
   @override
   Widget build(BuildContext context) {
     final onSelect = this.onSelect;
-    final families = <SoundFamilyEnum, List<SoundEntity>>{};
+    final onUseSoundFont = this.onUseSoundFont;
+    final groups = <(SoundFamilyEnum, int?), List<SoundEntity>>{};
     for (final sound in sounds) {
-      families.putIfAbsent(sound.family, () => []).add(sound);
+      groups.putIfAbsent((sound.family, sound.bank), () => []).add(sound);
     }
 
     return MenuAnchor(
       menuChildren: [
-        for (final MapEntry(key: family, value: members) in families.entries)
+        for (final members in groups.values)
           SubmenuButton(
             leadingIcon: _CheckIcon(visible: members.contains(current)),
             menuChildren: [
@@ -44,7 +50,7 @@ class SoundMenuComponent extends StatelessWidget {
                   child: Text(sound.label(context)),
                 ),
             ],
-            child: Text(family.label(context)),
+            child: Text(members.first.groupLabel(context)),
           ),
         const Divider(height: 1),
         MenuItemButton(
@@ -52,6 +58,24 @@ class SoundMenuComponent extends StatelessWidget {
           onPressed: onChooseSoundFont,
           child: Text(context.l10n.choose_a_soundfont),
         ),
+        if (soundFonts.isNotEmpty)
+          SubmenuButton(
+            leadingIcon: const Icon(Icons.history, size: 18),
+            menuChildren: [
+              for (final (i, path) in soundFonts.indexed)
+                MenuItemButton(
+                  leadingIcon: _CheckIcon(visible: i == 0),
+                  onPressed: onUseSoundFont == null || i == 0
+                      ? null
+                      : () => onUseSoundFont(path),
+                  child: Tooltip(
+                    message: path,
+                    child: Text(path.split(RegExp(r'[/\\]')).last),
+                  ),
+                ),
+            ],
+            child: Text(context.l10n.recent_soundfonts),
+          ),
       ],
       builder: (context, menu, _) => InkWell(
         borderRadius: BorderRadius.circular(4),

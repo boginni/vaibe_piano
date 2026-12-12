@@ -2,6 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound_presets/built_in_sound_preset_enum.dart';
 import '../../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import 'sound_controls_component.dart';
@@ -21,6 +22,8 @@ class SoundChannelControlsButtonComponent extends StatelessWidget {
     required this.onPitchBend,
     required this.onPreview,
     required this.onApplyPreset,
+    required this.onOverwritePreset,
+    required this.onRestorePreset,
     required this.onStartNaming,
     required this.onSavePreset,
     required this.onDeletePreset,
@@ -34,6 +37,8 @@ class SoundChannelControlsButtonComponent extends StatelessWidget {
   final ValueChanged<double> onPitchBend;
   final void Function({required bool down}) onPreview;
   final ValueChanged<SoundPresetEntity> onApplyPreset;
+  final ValueChanged<SoundPresetEntity> onOverwritePreset;
+  final ValueChanged<BuiltInSoundPresetEnum> onRestorePreset;
   final VoidCallback onStartNaming;
   final VoidCallback onSavePreset;
   final ValueChanged<String> onDeletePreset;
@@ -73,8 +78,11 @@ class SoundChannelControlsButtonComponent extends StatelessWidget {
                       ),
                       SoundPresetsComponent(
                         presets: presetsStore.value,
+                        recent: presetsStore.recent,
                         name: presetsStore.name,
                         onApply: onApplyPreset,
+                        onOverwrite: onOverwritePreset,
+                        onRestore: onRestorePreset,
                         onStartNaming: onStartNaming,
                         onSave: onSavePreset,
                         onDelete: onDeletePreset,

@@ -61,7 +61,7 @@ class ShellRoute extends AppRoute {
   ShellRoute();
 
   late final store = ShellStore();
-  late final settingsStore = SettingsStore();
+  late final settingsStore = AppDependencies.get<SettingsStore>();
   late final heldNotesStore = HeldNotesStore();
   late final keysHeldStore = KeysHeldStore();
   late final noteTrailStore = NoteTrailStore();

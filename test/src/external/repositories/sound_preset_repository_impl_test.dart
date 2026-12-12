@@ -16,6 +16,22 @@ class _FakeSoundPresetsDatasource implements SoundPresetsDatasource {
 
   @override
   Future<void> write(Map<String, dynamic> presets) async => saved = presets;
+
+  Map<String, dynamic> builtIn = {};
+  List<String> recent = [];
+
+  @override
+  Future<Map<String, dynamic>> readBuiltIn() async => builtIn;
+
+  @override
+  Future<void> writeBuiltIn(Map<String, dynamic> presets) async =>
+      builtIn = presets;
+
+  @override
+  Future<List<String>> readRecent() async => recent;
+
+  @override
+  Future<void> writeRecent(List<String> ids) async => recent = ids;
 }
 
 void main() {
@@ -80,4 +96,46 @@ void main() {
       );
     },
   );
+
+  test(
+    'given a built-in preset edited '
+    'when the presets are listed, then after it is restored '
+    'then it comes with the edited settings, then the original ones',
+    () async {
+      await repository.editBuiltIn(BuiltInSoundPresetEnum.cathedralOrgan, {
+        SoundControlEnum.reverb: 0.6,
+      });
+
+      final edited = (await repository.list()).success.firstWhere(
+        (p) => p.builtIn == BuiltInSoundPresetEnum.cathedralOrgan,
+      );
+      expect(edited.edited, isTrue);
+      expect(edited.controls[SoundControlEnum.reverb], 0.6);
+      expect(edited.controls.keys, SoundControlEnum.values);
+
+      await repository.restoreBuiltIn(BuiltInSoundPresetEnum.cathedralOrgan);
+
+      final restored = (await repository.list()).success.firstWhere(
+        (p) => p.builtIn == BuiltInSoundPresetEnum.cathedralOrgan,
+      );
+      expect(restored.edited, isFalse);
+      expect(restored.controls[SoundControlEnum.reverb], 1);
+    },
+  );
+
+  test('given five presets used, one of them twice '
+      'when the recent ones are read '
+      'then the four latest come, each once, latest first', () async {
+    final presets = (await repository.list()).success;
+    for (final i in [0, 1, 2, 3, 1, 4]) {
+      await repository.used(presets[i]);
+    }
+
+    expect((await repository.recent()).success, [
+      presets[4].id,
+      presets[1].id,
+      presets[3].id,
+      presets[2].id,
+    ]);
+  });
 }

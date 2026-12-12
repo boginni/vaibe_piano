@@ -6,6 +6,7 @@ abstract final class MidiEventModel {
   static const Map<int, SoundControlEnum> _controls = {
     1: .modulation,
     71: .resonance,
+    72: .release,
     73: .attack,
     74: .cutoff,
     91: .reverb,

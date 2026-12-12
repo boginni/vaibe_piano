@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:ui' show AppExitResponse;
 
 import 'package:app_l10n/app_l10n.dart';
@@ -134,6 +136,7 @@ class _ShellPageState extends State<ShellPage> {
       onSelect: (choice) => sound.selectSound(channel, choice),
       onChooseSoundFont: () =>
           sound.chooseSoundFont(label: context.l10n.soundfonts),
+      onUseSoundFont: sound.useSoundFont,
     );
   }
 
@@ -148,7 +151,13 @@ class _ShellPageState extends State<ShellPage> {
       onControl: (control, value) => sound.setControl(channel, control, value),
       onPitchBend: (amount) => sound.setPitchBend(channel, amount),
       onPreview: ({required down}) => sound.preview(channel, down: down),
-      onApplyPreset: (preset) => sound.applyPreset(channel, preset),
+      onApplyPreset: (preset) {
+        sound.applyPreset(channel, preset);
+        unawaited(presets.used(preset));
+      },
+      onOverwritePreset: (preset) =>
+          presets.overwrite(preset, sound.controls(channel)),
+      onRestorePreset: presets.restore,
       onStartNaming: presets.startNaming,
       onSavePreset: () => presets.save(sound.controls(channel)),
       onDeletePreset: presets.delete,
@@ -184,7 +193,10 @@ class _ShellPageState extends State<ShellPage> {
               SettingsStoreSuccessState(:final settings) =>
                 SettingsSuccessComponent(
                   settings: settings,
+                  onThemeMode: controller.settingsController.setThemeMode,
+                  onLanguage: controller.settingsController.setLanguage,
                   onNaming: controller.setNaming,
+                  onReverbAdded: controller.setReverbAdded,
                 ),
             },
           ),

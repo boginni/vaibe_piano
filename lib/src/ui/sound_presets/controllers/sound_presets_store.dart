@@ -9,7 +9,16 @@ class SoundPresetsStore extends ChangeNotifier
 
   final name = TextEditingController();
 
+  List<SoundPresetEntity> _recent = const [];
+
   List<SoundPresetEntity> get presets => _presets;
+
+  List<SoundPresetEntity> get recent => _recent;
+
+  set recent(List<SoundPresetEntity> value) {
+    _recent = value;
+    notifyListeners();
+  }
 
   set presets(List<SoundPresetEntity> value) {
     _presets = value;

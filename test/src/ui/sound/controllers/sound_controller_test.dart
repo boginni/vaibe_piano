@@ -107,6 +107,31 @@ void main() {
     },
   );
 
+  test('given SoundFonts used before '
+      'when the sounds start '
+      'then they are offered, the one in use first', () async {
+    sound.soundFonts = ['/fonts/jeux14.sf2', '/fonts/fluid_r3_gm.sf2'];
+
+    await controller.init();
+
+    expect(ready().soundFonts, ['/fonts/jeux14.sf2', '/fonts/fluid_r3_gm.sf2']);
+  });
+
+  test('given SoundFonts used before '
+      'when an earlier one is picked again '
+      'then it is opened, its sounds listed and it moves first', () async {
+    sound.soundFonts = ['/fonts/jeux14.sf2', '/fonts/fluid_r3_gm.sf2'];
+    await controller.init();
+    sound.sounds = const Result.success([organ, SoundEntity.synthPiano]);
+
+    await controller.useSoundFont('/fonts/fluid_r3_gm.sf2');
+
+    expect(sound.used, ['/fonts/fluid_r3_gm.sf2']);
+    expect(ready().soundFonts, ['/fonts/fluid_r3_gm.sf2', '/fonts/jeux14.sf2']);
+    expect(ready().sounds, [organ, SoundEntity.synthPiano]);
+    expect(ready().channel(input).sound, organ);
+  });
+
   test('given a SoundFont whose first sound is the one playing '
       'when another SoundFont is chosen '
       'then that sound is loaded again from it', () async {

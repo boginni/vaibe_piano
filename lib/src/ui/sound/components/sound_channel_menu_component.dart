@@ -12,12 +12,14 @@ class SoundChannelMenuComponent extends StatelessWidget {
     required this.channel,
     required this.onSelect,
     required this.onChooseSoundFont,
+    required this.onUseSoundFont,
   });
 
   final SoundStore soundStore;
   final SynthChannelEntity channel;
   final ValueChanged<SoundEntity> onSelect;
   final VoidCallback onChooseSoundFont;
+  final ValueChanged<String> onUseSoundFont;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -33,6 +35,8 @@ class SoundChannelMenuComponent extends StatelessWidget {
         loading: ready?.loadingSound != null,
         onSelect: ready == null ? null : onSelect,
         onChooseSoundFont: ready == null ? null : onChooseSoundFont,
+        soundFonts: state is SoundStoreReadyState ? state.soundFonts : const [],
+        onUseSoundFont: ready == null ? null : onUseSoundFont,
       );
     },
   );

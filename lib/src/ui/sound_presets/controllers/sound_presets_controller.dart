@@ -1,4 +1,6 @@
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound_presets/built_in_sound_preset_enum.dart';
+import '../../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
 import '../../../domain/repositories/sound_preset_repository.dart';
 import 'sound_presets_store.dart';
 
@@ -32,11 +34,50 @@ class SoundPresetsController {
     await _list();
   }
 
+  Future<void> overwrite(
+    SoundPresetEntity preset,
+    Map<SoundControlEnum, double> controls,
+  ) async {
+    final result = switch (preset.builtIn) {
+      final builtIn? => await repository.editBuiltIn(builtIn, controls),
+      null => await repository.save(preset.name!, controls),
+    };
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+    await _list();
+  }
+
+  Future<void> restore(BuiltInSoundPresetEnum preset) async {
+    final result = await repository.restoreBuiltIn(preset);
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+    await _list();
+  }
+
+  Future<void> used(SoundPresetEntity preset) async {
+    final result = await repository.used(preset);
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+    await _list();
+  }
+
   Future<void> _list() async {
     final result = await repository.list();
     if (result.isFailure) {
       result.failure.throwError();
     }
-    store.presets = result.success;
+    final recent = await repository.recent();
+    if (recent.isFailure) {
+      recent.failure.throwError();
+    }
+    final byId = {for (final preset in result.success) preset.id: preset};
+    store
+      ..presets = result.success
+      ..recent = [
+        for (final id in recent.success) ?byId[id],
+      ];
   }
 }

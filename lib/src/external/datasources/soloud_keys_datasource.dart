@@ -5,18 +5,26 @@ import 'dart:typed_data';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 class KeySample {
-  const KeySample(this.wav, {this.loopStart});
+  const KeySample(this.wav, {this.loopStart, this.release});
 
   final Uint8List wav;
 
   final int? loopStart;
+
+  final Duration? release;
 }
 
 class LoadedSound {
-  LoadedSound._(this._sources, this._loops, {required this.letRing});
+  LoadedSound._(
+    this._sources,
+    this._loops,
+    this._releases, {
+    required this.letRing,
+  });
 
   final Map<int, AudioSource> _sources;
   final Map<int, int> _loops;
+  final Map<int, Duration> _releases;
 
   final bool letRing;
 }
@@ -26,6 +34,8 @@ class SoloudKeysChannel {
 
   static const _releaseTime = Duration(milliseconds: 220);
   static const _retriggerTime = Duration(milliseconds: 40);
+  static const _shortestRelease = Duration(milliseconds: 10);
+  static const _longestRelease = Duration(seconds: 6);
   static const _vibratoTick = Duration(milliseconds: 10);
   static const double _vibratoRate = 5.5;
 
@@ -44,6 +54,8 @@ class SoloudKeysChannel {
   double _vibratoSemitones = 0;
 
   Duration attackTime = Duration.zero;
+
+  double releaseScale = 1;
 
   void _open() {
     final bus = _bus = _soloud.createMixingBus(name: 'keys_$name')
@@ -105,8 +117,14 @@ class SoloudKeysChannel {
     if (sound != null && sound.letRing && !sound._loops.containsKey(key)) {
       return;
     }
-    _fadeOut(key, _releaseTime);
+    _fadeOut(key, releaseFade(sound?._releases[key], releaseScale));
   }
+
+  static Duration releaseFade(Duration? release, double scale) => Duration(
+    microseconds: ((release ?? _releaseTime).inMicroseconds * scale)
+        .round()
+        .clamp(_shortestRelease.inMicroseconds, _longestRelease.inMicroseconds),
+  );
 
   void releaseAll() {
     for (final key in _voices.keys.toList()) {
@@ -114,10 +132,41 @@ class SoloudKeysChannel {
     }
   }
 
+  double _volume = 1;
+  double _reverb = 0;
+  bool _reverbAdded = false;
+
+  // SoLoud's freeverb crossfades: its dry is 1 - wet, so a note starts
+  // quieter the more reverb there is and swells as the room fills. Added,
+  // the wet is lowered and the bus raised to match, so the note keeps its
+  // full strength with the same reverb under it.
+  static (double wet, double gain) reverbMix(
+    double wet, {
+    required bool added,
+  }) => added ? (wet / (1 + wet), 1 + wet) : (wet, 1);
+
+  bool get reverbAdded => _reverbAdded;
+
+  set reverbAdded(bool added) {
+    _reverbAdded = added;
+    _applyMix();
+  }
+
   void setVolume(double volume) {
-    final handle = _bus?.soundHandle;
+    _volume = volume;
+    _applyMix();
+  }
+
+  void _applyMix() {
+    final bus = _bus;
+    if (bus == null) {
+      return;
+    }
+    final (wet, gain) = reverbMix(_reverb, added: _reverbAdded);
+    bus.filters.freeverbFilter.wet().value = wet;
+    final handle = bus.soundHandle;
     if (handle != null) {
-      _soloud.setVolume(handle, volume);
+      _soloud.setVolume(handle, _volume * gain);
     }
   }
 
@@ -132,8 +181,10 @@ class SoloudKeysChannel {
 
   void setEchoMix(double wet) => _bus?.filters.echoFilter.wet().value = wet;
 
-  void setReverbMix(double wet) =>
-      _bus?.filters.freeverbFilter.wet().value = wet;
+  void setReverbMix(double wet) {
+    _reverb = wet;
+    _applyMix();
+  }
 
   void setReverbRoom({required double size, required double damp}) {
     final reverb = _bus?.filters.freeverbFilter;
@@ -229,11 +280,15 @@ class SoloudKeysDatasource {
     final load = _loadCount++;
     final sources = <int, AudioSource>{};
     final loops = <int, int>{};
+    final releases = <int, Duration>{};
     try {
       for (final MapEntry(:key, :value) in samples.entries) {
         sources[key] = await _soloud.loadMem('key_${load}_$key.wav', value.wav);
         if (value.loopStart case final loopStart?) {
           loops[key] = loopStart;
+        }
+        if (value.release case final release?) {
+          releases[key] = release;
         }
       }
     } catch (_) {
@@ -242,7 +297,7 @@ class SoloudKeysDatasource {
       }
       rethrow;
     }
-    return LoadedSound._(sources, loops, letRing: letRing);
+    return LoadedSound._(sources, loops, releases, letRing: letRing);
   }
 
   Future<void> disposeSound(LoadedSound sound) async {

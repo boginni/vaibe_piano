@@ -17,6 +17,7 @@ import '../datasources/soloud_keys_datasource.dart';
 import '../datasources/soloud_percussion_datasource.dart';
 import '../datasources/sound_font_file_datasource.dart';
 import '../datasources/soundfont_datasource.dart';
+import '../dto/models/sound_font_presets_model.dart';
 import '../audio/wav_encoder.dart';
 
 class SoundRepositoryImpl implements SoundRepository {
@@ -39,6 +40,7 @@ class SoundRepositoryImpl implements SoundRepository {
   final KeySampler synthPiano;
 
   final Map<String, SynthInstrumentEntity> _presets = {};
+  bool _generalMidi = true;
 
   final Map<SynthChannelEntity, int> _selections = {};
 
@@ -69,14 +71,20 @@ class SoundRepositoryImpl implements SoundRepository {
     } catch (e, s) {
       return Result.failure(SoundFontFailure(e, s));
     }
+    final generalMidi = SoundFontPresetsModel.isGeneralMidi(
+      presets.map((p) => p.$2),
+    );
     presets.sort((x, y) {
       final (a, b) = (x.$2, y.$2);
       return a.percussion != b.percussion
           ? (a.percussion ? 1 : -1)
+          : !generalMidi && a.bank != b.bank
+          ? a.bank.compareTo(b.bank)
           : a.program != b.program
           ? a.program.compareTo(b.program)
           : a.bank.compareTo(b.bank);
     });
+    _generalMidi = generalMidi;
     _listing++;
     _presets
       ..clear()
@@ -90,7 +98,10 @@ class SoundRepositoryImpl implements SoundRepository {
           name: preset.name,
           family: preset.percussion
               ? SoundFamilyEnum.drumKits
-              : SoundFamilyEnum.ofProgram(preset.program),
+              : generalMidi
+              ? SoundFamilyEnum.ofProgram(preset.program)
+              : SoundFamilyEnum.bank,
+          bank: generalMidi || preset.percussion ? null : preset.bank,
         ),
       SoundEntity.synthPiano,
     ]);
@@ -103,6 +114,26 @@ class SoundRepositoryImpl implements SoundRepository {
       if (path == null) {
         return const Result.success(false);
       }
+      await soundFont.open(path);
+      await soundFontFile.write(path);
+      return const Result.success(true);
+    } catch (e, s) {
+      return Result.failure(SoundFontFailure(e, s));
+    }
+  }
+
+  @override
+  Future<Result<List<String>>> recentSoundFonts() async {
+    try {
+      return Result.success(await soundFontFile.readRecent());
+    } catch (e, s) {
+      return Result.failure(SoundFontFailure(e, s));
+    }
+  }
+
+  @override
+  Future<Result<bool>> useSoundFont(String path) async {
+    try {
       await soundFont.open(path);
       await soundFontFile.write(path);
       return const Result.success(true);
@@ -148,7 +179,7 @@ class SoundRepositoryImpl implements SoundRepository {
     final program =
         instrument.program ??
         GeneralMidiInstrumentEnum.ofName(instrument.name)?.program;
-    if (program == null) {
+    if (program == null || !_generalMidi) {
       return null;
     }
     MapEntry<String, SynthInstrumentEntity>? best;
@@ -228,6 +259,15 @@ class SoundRepositoryImpl implements SoundRepository {
         PianoRange.lowest + i: KeySample(
           encodeWav(key.samples, 1, PcmFormat.sampleRate),
           loopStart: key.loopStart,
+          release: switch (key.release) {
+            // The SoundFont's release is an exponential fall of 80 dB, a 20 dB
+            // fall after a quarter of it; SoLoud's fade is linear, 20 dB down
+            // at 90% of it, so the fade lasts 0.28 of the release.
+            final seconds? => Duration(
+              microseconds: (seconds * 0.28 * 1e6).round(),
+            ),
+            null => null,
+          },
         ),
   };
 }

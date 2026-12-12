@@ -1,3 +1,5 @@
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
@@ -21,6 +23,8 @@ class SoundController {
   final SynthRepository synthRepository;
   final SoundStore store;
   final SoundPresetsController soundPresetsController;
+
+  void setReverbAdded(bool added) => synthRepository.setReverbAdded(added);
 
   Future<void> init() async {
     if (store.state is! SoundStoreInitialState) {
@@ -49,9 +53,11 @@ class SoundController {
       selected.failure.throwError();
     }
 
+    final recent = await soundRepository.recentSoundFonts();
     store.state = SoundStoreState.ready(
       sounds: sounds,
       sound: sound,
+      soundFonts: recent.isSuccess ? recent.success : const [],
       failure: listed.isFailure ? listed.failure : null,
     );
     await soundPresetsController.init();
@@ -243,14 +249,25 @@ class SoundController {
     );
   }
 
-  Future<void> chooseSoundFont({required String label}) async {
+  Future<void> chooseSoundFont({required String label}) =>
+      _switchSoundFont(() => soundRepository.chooseSoundFont(label: label));
+
+  Future<void> useSoundFont(String path) =>
+      _switchSoundFont(() => soundRepository.useSoundFont(path));
+
+  Future<void> _switchSoundFont(
+    Future<Result<bool>> Function() choose,
+  ) async {
     if (store.state is! SoundStoreReadyState) {
       return;
     }
-    final chosen = await soundRepository.chooseSoundFont(label: label);
+    final chosen = await choose();
     final listed = chosen.isSuccess && chosen.success
         ? await soundRepository.listSounds()
         : null;
+    final recent = listed == null
+        ? null
+        : await soundRepository.recentSoundFonts();
     final state = store.state;
     if (state is! SoundStoreReadyState) {
       return;
@@ -267,7 +284,11 @@ class SoundController {
       listed.failure.throwError();
     }
     final first = listed.success.first;
-    store.state = state.copyWith(sounds: listed.success, failure: null);
+    store.state = state.copyWith(
+      sounds: listed.success,
+      soundFonts: recent != null && recent.isSuccess ? recent.success : null,
+      failure: null,
+    );
     await Future.wait([
       for (final MapEntry(:key, :value) in state.channels.entries)
         _loadSound(

@@ -81,6 +81,40 @@ void main() {
     ]);
   });
 
+  test('given the release knob '
+      'when turned to 30% '
+      'then each note is let go in 30% of its own release', () {
+    piano.perform(SynthChannelEntity.input, const ControlChange(.release, 0.3));
+
+    expect(keys.channel('input').releaseScale, 0.3);
+  });
+
+  test('given the velocity knob at 100% '
+      'when a key is struck lightly and then hard '
+      'then the hard one sounds louder', () {
+    piano
+      ..perform(SynthChannelEntity.input, const NoteOn(60, 0.2))
+      ..perform(SynthChannelEntity.input, const NoteOn(62, 1));
+
+    final [light, hard] = keys.channel('input').volumes;
+    expect(hard, greaterThan(light * 2));
+  });
+
+  test('given the velocity knob at 0%, as for an organ '
+      'when keys are struck lightly and hard '
+      'then every note sounds the same, as at a medium touch', () {
+    piano
+      ..perform(SynthChannelEntity.input, const ControlChange(.velocity, 0))
+      ..perform(SynthChannelEntity.input, const NoteOn(60, 0.1))
+      ..perform(SynthChannelEntity.input, const NoteOn(62, 1))
+      ..perform(SynthChannelEntity.input, const ControlChange(.velocity, 1))
+      ..perform(SynthChannelEntity.input, const NoteOn(64, 100 / 127));
+
+    final [light, hard, medium] = keys.channel('input').volumes;
+    expect(light, hard);
+    expect(light, closeTo(medium, 1e-9));
+  });
+
   test('given notes outside the piano '
       'when played '
       'then nothing sounds', () {
@@ -134,5 +168,17 @@ void main() {
 
     expect(keys.channel('part:P1').calls, ['on 60']);
     expect(keys.calls, ['on 64', 'off 64', 'bend 0.0']);
+  });
+
+  test('given a channel already playing and one not yet '
+      'when the reverb is set to be added under the note '
+      'then both channels add it', () {
+    piano.perform(SynthChannelEntity.input, const NoteOn(60, 1));
+
+    piano.setReverbAdded(true);
+    piano.perform(const SynthChannelEntity.part('p1'), const NoteOn(62, 1));
+
+    expect(keys.channel('input').added, isTrue);
+    expect(keys.channel(const SynthChannelEntity.part('p1').id).added, isTrue);
   });
 }

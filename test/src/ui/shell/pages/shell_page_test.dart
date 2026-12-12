@@ -537,7 +537,8 @@ void main() {
 
   testWidgets('given the settings open '
       'when the cathedral organ preset is picked '
-      'then the reverb goes past 100%', (tester) async {
+      'then every control is set, touch no longer counts and the room is '
+      'a full reverb', (tester) async {
     await pumpPage(tester);
     await openSettings(tester, find.text('Sound controls'));
     await tester.tap(find.text('Sound controls'));
@@ -550,7 +551,8 @@ void main() {
     await tester.tap(find.text('Cathedral organ'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Reverb 170%'), findsOneWidget);
+    expect(find.text('Velocity 0%'), findsOneWidget);
+    expect(find.text('Reverb 100%'), findsOneWidget);
     expect(
       synth.performed.whereType<ControlChange>().map((c) => c.control),
       containsAll(SoundControlEnum.values),

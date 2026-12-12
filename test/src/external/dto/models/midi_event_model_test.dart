@@ -63,6 +63,7 @@ void main() {
     const controllers = {
       74: SoundControlEnum.cutoff,
       71: SoundControlEnum.resonance,
+      72: SoundControlEnum.release,
       73: SoundControlEnum.attack,
       93: SoundControlEnum.chorus,
       94: SoundControlEnum.delay,
