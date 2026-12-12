@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 final class LiveScoreEntity {
   const LiveScoreEntity({
     this.inTime = 0,
@@ -7,10 +9,15 @@ final class LiveScoreEntity {
     this.from = 0,
     this.whole = false,
     this.speed = 1,
+    this.letGoEarly = 0,
+    this.unheld = 0,
   });
 
   // A wrong note weighs as half a missed one: it is often the same slip.
   static const _wrongWeight = 0.5;
+
+  // What a note let go at once loses.
+  static const _holdWeight = 0.3;
 
   final int inTime;
   final Set<(double, int)> missed;
@@ -26,12 +33,19 @@ final class LiveScoreEntity {
   // The slowest it has been played at.
   final double speed;
 
+  // The notes not held for their length, and how much of each was missing
+  // (0 to 1) added up.
+  final int letGoEarly;
+  final double unheld;
+
   int get judged => inTime + missed.length;
 
   // From 0 to 100, over the notes gone by so far.
   int get score {
     final of = judged + wrong * _wrongWeight;
-    return of == 0 ? 0 : (100 * credit / of).round();
+    return of == 0
+        ? 0
+        : (100 * math.max(0, credit - _holdWeight * unheld) / of).round();
   }
 
   LiveScoreEntity hit(double credit) =>
@@ -39,6 +53,9 @@ final class LiveScoreEntity {
 
   LiveScoreEntity miss(Iterable<(double, int)> notes) =>
       _with(missed: {...missed, ...notes});
+
+  LiveScoreEntity letGo(double unheld) =>
+      _with(letGoEarly: letGoEarly + 1, unheld: this.unheld + unheld);
 
   LiveScoreEntity mistake() => _with(wrong: wrong + 1);
 
@@ -51,6 +68,8 @@ final class LiveScoreEntity {
     int? wrong,
     double? credit,
     double? speed,
+    int? letGoEarly,
+    double? unheld,
   }) => LiveScoreEntity(
     inTime: inTime ?? this.inTime,
     missed: missed ?? this.missed,
@@ -59,5 +78,7 @@ final class LiveScoreEntity {
     from: from,
     whole: whole,
     speed: speed ?? this.speed,
+    letGoEarly: letGoEarly ?? this.letGoEarly,
+    unheld: unheld ?? this.unheld,
   );
 }

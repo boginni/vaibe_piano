@@ -10,6 +10,7 @@ import '../../domain/dto/entities/instrument_view/piano_range.dart';
 import '../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../domain/failures/audio_engine_failure.dart';
 import '../../domain/failures/sound_load_failure.dart';
+import '../../domain/failures/sound_font_copy_failure.dart';
 import '../../domain/failures/sound_font_failure.dart';
 import '../../domain/repositories/sound_repository.dart';
 import '../datasources/soloud_engine_datasource.dart';
@@ -63,11 +64,13 @@ class SoundRepositoryImpl implements SoundRepository {
   }
 
   @override
-  Future<Result<List<SoundEntity>>> listSounds() async {
+  Future<Result<List<SoundEntity>>> listSounds({bool soundFont = true}) async {
     final List<(int, SynthInstrumentEntity)> presets;
     try {
-      final path = await soundFontFile.read();
-      presets = path == null ? [] : [...(await soundFont.open(path)).indexed];
+      final path = soundFont ? await soundFontFile.read() : null;
+      presets = path == null
+          ? []
+          : [...(await this.soundFont.open(path)).indexed];
     } catch (e, s) {
       return Result.failure(SoundFontFailure(e, s));
     }
@@ -111,12 +114,7 @@ class SoundRepositoryImpl implements SoundRepository {
   Future<Result<bool>> chooseSoundFont({required String label}) async {
     try {
       final path = await soundFontFile.pick(label: label);
-      if (path == null) {
-        return const Result.success(false);
-      }
-      await soundFont.open(path);
-      await soundFontFile.write(path);
-      return const Result.success(true);
+      return path == null ? const Result.success(false) : await _take(path);
     } catch (e, s) {
       return Result.failure(SoundFontFailure(e, s));
     }
@@ -132,12 +130,25 @@ class SoundRepositoryImpl implements SoundRepository {
   }
 
   @override
-  Future<Result<bool>> useSoundFont(String path) async {
+  Future<Result<bool>> useSoundFont(String path) => _take(path);
+
+  // Read from a copy of the app's own, so that it stays when the file it was
+  // chosen from goes.
+  Future<Result<bool>> _take(String path) async {
+    final ({String path, bool made}) copy;
     try {
-      await soundFont.open(path);
-      await soundFontFile.write(path);
+      copy = await soundFontFile.keep(path);
+    } catch (e, s) {
+      return Result.failure(SoundFontCopyFailure(e, s));
+    }
+    try {
+      await soundFont.open(copy.path);
+      await soundFontFile.write(copy.path, from: path);
       return const Result.success(true);
     } catch (e, s) {
+      if (copy.made) {
+        await soundFontFile.discard(copy.path);
+      }
       return Result.failure(SoundFontFailure(e, s));
     }
   }
@@ -157,7 +168,7 @@ class SoundRepositoryImpl implements SoundRepository {
       }
       final previous = _playing[channel];
       _playing[channel] = key;
-      keys.channel(channel.id).useSound(loaded);
+      keys.channel(channel.id, target: channel.output).useSound(loaded);
       if (previous != null && previous != key) {
         Timer(SoloudKeysChannel.fadeTime * 2, () => _disposeIfUnused(previous));
       }
@@ -206,7 +217,7 @@ class SoundRepositoryImpl implements SoundRepository {
   void dropChannel(SynthChannelEntity channel) {
     _selections[channel] = (_selections[channel] ?? 0) + 1;
     final playing = _playing.remove(channel);
-    keys.channel(channel.id).clearSound();
+    keys.channel(channel.id, target: channel.output).clearSound();
     if (playing != null) {
       Timer(SoloudKeysChannel.fadeTime * 2, () => _disposeIfUnused(playing));
     }

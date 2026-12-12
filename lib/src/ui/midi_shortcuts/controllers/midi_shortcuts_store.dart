@@ -1,10 +1,15 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
 
 class MidiShortcutsStore extends ChangeNotifier
     implements ValueListenable<MidiShortcutsStoreState> {
   MidiShortcutsStoreState _state = MidiShortcutsStoreState();
+
+  // What the keyboard said last, to tell a press from a release and a sound
+  // button's bank. Read on the notes' path, so nothing listens.
+  final Map<int, int> controllers = {};
 
   MidiShortcutsStoreState get state => _state;
 
@@ -18,21 +23,19 @@ class MidiShortcutsStore extends ChangeNotifier
 }
 
 final class MidiShortcutsStoreState {
-  MidiShortcutsStoreState({this.keys = const {}, this.learning});
+  MidiShortcutsStoreState({
+    this.shortcuts = const MidiShortcutsEntity(),
+    this.learning,
+  });
 
-  final Map<MidiShortcutEnum, int> keys;
+  final MidiShortcutsEntity shortcuts;
 
-  final MidiShortcutEnum? learning;
+  final MidiShortcutSlot? learning;
 
-  late final Map<int, MidiShortcutEnum> byNote = {
-    for (final MapEntry(:key, :value) in keys.entries) value: key,
+  late final Map<MidiTriggerEntity, MidiShortcutSlot> byTrigger = {
+    for (final MapEntry(:key, :value) in shortcuts.actions.entries)
+      value: (action: key, sound: null),
+    for (final sound in shortcuts.sounds)
+      ?sound.trigger: (action: null, sound: sound.id),
   };
-
-  MidiShortcutsStoreState copyWith({
-    Map<MidiShortcutEnum, int>? keys,
-    MidiShortcutEnum? Function()? learning,
-  }) => MidiShortcutsStoreState(
-    keys: keys ?? this.keys,
-    learning: learning == null ? this.learning : learning(),
-  );
 }

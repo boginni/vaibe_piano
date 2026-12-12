@@ -20,6 +20,7 @@ abstract final class MidiEventModel {
   static final _controller = RegExp(
     r'Control change\s+\d+, controller (\d+), value (\d+)',
   );
+  static final _program = RegExp(r'Program change\s+\d+, program (\d+)');
   static final _pitchBend = RegExp(r'Pitch bend\s+\d+, value (-?\d+)');
 
   static MidiEvent? fromAseqdumpLine(String line) {
@@ -40,6 +41,11 @@ abstract final class MidiEventModel {
       );
     }
 
+    final program = _program.firstMatch(line);
+    if (program != null) {
+      return ProgramChange(int.parse(program.group(1)!));
+    }
+
     final pitchBend = _pitchBend.firstMatch(line);
     if (pitchBend != null) {
       return _pitchBendEvent(int.parse(pitchBend.group(1)!));
@@ -55,6 +61,7 @@ abstract final class MidiEventModel {
       0x80 => _noteEvent(data1, data2, on: false),
       0x90 => _noteEvent(data1, data2, on: true),
       0xB0 => _controlChange(data1, data2),
+      0xC0 => ProgramChange(data1),
       0xE0 => _pitchBendEvent((data2 << 7 | data1) - 8192),
       _ => null,
     };
@@ -63,13 +70,13 @@ abstract final class MidiEventModel {
   static MidiEvent _noteEvent(int number, int velocity, {required bool on}) =>
       !on || velocity == 0 ? NoteOff(number) : NoteOn(number, velocity / 127);
 
-  static MidiEvent? _controlChange(int number, int value) {
+  static MidiEvent _controlChange(int number, int value) {
     if (number == _sustainController) {
       return SustainPedal(pressed: value >= 64);
     }
     final control = _controls[number];
     return control == null
-        ? null
+        ? ControllerChange(number, value)
         : ControlChange(control, value / 127 * control.max);
   }
 

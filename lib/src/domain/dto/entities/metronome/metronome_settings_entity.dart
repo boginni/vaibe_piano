@@ -1,3 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:metronome/metronome.dart';
+
+import 'metronome_rhythm_enum.dart';
 import 'metronome_tick_sound_enum.dart';
 
 class MetronomeSettingsEntity {
@@ -5,37 +10,76 @@ class MetronomeSettingsEntity {
     this.bpm = 100,
     this.beatsPerBar = 4,
     this.tickSound = MetronomeTickSoundEnum.click,
+    this.rhythm = MetronomeRhythmEnum.beats,
+    this.accent = true,
     this.volume = 0.8,
+    this.syncWithSong = false,
+    this.countIn = 0,
   });
 
   static const int minBpm = 30;
   static const int maxBpm = 240;
   static const List<int> beatsPerBarOptions = [2, 3, 4, 5, 6, 7];
+  static const List<int> countInOptions = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
   final int bpm;
   final int beatsPerBar;
   final MetronomeTickSoundEnum tickSound;
+  final MetronomeRhythmEnum rhythm;
+
+  // Whether the first beat of a bar stands out.
+  final bool accent;
   final double volume;
 
-  int get stepsPerBar => beatsPerBar * tickSound.stepsPerBeat;
+  // Whether the song open sets the tempo, and its cursor the clicks.
+  final bool syncWithSong;
 
-  Duration get stepInterval => Duration(
-    microseconds:
-        (Duration.microsecondsPerMinute / (bpm * tickSound.stepsPerBeat))
-            .round(),
+  // The beats counted before a song starts.
+  final int countIn;
+
+  // The drum kit's hi-hat plays eighths at least.
+  int get ticksPerBeat => tickSound == MetronomeTickSoundEnum.drumKit
+      ? math.max(2, rhythm.ticksPerBeat)
+      : rhythm.ticksPerBeat;
+
+  MetronomeTempo get tempo => MetronomeTempo(
+    bpm: bpm.toDouble(),
+    beatsPerBar: beatsPerBar,
+    ticksPerBeat: ticksPerBeat,
   );
+
+  // The same at a song's tempo, whatever it is.
+  MetronomeSettingsEntity at({required int bpm, required int beatsPerBar}) =>
+      MetronomeSettingsEntity(
+        bpm: bpm,
+        beatsPerBar: beatsPerBar,
+        tickSound: tickSound,
+        rhythm: rhythm,
+        accent: accent,
+        volume: volume,
+        syncWithSong: syncWithSong,
+        countIn: countIn,
+      );
 
   MetronomeSettingsEntity copyWith({
     int? bpm,
     int? beatsPerBar,
     MetronomeTickSoundEnum? tickSound,
+    MetronomeRhythmEnum? rhythm,
+    bool? accent,
     double? volume,
+    bool? syncWithSong,
+    int? countIn,
   }) {
     return MetronomeSettingsEntity(
       bpm: (bpm ?? this.bpm).clamp(minBpm, maxBpm),
       beatsPerBar: beatsPerBar ?? this.beatsPerBar,
       tickSound: tickSound ?? this.tickSound,
+      rhythm: rhythm ?? this.rhythm,
+      accent: accent ?? this.accent,
       volume: (volume ?? this.volume).clamp(0.0, 1.0),
+      syncWithSong: syncWithSong ?? this.syncWithSong,
+      countIn: countIn ?? this.countIn,
     );
   }
 }

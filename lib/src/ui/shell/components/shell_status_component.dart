@@ -19,6 +19,7 @@ class ShellStatusComponent extends StatelessWidget {
     required this.midiInputStore,
     required this.microphoneInputStore,
     required this.shellStore,
+    required this.computerKeyboard,
     required this.noteNames,
   });
 
@@ -27,6 +28,9 @@ class ShellStatusComponent extends StatelessWidget {
   final MidiInputStore midiInputStore;
   final MicrophoneInputStore microphoneInputStore;
   final ShellStore shellStore;
+
+  // Whether its keys play notes.
+  final bool computerKeyboard;
   final List<String> noteNames;
 
   @override
@@ -68,7 +72,7 @@ class ShellStatusComponent extends StatelessWidget {
                   shellStore.view.instrumentView.strings != null
                       ? l10n.click_the_strings_on_the_left
                       : l10n.click_the_keys_below,
-                l10n.use_a_on_your_computer_keyboard,
+                if (computerKeyboard) l10n.use_a_on_your_computer_keyboard,
               ],
             ),
           ),

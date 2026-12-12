@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/shell/screen_view_entity.dart';
-import '../../practice/controllers/practice_tab_enum.dart';
+import '../../settings/controllers/settings_tab_enum.dart';
 
 class ShellStore extends ChangeNotifier {
   ScreenViewEntity _view = const ScreenViewEntity();
@@ -9,12 +9,16 @@ class ShellStore extends ChangeNotifier {
   bool _viewPanelOpen = false;
   bool _sheetPanelOpen = false;
   bool _playbackPanelOpen = true;
-  PracticeTabEnum _practiceTab = PracticeTabEnum.practice;
+  SettingsTabEnum _settingsTab = SettingsTabEnum.general;
 
-  PracticeTabEnum get practiceTab => _practiceTab;
+  // Whether the count-in heard leads to playback, not to what you play.
+  // Read on the notes' path, so nothing listens.
+  bool playbackDue = false;
 
-  set practiceTab(PracticeTabEnum value) {
-    _practiceTab = value;
+  SettingsTabEnum get settingsTab => _settingsTab;
+
+  set settingsTab(SettingsTabEnum value) {
+    _settingsTab = value;
     notifyListeners();
   }
 

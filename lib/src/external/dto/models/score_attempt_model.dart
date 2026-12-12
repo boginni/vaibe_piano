@@ -18,6 +18,7 @@ class ScoreAttemptModel {
         firstBar: json['first_bar'] as int,
         lastBar: json['last_bar'] as int,
         whole: json['whole'] as bool,
+        letGoEarly: json['let_go_early'] as int? ?? 0,
       );
 
   static Map<String, dynamic> toJson(ScoreAttemptEntity attempt) => {
@@ -31,5 +32,6 @@ class ScoreAttemptModel {
     'first_bar': attempt.firstBar,
     'last_bar': attempt.lastBar,
     'whole': attempt.whole,
+    'let_go_early': attempt.letGoEarly,
   };
 }

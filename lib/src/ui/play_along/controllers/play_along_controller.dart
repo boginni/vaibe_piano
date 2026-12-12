@@ -459,6 +459,25 @@ class PlayAlongController {
     }
   }
 
+  // To a bar's start: back to this one's, or the one's before when there.
+  void moveByBar({required bool forward}) {
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    final beats = state.song.score.beatsPerBar;
+    final at = state.listening
+        ? cursor.quarters
+        : state.step?.quarters ?? cursor.quarters;
+    final bar = forward
+        ? ((at + 1e-6) / beats).floor() + 1
+        : ((at - 1e-6) / beats).ceil() - 1;
+    final to = math.max(0, bar) * beats.toDouble();
+    if (to < state.end) {
+      startFrom(to);
+    }
+  }
+
   void setLoopStart() {
     final state = store.state;
     if (state is! PlayAlongStoreReadyState) {
@@ -570,22 +589,54 @@ class PlayAlongController {
     playAlongRepository.notePlayed(note);
   }
 
-  void noteReleased(int note) {
+  // The pedal holds the notes whose keys are let go.
+  void pedal({required bool pressed}) => _scoreUnheld(
+    playAlongRepository.pedal(
+      pressed: pressed,
+      at: _releasedAt,
+      window: _window(),
+    ),
+  );
+
+  // Letting go while paused is no fault.
+  double get _releasedAt => session.paused ? double.infinity : cursor.quarters;
+
+  void _scoreUnheld(List<double> unheld) {
+    final state = store.state;
+    if (unheld.isEmpty ||
+        state is! PlayAlongStoreReadyState ||
+        state.result != null) {
+      return;
+    }
+    store.state = state.copyWith(
+      live: unheld.fold(state.live, (live, missing) => live!.letGo(missing)),
+    );
+  }
+
+  // Whether the song went back, for a mistake, to be tried again.
+  bool noteReleased(int note) {
     if (session.struck.remove(note) case final start?) {
       session.played.add(
         PlayedNoteEntity(note: note, start: start, end: cursor.quarters),
       );
     }
+    if (_live) {
+      _scoreUnheld(
+        playAlongRepository.release(note, at: _releasedAt, window: _window()),
+      );
+    }
     final state = store.state;
     if (state is! PlayAlongStoreReadyState ||
         !state.wrongNotes.contains(note)) {
-      return;
+      return false;
     }
     final wrong = {...state.wrongNotes}..remove(note);
     store.state = state.copyWith(wrongNotes: wrong);
-    if (wrong.isEmpty && !_live) {
-      _restart();
+    if (wrong.isNotEmpty || _live) {
+      return false;
     }
+    _restart();
+    return true;
   }
 
   static const _recentPitches = 7;
@@ -778,6 +829,7 @@ class PlayAlongController {
       missed: live.missed.length,
       wrong: live.wrong,
       speed: live.speed,
+      letGoEarly: live.letGoEarly,
       hands: viewStore.state.hands,
       firstBar: (live.from / beats + 1e-6).floor() + 1,
       lastBar: math.max(1, (_stop(state, live.from) / beats - 1e-6).ceil()),
@@ -826,7 +878,10 @@ class PlayAlongController {
     if (missed.isEmpty && identical(next, state.step)) {
       return;
     }
-    store.state = state.copyWith(live: state.live.miss(missed), step: next);
+    store.state = state.copyWith(
+      live: state.live.miss(missed),
+      step: next,
+    );
   }
 
   void setRestartOnMistakes(bool on) {

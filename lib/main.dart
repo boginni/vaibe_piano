@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'src/ui/app/app_dependencies.dart';
 import 'src/ui/app/app_widget.dart';
 import 'src/ui/app/controllers/app_controller.dart';
+import 'src/ui/app/controllers/app_store.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,7 +13,7 @@ void main() {
   runApp(
     AppWidget(
       settingsStore: AppDependencies.get(),
-      sandboxInbox: AppDependencies.get(),
+      store: AppStore(),
       controller: AppController(
         AppDependencies.get(),
         AppDependencies.get(),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/metronome/metronome_tick_sound_enum.dart';
 import '../../metronome/components/metronome_component.dart';
 import '../../metronome/controllers/metronome_store.dart';
 import '../controllers/shell_store.dart';
@@ -12,18 +11,20 @@ class ShellMetronomePanelComponent extends StatelessWidget {
     required this.metronomeStore,
     required this.onRunningToggled,
     required this.onBpmChanged,
-    required this.onBeatsPerBarChanged,
-    required this.onTickSoundChanged,
     required this.onVolumeChanged,
+    required this.onSync,
+    required this.onCountIn,
+    required this.onOpenSettings,
   });
 
   final ShellStore shellStore;
   final MetronomeStore metronomeStore;
   final VoidCallback onRunningToggled;
   final ValueChanged<int> onBpmChanged;
-  final ValueChanged<int> onBeatsPerBarChanged;
-  final ValueChanged<MetronomeTickSoundEnum> onTickSoundChanged;
   final ValueChanged<double> onVolumeChanged;
+  final ValueChanged<bool> onSync;
+  final ValueChanged<int> onCountIn;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -38,14 +39,17 @@ class ShellMetronomePanelComponent extends StatelessWidget {
               child: ListenableBuilder(
                 listenable: metronomeStore,
                 builder: (context, child) => MetronomeComponent(
-                  settings: metronomeStore.settings,
-                  running: metronomeStore.running,
+                  settings: metronomeStore.heard,
+                  on: metronomeStore.on,
+                  following: metronomeStore.following,
+                  hasSong: metronomeStore.song != null,
                   currentBeat: metronomeStore.currentBeat,
                   onRunningToggled: onRunningToggled,
                   onBpmChanged: onBpmChanged,
-                  onBeatsPerBarChanged: onBeatsPerBarChanged,
-                  onTickSoundChanged: onTickSoundChanged,
                   onVolumeChanged: onVolumeChanged,
+                  onSync: onSync,
+                  onCountIn: onCountIn,
+                  onOpenSettings: onOpenSettings,
                 ),
               ),
             ),

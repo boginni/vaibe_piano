@@ -11,6 +11,7 @@ import 'package:feature_file_picker/feature_file_picker.dart';
 import 'package:media_file_picker/media_file_picker.dart';
 import 'package:media_playback_components/media_playback_components.dart';
 import 'package:music_synth/music_synth.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:pitch_detection/pitch_detection.dart';
 import 'package:record/record.dart';
 
@@ -18,6 +19,13 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../domain/repositories/account_repository.dart';
+import '../../domain/repositories/app_info_repository.dart';
+import '../../domain/repositories/local_files_repository.dart';
+import '../../external/datasources/app_info_datasource.dart';
+import '../../external/datasources/file_manager_datasource.dart';
+import '../../external/datasources/local_files_datasource.dart';
+import '../../external/repositories/app_info_repository_impl.dart';
+import '../../external/repositories/local_files_repository_impl.dart';
 import '../../external/repositories/account_repository_impl.dart';
 import '../../domain/repositories/level_repository.dart';
 import '../../domain/repositories/score_attempt_repository.dart';
@@ -55,6 +63,8 @@ import '../../external/datasources/clipboard_datasource.dart';
 import '../../external/repositories/selection_export_repository_impl.dart';
 import '../../domain/repositories/selection_export_repository.dart';
 
+import 'package:metronome/metronome.dart';
+import 'package:side_outputs/side_outputs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/repositories/midi_shortcut_repository.dart';
@@ -71,7 +81,9 @@ import '../../external/datasources/pitch_settings_datasource.dart';
 import '../../external/datasources/midi_datasource.dart';
 import '../../external/datasources/soloud_engine_datasource.dart';
 import '../../external/datasources/soloud_keys_datasource.dart';
+import '../../external/datasources/metronome_settings_datasource.dart';
 import '../../external/datasources/soloud_percussion_datasource.dart';
+import '../../external/datasources/soloud_routes_datasource.dart';
 import '../../external/datasources/midi_shortcuts_datasource.dart';
 import '../../external/datasources/recent_songs_datasource.dart';
 import '../../external/datasources/preview_synth_datasource.dart';
@@ -108,8 +120,14 @@ class AppDependencies {
 
   static void _init(GetIt i) {
     i.registerLazySingleton(() => SoloudEngineDatasource(SoLoud.instance));
-    i.registerLazySingleton(() => SoloudKeysDatasource(SoLoud.instance));
-    i.registerLazySingleton(() => SoloudPercussionDatasource(SoLoud.instance));
+    // The outputs opened besides the engine's belong to the process.
+    i.registerLazySingleton(() => SoloudRoutesDatasource(const SideOutputs()));
+    i.registerLazySingleton(
+      () => SoloudKeysDatasource(SoLoud.instance, i.get()),
+    );
+    i.registerLazySingleton(
+      () => SoloudPercussionDatasource(SoLoud.instance, i.get()),
+    );
 
     i.registerLazySingleton(AppRoutes.new);
     // The app's theme and language follow the settings, above every route.
@@ -152,9 +170,25 @@ class AppDependencies {
       ),
     );
 
+    i.registerFactory(() => const FileManagerDatasource());
+    i.registerFactory(
+      () => const LocalFilesDatasource(getApplicationSupportDirectory),
+    );
+    i.registerFactory(() => const SessionExportDatasource());
+    i.registerFactory<LocalFilesRepository>(
+      () => LocalFilesRepositoryImpl(i.get(), i.get(), i.get()),
+    );
+    i.registerFactory<AppInfoRepository>(
+      () => const AppInfoRepositoryImpl(AppInfoDatasource()),
+    );
+
     i.registerLazySingleton(SoundFontDatasource.new);
     i.registerFactory(
-      () => SoundFontFileDatasource(SharedPreferencesAsync(), i.get()),
+      () => SoundFontFileDatasource(
+        SharedPreferencesAsync(),
+        i.get(),
+        i.get(),
+      ),
     );
 
     i.registerFactory<KeySampler>(() => const SimpleKeySampler());
@@ -175,7 +209,7 @@ class AppDependencies {
     );
 
     i.registerFactory<AudioOutputRepository>(
-      () => AudioOutputRepositoryImpl(i.get(), i.get()),
+      () => AudioOutputRepositoryImpl(i.get(), i.get(), i.get()),
     );
 
     i.registerFactory<MidiDatasource>(MidiDatasource.forThisPlatform);
@@ -195,7 +229,11 @@ class AppDependencies {
     );
 
     i.registerLazySingleton<MetronomeRepository>(
-      () => MetronomeRepositoryImpl(i.get()),
+      () => MetronomeRepositoryImpl(
+        i.get(),
+        MetronomeSettingsDatasource(SharedPreferencesAsync()),
+        Metronome(),
+      ),
     );
 
     i.registerFactory(() => SongFileDatasource(i.get()));
@@ -264,12 +302,12 @@ class AppDependencies {
       () => const SheetWritingRepositoryImpl(),
     );
     i.registerFactory<SessionExportRepository>(
-      () => const SessionExportRepositoryImpl(SessionExportDatasource()),
+      () => SessionExportRepositoryImpl(i.get(), i.get()),
     );
 
     // --
 
-    // The sandbox's emails and codes, shown over every page.
+    // The sandbox's emails and codes, shown on the page that waits for them.
     i.registerLazySingleton(
       () => SandboxInboxController(store: SandboxInboxStore()),
     );

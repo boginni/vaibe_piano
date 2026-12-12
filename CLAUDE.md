@@ -15,7 +15,8 @@ Vaibe Piano is a desktop virtual piano.
   `record` plugin, through `parecord` on Linux).
 - **Sound:** a SoundFont (`.sf2`, e.g. FluidR3) the player chooses from the sound
   menu and that is kept between runs (`SoundFontFileDatasource`, `shared_preferences`,
-  with the last 10 used offered again under "Recent SoundFonts"),
+  with the last 10 used offered again under "Recent SoundFonts", each copied to
+  the app's data folder when chosen, so the original can go),
   recorded key by key by music_lib's `music_synth` (`SoundFontKeySampler`, the synth
   piano `SimpleKeySampler`) and played live through `flutter_soloud`. A General
   MIDI SoundFont's presets are grouped by family; one whose names don't match
@@ -23,8 +24,9 @@ Vaibe Piano is a desktop virtual piano.
   must), as an organ's, by bank in its own order, and no song part is matched
   to its presets by number (`SoundRepository.soundFor`). Until one
   is chosen, or when it can't be read, only the built-in synth piano plays.
-- **Also:** a choice of audio output (kept between runs, in the settings dialog,
-  `AudioOutputChoiceDatasource`), a metronome, recording of held notes, and a
+- **Also:** a choice of audio output for everything, or for each of your
+  sound, the playback and the metronome (kept between runs, in the settings
+  Sound section, `AudioOutputsEntity`, `AudioOutputChoiceDatasource`), a metronome, recording of held notes, and a
   play-along: a score waits on each note or chord until it is played. Scores come from
   MusicXML (`.mxl`, `.musicxml`, `.xml`) or music_transcriber's `sheet.json`.
 - **Platform:** Linux, Windows and macOS desktop. MIDI comes, behind `MidiDatasource`
@@ -65,7 +67,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 355 tests, all passing today
+flutter test                    # 406 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -181,7 +183,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   only exists once loaded goes in its state instead. A store whose page section has a
   single screen has fields only, no sealed state, and the page listens with a
   `ListenableBuilder`: `MidiInputStore` (`status`, `failure`), `AudioOutputStore`
-  (`listed`, `outputs`, `selected`, `failure`), `MetronomeStore` (`settings`,
+  (`listed`, `outputs`, `chosen`, `failure`), `MetronomeStore` (`settings`,
   `running`, `currentBeat`, `followingSong`), `ShellStore`, `SoundPresetsStore`,
   `PlayAlongRecentStore`, `PlayAlongCursorStore`. Fields that are read and kept
   together may be one immutable value with `copyWith` (`PlayAlongViewStore`,
@@ -248,15 +250,17 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   in the shell.
 - **Account** (`ui/account`, the start of the online features): `feature_lib`'s
   `feature_auth`, today over its `sandbox_auth_adapter` (an offline server
-  inside the app, its emails and codes in an inbox over every page,
-  `AppSandboxInbox`; never for production). The app always has an account
+  inside the app; the page that waits for an email shows it itself, as none
+  is sent, `AppAuthSettings.withEmail`, `AppSandboxMessageComponent`; never
+  for production). The app always has an account
   and starts as a guest: the session is kept in memory, the accounts made
   in `shared_preferences` (`AppDependencies._sandboxAuth`).
   `AccountRepository` (`start`: the one signed in, else a new guest;
   `watch`; `signOut`: back to a new guest) over the `AuthAdapter`,
   `AccountStore` (`initial`, `loading`, `failure`, `ready`) and
   `AccountController`, started by `ShellController.init` without holding
-  it up. It is the first section of the settings dialog: a guest can sign
+  it up. It is the settings' Account section, where an inbox and the online
+  settings will go: a guest can sign
   in or create an account (keeping the guest's data, `isUpgradingGuest`),
   one signed in can sign out. The auth pages (`ui/auth`, copied from
   `feature_lib`'s app) are routes pushed over the shell, never in its
@@ -283,12 +287,34 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   so `SettingsStore` is registered in `AppDependencies` (a
   lazy singleton) and `ShellRoute` takes it from there. The only other stores
   there are `SoundStore` and `SoundPresetsStore`, which the splash fills. The
-  dialog (`SettingsDialogComponent`, scrolling) shows the output
-  (`SettingsOutputComponent`, from `AudioOutputStore`: it is a device, not a
-  saved setting) and one component per settings state.
+  dialog (`SettingsDialogComponent`) has a list of sections down its left side
+  (`SettingsNavigationComponent`, `SettingsTabEnum`) and the one picked beside it, at
+  one size for all; what each shows is put together in `ShellPage`. The computer's
+  keys play on while it is open. Leaving a section stops what was tried or waited
+  for in it (`ShellController.leaveSettingsTab`). The sections:
+  **Account**; **General** (theme, language, note naming, effects, and the three
+  below); **Metronome** (a bar of each sound and rhythm can be heard before it is
+  picked, `MetronomeController.previewSound`, `previewRhythm`,
+  `MetronomeStore.previewing`, on the metronome's one clock, which goes on after
+  if it was running); **Hot keys**; **Instruments** (the player's sound); **Input**;
+  **Sound** (the SoundFont files, the outputs, the reverb); **Local files**;
+  **About** (`ui/about`: the version, by `package_info_plus`, and the licences).
+  "One panel at a time" (`SettingsEntity.onePanel`): opening the view, the sheet
+  or the metronome panel shuts the others. "Quick start" (`fastStart`): the splash
+  doesn't read the SoundFont, so only the synth piano is there until one is picked;
+  the player's sound is remembered meanwhile (`SoundStore.unread`). "Keep open"
+  (`keepOpen`): closing the window asks first (`AppWidget.confirmQuit`), everything
+  playing on while it does.
+- **Local files** (`ui/local_files`, `LocalFilesRepository`): the settings' section
+  that opens the app's folders (`LocalFolderEnum`: what is saved, the SoundFonts,
+  the exports; downloaded songs will have theirs). On Linux, `path_provider`
+  falls back to `~/.local/share/vaibe_piano`, which is where `install.sh` puts the
+  program after deleting it, and everything saved with it; so the splash first
+  makes `~/.local/share/com.example.vaibe_piano` and copies what was saved there
+  (`LocalFilesDatasource.prepare`), before anything saved is read.
 - **Splash** (`ui/splash`, the first route): greets by the time of day
-  (`DayPartEnum`) while the settings and the sound load (`SplashController`,
-  1.2 s at least), then goes to the shell, also when the sound fails, whose
+  (`DayPartEnum`) while the settings, then the sound load (`SplashController`,
+  1.2 s at least, no wait with a quick start), then goes to the shell, also when the sound fails, whose
   screen shows it.
 - **Note naming is global**: letters (C D E) or do re mi, a setting
   (`SettingsEntity.naming`, `ShellController.setNaming`). It applies to every note
@@ -299,8 +325,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `NoteName.letter` in the UI. Text written for a chat assistant (the export,
   the fingering request) stays in letters.
 - **"Practice" names only the practice term.** `ui/practice` is the practice
-  panel and nothing else: `PracticePanelComponent`, its sections (input, sound,
-  your parts) and `PracticeController` (ticking a part, matching your sound to
+  panel and nothing else: `PracticePanelComponent`, its sections (how to
+  practise, your parts, the attempts) and `PracticeController` (ticking a part, matching your sound to
   the instrument you play). Never name the screen, the layout or the
   coordinator "practice". The saved layout keeps its old preferences key
   (`'practice_view'`) so what players saved is still found.
@@ -325,7 +351,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `PitchReadingFilter`; or several notes at once, `PitchSettingsEntity.maxNotes`,
   by `MultiPitchDetector` on twice the window and `MultiPitchNoteTracker`, each
   note started and let go on its own, the pitch handler given every pitch heard,
-  strongest first) is set under the microphone ("Pitch detection") and kept
+  strongest first) is set in the settings' Input section, by a preset
+  (`PitchPresetEnum`: one note, violin, double stops, voice, guitar, piano chords;
+  "Custom" when none has these values) or the fine tuning under them, and kept
   with `shared_preferences` (`PitchSettingsDatasource`). The input, the sound, the
   instrument view and the play-along never know about each other: a new input, sound,
   view or song view plugs in at `ShellController` and `ShellPage` alone, and
@@ -368,9 +396,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   the song's controls, `PlayAlongTransportComponent`, and the view, metronome,
   settings and practice buttons), the song view and instrument view in the middle,
   a status bar at the bottom (the MIDI input, the notes held, the pedal while down,
-  the sound, which opens the practice panel's Sound tab, and the output, which opens the
-  settings). The **settings dialog** (`SettingsDialogComponent`) holds what applies
-  whatever is played: the output device and the settings (note naming). Two side panels hold the rest, split
+  the sound and the output, which open the settings on Instruments and on
+  Sound). The **settings dialog** holds everything that isn't about
+  the song ("Settings", above). Two side panels hold the rest, split
   by the terms above. The **playback panel** on the left
   (`ShellStore.playbackPanelOpen`, open by default, only with a song open):
   the song (`PlayAlongSongDetailsComponent`), its speed (`PlayAlongSpeedComponent`)
@@ -384,24 +412,29 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   does, pitch bend upright beside them, and a button that sounds a chord on that
   channel while held (`SoundController.preview`). The **practice panel** on the right
   (`ShellStore.practicePanelOpen`, kept with the layout as
-  `ScreenViewEntity.practicePanelOpen`) has three tabs, so that nothing is
-  far down (`ShellStore.practiceTab`, `PracticeTabEnum`), each made of
-  `ShellPanelSectionComponent`s. **Song** (`PracticeSongComponent`): how to
+  `ScreenViewEntity.practicePanelOpen`) is only about the song, with no tabs
+  (`PracticeSongComponent`, made of `ShellPanelSectionComponent`s): how to
   practise first (waiting or live, accompaniment and, while waiting,
   restarting on mistakes: `PlayAlongPracticeComponent`; live, the score),
   then your parts (ticked in their colors, `PracticeInstrumentListComponent`,
   the hands under the first two-staff one, `PlayAlongHandsComponent`), then
   the attempts saved; in a level, the level and its score in place of the
-  first two; without a song, buttons to the levels and to pick one. **Input** (the microphone on or off kept between runs,
-  `SettingsEntity.microphone`, listening again at start; with it on, a tuner above it, the note heard,
-  its frequency and cents off, `MicrophoneTunerComponent` over
-  `MicrophoneTunerStore`, apart so only it redraws; under it a bar of every note
+  first two; buttons to pick a level or a song are always on top
+  (`PracticePickComponent`). The settings' **Input** section is a tile per input,
+  each with a switch, all playable at once (`SettingsInputComponent`): the computer
+  keyboard (`SettingsEntity.computerKeyboard`; M still runs the metronome), each MIDI
+  keyboard found (one connected at a time) and pitch detection, the microphone
+  (`SettingsEntity.microphone`, listening again at start). Say "pitch detection"
+  in the UI, never just "pitch". Under them (`SettingsPitchDetectionComponent`):
+  which microphone, `MicrophoneInputStore.selected`; while it listens, a tuner, the
+  note heard, its frequency and cents off, `MicrophoneTunerComponent` over
+  `MicrophoneTunerStore`, apart so only it redraws, with a bar of every note
   sounding, the microphone's, the primary first, and the keys held, each as
   wide as its share of their strengths (`HeardPitchEntity.strength`), always
-  drawn, empty in silence, so the card keeps its size; and which microphone,
-  `MicrophoneInputStore.selected`). **Sound** (the player's: with a song open, the
-  selected instrument's or a custom one, `SoundStore.matching`, and the preset
-  it is based on, `SoundPresetBaseComponent`). How things are shown is neither: two panels
+  drawn, empty in silence, so it keeps its size; the presets and the fine tuning.
+  **Instruments** (`SettingsInstrumentsComponent`) is the player's sound: with a song
+  open, the selected instrument's or a custom one, `SoundStore.matching`, and the
+  preset it is based on, `SoundPresetBaseComponent`. How things are shown is neither: two panels
   under the song bar, opened from it as the metronome's is, each one row. The
   **view panel** (`ShellStore.viewPanelOpen`): the song view, only with a
   song open, and the virtual instrument (`ShellViewsComponent`), and the
@@ -463,16 +496,31 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   The rules are `PlayAlongRepository.startLive`, `strike`, `pass` and
   `upcoming` (pure, unit-tested); a loop comes round waiting on its first note
   again, the count starting over. Not kept with the song's place.
+- The scoring is explained, then written in pseudocode between `[code]` and
+  `[/code]`, in `docs/scoring.md`, which the
+  user edits: read it before changing the scoring, and keep it true.
 - The score (`LiveScoreEntity.score`, 0 to 100, live only): each note struck
   earns full credit within the precision's `tolerance`, fading to none at its
   window (0.1 s more); the credits over the notes gone by, each wrong note
-  adding half a note to them. Only when notes start counts, not how long they
-  are held. At the song's end it is shown under the song bar
+  adding half a note to them. How long they are held counts too (below). At the song's end it is shown under the song bar
   (`ui/scoring`, `ScoringResultComponent`, `PlayAlongStoreReadyState.result`)
-  and kept only when the player saves it (`ScoreAttemptRepository`, per song
+  and kept when it is the best or the player saves it (`ScoreAttemptRepository`, per song
   path, with `shared_preferences`), which needs a run from the first note to
   the last at full speed (`canSaveResult`). The attempt holds the numbers, not
   the notes.
+- Holding counts in the score: a note let go more than half a beat before its
+  written end (or before half its length when shorter, as a staccato, which the
+  score model doesn't keep) loses up to 30% of its worth
+  (`PlayAlongRepository.release`, `pedal`, `LiveScoreEntity.letGo`). A note the
+  pedal holds counts as held; one struck again ends at the next strike. Live
+  only: while waiting, only the notes struck matter.
+  The best run is saved by itself
+  (`ScoreAttemptEntity.isBestOf`: whole, against whole runs as fast with the same
+  hands); any other only when the player saves it.
+- Levels are the piano's (`LevelEntity.instrument`, `LevelInstrumentEnum`, the piano
+  unless `levels.json` says otherwise): other instruments will have their own
+  levels and scoring. The level open shows in
+  the song bar, the levels dialog and the practice panel.
 - Levels (`ui/levels`, a dialog with a tile per level): 52 songs from beginner to
   professional, in `app_assets`'s `assets/levels/levels.json` (title,
   composer, tier, tolerance, file), each with its own tolerance (`LevelEntity`,
@@ -570,7 +618,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   The player's own sound, its controls, the preset they came from and whether
   it matches the instrument are kept between runs (`SoundChoiceRepository`,
   written 400 ms after the last change and by `ShellController.keepBeforeExit`);
-  a song's other instruments' are not. The sound tab names that preset, with "(edited)"
+  a song's other instruments' are not. The Instruments section names that preset, with "(edited)"
   while the controls differ from it (`SoundPresetEntity.matches`). Reverb and resonance reach 200% (`SoundControlEnum.max`): past 100% the reverb
   is all wet in a larger room, the resonance goes on to the filter's limit; a knob's
   whole turn covers a control's whole range. A key let go fades over the
@@ -611,17 +659,41 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   for the keyboard to write on the keys to play next. `PlayAlongViewStore.fingering`
   shows or hides them (`ScoreViewOptionsEntity.fingering`); asking, pasting and
   clearing (asked first) sit beside it in the view panel.
-- MIDI shortcuts (`ui/midi_shortcuts`): a key of the MIDI keyboard can be given an
-  action (`MidiShortcutEnum`, today start over), learnt from the next key pressed and kept
-  with `shared_preferences`. `ShellController` asks `MidiShortcutsController.handle`
-  before sounding a MIDI event (a map lookup, on the hot path): a shortcut's key fires
-  its action and never sounds; the mouse and computer keyboard still play it.
-- Speed (in `PlayAlongViewStore`) paces both listening and the cursor. A metronome
-  following the song (`MetronomeController.followSong`) stops its own clock: the practice
-  controller sounds the steps the cursor passes (`clickStepsBetween`), so the clicks land on
-  the song's beats, follow its speed and stop while it waits.
+- MIDI shortcuts (`ui/midi_shortcuts`, "hot keys" in the UI, a section of the
+  settings): anything a MIDI keyboard sends (`MidiTriggerEntity`: a note, a
+  controller, or a program with its bank, as a piano's organ button) can be given
+  an action (`MidiShortcutEnum`) or a sound (`SoundShortcutEntity`: an
+  instrument, a preset, or both), learnt from the next thing pressed and kept with
+  `shared_preferences`. Bank, volume and expression controllers are never hot
+  keys. `ShellController` asks `MidiShortcutsController.handle` before sounding a
+  MIDI event (a map lookup, on the hot path): a hot key never sounds; the mouse
+  and computer keyboard still play that key.
+- Speed (in `PlayAlongViewStore`) paces both listening and the cursor.
+- The metronome's clock is `packages/metronome`, which knows nothing of the app
+  and makes no sound (a tick callback, an awaitable count-in, the ticks between two
+  positions, tempo names). "Sync with the music" (`MetronomeController.setSync`)
+  takes the song's tempo and beats and starts and stops with it, the manual
+  controls disabled and their values kept for when it is off; the clicks come from
+  the cursor (`musicMoved`), so they follow its speed and stop while it waits.
+  Stopping the metronome while synced turns the sync off. The count-in is a stop before
+  each try: `ShellController` runs it for `toggleListening`, `startOver` and when a
+  mistake sends the song back (not when a loop comes round);
+  the song takes no note until its last beat, where the first note may come, and
+  the song holds still while it counts.
+- Outputs: the engine plays on your sound's device, the quickest. The playback
+  or the metronome on another device has its buses tapped
+  (`SoloudRoutesDatasource`, `packages/side_outputs`) and played there about
+  25 ms later. Each thing that sounds names its `AudioOutputTargetEnum`.
+- Note effects (`ui/effects`): light where a note is played and another, in the
+  error color, for a wrong one, drawn by fragment shaders (`shaders/*.frag`, the
+  pubspec's `shaders:`) over the instrument view
+  (`ShellNoteEffectsComponent` places them). The notes' path only records the
+  effect; its layer sleeps while there are none; until the shaders load, or with
+  "Effects" off in the settings, nothing is drawn. A new effect is a shader with
+  the same uniforms and a `NoteEffectEnum` value.
 - The metronome is a panel under the song bar (`ShellStore.metronomeOpen`),
-  shut by default; its button shows a dot while it runs.
+  shut by default; its button shows a dot while it runs. What is seldom changed
+  (beats, sound, rhythm, accent) is in the settings' Metronome section.
 - Recent songs: `SongRepositoryImpl.load` remembers each song that opens (latest
   first, at most 10, a missing file forgotten), kept with `shared_preferences`
   (`RecentSongsDatasource`). The file dialog opens in the latest song's folder. The list is
@@ -679,6 +751,8 @@ new one:
 | --- | --- |
 | `app_l10n` | strings (`intl_en.arb`, `intl_pt.arb`), `context.l10n` |
 | `app_assets` | bundled assets: the levels' songs (`AppAssetsLevels`); no SoundFont, it is chosen at run time |
+| `side_outputs` | a second, third… audio device fed from a SoLoud bus (C, miniaudio, built by `hook/build.dart`) |
+| `metronome` | the clock, count-in and tempo names; no sound, no app |
 | `app_design_system` | design-system widgets (not copied yet) |
 
 Shared with the other music apps from `../music_lib` (its own repository and

@@ -7,9 +7,14 @@ class AudioOutputChoiceDatasource {
 
   final SharedPreferencesAsync preferences;
 
-  Future<String?> read() => preferences.getString(_key);
+  static String _keyOf(String? target) =>
+      target == null ? _key : '${_key}_$target';
 
-  Future<void> write(String? name) => name == null
-      ? preferences.remove(_key)
-      : preferences.setString(_key, name);
+  // The output chosen for everything, or for one target.
+  Future<String?> read([String? target]) =>
+      preferences.getString(_keyOf(target));
+
+  Future<void> write(String? name, [String? target]) => name == null
+      ? preferences.remove(_keyOf(target))
+      : preferences.setString(_keyOf(target), name);
 }

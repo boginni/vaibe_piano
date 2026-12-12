@@ -37,17 +37,17 @@ void main() {
 
   test('given controller lines '
       'when parsed '
-      'then 64 is the sustain pedal and unknown ones are ignored', () {
+      'then 64 is the sustain pedal and unknown ones keep their number', () {
     SustainPedal pedal(int value) =>
         parse(' 40:0   Control change          0, controller 64, value $value')!
             as SustainPedal;
 
     expect(pedal(127).pressed, isTrue);
     expect(pedal(0).pressed, isFalse);
-    expect(
-      parse(' 40:0   Control change          0, controller 88, value 123'),
-      isNull,
-    );
+    final button =
+        parse(' 40:0   Control change          0, controller 88, value 123')!
+            as ControllerChange;
+    expect((button.number, button.value), (88, 123));
   });
 
   test('given the sound knobs '
@@ -89,6 +89,13 @@ void main() {
     expect(bend(-8192).amount, -1.0);
   });
 
+  test('given a sound button pressed on the keyboard '
+      'when parsed '
+      'then it is its program', () {
+    final event = parse(' 40:0   Program change          0, program 5');
+    expect((event! as ProgramChange).program, 5);
+  });
+
   test('given headers and other messages '
       'when parsed '
       'then they are ignored', () {
@@ -96,7 +103,6 @@ void main() {
       'Waiting for data. Press Ctrl+C to end.',
       'Source  Event                  Ch  Data',
       '  0:1   Port subscribed            129:2 -> 130:0',
-      ' 40:0   Program change          0, program 5',
     ]) {
       expect(parse(line), isNull);
     }
@@ -122,7 +128,8 @@ void main() {
       expect(event<PitchBend>(0xE0, 0, 0).amount, -1.0);
       expect(event<PitchBend>(0xE0, 0, 64).amount, 0.0);
       expect(event<PitchBend>(0xE0, 127, 127).amount, 1.0);
-      expect(read(0xC0, 5), isNull);
+      expect(event<ProgramChange>(0xC0, 5).program, 5);
+      expect(event<ControllerChange>(0xB0, 67, 127).number, 67);
       expect(read(0xF8, 0), isNull);
     },
   );

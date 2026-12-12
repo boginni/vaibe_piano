@@ -1,6 +1,7 @@
 import 'package:custom_go_router/custom_go_router.dart';
 import 'package:feature_auth/feature_auth.dart';
 import 'package:flutter/widgets.dart';
+import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
 
 import '../../app/app_dependencies.dart';
 import '../app_auth_settings.dart';
@@ -39,7 +40,10 @@ class PasswordRecoveryRoute extends AppRoute {
         AppDependencies.get(),
         store: store,
       ),
-      settings: AppAuthSettings.view,
+      settings: AppAuthSettings.withEmail(
+        AppDependencies.get(),
+        SandboxMessageKindEnum.passwordReset,
+      ),
     );
   }
 }

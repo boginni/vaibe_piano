@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
+import '../../../domain/dto/entities/sound/sound_choice_entity.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
@@ -13,6 +14,12 @@ class SoundStore extends ChangeNotifier
   bool _matching = false;
   SynthChannelEntity? _matched;
 
+  // The player's sound from before, while the SoundFont it is in is left
+  // unread: kept as it was, and taken up once that is loaded.
+  SoundChoiceEntity? unread;
+
+  bool _takingSoundFont = false;
+
   SoundStoreState get state => _state;
 
   set state(SoundStoreState value) {
@@ -20,6 +27,14 @@ class SoundStore extends ChangeNotifier
       return;
     }
     _state = value;
+    notifyListeners();
+  }
+
+  // Whether a SoundFont is being chosen, copied and read.
+  bool get takingSoundFont => _takingSoundFont;
+
+  set takingSoundFont(bool value) {
+    _takingSoundFont = value;
     notifyListeners();
   }
 
@@ -54,6 +69,7 @@ sealed class SoundStoreState {
     required List<SoundEntity> sounds,
     required SoundEntity sound,
     List<String> soundFonts = const [],
+    String? soundFont,
     Map<SoundControlEnum, double>? controls,
     String? preset,
     Failure? failure,
@@ -61,6 +77,7 @@ sealed class SoundStoreState {
     return SoundStoreReadyState(
       sounds: sounds,
       soundFonts: soundFonts,
+      soundFont: soundFont,
       channels: {
         SynthChannelEntity.input: SoundChannelState.initial(
           sound,
@@ -89,6 +106,7 @@ class SoundStoreReadyState extends SoundStoreState {
   const SoundStoreReadyState({
     required this.sounds,
     this.soundFonts = const [],
+    this.soundFont,
     required this.channels,
     required this.failure,
   });
@@ -97,7 +115,11 @@ class SoundStoreReadyState extends SoundStoreState {
 
   final List<SoundEntity> sounds;
 
+  // The files used lately, latest first.
   final List<String> soundFonts;
+
+  // The one the sounds are from, null when only the synth piano is there.
+  final String? soundFont;
   final Map<SynthChannelEntity, SoundChannelState> channels;
 
   final Failure? failure;
@@ -139,12 +161,14 @@ class SoundStoreReadyState extends SoundStoreState {
   SoundStoreReadyState copyWith({
     List<SoundEntity>? sounds,
     List<String>? soundFonts,
+    String? soundFont,
     Map<SynthChannelEntity, SoundChannelState>? channels,
     Object? failure = _unchanged,
   }) {
     return SoundStoreReadyState(
       sounds: sounds ?? this.sounds,
       soundFonts: soundFonts ?? this.soundFonts,
+      soundFont: soundFont ?? this.soundFont,
       channels: channels ?? this.channels,
       failure: identical(failure, _unchanged)
           ? this.failure
@@ -194,7 +218,11 @@ final class SoundChannelState {
   SoundEntity get current => loadingSound ?? sound;
 
   SoundChannelState after(MidiEvent event) => switch (event) {
-    NoteOn() || NoteOff() || SustainPedal() => this,
+    NoteOn() ||
+    NoteOff() ||
+    SustainPedal() ||
+    ControllerChange() ||
+    ProgramChange() => this,
     ControlChange(:final control, :final value) => copyWith(
       controls: {...controls, control: value},
     ),

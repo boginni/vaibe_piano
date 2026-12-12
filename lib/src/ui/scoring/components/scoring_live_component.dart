@@ -54,6 +54,11 @@ class ScoringLiveComponent extends StatelessWidget {
                     : l10n.play_the_first_note_to_start,
                 style: hint,
               ),
+              if (live.letGoEarly > 0)
+                Text(
+                  l10n.x_let_go_too_early(live.letGoEarly),
+                  style: hint?.copyWith(color: context.colorScheme.error),
+                ),
             ],
           ),
         ),

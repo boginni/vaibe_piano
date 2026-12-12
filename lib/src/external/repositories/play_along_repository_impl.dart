@@ -18,6 +18,21 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   final Set<(double, int)> _judged = {};
   int _passed = 0;
 
+  // When each note ends, by when it starts and its key.
+  Map<(double, int), double> _ends = const {};
+
+  // The notes struck in time and still sounding, with when they start and
+  // end, and those only the pedal holds.
+  final Map<int, (double, double)> _holding = {};
+  final Set<int> _pedalled = {};
+  bool _pedalDown = false;
+
+  static const _sameTime = 1e-6;
+
+  // Let go this much early, in quarter notes, a note is still held: players
+  // lift to reach the next one. Never more than half of it, as a staccato is.
+  static const _lift = 0.5;
+
   @override
   void start(
     SongEntity song, {
@@ -88,7 +103,10 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     );
     _onStep = null;
     _judged.clear();
+    _holding.clear();
+    _pedalled.clear();
     _passed = _next;
+    _ends = _endsOf(notesOf(song, parts: parts), hands);
     return _steps.elementAtOrNull(_next);
   }
 
@@ -103,10 +121,85 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       if (step.quarters >= at - window &&
           step.notes.contains(note) &&
           _judged.add(key)) {
+        _pedalled.remove(note);
+        if (_ends[key] case final end?) {
+          _holding[note] = (step.quarters, end);
+        }
         return at - step.quarters;
       }
     }
     return null;
+  }
+
+  // A key struck again must be let go before: its note ends there at most.
+  static Map<(double, int), double> _endsOf(
+    List<PlayAlongNoteEntity> notes,
+    PlayAlongHandsEnum hands,
+  ) {
+    final ends = <(double, int), double>{};
+    final next = <int, double>{};
+    for (final n in notes.reversed) {
+      if ((hands == PlayAlongHandsEnum.right && !n.right) ||
+          (hands == PlayAlongHandsEnum.left && !n.left)) {
+        continue;
+      }
+      final key = (n.start, n.note);
+      final again = next[n.note];
+      ends[key] = math.max(
+        ends[key] ?? 0,
+        again != null && again > n.start + _sameTime
+            ? math.min(n.end, again)
+            : n.end,
+      );
+      next[n.note] = n.start;
+    }
+    return ends;
+  }
+
+  @override
+  List<double> release(
+    int note, {
+    required double at,
+    required double window,
+  }) {
+    if (_pedalDown) {
+      if (_holding.containsKey(note)) {
+        _pedalled.add(note);
+      }
+      return const [];
+    }
+    return [?_letGo(note, at: at, window: window)];
+  }
+
+  @override
+  List<double> pedal({
+    required bool pressed,
+    required double at,
+    required double window,
+  }) {
+    _pedalDown = pressed;
+    if (pressed) {
+      return const [];
+    }
+    final released = [..._pedalled];
+    _pedalled.clear();
+    return [
+      for (final note in released) ?_letGo(note, at: at, window: window),
+    ];
+  }
+
+  double? _letGo(int note, {required double at, required double window}) {
+    final held = _holding.remove(note);
+    if (held == null) {
+      return null;
+    }
+    final (start, end) = held;
+    final length = end - start;
+    final needed = length - math.max(window, math.min(_lift, length / 2));
+    if (needed <= 0 || at - start >= needed - _sameTime) {
+      return null;
+    }
+    return (1 - (at - start) / needed).clamp(0, 1).toDouble();
   }
 
   @override

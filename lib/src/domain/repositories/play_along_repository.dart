@@ -27,6 +27,16 @@ abstract interface class PlayAlongRepository {
   // above 0), or null when no step within the window waits for it.
   double? strike(int note, {required double at, required double window});
 
+  // The keys let go, or the pedal that held their notes: how much of each
+  // note struck in time was missing (0 to 1), for those let go too early.
+  List<double> release(int note, {required double at, required double window});
+
+  List<double> pedal({
+    required bool pressed,
+    required double at,
+    required double window,
+  });
+
   List<(double, int)> pass(double at, {required double window});
 
   PlayAlongStepEntity? upcoming();

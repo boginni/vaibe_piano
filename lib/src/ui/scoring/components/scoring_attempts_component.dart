@@ -61,6 +61,7 @@ class ScoringAttemptsComponent extends StatelessWidget {
         attempt.missed,
         attempt.wrong,
       ),
+      if (attempt.letGoEarly > 0) l10n.x_let_go_too_early(attempt.letGoEarly),
       if (!attempt.whole) l10n.bars_x_to_y(attempt.firstBar, attempt.lastBar),
       if (attempt.speed != 1) l10n.x_percent((attempt.speed * 100).round()),
       ?switch (attempt.hands) {

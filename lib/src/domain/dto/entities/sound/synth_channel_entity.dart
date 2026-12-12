@@ -1,3 +1,5 @@
+import '../devices/audio_output_target_enum.dart';
+
 final class SynthChannelEntity {
   const SynthChannelEntity._(this.id, this.part);
 
@@ -8,6 +10,10 @@ final class SynthChannelEntity {
   final String id;
 
   final String? part;
+
+  AudioOutputTargetEnum get output => part == null
+      ? AudioOutputTargetEnum.mySound
+      : AudioOutputTargetEnum.playback;
 
   @override
   bool operator ==(Object other) =>

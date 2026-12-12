@@ -1395,5 +1395,65 @@ void main() {
       expect(result().whole, isFalse);
       expect(ready().canSaveResult, isFalse);
     });
+
+    group('of six bars', () {
+      setUp(() => songs.song = Result.success(longSongFixture()));
+
+      // A bar lasts 2 s, and so does each note.
+      Future<void> playHolding(Duration held, {bool pedal = false}) async {
+        await controller.load('/songs/sheet.json');
+        controller
+          ..setPracticeMode(PracticeModeEnum.live)
+          ..pedal(pressed: pedal);
+        for (var bar = 0; bar < 6; bar++) {
+          controller.notePlayed(60);
+          run(held);
+          controller.noteReleased(60);
+          run(const Duration(seconds: 2) - held);
+        }
+        run(const Duration(seconds: 1));
+      }
+
+      test('when every note is held, let go a little before the next '
+          'then nothing is taken off', () async {
+        await playHolding(const Duration(milliseconds: 1800));
+
+        expect(result().inTime, 6);
+        expect(result().letGoEarly, 0);
+        expect(result().score, 100);
+      });
+
+      test('when every note is let go at once '
+          'then the notes are in time but the score is lower', () async {
+        await playHolding(const Duration(milliseconds: 48));
+
+        expect(result().inTime, 6);
+        expect(result().letGoEarly, 6);
+        expect(result().score, inInclusiveRange(70, 72));
+      });
+
+      test('when the keys are let go but the pedal holds them '
+          'then they count as held', () async {
+        await playHolding(const Duration(milliseconds: 48), pedal: true);
+
+        expect(result().letGoEarly, 0);
+        expect(result().score, 100);
+      });
+
+      test('when moved by a bar, forward and back '
+          'then the cursor is at the bar after, then at the start', () async {
+        await controller.load('/songs/sheet.json');
+
+        controller.moveByBar(forward: true);
+        expect(cursor.quarters, 4);
+        controller.moveByBar(forward: true);
+        expect(cursor.quarters, 8);
+        controller
+          ..moveByBar(forward: false)
+          ..moveByBar(forward: false)
+          ..moveByBar(forward: false);
+        expect(cursor.quarters, 0);
+      });
+    });
   });
 }

@@ -56,6 +56,9 @@ final class HeldNotesStoreState {
               parts: parts,
               pedalDown: pressed,
             ),
-    ControlChange() || PitchBend() => this,
+    ControlChange() ||
+    PitchBend() ||
+    ControllerChange() ||
+    ProgramChange() => this,
   };
 }

@@ -89,4 +89,19 @@ void main() {
     expect(settings.themeMode, ThemeModeEnum.system);
     expect(settings.language, LanguageEnum.system);
   });
+
+  test('given the general options changed '
+      'when the settings load again '
+      'then they come back as chosen', () async {
+    const settings = SettingsEntity(
+      computerKeyboard: false,
+      onePanel: true,
+      fastStart: true,
+      keepOpen: true,
+    );
+
+    await repository.save(settings);
+
+    expect((await repository.load()).success, settings);
+  });
 }

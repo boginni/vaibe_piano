@@ -1,6 +1,7 @@
 import 'package:custom_go_router/custom_go_router.dart';
 import 'package:feature_auth/feature_auth.dart';
 import 'package:flutter/widgets.dart';
+import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
 
 import '../../app/app_dependencies.dart';
 import '../app_auth_settings.dart';
@@ -43,7 +44,13 @@ class EmailVerificationRoute extends AppRoute {
         store: store,
         code: code,
       ),
-      settings: AppAuthSettings.view,
+      // Opened from the email's link, there is nothing left to offer.
+      settings: code == null
+          ? AppAuthSettings.withEmail(
+              AppDependencies.get(),
+              SandboxMessageKindEnum.emailVerification,
+            )
+          : AppAuthSettings.view,
     );
   }
 }

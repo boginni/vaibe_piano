@@ -39,4 +39,15 @@ void main() {
     expect(start.hit(1).at(1).speed, 0.5);
     expect(start.hit(1).at(0.25).speed, 0.25);
   });
+
+  test('given two notes in time '
+      'when one is let go at once, then both '
+      'then 15% and 30% are taken off', () {
+    final run = const LiveScoreEntity().hit(1).hit(1);
+
+    expect(run.letGo(1).score, 85);
+    expect(run.letGo(1).letGo(1).score, 70);
+    expect(run.letGo(0.5).letGoEarly, 1);
+    expect(const LiveScoreEntity().hit(0).letGo(1).score, 0);
+  });
 }

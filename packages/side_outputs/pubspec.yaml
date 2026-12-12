@@ -1,0 +1,19 @@
+name: side_outputs
+description: "Plays part of an audio engine's mix on another output device: a tap for the engine's filters and the devices it feeds."
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.11.0
+
+resolution: workspace
+
+dependencies:
+  code_assets: ^2.0.0
+  ffi: ^2.1.4
+  hooks: ^2.2.0
+  native_toolchain_c: ^0.19.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

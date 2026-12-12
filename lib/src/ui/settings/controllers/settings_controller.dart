@@ -46,6 +46,17 @@ class SettingsController {
   Future<void> setReverbAdded(bool added) =>
       _save(settings.copyWith(reverbAdded: added));
 
+  Future<void> setEffects(bool on) => _save(settings.copyWith(effects: on));
+
+  Future<void> setComputerKeyboard(bool on) =>
+      _save(settings.copyWith(computerKeyboard: on));
+
+  Future<void> setOnePanel(bool on) => _save(settings.copyWith(onePanel: on));
+
+  Future<void> setFastStart(bool on) => _save(settings.copyWith(fastStart: on));
+
+  Future<void> setKeepOpen(bool on) => _save(settings.copyWith(keepOpen: on));
+
   Future<void> _save(SettingsEntity changed) async {
     final saved = await repository.save(changed);
     if (saved.isFailure) {

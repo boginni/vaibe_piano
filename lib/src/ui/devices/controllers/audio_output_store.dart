@@ -2,11 +2,12 @@ import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/devices/audio_output_entity.dart';
+import '../../../domain/dto/entities/devices/audio_outputs_entity.dart';
 
 class AudioOutputStore extends ChangeNotifier {
   bool _listed = false;
   List<AudioOutputEntity> _outputs = const [];
-  AudioOutputEntity? _selected;
+  AudioOutputsEntity _chosen = const AudioOutputsEntity();
   Failure? _failure;
 
   bool get listed => _listed;
@@ -23,10 +24,10 @@ class AudioOutputStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  AudioOutputEntity? get selected => _selected;
+  AudioOutputsEntity get chosen => _chosen;
 
-  set selected(AudioOutputEntity? value) {
-    _selected = value;
+  set chosen(AudioOutputsEntity value) {
+    _chosen = value;
     notifyListeners();
   }
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
 import '../../../domain/dto/entities/scoring/score_attempt_entity.dart';
+import '../../app/extensions/context_extensions.dart';
 import '../../play_along/components/play_along_practice_component.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../../play_along/controllers/play_along_view_store.dart';
@@ -23,7 +24,7 @@ class PracticeSongComponent extends StatelessWidget {
     required this.sheetStore,
     required this.scoringStore,
     required this.parts,
-    required this.noSong,
+    required this.pick,
     required this.onAccompaniment,
     required this.onRestartOnMistakes,
     required this.onMode,
@@ -34,7 +35,9 @@ class PracticeSongComponent extends StatelessWidget {
   final PlayAlongViewStore sheetStore;
   final ScoringStore scoringStore;
   final Widget parts;
-  final Widget noSong;
+
+  // Opens a level or a song, whatever is open.
+  final Widget pick;
   final ValueChanged<bool> onAccompaniment;
   final ValueChanged<bool> onRestartOnMistakes;
   final ValueChanged<PracticeModeEnum> onMode;
@@ -46,7 +49,7 @@ class PracticeSongComponent extends StatelessWidget {
     builder: (context, child) {
       final state = songStore.state;
       if (state is! PlayAlongStoreReadyState) {
-        return noSong;
+        return pick;
       }
       final l10n = context.l10n;
       final view = sheetStore.state;
@@ -56,6 +59,7 @@ class PracticeSongComponent extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          pick,
           if (level != null)
             ShellPanelSectionComponent(
               icon: Icons.emoji_events_outlined,
@@ -94,6 +98,12 @@ class PracticeSongComponent extends StatelessWidget {
               icon: Icons.leaderboard_outlined,
               title: l10n.saved_attempts,
               children: [
+                Text(
+                  l10n.your_best_attempt_is_always_saved,
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 ScoringAttemptsComponent(
                   attempts: attempts,
                   onDelete: onDeleteAttempt,

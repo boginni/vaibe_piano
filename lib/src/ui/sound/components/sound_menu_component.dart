@@ -15,7 +15,11 @@ class SoundMenuComponent extends StatelessWidget {
     required this.onSelect,
     required this.onChooseSoundFont,
     this.soundFonts = const [],
+    this.soundFont,
     this.onUseSoundFont,
+    this.unset,
+    this.onUnset,
+    this.soundFontItems = true,
   });
 
   final List<SoundEntity> sounds;
@@ -26,7 +30,16 @@ class SoundMenuComponent extends StatelessWidget {
   final VoidCallback? onChooseSoundFont;
 
   final List<String> soundFonts;
+
+  // The one the sounds are from.
+  final String? soundFont;
   final ValueChanged<String>? onUseSoundFont;
+
+  // What it is called with no sound current, and the way back to none.
+  final String? unset;
+  final VoidCallback? onUnset;
+
+  final bool soundFontItems;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +52,12 @@ class SoundMenuComponent extends StatelessWidget {
 
     return MenuAnchor(
       menuChildren: [
+        if (onUnset != null)
+          MenuItemButton(
+            leadingIcon: _CheckIcon(visible: current == null),
+            onPressed: onUnset,
+            child: Text(unset ?? context.l10n.sound),
+          ),
         for (final members in groups.values)
           SubmenuButton(
             leadingIcon: _CheckIcon(visible: members.contains(current)),
@@ -52,20 +71,21 @@ class SoundMenuComponent extends StatelessWidget {
             ],
             child: Text(members.first.groupLabel(context)),
           ),
-        const Divider(height: 1),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.folder_open, size: 18),
-          onPressed: onChooseSoundFont,
-          child: Text(context.l10n.choose_a_soundfont),
-        ),
-        if (soundFonts.isNotEmpty)
+        if (soundFontItems) const Divider(height: 1),
+        if (soundFontItems)
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.folder_open, size: 18),
+            onPressed: onChooseSoundFont,
+            child: Text(context.l10n.choose_a_soundfont),
+          ),
+        if (soundFontItems && soundFonts.isNotEmpty)
           SubmenuButton(
             leadingIcon: const Icon(Icons.history, size: 18),
             menuChildren: [
-              for (final (i, path) in soundFonts.indexed)
+              for (final path in soundFonts)
                 MenuItemButton(
-                  leadingIcon: _CheckIcon(visible: i == 0),
-                  onPressed: onUseSoundFont == null || i == 0
+                  leadingIcon: _CheckIcon(visible: path == soundFont),
+                  onPressed: onUseSoundFont == null || path == soundFont
                       ? null
                       : () => onUseSoundFont(path),
                   child: Tooltip(
@@ -102,7 +122,7 @@ class SoundMenuComponent extends StatelessWidget {
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 220),
                 child: Text(
-                  current?.label(context) ?? context.l10n.sound,
+                  current?.label(context) ?? unset ?? context.l10n.sound,
                   overflow: TextOverflow.ellipsis,
                   style: context.textTheme.bodyMedium,
                 ),

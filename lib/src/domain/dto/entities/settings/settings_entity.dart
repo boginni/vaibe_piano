@@ -9,6 +9,11 @@ class SettingsEntity {
     this.reverbAdded = false,
     this.themeMode = ThemeModeEnum.system,
     this.language = LanguageEnum.system,
+    this.effects = true,
+    this.computerKeyboard = true,
+    this.onePanel = false,
+    this.fastStart = false,
+    this.keepOpen = false,
   });
 
   final NoteNamingEnum naming;
@@ -24,18 +29,43 @@ class SettingsEntity {
 
   final LanguageEnum language;
 
+  // Whether light is drawn where each note is played.
+  final bool effects;
+
+  // Whether the computer's keys play notes.
+  final bool computerKeyboard;
+
+  // Whether opening a panel under the song bar shuts the others.
+  final bool onePanel;
+
+  // Whether it starts on the synth piano, the SoundFont left unread.
+  final bool fastStart;
+
+  // Whether closing the window asks first.
+  final bool keepOpen;
+
   SettingsEntity copyWith({
     NoteNamingEnum? naming,
     bool? microphone,
     bool? reverbAdded,
     ThemeModeEnum? themeMode,
     LanguageEnum? language,
+    bool? effects,
+    bool? computerKeyboard,
+    bool? onePanel,
+    bool? fastStart,
+    bool? keepOpen,
   }) => SettingsEntity(
     naming: naming ?? this.naming,
     microphone: microphone ?? this.microphone,
     reverbAdded: reverbAdded ?? this.reverbAdded,
     themeMode: themeMode ?? this.themeMode,
     language: language ?? this.language,
+    effects: effects ?? this.effects,
+    computerKeyboard: computerKeyboard ?? this.computerKeyboard,
+    onePanel: onePanel ?? this.onePanel,
+    fastStart: fastStart ?? this.fastStart,
+    keepOpen: keepOpen ?? this.keepOpen,
   );
 
   @override
@@ -45,9 +75,24 @@ class SettingsEntity {
       other.microphone == microphone &&
       other.reverbAdded == reverbAdded &&
       other.themeMode == themeMode &&
-      other.language == language;
+      other.language == language &&
+      other.effects == effects &&
+      other.computerKeyboard == computerKeyboard &&
+      other.onePanel == onePanel &&
+      other.fastStart == fastStart &&
+      other.keepOpen == keepOpen;
 
   @override
-  int get hashCode =>
-      Object.hash(naming, microphone, reverbAdded, themeMode, language);
+  int get hashCode => Object.hash(
+    naming,
+    microphone,
+    reverbAdded,
+    themeMode,
+    language,
+    effects,
+    computerKeyboard,
+    onePanel,
+    fastStart,
+    keepOpen,
+  );
 }

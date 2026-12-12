@@ -6,6 +6,7 @@ import '../../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../../domain/dto/entities/settings/settings_entity.dart';
 import '../../../domain/dto/entities/settings/theme_mode_enum.dart';
 import '../../app/extensions/context_extensions.dart';
+import 'settings_row_component.dart';
 
 class SettingsSuccessComponent extends StatelessWidget {
   const SettingsSuccessComponent({
@@ -14,14 +15,20 @@ class SettingsSuccessComponent extends StatelessWidget {
     required this.onThemeMode,
     required this.onLanguage,
     required this.onNaming,
-    required this.onReverbAdded,
+    required this.onEffects,
+    required this.onOnePanel,
+    required this.onFastStart,
+    required this.onKeepOpen,
   });
 
   final SettingsEntity settings;
   final ValueChanged<ThemeModeEnum> onThemeMode;
   final ValueChanged<LanguageEnum> onLanguage;
   final ValueChanged<NoteNamingEnum> onNaming;
-  final ValueChanged<bool> onReverbAdded;
+  final ValueChanged<bool> onEffects;
+  final ValueChanged<bool> onOnePanel;
+  final ValueChanged<bool> onFastStart;
+  final ValueChanged<bool> onKeepOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -97,15 +104,29 @@ class SettingsSuccessComponent extends StatelessWidget {
         ),
         Text(l10n.everywhere_a_note_is_shown, style: hint),
         const SizedBox(height: 8),
-        Text(l10n.sound, style: label),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: settings.reverbAdded,
-          onChanged: onReverbAdded,
-          title: Text(l10n.reverb_under_the_note),
-          subtitle: Text(
-            l10n.each_note_keeps_its_full_strength_and_the_reverb_is_added_under_it_off_the_reverb_takes_part_of_its_place,
-          ),
+        SettingsRowComponent(
+          title: l10n.effects,
+          explanation:
+              l10n.light_where_each_note_is_played_and_red_for_a_wrong_one,
+          child: Switch(value: settings.effects, onChanged: onEffects),
+        ),
+        SettingsRowComponent(
+          title: l10n.one_panel_at_a_time,
+          explanation: l10n
+              .opening_the_view_the_sheet_or_the_metronome_panel_closes_the_others,
+          child: Switch(value: settings.onePanel, onChanged: onOnePanel),
+        ),
+        SettingsRowComponent(
+          title: l10n.quick_start,
+          explanation:
+              l10n.opens_on_the_synth_piano_without_loading_the_soundfont,
+          child: Switch(value: settings.fastStart, onChanged: onFastStart),
+        ),
+        SettingsRowComponent(
+          title: l10n.keep_open,
+          explanation: l10n
+              .closing_the_window_asks_first_so_the_music_doesnt_stop_by_accident,
+          child: Switch(value: settings.keepOpen, onChanged: onKeepOpen),
         ),
       ],
     );

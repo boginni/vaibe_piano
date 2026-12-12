@@ -12,6 +12,7 @@ class ScoreAttemptEntity {
     required this.firstBar,
     required this.lastBar,
     required this.whole,
+    this.letGoEarly = 0,
   });
 
   final DateTime playedAt;
@@ -27,6 +28,19 @@ class ScoreAttemptEntity {
   // Whether the song was played from its first note to its last.
   final bool whole;
 
+  // The notes not held for their written length.
+  final int letGoEarly;
+
+  // Whether none of the others does as well: only runs of the whole song
+  // compare, as fast or faster, with the same hands.
+  bool isBestOf(Iterable<ScoreAttemptEntity> others) =>
+      whole &&
+      score > 0 &&
+      !others.any(
+        (a) =>
+            a.whole && a.hands == hands && a.speed >= speed && a.score >= score,
+      );
+
   @override
   bool operator ==(Object other) =>
       other is ScoreAttemptEntity &&
@@ -39,7 +53,8 @@ class ScoreAttemptEntity {
       other.hands == hands &&
       other.firstBar == firstBar &&
       other.lastBar == lastBar &&
-      other.whole == whole;
+      other.whole == whole &&
+      other.letGoEarly == letGoEarly;
 
   @override
   int get hashCode => Object.hash(
@@ -53,5 +68,6 @@ class ScoreAttemptEntity {
     firstBar,
     lastBar,
     whole,
+    letGoEarly,
   );
 }

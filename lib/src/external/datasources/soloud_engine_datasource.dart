@@ -3,6 +3,8 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 class SoloudEngineDatasource {
   SoloudEngineDatasource(this._soloud);
 
+  static const globalVolume = 0.6;
+
   final SoLoud _soloud;
 
   PlaybackDevice? _output;
@@ -16,7 +18,7 @@ class SoloudEngineDatasource {
       await _soloud.init(bufferSize: 512);
     }
     _soloud.setMaxActiveVoiceCount(96);
-    _soloud.setGlobalVolume(0.6);
+    _soloud.setGlobalVolume(globalVolume);
   }
 
   List<PlaybackDevice> listOutputs() => _soloud.listPlaybackDevices();

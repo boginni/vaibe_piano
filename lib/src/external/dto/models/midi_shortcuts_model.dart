@@ -1,0 +1,67 @@
+import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_kind_enum.dart';
+import '../../../domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
+
+abstract final class MidiShortcutsModel {
+  static MidiShortcutsEntity fromJson(Map<String, dynamic> json) {
+    // Before any input could be a hot key, an action held its note alone.
+    final actions = json['actions'] as Map<String, dynamic>? ?? json;
+    final sounds = json['sounds'] as List<dynamic>? ?? const [];
+    return MidiShortcutsEntity(
+      actions: {
+        for (final action in MidiShortcutEnum.values)
+          action: ?_trigger(actions[action.name]),
+      },
+      sounds: [
+        for (final (i, sound) in sounds.cast<Map<String, dynamic>>().indexed)
+          SoundShortcutEntity(
+            id: i,
+            trigger: _trigger(sound['trigger']),
+            soundId: sound['sound_id'] as String?,
+            soundName: sound['sound_name'] as String?,
+            preset: sound['preset'] as String?,
+          ),
+      ],
+    );
+  }
+
+  static MidiTriggerEntity? _trigger(Object? json) => switch (json) {
+    final int note => MidiTriggerEntity.note(note),
+    {'kind': final String kind, 'number': final int number} =>
+      switch (MidiTriggerKindEnum.values.asNameMap()[kind]) {
+        MidiTriggerKindEnum.note => MidiTriggerEntity.note(number),
+        MidiTriggerKindEnum.controller => MidiTriggerEntity.controller(number),
+        MidiTriggerKindEnum.program => MidiTriggerEntity.program(
+          number,
+          bank: json['bank'] as int? ?? 0,
+        ),
+        null => null,
+      },
+    _ => null,
+  };
+
+  static Map<String, dynamic> toJson(MidiShortcutsEntity shortcuts) => {
+    'actions': {
+      for (final MapEntry(:key, :value) in shortcuts.actions.entries)
+        key.name: _triggerJson(value),
+    },
+    'sounds': [
+      for (final sound in shortcuts.sounds)
+        {
+          if (sound.trigger case final trigger?)
+            'trigger': _triggerJson(trigger),
+          'sound_id': sound.soundId,
+          'sound_name': sound.soundName,
+          'preset': sound.preset,
+        },
+    ],
+  };
+
+  static Map<String, dynamic> _triggerJson(MidiTriggerEntity trigger) => {
+    'kind': trigger.kind.name,
+    'number': trigger.number,
+    'bank': trigger.bank,
+  };
+}

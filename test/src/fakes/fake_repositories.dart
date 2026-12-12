@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:metronome/metronome.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/account/account_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/levels/level_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/levels/level_progress_entity.dart';
@@ -8,7 +11,11 @@ import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_choice_entity.da
 import 'package:vaibe_piano/src/domain/repositories/level_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/score_attempt_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/sound_choice_repository.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/about/app_info_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/local_files/local_folder_enum.dart';
 import 'package:vaibe_piano/src/domain/repositories/account_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/app_info_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/local_files_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/blank_sheet/played_session_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/session_export_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_place_entity.dart';
@@ -17,6 +24,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/play_along/fingering_request
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/fingering_paste_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/fingering_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_outputs_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_settings_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.dart';
@@ -27,7 +35,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_input_status_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_step_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/repositories/midi_shortcut_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/selection_export_repository.dart';
@@ -88,7 +96,8 @@ class FakeSoundRepository implements SoundRepository {
   Future<Result<void>> start() async => started;
 
   @override
-  Future<Result<List<SoundEntity>>> listSounds() async => sounds;
+  Future<Result<List<SoundEntity>>> listSounds({bool soundFont = true}) async =>
+      soundFont ? sounds : const Result.success([SoundEntity.synthPiano]);
 
   final List<(SynthChannelEntity, SoundEntity)> selectedOn = [];
 
@@ -181,18 +190,23 @@ class FakeAudioOutputRepository implements AudioOutputRepository {
   Future<Result<List<AudioOutputEntity>>> listOutputs() async =>
       const Result.success([AudioOutputEntity(id: 1, name: 'Speakers')]);
 
-  String? saved;
-  final List<AudioOutputEntity?> selected = [];
+  AudioOutputsEntity saved = const AudioOutputsEntity();
+  final List<AudioOutputsEntity> used = [];
 
   @override
-  Future<Result<void>> selectOutput(AudioOutputEntity? output) async {
-    selected.add(output);
-    saved = output?.name;
+  Future<Result<void>> use(AudioOutputsEntity outputs) async {
+    used.add(outputs);
     return const Result.success();
   }
 
   @override
-  Future<Result<String?>> savedOutput() async => Result.success(saved);
+  Future<Result<void>> keep(AudioOutputsEntity outputs) async {
+    saved = outputs;
+    return const Result.success();
+  }
+
+  @override
+  Future<Result<AudioOutputsEntity>> kept() async => Result.success(saved);
 }
 
 class FakeMetronomeRepository implements MetronomeRepository {
@@ -204,19 +218,57 @@ class FakeMetronomeRepository implements MetronomeRepository {
     required void Function(int beat) onBeat,
   }) {
     running = true;
+    started.add(settings);
+    beat = onBeat;
     onBeat(0);
+  }
+
+  final List<MetronomeSettingsEntity> started = [];
+  void Function(int beat)? beat;
+
+  MetronomeSettingsEntity saved = const MetronomeSettingsEntity();
+
+  @override
+  Future<Result<MetronomeSettingsEntity>> load() async => Result.success(saved);
+
+  @override
+  Future<Result<void>> save(MetronomeSettingsEntity settings) async {
+    saved = settings;
+    return const Result.success();
+  }
+
+  @override
+  Future<Result<void>> flush() async => const Result.success();
+
+  Completer<bool>? counting;
+  MetronomeSettingsEntity? counted;
+
+  @override
+  Future<bool> countIn(
+    MetronomeSettingsEntity settings, {
+    required void Function(int beat, int left) onBeat,
+  }) {
+    counted = settings;
+    onBeat(0, settings.countIn);
+    return (counting = Completer<bool>()).future;
   }
 
   @override
   void update(MetronomeSettingsEntity settings) {}
 
   @override
-  void stop() => running = false;
+  void stop() {
+    running = false;
+    if (counting case final waiting? when !waiting.isCompleted) {
+      waiting.complete(false);
+    }
+  }
 
-  final List<int> steps = [];
+  final List<int> beats = [];
 
   @override
-  void playStep(MetronomeSettingsEntity settings, int step) => steps.add(step);
+  void playTick(MetronomeSettingsEntity settings, MetronomeTick tick) =>
+      beats.add(tick.beat);
 }
 
 class FakeSongRepository implements SongRepository {
@@ -320,6 +372,20 @@ class FakePlayAlongRepository implements PlayAlongRepository {
   List<(double, int)> pass(double at, {required double window}) => const [];
 
   @override
+  List<double> release(
+    int note, {
+    required double at,
+    required double window,
+  }) => const [];
+
+  @override
+  List<double> pedal({
+    required bool pressed,
+    required double at,
+    required double window,
+  }) => const [];
+
+  @override
   PlayAlongStepEntity? upcoming() => null;
 
   @override
@@ -335,14 +401,16 @@ class FakePlayAlongRepository implements PlayAlongRepository {
 }
 
 class FakeMidiShortcutRepository implements MidiShortcutRepository {
-  Result<Map<MidiShortcutEnum, int>> loaded = const Result.success({});
-  final List<Map<MidiShortcutEnum, int>> saved = [];
+  Result<MidiShortcutsEntity> loaded = const Result.success(
+    MidiShortcutsEntity(),
+  );
+  final List<MidiShortcutsEntity> saved = [];
 
   @override
-  Future<Result<Map<MidiShortcutEnum, int>>> load() async => loaded;
+  Future<Result<MidiShortcutsEntity>> load() async => loaded;
 
   @override
-  Future<Result<void>> save(Map<MidiShortcutEnum, int> shortcuts) async {
+  Future<Result<void>> save(MidiShortcutsEntity shortcuts) async {
     saved.add(shortcuts);
     return const Result.success();
   }
@@ -685,4 +753,36 @@ class FakeLevelRepository implements LevelRepository {
       ),
     ]);
   }
+}
+
+class FakeLocalFilesRepository implements LocalFilesRepository {
+  Result<void> prepared = const Result.success();
+  int prepares = 0;
+  final List<LocalFolderEnum> opened = [];
+  Result<void> opening = const Result.success();
+
+  @override
+  Future<Result<void>> prepare() async {
+    prepares++;
+    return prepared;
+  }
+
+  @override
+  Future<Result<Map<LocalFolderEnum, String>>> folders() async =>
+      Result.success({
+        for (final folder in LocalFolderEnum.values)
+          folder: '/home/player/${folder.name}',
+      });
+
+  @override
+  Future<Result<void>> open(LocalFolderEnum folder) async {
+    opened.add(folder);
+    return opening;
+  }
+}
+
+class FakeAppInfoRepository implements AppInfoRepository {
+  @override
+  Future<Result<AppInfoEntity>> read() async =>
+      const Result.success(AppInfoEntity(version: '1.2.3', build: '4'));
 }

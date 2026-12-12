@@ -7,7 +7,9 @@ import 'package:vaibe_piano/src/domain/dto/entities/play_along/score_instrument_
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_family_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
+import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
 import 'package:vaibe_piano/src/external/datasources/soloud_engine_datasource.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_target_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/soloud_keys_datasource.dart';
 import 'package:vaibe_piano/src/external/datasources/soloud_percussion_datasource.dart';
 import 'package:vaibe_piano/src/external/datasources/sound_font_file_datasource.dart';
@@ -33,7 +35,10 @@ class _Keys implements SoloudKeysDatasource {
       disposed.add((sound as _Loaded).number);
 
   @override
-  _Channel channel(String name) => channels[name] ??= _Channel();
+  _Channel channel(
+    String name, {
+    AudioOutputTargetEnum target = AudioOutputTargetEnum.mySound,
+  }) => channels[name] ??= _Channel();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -96,16 +101,41 @@ class _Font implements SoundFontDatasource, SoundFontFileDatasource {
   @override
   Future<String?> read() async => 'font.sf2';
 
+  Exception? broken;
+  final List<String> opened = [];
+  final List<String> discarded = [];
+  final List<(String, String)> written = [];
+
   @override
-  Future<List<SynthInstrumentEntity>> open(String path) async => presets;
+  Future<List<SynthInstrumentEntity>> open(String path) async {
+    opened.add(path);
+    if (broken case final broken?) {
+      throw broken;
+    }
+    return presets;
+  }
+
+  @override
+  Future<({String path, bool made})> keep(String path) async =>
+      (path: '/app/soundfonts/${path.split('/').last}', made: true);
+
+  @override
+  Future<void> discard(String path) async => discarded.add(path);
+
+  @override
+  Future<void> write(String path, {required String from}) async =>
+      written.add((path, from));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-SoundRepositoryImpl _withFont(List<SynthInstrumentEntity> presets) {
+SoundRepositoryImpl _withFont(
+  List<SynthInstrumentEntity> presets, {
+  _Font? file,
+}) {
   final unused = _Unused();
-  final font = _Font(presets);
+  final font = file ?? _Font(presets);
   return SoundRepositoryImpl(
     unused,
     _Keys(),
@@ -269,5 +299,36 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test(
+    'given a SoundFont chosen '
+    'when it is used '
+    'then the copy the app keeps is read and remembered, not the original',
+    () async {
+      final font = _Font(const []);
+      final repository = _withFont(const [], file: font);
+
+      final used = await repository.useSoundFont('/downloads/Grand.sf2');
+
+      expect(used.success, isTrue);
+      expect(font.opened, ['/app/soundfonts/Grand.sf2']);
+      expect(font.written, [
+        ('/app/soundfonts/Grand.sf2', '/downloads/Grand.sf2'),
+      ]);
+    },
+  );
+
+  test('given a file that is no SoundFont '
+      'when it is used '
+      'then it fails, and its copy is not left behind', () async {
+    final font = _Font(const [])..broken = const FormatException('not one');
+    final repository = _withFont(const [], file: font);
+
+    final used = await repository.useSoundFont('/downloads/song.sf2');
+
+    expect(used.failure, isA<SoundFontFailure>());
+    expect(font.discarded, ['/app/soundfonts/song.sf2']);
+    expect(font.written, isEmpty);
   });
 }

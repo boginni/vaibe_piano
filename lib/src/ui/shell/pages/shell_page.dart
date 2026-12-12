@@ -24,8 +24,19 @@ import '../../input/components/computer_keyboard_map.dart';
 import '../../blank_sheet/components/blank_sheet_component.dart';
 import '../../play_along/components/play_along_session_controls_component.dart';
 import '../../play_along/components/play_along_recent_component.dart';
-import '../../practice/components/practice_input_section_component.dart';
+import '../../play_along/controllers/play_along_store.dart';
+import '../../about/components/about_component.dart';
+import '../../local_files/components/local_files_component.dart';
+import '../../settings/components/settings_hot_keys_component.dart';
+import '../../settings/components/settings_input_component.dart';
+import '../../settings/components/settings_instruments_component.dart';
+import '../../settings/components/settings_pitch_detection_component.dart';
+import '../../settings/components/settings_reverb_component.dart';
+import '../../settings/components/settings_sound_fonts_component.dart';
+import '../../settings/controllers/settings_tab_enum.dart';
+import '../../../domain/dto/entities/settings/settings_entity.dart';
 import '../components/shell_instrument_view_component.dart';
+import '../components/shell_note_effects_component.dart';
 import '../../sound/components/sound_instrument_cards_component.dart';
 import '../components/shell_layout_component.dart';
 import '../components/shell_metronome_panel_component.dart';
@@ -35,6 +46,7 @@ import '../components/shell_sheet_panel_component.dart';
 import '../../settings/components/settings_dialog_component.dart';
 import '../../settings/components/settings_failure_component.dart';
 import '../../settings/components/settings_loading_component.dart';
+import '../../settings/components/settings_metronome_component.dart';
 import '../../settings/components/settings_output_component.dart';
 import '../../settings/components/settings_success_component.dart';
 import '../../settings/controllers/settings_store.dart';
@@ -43,9 +55,8 @@ import '../../song_view/components/song_view_component.dart';
 import '../../sound/components/sound_channel_controls_button_component.dart';
 import '../../sound/components/sound_channel_menu_component.dart';
 import '../../levels/components/levels_dialog_component.dart';
-import '../../practice/components/practice_no_song_component.dart';
+import '../../practice/components/practice_pick_component.dart';
 import '../../practice/components/practice_song_component.dart';
-import '../../practice/components/practice_sound_section_component.dart';
 import '../../scoring/components/scoring_result_component.dart';
 import '../../sound/components/sound_preset_base_component.dart';
 import '../components/shell_status_bar_component.dart';
@@ -124,7 +135,8 @@ class _ShellPageState extends State<ShellPage> {
       }
     }
 
-    if (key == ComputerKeyboardMap.pedal) {
+    final plays = controller.settingsController.settings.computerKeyboard;
+    if (plays && key == ComputerKeyboardMap.pedal) {
       controller.setPedal(pressed: down);
       return KeyEventResult.handled;
     }
@@ -134,7 +146,7 @@ class _ShellPageState extends State<ShellPage> {
       }
       return KeyEventResult.handled;
     }
-    final note = ComputerKeyboardMap.notes[key];
+    final note = plays ? ComputerKeyboardMap.notes[key] : null;
     if (note == null) {
       return KeyEventResult.ignored;
     }
@@ -181,6 +193,10 @@ class _ShellPageState extends State<ShellPage> {
     context: context,
     builder: (dialogContext) => LevelsDialogComponent(
       store: controller.levelsController.store,
+      current: switch (controller.playAlongController.store.state) {
+        PlayAlongStoreReadyState(:final level) => level,
+        _ => null,
+      },
       onOpen: (level) {
         Navigator.of(dialogContext).pop();
         unawaited(controller.openLevel(level));
@@ -188,74 +204,236 @@ class _ShellPageState extends State<ShellPage> {
     ),
   );
 
-  Future<void> openSettings() {
-    final outputs = controller.audioOutputController.store;
-    final settings = controller.settingsController;
-    final account = controller.accountController;
-    return showDialog<void>(
+  // On a tab, or where it was left. The computer's keys play on while it is
+  // open, to hear what is set.
+  Future<void> openSettings([SettingsTabEnum? tab]) async {
+    if (tab != null) {
+      controller.showSettingsTab(tab);
+    }
+    await showDialog<void>(
       context: context,
-      builder: (dialogContext) => SettingsDialogComponent(
-        children: [
-          ValueListenableBuilder(
-            valueListenable: account.store,
-            builder: (context, state, child) => switch (state) {
-              AccountStoreInitialState() => const SizedBox.shrink(),
-              AccountStoreLoadingState() => const AccountLoadingComponent(),
-              AccountStoreFailureState(:final failure) =>
-                AccountFailureComponent(failure: failure),
-              AccountStoreReadyState(account: final signedIn) =>
-                AccountReadyComponent(
-                  account: signedIn,
-                  onSignIn: () {
-                    Navigator.of(dialogContext).pop();
-                    unawaited(this.context.pushRoute(SignInRoute()));
-                  },
-                  onCreateAccount: () {
-                    Navigator.of(dialogContext).pop();
-                    unawaited(
-                      this.context.pushRoute(
-                        SignUpRoute(isUpgradingGuest: signedIn.isGuest),
-                      ),
-                    );
-                  },
-                  onSignOut: account.signOut,
-                ),
+      builder: (dialogContext) => Focus(
+        autofocus: true,
+        onKeyEvent: onKey,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([
+            controller.store,
+            controller.settingsController.store,
+          ]),
+          builder: (context, child) => SettingsDialogComponent(
+            tab: controller.store.settingsTab,
+            onTab: controller.showSettingsTab,
+            children: switch (controller.store.settingsTab) {
+              SettingsTabEnum.account => [accountSettings(dialogContext)],
+              SettingsTabEnum.general => [generalSettings()],
+              SettingsTabEnum.metronome => [metronomeSettings()],
+              SettingsTabEnum.hotKeys => [hotKeysSettings(context)],
+              SettingsTabEnum.instruments => [instrumentsSettings(context)],
+              SettingsTabEnum.input => inputSettings(context),
+              SettingsTabEnum.sound => soundSettings(),
+              SettingsTabEnum.localFiles => [localFilesSettings()],
+              SettingsTabEnum.about => [aboutSettings(context)],
             },
           ),
-          const Divider(),
-          ListenableBuilder(
-            listenable: outputs,
-            builder: (context, child) => SettingsOutputComponent(
-              outputs: outputs.outputs,
-              selected: outputs.selected,
-              failure: outputs.failure,
-              onOpen: outputs.listed
-                  ? controller.audioOutputController.refresh
-                  : null,
-              onSelect: outputs.listed ? controller.selectOutput : null,
-            ),
-          ),
-          ValueListenableBuilder(
-            valueListenable: settings.store,
-            builder: (context, state, child) => switch (state) {
-              SettingsStoreInitialState() => const SizedBox.shrink(),
-              SettingsStoreLoadingState() => const SettingsLoadingComponent(),
-              SettingsStoreFailureState(:final failure) =>
-                SettingsFailureComponent(failure: failure),
-              SettingsStoreSuccessState(:final settings) =>
-                SettingsSuccessComponent(
-                  settings: settings,
-                  onThemeMode: controller.settingsController.setThemeMode,
-                  onLanguage: controller.settingsController.setLanguage,
-                  onNaming: controller.setNaming,
-                  onReverbAdded: controller.setReverbAdded,
-                ),
+        ),
+      ),
+    );
+    controller.leaveSettingsTab();
+  }
+
+  List<String> noteNames(BuildContext context) =>
+      switch (controller.settingsController.settings.naming) {
+        NoteNamingEnum.letters => context.l10n.c_d_e_f_g_a_b.split(','),
+        NoteNamingEnum.solfege => context.l10n.do_re_mi_fa_sol_la_si.split(','),
+      };
+
+  Widget accountSettings(BuildContext dialogContext) {
+    final account = controller.accountController;
+    return ValueListenableBuilder(
+      valueListenable: account.store,
+      builder: (context, state, child) => switch (state) {
+        AccountStoreInitialState() => const SizedBox.shrink(),
+        AccountStoreLoadingState() => const AccountLoadingComponent(),
+        AccountStoreFailureState(:final failure) => AccountFailureComponent(
+          failure: failure,
+        ),
+        AccountStoreReadyState(account: final signedIn) =>
+          AccountReadyComponent(
+            account: signedIn,
+            onSignIn: () {
+              Navigator.of(dialogContext).pop();
+              unawaited(this.context.pushRoute(SignInRoute()));
             },
+            onCreateAccount: () {
+              Navigator.of(dialogContext).pop();
+              unawaited(
+                this.context.pushRoute(
+                  SignUpRoute(isUpgradingGuest: signedIn.isGuest),
+                ),
+              );
+            },
+            onSignOut: account.signOut,
           ),
-        ],
+      },
+    );
+  }
+
+  Widget generalSettings() => settingsState(
+    (settings) => SettingsSuccessComponent(
+      settings: settings,
+      onThemeMode: controller.settingsController.setThemeMode,
+      onLanguage: controller.settingsController.setLanguage,
+      onNaming: controller.setNaming,
+      onEffects: controller.setEffects,
+      onOnePanel: controller.setOnePanel,
+      onFastStart: controller.settingsController.setFastStart,
+      onKeepOpen: controller.settingsController.setKeepOpen,
+    ),
+  );
+
+  Widget settingsState(Widget Function(SettingsEntity settings) success) =>
+      ValueListenableBuilder(
+        valueListenable: controller.settingsController.store,
+        builder: (context, state, child) => switch (state) {
+          SettingsStoreInitialState() => const SizedBox.shrink(),
+          SettingsStoreLoadingState() => const SettingsLoadingComponent(),
+          SettingsStoreFailureState(:final failure) => SettingsFailureComponent(
+            failure: failure,
+          ),
+          SettingsStoreSuccessState(:final settings) => success(settings),
+        },
+      );
+
+  Widget metronomeSettings() {
+    final metronome = controller.metronomeController;
+    return ListenableBuilder(
+      listenable: metronome.store,
+      builder: (context, child) => SettingsMetronomeComponent(
+        settings: metronome.store.heard,
+        following: metronome.store.following,
+        onBeatsPerBar: metronome.setBeatsPerBar,
+        onTickSound: metronome.setTickSound,
+        onRhythm: metronome.setRhythm,
+        onAccent: metronome.setAccent,
+        previewing: metronome.store.previewing,
+        onPreviewSound: metronome.previewSound,
+        onPreviewRhythm: metronome.previewRhythm,
       ),
     );
   }
+
+  Widget hotKeysSettings(BuildContext context) {
+    final shortcuts = controller.midiShortcutsController;
+    final sound = controller.soundController;
+    return SettingsHotKeysComponent(
+      shortcutsStore: shortcuts.store,
+      soundStore: sound.store,
+      presetsStore: sound.soundPresetsController.store,
+      noteNames: noteNames(context),
+      onLearn: shortcuts.learn,
+      onClear: shortcuts.clear,
+      onAddSound: controller.addSoundShortcut,
+      onChangeSound: shortcuts.changeSound,
+      onRemoveSound: shortcuts.removeSound,
+    );
+  }
+
+  Widget instrumentsSettings(BuildContext context) {
+    final sound = controller.soundController;
+    return SettingsInstrumentsComponent(
+      soundStore: sound.store,
+      microphoneStore: controller.microphoneInputController.store,
+      songStore: controller.playAlongController.store,
+      onMatch: controller.practiceController.setMatchInstrument,
+      soundMenu: soundMenu(SynthChannelEntity.input),
+      soundControls: soundControls(
+        SynthChannelEntity.input,
+        context.l10n.my_sound,
+      ),
+      preset: SoundPresetBaseComponent(
+        soundStore: sound.store,
+        presetsStore: sound.soundPresetsController.store,
+        channel: SynthChannelEntity.input,
+      ),
+    );
+  }
+
+  List<Widget> inputSettings(BuildContext context) {
+    final midiInput = controller.midiInputController;
+    final microphone = controller.microphoneInputController;
+    return [
+      settingsState(
+        (settings) => SettingsInputComponent(
+          computerKeyboard: settings.computerKeyboard,
+          midiStore: midiInput.store,
+          microphoneStore: microphone.store,
+          onComputerKeyboard: controller.setComputerKeyboard,
+          onConnect: midiInput.connect,
+          onDisconnect: midiInput.disconnect,
+          onPitchDetection: (on) => controller.setMicrophone(listening: on),
+        ),
+      ),
+      const Divider(),
+      SettingsPitchDetectionComponent(
+        store: microphone.store,
+        tunerStore: microphone.tunerStore,
+        noteNames: noteNames(context),
+        onOpenMicrophones: microphone.refresh,
+        onSelectMicrophone: controller.selectMicrophone,
+        onToggleFineTuning: microphone.togglePitchSettings,
+        onSettings: microphone.setPitchSettings,
+      ),
+    ];
+  }
+
+  List<Widget> soundSettings() {
+    final outputs = controller.audioOutputController.store;
+    final sound = controller.soundController;
+    return [
+      SettingsSoundFontsComponent(
+        store: sound.store,
+        onUse: sound.useSoundFont,
+        onChoose: () => sound.chooseSoundFont(label: context.l10n.soundfonts),
+      ),
+      const Divider(),
+      ListenableBuilder(
+        listenable: outputs,
+        builder: (context, child) => SettingsOutputComponent(
+          outputs: outputs.outputs,
+          chosen: outputs.chosen,
+          failure: outputs.failure,
+          onOpen: outputs.listed
+              ? controller.audioOutputController.refresh
+              : null,
+          onSelect: outputs.listed
+              ? (target, output) =>
+                    controller.selectOutput(output, target: target)
+              : null,
+        ),
+      ),
+      const Divider(),
+      settingsState(
+        (settings) => SettingsReverbComponent(
+          added: settings.reverbAdded,
+          onAdded: controller.setReverbAdded,
+        ),
+      ),
+    ];
+  }
+
+  Widget localFilesSettings() => LocalFilesComponent(
+    store: controller.localFilesController.store,
+    onOpen: controller.localFilesController.open,
+  );
+
+  Widget aboutSettings(BuildContext context) => AboutComponent(
+    store: controller.aboutController.store,
+    onLicences: () => showLicensePage(
+      context: context,
+      applicationName: context.l10n.vaibe_piano,
+      applicationVersion: controller.aboutController.store.info?.version,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -267,15 +445,12 @@ class _ShellPageState extends State<ShellPage> {
     final midiInput = controller.midiInputController;
     final microphone = controller.microphoneInputController;
     final blankSheet = controller.blankSheetController;
-    final shortcuts = controller.midiShortcutsController;
     return ValueListenableBuilder(
       valueListenable: controller.settingsController.store,
       builder: (context, state, child) {
-        final noteNames =
-            switch (controller.settingsController.settings.naming) {
-              NoteNamingEnum.letters => l10n.c_d_e_f_g_a_b.split(','),
-              NoteNamingEnum.solfege => l10n.do_re_mi_fa_sol_la_si.split(','),
-            };
+        final noteNames = this.noteNames(context);
+        final computerKeyboard =
+            controller.settingsController.settings.computerKeyboard;
         return Scaffold(
           onDrawerChanged: (open) {
             if (!open) {
@@ -340,12 +515,11 @@ class _ShellPageState extends State<ShellPage> {
                               onTogglePlaybackPanel:
                                   controller.togglePlaybackPanel,
                               onListen: controller.toggleListening,
-                              onMetronomeSync: controller.toggleMetronomeSync,
                               onLoopStart: playAlong.setLoopStart,
                               onLoopEnd: playAlong.setLoopEnd,
                               onClearLoop: playAlong.clearLoop,
                               onExport: playAlong.exportLoop,
-                              onStartOver: playAlong.startOver,
+                              onStartOver: controller.startOver,
                               onCloseSong: controller.closeSong,
                               onToggleViewPanel: controller.toggleViewPanel,
                               onToggleSheetPanel: controller.toggleSheetPanel,
@@ -391,15 +565,17 @@ class _ShellPageState extends State<ShellPage> {
                               metronomeStore: metronome.store,
                               onRunningToggled: metronome.toggleRunning,
                               onBpmChanged: metronome.setBpm,
-                              onBeatsPerBarChanged: metronome.setBeatsPerBar,
-                              onTickSoundChanged: metronome.setTickSound,
                               onVolumeChanged: metronome.setVolume,
+                              onSync: metronome.setSync,
+                              onCountIn: metronome.setCountIn,
+                              onOpenSettings: () =>
+                                  openSettings(SettingsTabEnum.metronome),
                             ),
                             ScoringResultComponent(
                               songStore: playAlong.store,
                               store: controller.scoringController.store,
                               onSave: controller.saveResult,
-                              onAgain: playAlong.startOver,
+                              onAgain: controller.startOver,
                               onDismiss: playAlong.dismissResult,
                             ),
                             Expanded(
@@ -417,6 +593,7 @@ class _ShellPageState extends State<ShellPage> {
                                         view: shell.view,
                                         status: ShellStatusComponent(
                                           noteNames: noteNames,
+                                          computerKeyboard: computerKeyboard,
                                           soundStore: sound.store,
                                           heldNotesStore:
                                               controller.heldNotesStore,
@@ -450,6 +627,7 @@ class _ShellPageState extends State<ShellPage> {
                                           scoreView: blankSheet.scoreView,
                                           status: ShellStatusComponent(
                                             noteNames: noteNames,
+                                            computerKeyboard: computerKeyboard,
                                             soundStore: sound.store,
                                             heldNotesStore:
                                                 controller.heldNotesStore,
@@ -470,6 +648,7 @@ class _ShellPageState extends State<ShellPage> {
                                       ),
                                       status: ShellStatusComponent(
                                         noteNames: noteNames,
+                                        computerKeyboard: computerKeyboard,
                                         soundStore: sound.store,
                                         heldNotesStore:
                                             controller.heldNotesStore,
@@ -477,17 +656,25 @@ class _ShellPageState extends State<ShellPage> {
                                         microphoneInputStore: microphone.store,
                                         shellStore: shell,
                                       ),
-                                      instrument: ShellInstrumentViewComponent(
-                                        noteNames: noteNames,
-                                        view: shell.view.instrumentView,
-                                        pianoStore: controller.pianoStore,
-                                        violinStore: controller.violinStore,
-                                        heldNotesStore:
-                                            controller.heldNotesStore,
+                                      instrument: ShellNoteEffectsComponent(
+                                        store: controller
+                                            .noteEffectsController
+                                            .store,
                                         songStore: playAlong.store,
-                                        sheetStore: playAlong.viewStore,
-                                        onNoteDown: controller.pressKey,
-                                        onNoteUp: controller.releaseKey,
+                                        violinStore: controller.violinStore,
+                                        view: shell.view.instrumentView,
+                                        child: ShellInstrumentViewComponent(
+                                          noteNames: noteNames,
+                                          view: shell.view.instrumentView,
+                                          pianoStore: controller.pianoStore,
+                                          violinStore: controller.violinStore,
+                                          heldNotesStore:
+                                              controller.heldNotesStore,
+                                          songStore: playAlong.store,
+                                          sheetStore: playAlong.viewStore,
+                                          onNoteDown: controller.pressKey,
+                                          onNoteUp: controller.releaseKey,
+                                        ),
                                       ),
                                     ),
                               ),
@@ -499,46 +686,8 @@ class _ShellPageState extends State<ShellPage> {
                         listenable: shell,
                         builder: (context, child) => PracticePanelComponent(
                           open: shell.practicePanelOpen,
-                          tab: shell.practiceTab,
-                          onTab: controller.showPracticeTab,
                           onClose: controller.togglePracticePanel,
-                          input: PracticeInputSectionComponent(
-                            noteNames: noteNames,
-                            midiInputStore: midiInput.store,
-                            microphoneStore: microphone.store,
-                            tunerStore: microphone.tunerStore,
-                            shortcutsStore: shortcuts.store,
-                            onConnect: midiInput.connect,
-                            onDisconnect: midiInput.disconnect,
-                            onMicrophone: (on) =>
-                                controller.setMicrophone(listening: on),
-                            onOpenMicrophones: microphone.refresh,
-                            onSelectMicrophone: controller.selectMicrophone,
-                            onTogglePitchSettings:
-                                microphone.togglePitchSettings,
-                            onPitchSettings: microphone.setPitchSettings,
-                            onLearnShortcut: shortcuts.learn,
-                            onClearShortcut: shortcuts.clear,
-                          ),
-                          sound: PracticeSoundSectionComponent(
-                            soundStore: sound.store,
-                            microphoneStore: microphone.store,
-                            songStore: playAlong.store,
-                            onMatch: controller
-                                .practiceController
-                                .setMatchInstrument,
-                            soundMenu: soundMenu(SynthChannelEntity.input),
-                            soundControls: soundControls(
-                              SynthChannelEntity.input,
-                              l10n.sound,
-                            ),
-                            preset: SoundPresetBaseComponent(
-                              soundStore: sound.store,
-                              presetsStore: sound.soundPresetsController.store,
-                              channel: SynthChannelEntity.input,
-                            ),
-                          ),
-                          practice: PracticeSongComponent(
+                          song: PracticeSongComponent(
                             songStore: playAlong.store,
                             sheetStore: playAlong.viewStore,
                             scoringStore: controller.scoringController.store,
@@ -550,7 +699,8 @@ class _ShellPageState extends State<ShellPage> {
                                   controller.practiceController.togglePart,
                               onHands: playAlong.setHands,
                             ),
-                            noSong: PracticeNoSongComponent(
+                            pick: PracticePickComponent(
+                              songStore: playAlong.store,
                               onOpenSong: () =>
                                   controller.openSong(label: l10n.scores),
                               onOpenLevels: openLevels,
@@ -577,8 +727,8 @@ class _ShellPageState extends State<ShellPage> {
                   sheetStore: playAlong.viewStore,
                   onConnect: midiInput.connect,
                   onDisconnect: midiInput.disconnect,
-                  onOpenSound: controller.toggleSoundTab,
-                  onOpenSettings: openSettings,
+                  onOpenSound: () => openSettings(SettingsTabEnum.instruments),
+                  onOpenSettings: () => openSettings(SettingsTabEnum.sound),
                 ),
               ],
             ),

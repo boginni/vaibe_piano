@@ -4,6 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_soloud/flutter_soloud.dart';
 
+import '../../domain/dto/entities/devices/audio_output_target_enum.dart';
+import 'soloud_routes_datasource.dart';
+
 class KeySample {
   const KeySample(this.wav, {this.loopStart, this.release});
 
@@ -30,7 +33,7 @@ class LoadedSound {
 }
 
 class SoloudKeysChannel {
-  SoloudKeysChannel._(this._soloud, this.name);
+  SoloudKeysChannel._(this._soloud, this._routes, this.name, this.target);
 
   static const _releaseTime = Duration(milliseconds: 220);
   static const _retriggerTime = Duration(milliseconds: 40);
@@ -42,12 +45,15 @@ class SoloudKeysChannel {
   static const fadeTime = _releaseTime;
 
   final SoLoud _soloud;
+  final SoloudRoutesDatasource _routes;
   final String name;
+  final AudioOutputTargetEnum target;
 
   LoadedSound? _sound;
   final Map<int, SoundHandle> _voices = {};
 
   Bus? _bus;
+  RoutedBus? _routed;
   final Stopwatch _vibratoClock = Stopwatch();
   Timer? _vibratoTimer;
   double _bendSemitones = 0;
@@ -71,6 +77,7 @@ class SoloudKeysChannel {
     filters.freeverbFilter.roomSize().value = 0.75;
     setChorusMix(0);
     setEchoMix(0);
+    _routed = _routes.add(bus, target);
     setReverbMix(0);
   }
 
@@ -168,6 +175,7 @@ class SoloudKeysChannel {
     if (handle != null) {
       _soloud.setVolume(handle, _volume * gain);
     }
+    _routed?.setVolume(_volume * gain);
   }
 
   void setCutoff(double frequency) =>
@@ -219,6 +227,7 @@ class SoloudKeysChannel {
     _voices.clear();
     _sound = null;
     _bus = null;
+    _routed = null;
   }
 
   double get _playSpeed {
@@ -248,9 +257,10 @@ class SoloudKeysChannel {
 }
 
 class SoloudKeysDatasource {
-  SoloudKeysDatasource(this._soloud);
+  SoloudKeysDatasource(this._soloud, this._routes);
 
   final SoLoud _soloud;
+  final SoloudRoutesDatasource _routes;
 
   final Map<String, SoloudKeysChannel> _channels = {};
   bool _open = false;
@@ -263,10 +273,14 @@ class SoloudKeysDatasource {
     }
   }
 
-  SoloudKeysChannel channel(String name) => _channels[name] ??= _make(name);
+  // The target is where the channel is heard, set when it is first asked for.
+  SoloudKeysChannel channel(
+    String name, {
+    AudioOutputTargetEnum target = AudioOutputTargetEnum.mySound,
+  }) => _channels[name] ??= _make(name, target);
 
-  SoloudKeysChannel _make(String name) {
-    final channel = SoloudKeysChannel._(_soloud, name);
+  SoloudKeysChannel _make(String name, AudioOutputTargetEnum target) {
+    final channel = SoloudKeysChannel._(_soloud, _routes, name, target);
     if (_open) {
       channel._open();
     }
@@ -311,6 +325,7 @@ class SoloudKeysDatasource {
       channel._close();
     }
     _channels.clear();
+    _routes.close();
     _open = false;
   }
 }

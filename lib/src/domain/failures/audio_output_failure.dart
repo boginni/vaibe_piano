@@ -1,6 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
 import '../dto/entities/devices/audio_output_entity.dart';
+import '../dto/entities/devices/audio_outputs_entity.dart';
 
 class AudioOutputsUnavailableFailure extends Failure {
   const AudioOutputsUnavailableFailure(this.error, super.stackTrace);
@@ -24,7 +25,7 @@ class AudioOutputFailure extends Failure {
 
   final AudioOutputEntity? output;
 
-  final AudioOutputEntity? inUse;
+  final AudioOutputsEntity inUse;
 
   final Object error;
 

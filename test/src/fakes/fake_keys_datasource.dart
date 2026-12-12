@@ -1,3 +1,4 @@
+import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_target_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/soloud_keys_datasource.dart';
 
 class FakeKeysDatasource implements SoloudKeysDatasource {
@@ -6,7 +7,10 @@ class FakeKeysDatasource implements SoloudKeysDatasource {
   List<String> get calls => channel('input').calls;
 
   @override
-  FakeKeysChannel channel(String name) => channels[name] ??= FakeKeysChannel();
+  FakeKeysChannel channel(
+    String name, {
+    AudioOutputTargetEnum target = AudioOutputTargetEnum.mySound,
+  }) => channels[name] ??= FakeKeysChannel();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;

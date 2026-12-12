@@ -31,6 +31,12 @@ class SettingsRepositoryImpl implements SettingsRepository {
           language:
               LanguageEnum.values.asNameMap()[saved['language']] ??
               defaults.language,
+          effects: saved['effects'] as bool? ?? defaults.effects,
+          computerKeyboard:
+              saved['computer_keyboard'] as bool? ?? defaults.computerKeyboard,
+          onePanel: saved['one_panel'] as bool? ?? defaults.onePanel,
+          fastStart: saved['fast_start'] as bool? ?? defaults.fastStart,
+          keepOpen: saved['keep_open'] as bool? ?? defaults.keepOpen,
         ),
       );
     } catch (e, s) {
@@ -47,6 +53,11 @@ class SettingsRepositoryImpl implements SettingsRepository {
         'reverb_added': settings.reverbAdded,
         'theme_mode': settings.themeMode.name,
         'language': settings.language.name,
+        'effects': settings.effects,
+        'computer_keyboard': settings.computerKeyboard,
+        'one_panel': settings.onePanel,
+        'fast_start': settings.fastStart,
+        'keep_open': settings.keepOpen,
       });
       return const Result.success();
     } catch (e, s) {

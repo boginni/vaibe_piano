@@ -40,6 +40,8 @@ class ScoringResultComponent extends StatelessWidget {
       final l10n = context.l10n;
       final colors = context.colorScheme;
       final saved = store.attempts.contains(result);
+      final best =
+          saved && result.isBestOf(store.attempts.where((a) => a != result));
       return Material(
         color: colors.secondaryContainer,
         child: Padding(
@@ -71,6 +73,8 @@ class ScoringResultComponent extends StatelessWidget {
                           result.wrong,
                         ),
                       ),
+                      if (result.letGoEarly > 0)
+                        Text(l10n.x_let_go_too_early(result.letGoEarly)),
                       if (store.failure case final failure?)
                         Text(
                           failure.message(context),
@@ -90,7 +94,13 @@ class ScoringResultComponent extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: saved ? null : onSave,
                     icon: Icon(saved ? Icons.check : Icons.save_outlined),
-                    label: Text(saved ? l10n.saved : l10n.save_this_attempt),
+                    label: Text(
+                      best
+                          ? l10n.new_best_saved
+                          : saved
+                          ? l10n.saved
+                          : l10n.save_this_attempt,
+                    ),
                   ),
                 IconButton(
                   tooltip: l10n.close,

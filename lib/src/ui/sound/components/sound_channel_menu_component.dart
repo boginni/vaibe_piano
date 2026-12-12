@@ -36,6 +36,7 @@ class SoundChannelMenuComponent extends StatelessWidget {
         onSelect: ready == null ? null : onSelect,
         onChooseSoundFont: ready == null ? null : onChooseSoundFont,
         soundFonts: state is SoundStoreReadyState ? state.soundFonts : const [],
+        soundFont: state is SoundStoreReadyState ? state.soundFont : null,
         onUseSoundFont: ready == null ? null : onUseSoundFont,
       );
     },

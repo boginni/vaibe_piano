@@ -1,4 +1,5 @@
 import '../../../domain/dto/entities/levels/level_entity.dart';
+import '../../../domain/dto/entities/levels/level_instrument_enum.dart';
 import '../../../domain/dto/entities/levels/level_tier_enum.dart';
 
 class LevelModel {
@@ -15,5 +16,8 @@ class LevelModel {
     tier: LevelTierEnum.values.byName(json['tier'] as String),
     tolerance: (json['tolerance'] as num).toDouble(),
     file: json['file'] as String,
+    instrument:
+        LevelInstrumentEnum.values.asNameMap()[json['instrument']] ??
+        LevelInstrumentEnum.piano,
   );
 }

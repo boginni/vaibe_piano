@@ -32,7 +32,8 @@ class SoundController {
 
   void setReverbAdded(bool added) => synthRepository.setReverbAdded(added);
 
-  Future<void> init() async {
+  // Without the SoundFont it is ready at once, on the synth piano.
+  Future<void> init({bool soundFont = true}) async {
     if (store.state is! SoundStoreInitialState) {
       return;
     }
@@ -44,7 +45,7 @@ class SoundController {
       started.failure.throwError();
     }
 
-    final listed = await soundRepository.listSounds();
+    final listed = await soundRepository.listSounds(soundFont: soundFont);
     final sounds = listed.isSuccess
         ? listed.success
         : const [SoundEntity.synthPiano];
@@ -69,10 +70,15 @@ class SoundController {
     }
 
     final recent = await soundRepository.recentSoundFonts();
+    final soundFonts = recent.isSuccess ? recent.success : const <String>[];
+    if (!soundFont && choice != null && choice.among(sounds) == null) {
+      store.unread = choice;
+    }
     store.state = SoundStoreState.ready(
       sounds: sounds,
       sound: sound,
-      soundFonts: recent.isSuccess ? recent.success : const [],
+      soundFonts: soundFonts,
+      soundFont: sounds.length > 1 ? soundFonts.firstOrNull : null,
       controls: choice?.controls,
       preset: choice?.preset,
       failure: listed.isFailure
@@ -109,8 +115,8 @@ class SoundController {
     final channel = state.channel(SynthChannelEntity.input);
     final result = await soundChoiceRepository.save(
       SoundChoiceEntity(
-        soundId: channel.sound.id,
-        soundName: channel.sound.name,
+        soundId: store.unread?.soundId ?? channel.sound.id,
+        soundName: store.unread?.soundName ?? channel.sound.name,
         controls: channel.controls,
         preset: channel.preset,
         matching: store.matching,
@@ -373,10 +379,16 @@ class SoundController {
   Future<void> _switchSoundFont(
     Future<Result<bool>> Function() choose,
   ) async {
-    if (store.state is! SoundStoreReadyState) {
+    if (store.state is! SoundStoreReadyState || store.takingSoundFont) {
       return;
     }
-    final chosen = await choose();
+    store.takingSoundFont = true;
+    final Result<bool> chosen;
+    try {
+      chosen = await choose();
+    } finally {
+      store.takingSoundFont = false;
+    }
     final listed = chosen.isSuccess && chosen.success
         ? await soundRepository.listSounds()
         : null;
@@ -399,9 +411,15 @@ class SoundController {
       listed.failure.throwError();
     }
     final first = listed.success.first;
+    final yours = store.unread?.among(listed.success) ?? first;
+    store.unread = null;
+    final soundFonts = recent != null && recent.isSuccess
+        ? recent.success
+        : null;
     store.state = state.copyWith(
       sounds: listed.success,
-      soundFonts: recent != null && recent.isSuccess ? recent.success : null,
+      soundFonts: soundFonts,
+      soundFont: soundFonts?.firstOrNull,
       failure: null,
     );
     await Future.wait([
@@ -410,7 +428,7 @@ class SoundController {
           key,
           switch (value.instrument) {
             final instrument? => soundRepository.soundFor(instrument) ?? first,
-            null => first,
+            null => yours,
           },
         ),
     ]);

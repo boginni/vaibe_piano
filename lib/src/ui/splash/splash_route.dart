@@ -40,6 +40,7 @@ class SplashRoute extends AppRoute {
   Widget toScreen({Object? extra}) {
     return SplashPage(
       controller: SplashController(
+        AppDependencies.get(),
         store: store,
         settingsController: SettingsController(
           AppDependencies.get(),

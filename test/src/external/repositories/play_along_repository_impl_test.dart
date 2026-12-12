@@ -253,6 +253,49 @@ void main() {
     },
   );
 
+  group('given C3 struck in time, written for four beats', () {
+    late PlayAlongRepositoryImpl repository;
+
+    setUp(() {
+      repository = PlayAlongRepositoryImpl()
+        ..startLive(
+          songFixture(),
+          parts: {'piano'},
+          hands: PlayAlongHandsEnum.both,
+          from: 0,
+        )
+        ..strike(48, at: 0, window: 0.2);
+    });
+
+    test('when it is let go half a beat early, or later '
+        'then nothing of it is missing', () {
+      expect(repository.release(48, at: 3.5, window: 0.2), isEmpty);
+    });
+
+    test('when it is let go half way to there '
+        'then half of it is missing, once', () {
+      expect(repository.release(48, at: 1.75, window: 0.2), [
+        closeTo(0.5, 1e-9),
+      ]);
+      expect(repository.release(48, at: 1.75, window: 0.2), isEmpty);
+    });
+
+    test('when its key is let go with the pedal down '
+        'then it lasts until the pedal comes up', () {
+      repository.pedal(pressed: true, at: 0, window: 0.2);
+
+      expect(repository.release(48, at: 0.1, window: 0.2), isEmpty);
+      expect(repository.pedal(pressed: false, at: 1.75, window: 0.2), [
+        closeTo(0.5, 1e-9),
+      ]);
+    });
+
+    test('when a note it has none of is let go '
+        'then nothing is missing', () {
+      expect(repository.release(61, at: 0, window: 0.2), isEmpty);
+    });
+  });
+
   group('given pitches heard together, strongest first', () {
     final repository = PlayAlongRepositoryImpl();
 

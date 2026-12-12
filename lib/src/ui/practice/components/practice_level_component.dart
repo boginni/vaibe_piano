@@ -34,7 +34,8 @@ class PracticeLevelComponent extends StatelessWidget {
           ],
         ),
         Text(
-          l10n.levels_are_played_live_stars_at_x_y_and_z(one, two, three),
+          '${l10n.levels_are_played_live_stars_at_x_y_and_z(one, two, three)} '
+          '${l10n.the_score_counts_timing_wrong_notes_and_holding}',
           style: context.textTheme.bodySmall?.copyWith(
             color: context.colorScheme.onSurfaceVariant,
           ),

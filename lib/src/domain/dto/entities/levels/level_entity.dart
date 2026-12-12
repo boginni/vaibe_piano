@@ -1,3 +1,4 @@
+import 'level_instrument_enum.dart';
 import 'level_tier_enum.dart';
 
 class LevelEntity {
@@ -9,6 +10,7 @@ class LevelEntity {
     required this.tier,
     required this.tolerance,
     required this.file,
+    this.instrument = LevelInstrumentEnum.piano,
   });
 
   // The scores that earn one, two and three stars.
@@ -24,6 +26,8 @@ class LevelEntity {
   final double tolerance;
 
   final String file;
+
+  final LevelInstrumentEnum instrument;
 
   // What the level's scores and fingering are kept under, as a song file's
   // are under its path.

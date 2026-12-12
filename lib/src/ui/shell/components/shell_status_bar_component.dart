@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../../domain/dto/entities/note_name.dart';
+import '../../../domain/dto/entities/devices/audio_output_target_enum.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
@@ -111,7 +112,10 @@ class ShellStatusBarComponent extends StatelessWidget {
                 _ => '–',
               };
               final output =
-                  audioOutputStore.selected?.name ?? l10n.system_default;
+                  audioOutputStore.chosen
+                      .of(AudioOutputTargetEnum.mySound)
+                      ?.name ??
+                  l10n.system_default;
               return Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

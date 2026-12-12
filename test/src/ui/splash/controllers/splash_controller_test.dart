@@ -1,5 +1,8 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/settings/settings_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_family_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/splash/day_part_enum.dart';
 import 'package:vaibe_piano/src/domain/failures/audio_engine_failure.dart';
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_controller.dart';
@@ -15,6 +18,8 @@ import '../../../fakes/fake_repositories.dart';
 
 void main() {
   late FakeSoundRepository sounds;
+  late FakeLocalFilesRepository localFiles;
+  late FakeSettingsRepository settings;
   late SoundStore soundStore;
   late SettingsStore settingsStore;
   late SplashStore store;
@@ -23,10 +28,11 @@ void main() {
   setUp(() {
     sounds = FakeSoundRepository();
     controller = SplashController(
+      localFiles = FakeLocalFilesRepository(),
       store: store = SplashStore(),
       shortest: Duration.zero,
       settingsController: SettingsController(
-        FakeSettingsRepository(),
+        settings = FakeSettingsRepository(),
         store: settingsStore = SettingsStore(),
       ),
       soundController: SoundController(
@@ -73,5 +79,26 @@ void main() {
 
     expect(soundStore.state, isA<SoundStoreFailureState>());
     expect(settingsStore.state, isA<SettingsStoreSuccessState>());
+  });
+
+  test('given quick start, and a SoundFont with a sound of it kept '
+      'when the splash ends '
+      'then only the synth piano is there, the SoundFont unread', () async {
+    settings.loaded = const Result.success(SettingsEntity(fastStart: true));
+    sounds.sounds = const Result.success([
+      SoundEntity(
+        id: 'sf2:0',
+        name: 'Grand',
+        family: SoundFamilyEnum.piano,
+      ),
+      SoundEntity.synthPiano,
+    ]);
+
+    await controller.init();
+
+    final state = soundStore.state as SoundStoreReadyState;
+    expect(state.sounds, [SoundEntity.synthPiano]);
+    expect(state.soundFont, isNull);
+    expect(localFiles.prepares, 1);
   });
 }

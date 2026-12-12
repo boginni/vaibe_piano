@@ -1,25 +1,25 @@
 import 'package:app_l10n/app_l10n.dart';
-import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/devices/audio_output_entity.dart';
 import '../../app/extensions/context_extensions.dart';
-import '../../app/extensions/failure_extensions.dart';
 
 class AudioOutputMenuComponent extends StatelessWidget {
   const AudioOutputMenuComponent({
     super.key,
     required this.outputs,
     required this.selected,
+    required this.unset,
     required this.onOpen,
     required this.onSelect,
-    this.failure,
   });
 
   final List<AudioOutputEntity> outputs;
 
   final AudioOutputEntity? selected;
-  final Failure? failure;
+
+  // What it is called when none is selected.
+  final String unset;
 
   final VoidCallback? onOpen;
   final ValueChanged<AudioOutputEntity?>? onSelect;
@@ -27,7 +27,6 @@ class AudioOutputMenuComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onSelect = this.onSelect;
-    final failure = this.failure;
 
     MenuItemButton item(AudioOutputEntity? output) => MenuItemButton(
       leadingIcon: Icon(
@@ -36,7 +35,7 @@ class AudioOutputMenuComponent extends StatelessWidget {
         color: output == selected ? null : Colors.transparent,
       ),
       onPressed: onSelect == null ? null : () => onSelect(output),
-      child: Text(output?.name ?? context.l10n.system_default),
+      child: Text(output?.name ?? unset),
     );
 
     return MenuAnchor(
@@ -46,7 +45,7 @@ class AudioOutputMenuComponent extends StatelessWidget {
         for (final output in outputs) item(output),
       ],
       builder: (context, menu, _) => Tooltip(
-        message: failure?.message(context) ?? context.l10n.audio_output,
+        message: context.l10n.audio_output,
         child: InkWell(
           borderRadius: BorderRadius.circular(4),
           onTap: onSelect == null
@@ -59,16 +58,14 @@ class AudioOutputMenuComponent extends StatelessWidget {
               spacing: 8,
               children: [
                 Icon(
-                  failure == null ? Icons.speaker : Icons.error_outline,
+                  Icons.speaker,
                   size: 18,
-                  color: failure == null
-                      ? context.colorScheme.onSurfaceVariant
-                      : context.colorScheme.error,
+                  color: context.colorScheme.onSurfaceVariant,
                 ),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 260),
+                  constraints: const BoxConstraints(maxWidth: 190),
                   child: Text(
-                    selected?.name ?? context.l10n.system_default,
+                    selected?.name ?? unset,
                     overflow: TextOverflow.ellipsis,
                     style: context.textTheme.bodyMedium,
                   ),

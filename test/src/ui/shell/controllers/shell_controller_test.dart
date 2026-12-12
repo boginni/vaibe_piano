@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' show FragmentProgram;
+
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_playback_components/media_playback_components.dart';
@@ -19,10 +22,13 @@ import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.d
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/settings/note_naming_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_note_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_step_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_layout_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_view_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_family_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:vaibe_piano/src/domain/failures/audio_engine_failure.dart';
 import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
@@ -35,11 +41,14 @@ import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_controller.dar
 import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_store.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
+import 'package:vaibe_piano/src/ui/effects/controllers/note_effects_controller.dart';
+import 'package:vaibe_piano/src/ui/effects/controllers/note_effects_store.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_controller.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_store.dart';
 import 'package:vaibe_piano/src/ui/practice/controllers/practice_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_outputs_entity.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
@@ -51,6 +60,10 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.
 import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/keys_held_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/note_trail_store.dart';
+import 'package:vaibe_piano/src/ui/about/controllers/about_controller.dart';
+import 'package:vaibe_piano/src/ui/about/controllers/about_store.dart';
+import 'package:vaibe_piano/src/ui/local_files/controllers/local_files_controller.dart';
+import 'package:vaibe_piano/src/ui/local_files/controllers/local_files_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_controller.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_store.dart';
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_controller.dart';
@@ -125,6 +138,10 @@ void main() {
       store: ShellStore(),
       heldNotesStore: heldNotes,
       keysHeldStore: KeysHeldStore(),
+      noteEffectsController: NoteEffectsController(
+        (_) => Completer<FragmentProgram>().future,
+        store: NoteEffectsStore(),
+      ),
       previewPlayer: MediaPlayerController(
         store: MediaPlayerStore(),
         engines: const [],
@@ -173,6 +190,14 @@ void main() {
       scoringController: ScoringController(
         FakeScoreAttemptRepository(),
         store: ScoringStore(),
+      ),
+      localFilesController: LocalFilesController(
+        FakeLocalFilesRepository(),
+        store: LocalFilesStore(),
+      ),
+      aboutController: AboutController(
+        FakeAppInfoRepository(),
+        store: AboutStore(),
       ),
       accountController: AccountController(
         FakeAccountRepository(),
@@ -317,9 +342,8 @@ void main() {
       await init();
       await controller.playAlongController.load('/songs/sheet.json');
 
-      controller
-        ..toggleListening()
-        ..advancePlayAlong(const Duration(milliseconds: 100));
+      unawaited(controller.toggleListening());
+      controller.advancePlayAlong(const Duration(milliseconds: 100));
 
       expect((synth.performed.last as NoteOn).note, 60);
       expect(synth.performedOn.last.$1, const SynthChannelEntity.part('P1'));
@@ -334,17 +358,17 @@ void main() {
   );
 
   test(
-    'given a 120 BPM song in 4/4 '
-    'when the metronome follows it at half speed '
+    'given a 120 BPM song in 4/4 and the metronome synced '
+    'when it plays at half speed '
     'then it shows 60 BPM and clicks each beat the cursor passes',
     () async {
       await init();
-      await controller.playAlongController.load('/songs/sheet.json');
+      await controller.openRecentSong('/songs/sheet.json');
       controller
         ..setPlayAlongSpeed(0.5)
-        ..toggleMetronomeSync();
+        ..metronomeController.setSync(true);
 
-      final settings = controller.metronomeController.store.settings;
+      final settings = controller.metronomeController.store.heard;
       expect((settings.bpm, settings.beatsPerBar), (60, 4));
       expect(metronome.running, isFalse);
 
@@ -353,22 +377,101 @@ void main() {
         controller.advancePlayAlong(const Duration(milliseconds: 10));
       }
 
-      expect(metronome.steps, [0, 1, 2]);
+      expect(metronome.beats, [0, 1, 2]);
     },
   );
 
   test(
-    'given the metronome following a song '
-    'when the song is closed '
-    'then the metronome stops',
+    'given the metronome set to 90 by hand and synced with a song '
+    'when the song is closed, or the sync turned off '
+    'then it is at 90 again, and stopped',
     () async {
       await init();
-      await controller.playAlongController.load('/songs/sheet.json');
-      controller.toggleMetronomeSync();
-      controller.closeSong();
+      final store = controller.metronomeController.store;
+      controller.metronomeController
+        ..setBpm(90)
+        ..setSync(true);
+      await controller.openRecentSong('/songs/sheet.json');
+      expect((store.heard.bpm, store.on), (120, true));
 
-      expect(controller.metronomeController.followingSong, isFalse);
-      expect(controller.metronomeController.store.running, isFalse);
+      controller.closeSong();
+      expect((store.heard.bpm, store.on), (90, false));
+
+      await controller.openRecentSong('/songs/sheet.json');
+      controller.metronomeController.toggleRunning();
+      expect((store.heard.bpm, store.on), (90, false));
+    },
+  );
+
+  test(
+    'given a count-in of three '
+    'when playback is asked for '
+    'then the song holds still, and plays once it is counted',
+    () async {
+      await init();
+      await controller.openRecentSong('/songs/sheet.json');
+      controller.metronomeController.setCountIn(3);
+      bool listening() =>
+          (controller.playAlongController.store.state
+                  as PlayAlongStoreReadyState)
+              .listening;
+
+      final starting = controller.toggleListening();
+      expect(metronome.counted?.bpm, 120);
+      expect(controller.metronomeController.store.countingIn, 3);
+      controller.play(const NoteOn(60, 1));
+      expect(listening(), isFalse);
+
+      metronome.counting!.complete(true);
+      await starting;
+      expect(listening(), isTrue);
+      expect(controller.metronomeController.store.countingIn, isNull);
+    },
+  );
+
+  test(
+    'given a count-in under way '
+    'when playback is asked for again '
+    'then it stops and the song does not start',
+    () async {
+      await init();
+      await controller.openRecentSong('/songs/sheet.json');
+      controller.metronomeController.setCountIn(3);
+
+      final starting = controller.toggleListening();
+      await controller.toggleListening();
+      await starting;
+
+      expect(
+        (controller.playAlongController.store.state as PlayAlongStoreReadyState)
+            .listening,
+        isFalse,
+      );
+      expect(controller.metronomeController.store.countingIn, isNull);
+    },
+  );
+
+  test(
+    'given the song started over with a count-in '
+    'when you play before its last beat, then on it '
+    'then the song takes only the second, which ends the count',
+    () async {
+      await init();
+      await controller.openRecentSong('/songs/sheet.json');
+      controller.metronomeController.setCountIn(3);
+
+      final starting = controller.startOver();
+      controller.play(const NoteOn(60, 1));
+      expect(playAlong.played, isEmpty);
+      expect(synth.performed, hasLength(1));
+      expect(controller.metronomeController.store.countingIn, 3);
+
+      controller.metronomeController.store.countingIn = 1;
+      controller.play(const NoteOn(62, 1));
+      await starting;
+
+      expect(playAlong.played, [62]);
+      expect(controller.metronomeController.store.countingIn, isNull);
     },
   );
 
@@ -380,10 +483,15 @@ void main() {
     () async {
       await init();
       await controller.playAlongController.load('/songs/sheet.json');
-      controller.midiShortcutsController.learn(MidiShortcutEnum.startOver);
+      controller.midiShortcutsController.learn((
+        action: MidiShortcutEnum.startOver,
+        sound: null,
+      ));
       midi.onEvent!(const NoteOn(21, 1));
       midi.onEvent!(const NoteOff(21));
-      expect(shortcuts.saved.last, {MidiShortcutEnum.startOver: 21});
+      expect(shortcuts.saved.last.actions, {
+        MidiShortcutEnum.startOver: const MidiTriggerEntity.note(21),
+      });
       playAlong.startedFrom.clear();
 
       midi.onEvent!(const NoteOn(21, 1));
@@ -409,9 +517,8 @@ void main() {
       await init();
       await controller.playAlongController.load('/songs/sheet.json');
 
-      controller
-        ..toggleListening()
-        ..advancePlayAlong(const Duration(milliseconds: 100));
+      unawaited(controller.toggleListening());
+      controller.advancePlayAlong(const Duration(milliseconds: 100));
 
       expect((synth.performed.last as NoteOn).note, 60);
       expect(playAlong.played, isEmpty);
@@ -464,7 +571,10 @@ void main() {
       'then the song starts over, as from the MIDI keyboard', () async {
     await init();
     await controller.playAlongController.load('/songs/sheet.json');
-    controller.midiShortcutsController.learn(MidiShortcutEnum.startOver);
+    controller.midiShortcutsController.learn((
+      action: MidiShortcutEnum.startOver,
+      sound: null,
+    ));
     midi.onEvent!(const NoteOn(69, 1));
     midi.onEvent!(const NoteOff(69));
     playAlong.startedFrom.clear();
@@ -500,8 +610,9 @@ void main() {
 
     expect(synth.releases, 1);
     expect(held().notes, isEmpty);
-    expect(outputs.selected, [usb]);
-    expect(controller.audioOutputController.store.selected, usb);
+    const chosen = AudioOutputsEntity(everything: usb);
+    expect(outputs.used, [chosen]);
+    expect(controller.audioOutputController.store.chosen, chosen);
   });
 
   test('given do re mi kept from before '
@@ -627,4 +738,88 @@ void main() {
     expect(controller.blankSheetController.store.struck.keys, [62]);
     expect(controller.noteTrailStore.notes.map((n) => n.note), contains(62));
   });
+
+  test(
+    'given the organ button set to a sound and a preset '
+    'when it is pressed '
+    'then the player has both, and its program does not reach the synth',
+    () async {
+      const organ = SoundEntity(
+        id: 'sf2:0:19',
+        name: 'Church Organ',
+        family: SoundFamilyEnum.organ,
+      );
+      sound.sounds = const Result.success([SoundEntity.synthPiano, organ]);
+      await init();
+      await controller.addSoundShortcut();
+      final shortcuts = controller.midiShortcutsController;
+      midi.onEvent!(const ProgramChange(19));
+      await shortcuts.changeSound(
+        shortcuts.store.state.shortcuts.sounds.single
+            .withSound(organ)
+            .withPreset('built_in:cathedralOrgan'),
+      );
+      synth.performedOn.clear();
+
+      midi.onEvent!(const ProgramChange(19));
+      await Future<void>.delayed(Duration.zero);
+
+      final channel =
+          (controller.soundController.store.state as SoundStoreReadyState)
+              .channel(SynthChannelEntity.input);
+      expect(channel.current, organ);
+      expect(channel.preset, 'built_in:cathedralOrgan');
+      expect(synth.performed.whereType<ProgramChange>(), isEmpty);
+    },
+  );
+
+  test(
+    'given a count-in and restarting on mistakes '
+    'when a wrong note is let go '
+    'then the song goes back and counts in before the new try',
+    () async {
+      await init();
+      await controller.openRecentSong('/songs/sheet.json');
+      controller.metronomeController.setCountIn(3);
+      final song = controller.playAlongController;
+      song.setRestartOnMistakes(true);
+      song.store.state = (song.store.state as PlayAlongStoreReadyState)
+          .copyWith(step: const PlayAlongStepEntity(quarters: 0, notes: {60}));
+
+      controller.play(const NoteOn(61, 1));
+      expect(controller.metronomeController.store.countingIn, isNull);
+      controller.play(const NoteOff(61));
+
+      expect(playAlong.startedFrom.last, 0);
+      expect(controller.metronomeController.store.countingIn, 3);
+      controller.metronomeController.stopCountIn();
+    },
+  );
+
+  test(
+    'given one panel at a time '
+    'when another panel opens '
+    'then the one open shuts, and without the setting both stay',
+    () async {
+      await init();
+      (bool, bool, bool) open() => (
+        controller.store.viewPanelOpen,
+        controller.store.sheetPanelOpen,
+        controller.store.metronomeOpen,
+      );
+      controller
+        ..toggleViewPanel()
+        ..toggleSheetPanel()
+        ..toggleMetronome();
+      expect(open(), (true, true, true));
+
+      await controller.setOnePanel(true);
+      expect(open(), (true, false, false));
+
+      controller.toggleMetronome();
+      expect(open(), (false, false, true));
+      controller.toggleMetronome();
+      expect(open(), (false, false, false));
+    },
+  );
 }

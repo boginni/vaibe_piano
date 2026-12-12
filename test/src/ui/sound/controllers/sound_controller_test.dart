@@ -459,4 +459,30 @@ void main() {
       isTrue,
     );
   });
+
+  test('given the player left on a sound of the SoundFont '
+      'when it starts without it, then loads it '
+      'then the synth piano plays at first, and that sound comes back, never '
+      'forgotten', () async {
+    const font = '/fonts/fluid_r3_gm.sf2';
+    sound
+      ..sounds = const Result.success([organ, strings, SoundEntity.synthPiano])
+      ..soundFonts = [font];
+    choices.kept = SoundChoiceEntity(
+      soundId: strings.id,
+      soundName: strings.name,
+      controls: const {},
+    );
+
+    await controller.init(soundFont: false);
+    expect(ready().channel(input).sound, SoundEntity.synthPiano);
+    expect(ready().soundFont, isNull);
+    expect(ready().soundFonts, [font]);
+    controller.setControl(input, SoundControlEnum.reverb, 0.4);
+    expect(choices.kept!.soundName, strings.name);
+
+    await controller.useSoundFont(font);
+    expect(ready().soundFont, font);
+    expect(ready().channel(input).sound, strings);
+  });
 }

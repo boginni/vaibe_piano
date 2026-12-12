@@ -1,0 +1,14 @@
+name: metronome
+description: "Keeps the beat and says when each one falls: a clock, a count-in to wait for, and the beats between two places of a song. It makes no sound of its own."
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.11.0
+
+resolution: workspace
+
+dev_dependencies:
+  fake_async: ^1.3.1
+  flutter_test:
+    sdk: flutter

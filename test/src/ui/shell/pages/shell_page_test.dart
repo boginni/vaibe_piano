@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' show FragmentProgram;
+
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +39,8 @@ import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_controller.dar
 import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_store.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
+import 'package:vaibe_piano/src/ui/effects/controllers/note_effects_controller.dart';
+import 'package:vaibe_piano/src/ui/effects/controllers/note_effects_store.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_controller.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_store.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
@@ -53,6 +58,13 @@ import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/keys_held_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/note_trail_store.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/devices/pitch_preset_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/local_files/local_folder_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_tick_sound_enum.dart';
+import 'package:vaibe_piano/src/ui/about/controllers/about_controller.dart';
+import 'package:vaibe_piano/src/ui/about/controllers/about_store.dart';
+import 'package:vaibe_piano/src/ui/local_files/controllers/local_files_controller.dart';
+import 'package:vaibe_piano/src/ui/local_files/controllers/local_files_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_controller.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_store.dart';
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_controller.dart';
@@ -77,6 +89,8 @@ void main() {
   late FakeFingeringRepository fingerings;
   late FakeScreenViewRepository views;
   late FakeSettingsRepository settingsRepository;
+  late FakeLocalFilesRepository localFiles;
+  late FakeMicrophoneInputRepository microphone;
   late MediaPlayerStore previews;
   late FakeMediaEngine previewEngine;
 
@@ -134,6 +148,10 @@ void main() {
             store: ShellStore(),
             heldNotesStore: HeldNotesStore(),
             keysHeldStore: KeysHeldStore(),
+            noteEffectsController: NoteEffectsController(
+              (_) => Completer<FragmentProgram>().future,
+              store: NoteEffectsStore(),
+            ),
             previewPlayer: MediaPlayerController(
               store: previews = MediaPlayerStore(),
               engines: [previewEngine = FakeMediaEngine()],
@@ -153,7 +171,7 @@ void main() {
             violinStore: ViolinStore(),
             soundController: sound,
             microphoneInputController: MicrophoneInputController(
-              FakeMicrophoneInputRepository(),
+              microphone = FakeMicrophoneInputRepository(),
               store: MicrophoneInputStore(),
               tunerStore: MicrophoneTunerStore(),
             ),
@@ -186,6 +204,14 @@ void main() {
               attempts,
               store: ScoringStore(),
             ),
+            localFilesController: LocalFilesController(
+              localFiles = FakeLocalFilesRepository(),
+              store: LocalFilesStore(),
+            ),
+            aboutController: AboutController(
+              FakeAppInfoRepository(),
+              store: AboutStore(),
+            ),
             accountController: AccountController(
               FakeAccountRepository(),
               store: AccountStore(),
@@ -201,7 +227,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openSettings(WidgetTester tester, [Finder? at]) async {
+  Future<void> openPractice(WidgetTester tester, [Finder? at]) async {
     await tester.tap(find.byTooltip('Practice'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -219,6 +245,13 @@ void main() {
       await tester.ensureVisible(at);
       await tester.pump(const Duration(seconds: 2));
     }
+  }
+
+  Future<void> openSettings(WidgetTester tester, String section) async {
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, section));
+    await tester.pumpAndSettle();
   }
 
   testWidgets('given a sound ready '
@@ -332,7 +365,8 @@ void main() {
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Close the practice panel'));
+    expect(find.text('Sound controls'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text('Sound controls'), findsNothing);
   });
@@ -349,13 +383,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Output device'), findsOneWidget);
+    expect(find.text('Where each thing is heard'), findsOneWidget);
+    expect(find.text('Same as everything'), findsNWidgets(3));
+    await tester.tap(find.text('Account'));
+    await tester.pumpAndSettle();
     expect(find.text('Guest'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Create account'), findsOneWidget);
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('Output device'), findsNothing);
+    expect(find.text('Settings'), findsNothing);
   });
 
   testWidgets('given a song picked '
@@ -383,7 +420,7 @@ void main() {
     expect(find.widgetWithText(SynthTrackCardWidget, 'Drums'), findsNothing);
     expect(find.text('6 notes'), findsOneWidget);
 
-    await openSettings(tester, find.widgetWithText(CheckboxListTile, 'Piano'));
+    await openPractice(tester, find.widgetWithText(CheckboxListTile, 'Piano'));
     expect(find.widgetWithText(CheckboxListTile, 'Drums'), findsNothing);
     expect(
       tester
@@ -566,9 +603,7 @@ void main() {
       'then every control is set, touch no longer counts and the room is '
       'a full reverb', (tester) async {
     await pumpPage(tester);
-    await openSettings(tester);
-    await tester.tap(find.text('Sound'));
-    await tester.pumpAndSettle();
+    await openSettings(tester, 'Instruments');
     await tester.tap(find.text('Sound controls'));
     await tester.pumpAndSettle();
 
@@ -641,7 +676,7 @@ void main() {
     await tester.tap(find.byTooltip('Open a song'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await openSettings(tester);
+    await openPractice(tester);
 
     expect(tester.getBottomLeft(find.text('Live')).dy, lessThan(300));
     expect(find.text('Score'), findsNothing);
@@ -654,8 +689,10 @@ void main() {
   });
 
   testWidgets('given the levels '
-      'when one is played to its end and the attempt saved '
-      'then it has its stars, and nothing was saved before', (tester) async {
+      'when one is played to its end, its best so far '
+      'then the attempt is saved by itself, and the level has its stars', (
+    tester,
+  ) async {
     await pumpPage(tester);
     songs.song = Result.success(songFixture());
     await tester.tap(find.byTooltip('Levels'));
@@ -676,18 +713,13 @@ void main() {
     }
 
     expect(find.text('2 in time · 4 missed · 0 wrong'), findsOneWidget);
-    expect(attempts.attempts, isEmpty);
-
-    await tester.tap(find.text('Save this attempt'));
-    await tester.pump();
-    await tester.pump();
-
-    expect(attempts.attempts['level:fixture']!.single.score, 33);
-    expect(find.text('Saved'), findsOneWidget);
+    expect(attempts.attempts['level:fixture']!.single.score, 23);
+    expect(find.text('New best: saved'), findsOneWidget);
     await tester.tap(find.byTooltip('Levels'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Best 33'), findsOneWidget);
+    expect(find.text('Now: level 1, Level song'), findsOneWidget);
+    expect(find.text('Best 23'), findsOneWidget);
   });
 
   testWidgets('given a preset picked '
@@ -715,5 +747,125 @@ void main() {
     await tester.pump();
     expect(find.text('Preset: Cathedral organ (edited)'), findsOneWidget);
     expect(choices.kept!.preset, 'built_in:cathedralOrgan');
+  });
+
+  testWidgets('given the settings open '
+      'when each section is picked from the list '
+      'then it shows what is its own, and practice keeps only the song', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await openPractice(tester);
+    for (final gone in ['Input', 'Sound', 'Hot keys']) {
+      expect(find.text(gone), findsNothing);
+    }
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    for (final (section, shown) in [
+      ('Account', 'Guest'),
+      ('General', 'Quick start'),
+      ('Metronome', 'Cowbell'),
+      ('Hot keys', 'Add a sound'),
+      ('Instruments', 'My sound'),
+      ('Input', 'Computer keyboard'),
+      ('Sound', 'SoundFont files'),
+      ('Local files', 'Saved data'),
+      ('About', 'Version 1.2.3 (4)'),
+    ]) {
+      await tester.tap(find.widgetWithText(ListTile, section));
+      await tester.pumpAndSettle();
+      expect(find.text(shown), findsOneWidget, reason: section);
+    }
+  });
+
+  testWidgets('given the inputs '
+      'when the computer keyboard is switched off and pitch detection on '
+      'then its keys play nothing more, and the microphone is heard', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    Future<void> press() async {
+      await tester.sendKeyEvent(
+        LogicalKeyboardKey.keyA,
+        physicalKey: PhysicalKeyboardKey.keyA,
+      );
+      await tester.pump();
+    }
+
+    await openSettings(tester, 'Input');
+    await press();
+    expect(synth.performed.whereType<NoteOn>(), hasLength(1));
+
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Computer keyboard'));
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Pitch detection'));
+    await tester.pumpAndSettle();
+    await press();
+
+    expect(synth.performed.whereType<NoteOn>(), hasLength(1));
+    expect(microphone.onEvent, isNotNull);
+    expect(settingsRepository.saved.last.computerKeyboard, isFalse);
+    expect(settingsRepository.saved.last.microphone, isTrue);
+  });
+
+  testWidgets('given pitch detection '
+      'when a preset is picked, then its fine tuning changed '
+      'then the preset is marked, and afterwards it is custom', (tester) async {
+    await pumpPage(tester);
+    await openSettings(tester, 'Input');
+    bool picked(String name) => tester
+        .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, name))
+        .selected;
+    expect(picked('One note'), isTrue);
+
+    await tester.ensureVisible(find.text('Piano chords'));
+    await tester.tap(find.text('Piano chords'));
+    await tester.pumpAndSettle();
+    expect((picked('One note'), picked('Piano chords')), (false, true));
+    expect(microphone.used, PitchPresetEnum.pianoChords.settings);
+
+    final pitch = tester
+        .widget<ShellPage>(find.byType(ShellPage))
+        .controller
+        .microphoneInputController;
+    await pitch.setPitchSettings(
+      PitchPresetEnum.pianoChords.settings.copyWith(maxNotes: 4),
+    );
+    await tester.pumpAndSettle();
+    expect((picked('Piano chords'), picked('Custom')), (false, true));
+  });
+
+  testWidgets('given the metronome settings '
+      'when a sound is heard before it is picked '
+      'then nothing is set, and leaving the section stops it', (tester) async {
+    await pumpPage(tester);
+    await openSettings(tester, 'Metronome');
+
+    await tester.tap(find.byTooltip('Listen to Cowbell'));
+    await tester.pump();
+    expect(metronome.running, isTrue);
+    expect(
+      metronome.started.single.tickSound,
+      MetronomeTickSoundEnum.cowbell,
+    );
+    expect(metronome.saved.tickSound, MetronomeTickSoundEnum.click);
+    expect(find.byTooltip('Stop'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ListTile, 'General'));
+    await tester.pumpAndSettle();
+    expect(metronome.running, isFalse);
+  });
+
+  testWidgets('given the local files '
+      'when a folder is opened '
+      'then it tells where each is, and that one opens', (tester) async {
+    await pumpPage(tester);
+    await openSettings(tester, 'Local files');
+    expect(find.text('/home/player/soundFonts'), findsOneWidget);
+
+    await tester.tap(find.text('Open folder').at(1));
+    await tester.pumpAndSettle();
+
+    expect(localFiles.opened, [LocalFolderEnum.soundFonts]);
   });
 }

@@ -1,13 +1,19 @@
+import 'dart:ui' show FragmentProgram;
+
 import 'package:custom_go_router/custom_go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:sheet_music/sheet_music.dart';
 
+import '../about/controllers/about_controller.dart';
+import '../about/controllers/about_store.dart';
 import '../account/controllers/account_controller.dart';
 import '../account/controllers/account_store.dart';
 import '../app/app_dependencies.dart';
 import '../blank_sheet/controllers/blank_sheet_controller.dart';
 import '../blank_sheet/controllers/blank_sheet_cursor_store.dart';
 import '../blank_sheet/controllers/blank_sheet_store.dart';
+import '../effects/controllers/note_effects_controller.dart';
+import '../effects/controllers/note_effects_store.dart';
 import '../devices/controllers/audio_output_controller.dart';
 import '../devices/controllers/audio_output_store.dart';
 import '../devices/controllers/microphone_input_controller.dart';
@@ -15,6 +21,8 @@ import '../devices/controllers/microphone_input_store.dart';
 import '../devices/controllers/microphone_tuner_store.dart';
 import '../devices/controllers/midi_input_controller.dart';
 import '../devices/controllers/midi_input_store.dart';
+import '../local_files/controllers/local_files_controller.dart';
+import '../local_files/controllers/local_files_store.dart';
 import '../metronome/controllers/metronome_controller.dart';
 import '../metronome/controllers/metronome_store.dart';
 import '../midi_shortcuts/controllers/midi_shortcuts_controller.dart';
@@ -69,9 +77,12 @@ class ShellRoute extends AppRoute {
   late final store = ShellStore();
   late final settingsStore = AppDependencies.get<SettingsStore>();
   late final accountStore = AccountStore();
+  late final localFilesStore = LocalFilesStore();
+  late final aboutStore = AboutStore();
   late final heldNotesStore = HeldNotesStore();
   late final keysHeldStore = KeysHeldStore();
   late final noteTrailStore = NoteTrailStore();
+  late final noteEffectsStore = NoteEffectsStore();
   late final pianoStore = PianoStore();
   late final violinStore = ViolinStore();
   late final soundStore = AppDependencies.get<SoundStore>();
@@ -195,6 +206,18 @@ class ShellRoute extends AppRoute {
           store: settingsStore,
         ),
         blankSheetController: blankSheetController,
+        noteEffectsController: NoteEffectsController(
+          FragmentProgram.fromAsset,
+          store: noteEffectsStore,
+        ),
+        localFilesController: LocalFilesController(
+          AppDependencies.get(),
+          store: localFilesStore,
+        ),
+        aboutController: AboutController(
+          AppDependencies.get(),
+          store: aboutStore,
+        ),
         previewPlayer: AppDependencies.get(),
       ),
     );

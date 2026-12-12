@@ -1,6 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/levels/level_entity.dart';
 import '../../../domain/dto/entities/play_along/selection_export_enum.dart';
 import '../../../domain/dto/entities/play_along/song_entity.dart';
 import '../../app/extensions/context_extensions.dart';
@@ -14,11 +15,12 @@ class PlayAlongTransportComponent extends StatelessWidget {
     required this.showLoop,
     required this.finished,
     required this.listening,
-    required this.metronomeFollows,
+    required this.countingIn,
+    required this.level,
+    required this.onLevel,
     required this.loopStart,
     required this.loopEnd,
     required this.onListen,
-    required this.onMetronome,
     required this.onLoopStart,
     required this.onLoopEnd,
     required this.onClearLoop,
@@ -32,11 +34,15 @@ class PlayAlongTransportComponent extends StatelessWidget {
   final bool showLoop;
   final bool finished;
   final bool listening;
-  final bool metronomeFollows;
+
+  // The beats left before it starts.
+  final int? countingIn;
+
+  final LevelEntity? level;
+  final VoidCallback onLevel;
   final double? loopStart;
   final double? loopEnd;
   final VoidCallback onListen;
-  final VoidCallback onMetronome;
   final VoidCallback onLoopStart;
   final VoidCallback onLoopEnd;
   final VoidCallback onClearLoop;
@@ -54,6 +60,15 @@ class PlayAlongTransportComponent extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                if (level case final level?) ...[
+                  ActionChip(
+                    avatar: const Icon(Icons.emoji_events_outlined),
+                    label: Text(l10n.level_x(level.number)),
+                    tooltip: l10n.pick_a_level,
+                    onPressed: onLevel,
+                  ),
+                  const SizedBox(width: 12),
+                ],
                 if (showTitle) ...[
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 280),
@@ -69,17 +84,21 @@ class PlayAlongTransportComponent extends StatelessWidget {
                   message: l10n.hear_the_song_from_the_cursor,
                   child: FilledButton.tonalIcon(
                     onPressed: onListen,
-                    icon: Icon(listening ? Icons.stop : Icons.headphones),
-                    label: Text(listening ? l10n.stop : l10n.playback),
+                    icon: switch (countingIn) {
+                      final left? => SizedBox.square(
+                        dimension: 18,
+                        child: Center(child: Text('$left')),
+                      ),
+                      null => Icon(
+                        listening ? Icons.stop : Icons.headphones,
+                      ),
+                    },
+                    label: Text(
+                      listening || countingIn != null
+                          ? l10n.stop
+                          : l10n.playback,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                FilterChip(
-                  avatar: const Icon(Icons.av_timer),
-                  label: Text(l10n.metronome),
-                  tooltip: l10n.click_on_the_songs_beats,
-                  selected: metronomeFollows,
-                  onSelected: (_) => onMetronome(),
                 ),
                 if (showLoop) ...[
                   const SizedBox(width: 12),

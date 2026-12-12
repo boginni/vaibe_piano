@@ -1,16 +1,19 @@
 import '../../../domain/dto/entities/splash/day_part_enum.dart';
+import '../../../domain/repositories/local_files_repository.dart';
 import '../../settings/controllers/settings_controller.dart';
 import '../../sound/controllers/sound_controller.dart';
 import 'splash_store.dart';
 
 class SplashController {
-  const SplashController({
+  const SplashController(
+    this.localFilesRepository, {
     required this.store,
     required this.settingsController,
     required this.soundController,
     this.shortest = const Duration(milliseconds: 1200),
   });
 
+  final LocalFilesRepository localFilesRepository;
   final SplashStore store;
   final SettingsController settingsController;
   final SoundController soundController;
@@ -20,11 +23,19 @@ class SplashController {
 
   Future<void> init() async {
     store.dayPart = DayPartEnum.at(DateTime.now());
-    final read = Future<void>.delayed(shortest);
+    // What is saved is read only once it is where it stays.
+    final prepared = await localFilesRepository.prepare();
     try {
-      await Future.wait([settingsController.init(), soundController.init()]);
+      await settingsController.init();
     } finally {
-      await read;
+      final fast = settingsController.settings.fastStart;
+      await Future.wait([
+        soundController.init(soundFont: !fast),
+        if (!fast) Future<void>.delayed(shortest),
+      ]);
+    }
+    if (prepared.isFailure) {
+      prepared.failure.throwError();
     }
   }
 }

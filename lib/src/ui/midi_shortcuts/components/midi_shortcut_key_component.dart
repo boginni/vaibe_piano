@@ -1,44 +1,43 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
+import '../../app/extensions/midi_shortcut_extensions.dart';
+
 class MidiShortcutKeyComponent extends StatelessWidget {
   const MidiShortcutKeyComponent({
     super.key,
-    required this.keyName,
+    required this.trigger,
     required this.learning,
+    required this.noteNames,
     required this.onLearn,
     required this.onClear,
   });
 
-  final String? keyName;
+  final MidiTriggerEntity? trigger;
   final bool learning;
+  final List<String> noteNames;
   final VoidCallback onLearn;
   final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final name = keyName;
+    final trigger = this.trigger;
     if (learning) {
       return InputChip(
-        avatar: const Icon(Icons.piano),
-        label: Text(l10n.press_a_midi_key),
+        label: Text(l10n.press_it_on_the_keyboard),
         selected: true,
         showCheckmark: false,
         onPressed: onLearn,
       );
     }
-    if (name == null) {
-      return IconButton(
-        tooltip: l10n.set_a_midi_key_that_starts_over,
-        onPressed: onLearn,
-        icon: const Icon(Icons.piano_outlined),
-      );
+    if (trigger == null) {
+      return ActionChip(label: Text(l10n.set), onPressed: onLearn);
     }
     return InputChip(
-      avatar: const Icon(Icons.piano),
-      label: Text(name),
-      tooltip: l10n.the_midi_key_that_starts_over_tap_to_change_it,
+      label: Text(trigger.label(context, noteNames)),
+      tooltip: l10n.tap_to_change_it,
       onPressed: onLearn,
       onDeleted: onClear,
     );

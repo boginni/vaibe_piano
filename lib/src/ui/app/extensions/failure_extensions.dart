@@ -12,6 +12,7 @@ import '../../auth/app_auth_texts.dart';
 import '../../../domain/failures/fingering_failure.dart';
 import '../../../domain/failures/midi_shortcut_failure.dart';
 import '../../../domain/failures/microphone_failure.dart';
+import '../../../domain/failures/metronome_failure.dart';
 import '../../../domain/failures/settings_failure.dart';
 import '../../../domain/failures/screen_view_failure.dart';
 import '../../../domain/failures/sound_preset_failure.dart';
@@ -20,6 +21,9 @@ import '../../../domain/failures/audio_output_failure.dart';
 import '../../../domain/failures/sound_load_failure.dart';
 import '../../../domain/failures/midi_input_failure.dart';
 import '../../../domain/failures/song_failure.dart';
+import '../../../domain/failures/app_info_failure.dart';
+import '../../../domain/failures/local_files_failure.dart';
+import '../../../domain/failures/sound_font_copy_failure.dart';
 import '../../../domain/failures/sound_font_failure.dart';
 import 'sound_extensions.dart';
 
@@ -28,6 +32,10 @@ extension FailureL10n on Failure {
     final l10n = context.l10n;
     return switch (this) {
       AudioEngineFailure() => l10n.could_not_start_the_audio,
+      AppInfoFailure() => l10n.could_not_read_the_version,
+      LocalFilesFailure() => l10n.could_not_open_the_apps_folder,
+      SoundFontCopyFailure() =>
+        l10n.could_not_copy_the_soundfont_to_the_apps_folder,
       SoundFontFailure() =>
         l10n.could_not_read_the_soundfont_only_the_synth_piano,
       SoundLoadFailure(:final sound) => l10n.could_not_load_x(
@@ -45,6 +53,7 @@ extension FailureL10n on Failure {
       MidiShortcutFailure() => l10n.could_not_keep_the_midi_shortcuts,
       ScreenViewFailure() => l10n.could_not_keep_the_layout,
       SettingsFailure() => l10n.could_not_keep_the_settings,
+      MetronomeFailure() => l10n.could_not_keep_the_metronome,
       MicrophoneFailure(denied: true) =>
         l10n.the_app_may_not_use_the_microphone,
       MicrophoneFailure() => l10n.could_not_listen_to_the_microphone,

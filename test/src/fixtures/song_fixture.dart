@@ -88,3 +88,31 @@ SongEntity songFixture() => SongEntity(
     ],
   ),
 );
+
+// Six bars, middle C held through each.
+SongEntity longSongFixture() => SongEntity(
+  title: 'Long fixture',
+  timing: const TimingEntity(bpm: 120, beatsPerBar: 4, lead: 0, steady: true),
+  score: ScoreEntity(
+    sharps: 0,
+    beatsPerBar: 4,
+    bars: 6,
+    groups: const [
+      [0],
+    ],
+    staves: [
+      ScoreStaffEntity(
+        part: 'piano',
+        name: 'Piano',
+        abbreviation: 'Pno.',
+        clef: ClefEnum.treble,
+        measures: [
+          for (var bar = 0; bar < 6; bar++)
+            [
+              _element(bar * 4, 4, [_note(0, 4)]),
+            ],
+        ],
+      ),
+    ],
+  ),
+);

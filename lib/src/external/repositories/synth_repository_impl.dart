@@ -17,7 +17,8 @@ class SynthRepositoryImpl implements SynthRepository {
 
   _Channel _channel(SynthChannelEntity channel) =>
       _channels[channel] ??= _Channel(
-        keys.channel(channel.id)..reverbAdded = _reverbAdded,
+        keys.channel(channel.id, target: channel.output)
+          ..reverbAdded = _reverbAdded,
       );
 
   @override
@@ -89,6 +90,8 @@ class _Channel {
         _setControl(control, value.clamp(0.0, control.max));
       case PitchBend(:final amount):
         keys.setPitchBend(_bendRange * amount.clamp(-1.0, 1.0));
+      case ControllerChange() || ProgramChange():
+        break;
     }
   }
 

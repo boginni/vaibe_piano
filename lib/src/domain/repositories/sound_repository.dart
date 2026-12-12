@@ -7,7 +7,8 @@ import '../dto/entities/sound/synth_channel_entity.dart';
 abstract interface class SoundRepository {
   Future<Result<void>> start();
 
-  Future<Result<List<SoundEntity>>> listSounds();
+  // Without the SoundFont it isn't read: only the synth piano is there.
+  Future<Result<List<SoundEntity>>> listSounds({bool soundFont = true});
 
   Future<Result<bool>> chooseSoundFont({required String label});
 

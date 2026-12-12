@@ -37,3 +37,20 @@ class PitchBend extends MidiEvent {
 
   final double amount;
 }
+
+// A controller the app gives no meaning to: a button, or another pedal.
+class ControllerChange extends MidiEvent {
+  const ControllerChange(this.number, this.value);
+
+  final int number;
+
+  // 0 to 127.
+  final int value;
+}
+
+// A sound picked on the keyboard itself.
+class ProgramChange extends MidiEvent {
+  const ProgramChange(this.program);
+
+  final int program;
+}

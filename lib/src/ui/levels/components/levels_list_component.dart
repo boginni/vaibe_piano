@@ -11,10 +11,12 @@ class LevelsListComponent extends StatelessWidget {
   const LevelsListComponent({
     super.key,
     required this.levels,
+    required this.current,
     required this.onOpen,
   });
 
   final List<LevelProgressEntity> levels;
+  final LevelEntity? current;
   final ValueChanged<LevelEntity> onOpen;
 
   @override
@@ -25,6 +27,8 @@ class LevelsListComponent extends StatelessWidget {
       itemBuilder: (context, i) {
         final LevelProgressEntity(:level, :best, :stars) = levels[i];
         return ListTile(
+          selected: level.id == current?.id,
+          selectedTileColor: context.colorScheme.secondaryContainer,
           leading: SizedBox(
             width: 28,
             child: Text(

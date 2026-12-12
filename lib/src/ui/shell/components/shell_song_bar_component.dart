@@ -18,7 +18,6 @@ class ShellSongBarComponent extends StatelessWidget {
     required this.onOpenLevels,
     required this.onTogglePlaybackPanel,
     required this.onListen,
-    required this.onMetronomeSync,
     required this.onLoopStart,
     required this.onLoopEnd,
     required this.onClearLoop,
@@ -39,7 +38,6 @@ class ShellSongBarComponent extends StatelessWidget {
   final VoidCallback onOpenLevels;
   final VoidCallback onTogglePlaybackPanel;
   final VoidCallback onListen;
-  final VoidCallback onMetronomeSync;
   final VoidCallback onLoopStart;
   final VoidCallback onLoopEnd;
   final VoidCallback onClearLoop;
@@ -97,11 +95,12 @@ class ShellSongBarComponent extends StatelessWidget {
                       showLoop: state.level == null,
                       finished: state.finished,
                       listening: listening,
-                      metronomeFollows: metronomeStore.followingSong,
+                      countingIn: metronomeStore.countingIn,
+                      level: state.level,
+                      onLevel: onOpenLevels,
                       loopStart: state.loopStart,
                       loopEnd: state.loopEnd,
                       onListen: onListen,
-                      onMetronome: onMetronomeSync,
                       onLoopStart: onLoopStart,
                       onLoopEnd: onLoopEnd,
                       onClearLoop: onClearLoop,
@@ -142,7 +141,7 @@ class ShellSongBarComponent extends StatelessWidget {
                 isSelected: shellStore.metronomeOpen,
                 onPressed: onToggleMetronome,
                 icon: Badge(
-                  isLabelVisible: metronomeStore.running,
+                  isLabelVisible: metronomeStore.on,
                   smallSize: 8,
                   child: const Icon(Icons.av_timer),
                 ),
