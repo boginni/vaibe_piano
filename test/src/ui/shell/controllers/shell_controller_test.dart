@@ -1,6 +1,12 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_playback_components/media_playback_components.dart';
+import 'package:vaibe_piano/src/ui/account/controllers/account_controller.dart';
+import 'package:vaibe_piano/src/ui/levels/controllers/levels_controller.dart';
+import 'package:vaibe_piano/src/ui/levels/controllers/levels_store.dart';
+import 'package:vaibe_piano/src/ui/scoring/controllers/scoring_controller.dart';
+import 'package:vaibe_piano/src/ui/scoring/controllers/scoring_store.dart';
+import 'package:vaibe_piano/src/ui/account/controllers/account_store.dart';
 import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_controller.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_cursor_store.dart';
@@ -89,6 +95,7 @@ void main() {
     final soundController = SoundController(
       sound,
       synth,
+      FakeSoundChoiceRepository(),
       store: store,
       soundPresetsController: SoundPresetsController(
         FakeSoundPresetRepository(),
@@ -158,6 +165,18 @@ void main() {
       practiceController: PracticeController(
         soundController: soundController,
         playAlongController: playAlongController,
+      ),
+      levelsController: LevelsController(
+        FakeLevelRepository(),
+        store: LevelsStore(),
+      ),
+      scoringController: ScoringController(
+        FakeScoreAttemptRepository(),
+        store: ScoringStore(),
+      ),
+      accountController: AccountController(
+        FakeAccountRepository(),
+        store: AccountStore(),
       ),
       settingsController: SettingsController(
         settingsRepository,

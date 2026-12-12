@@ -1,3 +1,5 @@
+import 'package:vaibe_piano/src/domain/dto/entities/scoring/score_attempt_entity.dart';
+
 import 'dart:math' as math;
 
 import 'package:error_handler_with_result/error_handler_with_result.dart';
@@ -28,6 +30,8 @@ import '../../../fakes/fake_repositories.dart';
 import '../../../fixtures/song_fixture.dart';
 
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_event_entity.dart';
+
+const _frame = Duration(milliseconds: 10);
 
 void main() {
   late FakeSongRepository songs;
@@ -1272,4 +1276,124 @@ void main() {
       expect(traces.sheet.traces, isEmpty);
     },
   );
+
+  group('given a song scored live', () {
+    ScoreAttemptEntity result() => ready().result!;
+
+    void run(Duration by) {
+      for (var t = Duration.zero; t < by; t += _frame) {
+        controller.advance(_frame);
+      }
+    }
+
+    void playWhole() {
+      controller
+        ..notePlayed(60)
+        ..notePlayed(48);
+      run(const Duration(milliseconds: 500));
+      controller.notePlayed(62);
+      run(const Duration(milliseconds: 500));
+      controller
+        ..notePlayed(64)
+        ..notePlayed(67);
+      run(const Duration(seconds: 1));
+      controller.notePlayed(43);
+      run(const Duration(seconds: 3));
+    }
+
+    test('when every note is played in time to the end '
+        'then it ends with 100, over the whole song', () async {
+      await controller.load('/songs/sheet.json');
+      controller.setPracticeMode(PracticeModeEnum.live);
+
+      playWhole();
+
+      expect(result().score, 100);
+      expect(result().inTime, 6);
+      expect(result().missed, 0);
+      expect(result().whole, isTrue);
+      expect((result().firstBar, result().lastBar), (1, 2));
+      expect(ready().canSaveResult, isTrue);
+    });
+
+    test('when keys are tried before the first note, then it stops there '
+        'then those are not mistakes, and all the rest is missed', () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..setPracticeMode(PracticeModeEnum.live)
+        ..notePlayed(61)
+        ..notePlayed(60)
+        ..notePlayed(48);
+      run(const Duration(seconds: 6));
+
+      expect(result().wrong, 0);
+      expect(result().inTime, 2);
+      expect(result().missed, 4);
+      expect(result().score, 33);
+    });
+
+    test('when the next run starts '
+        'then the last result goes', () async {
+      await controller.load('/songs/sheet.json');
+      controller.setPracticeMode(PracticeModeEnum.live);
+      playWhole();
+
+      controller.startOver();
+
+      expect(ready().result, isNull);
+      expect(ready().live.judged, 0);
+    });
+
+    test('when a loop comes round '
+        'then its result stays until the next first note, and is not the '
+        'whole song', () async {
+      await controller.load('/songs/sheet.json');
+      controller.setPracticeMode(PracticeModeEnum.live);
+      controller
+        ..seek(const Duration(milliseconds: 500))
+        ..setLoopStart()
+        ..setLoopEnd()
+        ..notePlayed(62);
+      run(const Duration(milliseconds: 600));
+
+      expect(result().score, 100);
+      expect(result().whole, isFalse);
+      expect((result().firstBar, result().lastBar), (1, 1));
+
+      controller.notePlayed(62);
+      expect(ready().result, isNull);
+    });
+
+    test('when a level opens after practising slowly with one hand '
+        'then it is live, at full speed and with both hands, and no place '
+        'is kept', () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..setSpeed(0.5)
+        ..setHands(PlayAlongHandsEnum.left);
+
+      await controller.openLevel(FakeLevelRepository.level);
+
+      expect(view.state.mode, PracticeModeEnum.wait);
+      expect(view.state.speed, 1);
+      expect(view.state.hands, PlayAlongHandsEnum.both);
+      playWhole();
+      await controller.keepPlace();
+      expect(result().score, 100);
+      expect(ready().canSaveResult, isTrue);
+      expect(places.places.keys, ['/songs/sheet.json']);
+    });
+
+    test('when a level is started from its middle '
+        'then its score can not be saved', () async {
+      await controller.openLevel(FakeLevelRepository.level);
+      controller
+        ..seek(const Duration(milliseconds: 500))
+        ..notePlayed(62);
+      run(const Duration(seconds: 5));
+
+      expect(result().whole, isFalse);
+      expect(ready().canSaveResult, isFalse);
+    });
+  });
 }

@@ -244,9 +244,9 @@ void main() {
       );
       expect(first?.quarters, 0);
 
-      expect(repository.strike(60, at: 0.1, window: 0.4), isTrue);
-      expect(repository.strike(60, at: 0.1, window: 0.4), isFalse);
-      expect(repository.strike(62, at: 0.1, window: 0.4), isFalse);
+      expect(repository.strike(60, at: 0.1, window: 0.4), closeTo(0.1, 1e-9));
+      expect(repository.strike(60, at: 0.1, window: 0.4), isNull);
+      expect(repository.strike(62, at: 0.1, window: 0.4), isNull);
 
       expect(repository.pass(1.5, window: 0.4), [(0.0, 48), (1.0, 62)]);
       expect(repository.upcoming()?.quarters, 2);

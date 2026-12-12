@@ -49,3 +49,6 @@ app.*.map.json
 *.sf2
 *.g.dart
 untranslated.txt
+
+# Songs still under copyright: kept on this computer only.
+/scores/copyright/

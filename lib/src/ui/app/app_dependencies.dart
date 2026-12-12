@@ -1,6 +1,12 @@
 import '../settings/controllers/settings_store.dart';
+import '../sound/controllers/sound_store.dart';
+import '../sound_presets/controllers/sound_presets_store.dart';
 
+import 'package:flutter/services.dart';
+
+import 'package:feature_auth/feature_auth.dart';
 import 'package:feature_custom_file_picker/feature_custom_file_picker.dart';
+import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
 import 'package:feature_file_picker/feature_file_picker.dart';
 import 'package:media_file_picker/media_file_picker.dart';
 import 'package:media_playback_components/media_playback_components.dart';
@@ -11,6 +17,17 @@ import 'package:record/record.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../domain/repositories/account_repository.dart';
+import '../../external/repositories/account_repository_impl.dart';
+import '../../domain/repositories/level_repository.dart';
+import '../../domain/repositories/score_attempt_repository.dart';
+import '../../domain/repositories/sound_choice_repository.dart';
+import '../../external/datasources/levels_datasource.dart';
+import '../../external/datasources/score_attempts_datasource.dart';
+import '../../external/datasources/sound_choice_datasource.dart';
+import '../../external/repositories/level_repository_impl.dart';
+import '../../external/repositories/score_attempt_repository_impl.dart';
+import '../../external/repositories/sound_choice_repository_impl.dart';
 import '../../domain/repositories/screen_view_repository.dart';
 import '../../domain/repositories/session_export_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
@@ -97,6 +114,9 @@ class AppDependencies {
     i.registerLazySingleton(AppRoutes.new);
     // The app's theme and language follow the settings, above every route.
     i.registerLazySingleton(SettingsStore.new);
+    // The splash loads the sound, the shell plays it.
+    i.registerLazySingleton(SoundStore.new);
+    i.registerLazySingleton(SoundPresetsStore.new);
 
     i.registerLazySingleton<FilePicker>(
       () => CustomFilePicker(
@@ -181,7 +201,22 @@ class AppDependencies {
     i.registerFactory(() => SongFileDatasource(i.get()));
     i.registerFactory(() => RecentSongsDatasource(SharedPreferencesAsync()));
     i.registerFactory<SongRepository>(
-      () => SongRepositoryImpl(i.get(), i.get(), _songFormats),
+      () => SongRepositoryImpl(i.get(), i.get(), i.get(), _songFormats),
+    );
+
+    i.registerFactory(() => LevelsDatasource(rootBundle));
+    i.registerFactory(() => ScoreAttemptsDatasource(SharedPreferencesAsync()));
+    i.registerFactory<LevelRepository>(
+      () => LevelRepositoryImpl(i.get(), i.get()),
+    );
+    i.registerFactory<ScoreAttemptRepository>(
+      () => ScoreAttemptRepositoryImpl(i.get()),
+    );
+
+    i.registerFactory(() => SoundChoiceDatasource(SharedPreferencesAsync()));
+    // A singleton: it holds the choice waiting to be saved.
+    i.registerLazySingleton<SoundChoiceRepository>(
+      () => SoundChoiceRepositoryImpl(i.get()),
     );
 
     i.registerFactory(() => MidiShortcutsDatasource(SharedPreferencesAsync()));
@@ -231,7 +266,34 @@ class AppDependencies {
     i.registerFactory<SessionExportRepository>(
       () => const SessionExportRepositoryImpl(SessionExportDatasource()),
     );
+
+    // --
+
+    // The sandbox's emails and codes, shown over every page.
+    i.registerLazySingleton(
+      () => SandboxInboxController(store: SandboxInboxStore()),
+    );
+    // A singleton: the session's stream and token refresh live in it.
+    i.registerLazySingleton<AuthAdapter>(() => _sandboxAuth(i));
+    i.registerFactory<AccountRepository>(() => AccountRepositoryImpl(i.get()));
   }
+
+  // An offline auth server inside the app, until a real one exists. The
+  // session is kept in memory, so the app always starts as a guest; the
+  // accounts made are kept, to sign in to again.
+  static AuthAdapter _sandboxAuth(GetIt i) => SandboxAuthAdapter.create(
+    InMemoryAuthSessionStorage(),
+    SandboxAuthBackend(
+      SandboxAccountsDatasource(
+        PreferencesAuthSessionStorage(
+          SharedPreferencesAsync(),
+          storageKey: 'sandbox_auth_accounts',
+        ),
+      ),
+      onMessageSent: i.get<SandboxInboxController>().receive,
+      responseDelay: const Duration(milliseconds: 500),
+    ),
+  );
 
   static T get<T extends Object>() => _app.get<T>();
 }

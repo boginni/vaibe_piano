@@ -1,0 +1,45 @@
+import 'package:app_l10n/app_l10n.dart';
+import 'package:flutter/material.dart';
+
+import '../../../domain/dto/entities/levels/level_entity.dart';
+import '../../app/extensions/context_extensions.dart';
+import '../../app/extensions/level_extensions.dart';
+import '../../app/widgets/stars_widget.dart';
+
+class PracticeLevelComponent extends StatelessWidget {
+  const PracticeLevelComponent({
+    super.key,
+    required this.level,
+    required this.best,
+  });
+
+  final LevelEntity level;
+  final int? best;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final [one, two, three] = LevelEntity.starScores;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Text(level.title, style: context.textTheme.titleMedium),
+        Text('${level.tier.label(context)} · ${level.composer}'),
+        Row(
+          spacing: 8,
+          children: [
+            StarsWidget(stars: LevelEntity.starsFor(best ?? 0), size: 28),
+            if (best case final best?) Text(l10n.best_x(best)),
+          ],
+        ),
+        Text(
+          l10n.levels_are_played_live_stars_at_x_y_and_z(one, two, three),
+          style: context.textTheme.bodySmall?.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}

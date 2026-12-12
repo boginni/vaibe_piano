@@ -4,9 +4,11 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
 
 import '../../domain/dto/entities/settings/settings_entity.dart';
 import '../../domain/dto/entities/settings/theme_mode_enum.dart';
+import '../auth/sandbox/app_sandbox_inbox.dart';
 import '../settings/controllers/settings_store.dart';
 import 'controllers/app_controller.dart';
 
@@ -15,10 +17,12 @@ class AppWidget extends StatefulWidget {
     super.key,
     required this.controller,
     required this.settingsStore,
+    required this.sandboxInbox,
   });
 
   final AppController controller;
   final SettingsStore settingsStore;
+  final SandboxInboxController sandboxInbox;
 
   @override
   State<AppWidget> createState() => _AppWidgetState();
@@ -74,6 +78,11 @@ class _AppWidgetState extends State<AppWidget> {
           supportedLocales: AppL10n.supportedLocales,
           localizationsDelegates: AppL10n.localizationsDelegates,
           routerConfig: widget.controller.appRoutes.routes,
+          builder: (context, child) => AppSandboxInbox(
+            controller: widget.sandboxInbox,
+            router: widget.controller.appRoutes.routes,
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
     );

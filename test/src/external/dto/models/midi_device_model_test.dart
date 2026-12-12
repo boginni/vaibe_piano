@@ -26,18 +26,18 @@ client 129: 'Chrome (output)' [type=user,pid=1234]
 
   test('given lines from the sequencer announce port '
       'when they are read '
-      'then a client or port coming, going or changing is a device change, '
-      'a subscription is not', () {
+      'then a port coming or going is a device change; a client, as '
+      'aconnect itself is while it lists them, or a subscription is not', () {
     for (final line in [
-      '  0:1   Client start               client 135',
-      '  0:1   Client changed             client 135',
       '  0:1   Port start                 135:0',
       '  0:1   Port exit                  135:0',
-      '  0:1   Client exit                client 135',
     ]) {
       expect(MidiDeviceModel.isDeviceChange(line), isTrue, reason: line);
     }
     for (final line in [
+      '  0:1   Client start               client 136',
+      '  0:1   Client exit                client 136',
+      '  0:1   Client changed             client 135',
       '  0:1   Port subscribed            0:1 -> 134:0',
       'Waiting for data. Press Ctrl+C to end.',
       'Source  Event                  Ch  Data',

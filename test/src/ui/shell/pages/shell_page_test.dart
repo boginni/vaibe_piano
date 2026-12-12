@@ -1,8 +1,15 @@
+import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_playback_components/media_playback_components.dart';
+import 'package:vaibe_piano/src/ui/account/controllers/account_controller.dart';
+import 'package:vaibe_piano/src/ui/levels/controllers/levels_controller.dart';
+import 'package:vaibe_piano/src/ui/levels/controllers/levels_store.dart';
+import 'package:vaibe_piano/src/ui/scoring/controllers/scoring_controller.dart';
+import 'package:vaibe_piano/src/ui/scoring/controllers/scoring_store.dart';
+import 'package:vaibe_piano/src/ui/account/controllers/account_store.dart';
 import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_controller.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_cursor_store.dart';
@@ -62,6 +69,8 @@ import '../../../fixtures/song_fixture.dart';
 
 void main() {
   late FakeSynthRepository synth;
+  late FakeSoundChoiceRepository choices;
+  late FakeScoreAttemptRepository attempts;
   late FakeMetronomeRepository metronome;
   late FakeMidiShortcutRepository shortcuts;
   late FakeSongRepository songs;
@@ -86,6 +95,7 @@ void main() {
     final sound = SoundController(
       FakeSoundRepository(),
       synth,
+      choices = FakeSoundChoiceRepository(),
       store: SoundStore(),
       soundPresetsController: SoundPresetsController(
         FakeSoundPresetRepository(),
@@ -167,6 +177,18 @@ void main() {
             practiceController: PracticeController(
               soundController: sound,
               playAlongController: playAlong,
+            ),
+            levelsController: LevelsController(
+              FakeLevelRepository(attempts = FakeScoreAttemptRepository()),
+              store: LevelsStore(),
+            ),
+            scoringController: ScoringController(
+              attempts,
+              store: ScoringStore(),
+            ),
+            accountController: AccountController(
+              FakeAccountRepository(),
+              store: AccountStore(),
             ),
             settingsController: SettingsController(
               settingsRepository,
@@ -317,7 +339,8 @@ void main() {
 
   testWidgets('given a sound ready '
       'when the output in the status bar is tapped '
-      'then the settings dialog offers the output device, kept for next time', (
+      'then the settings dialog offers the account, a guest at first, and the '
+      'output device, kept for next time', (
     tester,
   ) async {
     await pumpPage(tester);
@@ -327,6 +350,9 @@ void main() {
 
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Output device'), findsOneWidget);
+    expect(find.text('Guest'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(find.text('Output device'), findsNothing);
@@ -540,7 +566,9 @@ void main() {
       'then every control is set, touch no longer counts and the room is '
       'a full reverb', (tester) async {
     await pumpPage(tester);
-    await openSettings(tester, find.text('Sound controls'));
+    await openSettings(tester);
+    await tester.tap(find.text('Sound'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sound controls'));
     await tester.pumpAndSettle();
 
@@ -600,5 +628,92 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(fingerings.cleared, 1);
+  });
+
+  testWidgets('given a song open '
+      'when the practice panel opens '
+      'then how to practise comes first, without scrolling, and live shows '
+      'the score', (tester) async {
+    await pumpPage(tester);
+    songs
+      ..picked = const Result.success('/songs/sheet.json')
+      ..song = Result.success(songFixture());
+    await tester.tap(find.byTooltip('Open a song'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await openSettings(tester);
+
+    expect(tester.getBottomLeft(find.text('Live')).dy, lessThan(300));
+    expect(find.text('Score'), findsNothing);
+
+    await tester.tap(find.text('Live'));
+    await tester.pump();
+
+    expect(find.text('Score'), findsOneWidget);
+    expect(find.text('Play the first note to start.'), findsOneWidget);
+  });
+
+  testWidgets('given the levels '
+      'when one is played to its end and the attempt saved '
+      'then it has its stars, and nothing was saved before', (tester) async {
+    await pumpPage(tester);
+    songs.song = Result.success(songFixture());
+    await tester.tap(find.byTooltip('Levels'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 3 stars'), findsOneWidget);
+    await tester.tap(find.text('Level song'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(songs.levels.single.id, 'fixture');
+
+    tester.widget<ShellPage>(find.byType(ShellPage)).controller
+      ..pressKey(60)
+      ..releaseKey(60)
+      ..pressKey(48)
+      ..releaseKey(48);
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.text('2 in time · 4 missed · 0 wrong'), findsOneWidget);
+    expect(attempts.attempts, isEmpty);
+
+    await tester.tap(find.text('Save this attempt'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(attempts.attempts['level:fixture']!.single.score, 33);
+    expect(find.text('Saved'), findsOneWidget);
+    await tester.tap(find.byTooltip('Levels'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Best 33'), findsOneWidget);
+  });
+
+  testWidgets('given a preset picked '
+      'when a knob is turned since '
+      'then the sound section tells the preset, and that it was edited', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    final sound = tester
+        .widget<ShellPage>(find.byType(ShellPage))
+        .controller
+        .soundController;
+    await tester.tap(find.widgetWithIcon(TextButton, Icons.piano));
+    await tester.pumpAndSettle();
+    expect(find.text('No preset'), findsOneWidget);
+
+    sound.applyPreset(
+      SynthChannelEntity.input,
+      sound.soundPresetsController.store.presets[3],
+    );
+    await tester.pump();
+    expect(find.text('Preset: Cathedral organ'), findsOneWidget);
+
+    sound.setControl(SynthChannelEntity.input, SoundControlEnum.reverb, 0.2);
+    await tester.pump();
+    expect(find.text('Preset: Cathedral organ (edited)'), findsOneWidget);
+    expect(choices.kept!.preset, 'built_in:cathedralOrgan');
   });
 }

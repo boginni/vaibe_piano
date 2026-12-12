@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/shell/screen_view_entity.dart';
+import '../../practice/controllers/practice_tab_enum.dart';
 
 class ShellStore extends ChangeNotifier {
   ScreenViewEntity _view = const ScreenViewEntity();
@@ -8,6 +9,14 @@ class ShellStore extends ChangeNotifier {
   bool _viewPanelOpen = false;
   bool _sheetPanelOpen = false;
   bool _playbackPanelOpen = true;
+  PracticeTabEnum _practiceTab = PracticeTabEnum.practice;
+
+  PracticeTabEnum get practiceTab => _practiceTab;
+
+  set practiceTab(PracticeTabEnum value) {
+    _practiceTab = value;
+    notifyListeners();
+  }
 
   ScreenViewEntity get view => _view;
 

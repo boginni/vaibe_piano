@@ -10,8 +10,6 @@ environment:
 workspace:
   - packages/app_assets
   - packages/app_l10n
-  - packages/custom_go_router
-  - packages/error_handler_with_result
 
 dependencies:
   flutter:
@@ -24,10 +22,10 @@ dependencies:
     path: packages/app_l10n
 
   custom_go_router:
-    path: packages/custom_go_router
+    path: ../feature_support_lib/packages/custom_go_router
 
   error_handler_with_result:
-    path: packages/error_handler_with_result
+    path: ../feature_support_lib/packages/error_handler_with_result
 
   sheet_music:
     path: ../music_lib/packages/sheet_music
@@ -46,6 +44,11 @@ dependencies:
     path: ../feature_support_lib/packages/feature_file_picker
   feature_custom_file_picker:
     path: ../feature_support_lib/packages/feature_custom_file_picker
+
+  feature_auth:
+    path: ../feature_lib/packages/feature_auth
+  sandbox_auth_adapter:
+    path: ../feature_lib/packages/sandbox_auth_adapter
 
   flutter_soloud: ^5.1.6
   get_it: ^9.2.1

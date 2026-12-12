@@ -29,7 +29,7 @@ class ShellStatusBarComponent extends StatelessWidget {
     required this.sheetStore,
     required this.onConnect,
     required this.onDisconnect,
-    required this.onOpenPracticePanel,
+    required this.onOpenSound,
     required this.onOpenSettings,
     required this.noteNames,
   });
@@ -43,7 +43,7 @@ class ShellStatusBarComponent extends StatelessWidget {
   final PlayAlongViewStore sheetStore;
   final ValueChanged<MidiDeviceEntity> onConnect;
   final VoidCallback onDisconnect;
-  final VoidCallback onOpenPracticePanel;
+  final VoidCallback onOpenSound;
   final VoidCallback onOpenSettings;
   final List<String> noteNames;
 
@@ -116,7 +116,7 @@ class ShellStatusBarComponent extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextButton.icon(
-                    onPressed: onOpenPracticePanel,
+                    onPressed: onOpenSound,
                     icon: const Icon(Icons.piano, size: 18),
                     label: Text(name),
                   ),

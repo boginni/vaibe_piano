@@ -18,6 +18,14 @@ class SoundPresetEntity {
 
   final bool edited;
 
+  // Whether the controls are still the preset's own, unchanged.
+  bool matches(Map<SoundControlEnum, double> others) =>
+      SoundControlEnum.values.every(
+        (c) =>
+            ((others[c] ?? c.initial) - (controls[c] ?? c.initial)).abs() <
+            1e-6,
+      );
+
   String get id => switch (builtIn) {
     final builtIn? => 'built_in:${builtIn.name}',
     null => 'saved:$name',

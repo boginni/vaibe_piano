@@ -20,11 +20,11 @@ class PracticeController {
   }
 
   Future<void> setMatchInstrument(bool on) async {
-    soundController.store.matching = on;
+    soundController.setMatching(on);
     await matchInput();
   }
 
-  Future<void> matchInput() {
+  Future<void> matchInput({bool keepInput = false}) {
     final state = playAlongController.store.state;
     final yours =
         soundController.store.matching && state is PlayAlongStoreReadyState
@@ -34,6 +34,7 @@ class PracticeController {
         : null;
     return soundController.matchInput(
       yours == null ? null : SynthChannelEntity.part(yours.part),
+      keepInput: keepInput,
     );
   }
 }

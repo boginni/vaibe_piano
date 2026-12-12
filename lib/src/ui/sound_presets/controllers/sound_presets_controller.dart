@@ -14,16 +14,18 @@ class SoundPresetsController {
 
   void startNaming() => store.name.clear();
 
-  Future<void> save(Map<SoundControlEnum, double> controls) async {
+  // The id of the preset saved, null when it was given no name.
+  Future<String?> save(Map<SoundControlEnum, double> controls) async {
     final name = store.name.text.trim();
     if (name.isEmpty) {
-      return;
+      return null;
     }
     final result = await repository.save(name, controls);
     if (result.isFailure) {
       result.failure.throwError();
     }
     await _list();
+    return SoundPresetEntity(name: name, controls: controls).id;
   }
 
   Future<void> delete(String name) async {

@@ -44,8 +44,14 @@ class BlankSheetComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ScoreColors.of(
+      context.colorScheme,
+      [?store.score?.staves.first.part],
+      fontFamily: context.textTheme.bodyMedium?.fontFamily,
+      followTheme: true,
+    );
     final sheet = ColoredBox(
-      color: sheetPaper,
+      color: colors.paper,
       child: SingleChildScrollView(
         child: Center(
           child: ConstrainedBox(
@@ -53,11 +59,7 @@ class BlankSheetComponent extends StatelessWidget {
             child: ScoreView(
               controller: scoreView,
               playhead: cursor,
-              colors: ScoreColors.of(
-                context.colorScheme,
-                [?store.score?.staves.first.part],
-                fontFamily: context.textTheme.bodyMedium?.fontFamily,
-              ),
+              colors: colors,
               onSeek: (_) {},
               allHiddenText: '',
               traces: store.traces,

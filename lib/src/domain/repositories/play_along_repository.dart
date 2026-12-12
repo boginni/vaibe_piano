@@ -23,7 +23,9 @@ abstract interface class PlayAlongRepository {
     double? until,
   });
 
-  bool strike(int note, {required double at, required double window});
+  // How far from its time the note was struck, in quarter notes (late when
+  // above 0), or null when no step within the window waits for it.
+  double? strike(int note, {required double at, required double window});
 
   List<(double, int)> pass(double at, {required double window});
 

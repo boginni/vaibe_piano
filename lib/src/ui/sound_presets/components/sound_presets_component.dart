@@ -10,7 +10,7 @@ class SoundPresetsComponent extends StatelessWidget {
     super.key,
     required this.presets,
     required this.recent,
-    required this.name,
+    required this.nameField,
     required this.onApply,
     required this.onOverwrite,
     required this.onRestore,
@@ -21,7 +21,7 @@ class SoundPresetsComponent extends StatelessWidget {
 
   final List<SoundPresetEntity> presets;
   final List<SoundPresetEntity> recent;
-  final TextEditingController name;
+  final TextEditingController nameField;
   final ValueChanged<SoundPresetEntity> onApply;
   final ValueChanged<SoundPresetEntity> onOverwrite;
   final ValueChanged<BuiltInSoundPresetEnum> onRestore;
@@ -131,7 +131,7 @@ class SoundPresetsComponent extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: Text(l10n.save_these_settings),
         content: TextField(
-          controller: name,
+          controller: nameField,
           autofocus: true,
           decoration: InputDecoration(labelText: l10n.name),
           onSubmitted: (_) => Navigator.of(context).pop(true),
@@ -153,20 +153,21 @@ class SoundPresetsComponent extends StatelessWidget {
     }
   }
 
-  static String label(BuildContext context, SoundPresetEntity preset) {
-    final builtIn = preset.builtIn;
-    if (builtIn == null) {
-      return preset.name!;
-    }
-    final name = switch (builtIn) {
-      .piano => context.l10n.clean_piano,
-      .concertHall => context.l10n.concert_hall,
-      .harpsichord => context.l10n.harpsichord,
-      .cathedralOrgan => context.l10n.cathedral_organ,
-      .baroqueOrgan => context.l10n.baroque_organ,
-      .theatreOrgan => context.l10n.theatre_organ,
-      .softPad => context.l10n.soft_pad,
-    };
-    return preset.edited ? context.l10n.x_edited(name) : name;
-  }
+  // As it is called, and whether a built-in one was saved over.
+  static String label(BuildContext context, SoundPresetEntity preset) =>
+      preset.edited
+      ? context.l10n.x_edited(name(context, preset))
+      : name(context, preset);
+
+  static String name(BuildContext context, SoundPresetEntity preset) =>
+      switch (preset.builtIn) {
+        null => preset.name!,
+        .piano => context.l10n.clean_piano,
+        .concertHall => context.l10n.concert_hall,
+        .harpsichord => context.l10n.harpsichord,
+        .cathedralOrgan => context.l10n.cathedral_organ,
+        .baroqueOrgan => context.l10n.baroque_organ,
+        .theatreOrgan => context.l10n.theatre_organ,
+        .softPad => context.l10n.soft_pad,
+      };
 }

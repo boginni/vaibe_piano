@@ -29,8 +29,14 @@ class PlayAlongSheetComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ScoreColors.of(
+      context.colorScheme,
+      parts,
+      fontFamily: context.textTheme.bodyMedium?.fontFamily,
+      followTheme: true,
+    );
     return ColoredBox(
-      color: sheetPaper,
+      color: colors.paper,
       child: SingleChildScrollView(
         child: Center(
           child: ConstrainedBox(
@@ -38,14 +44,12 @@ class PlayAlongSheetComponent extends StatelessWidget {
             child: ScoreView(
               controller: scoreView,
               playhead: playhead,
-              colors: ScoreColors.of(
-                context.colorScheme,
-                parts,
-                fontFamily: context.textTheme.bodyMedium?.fontFamily,
-              ),
+              colors: colors,
               onSeek: onSeek,
               allHiddenText: context.l10n.every_part_is_hidden,
-              markers: _loopMarkers(sheetScheme(context.colorScheme)),
+              markers: _loopMarkers(
+                sheetScheme(context.colorScheme, followTheme: true),
+              ),
               traces: traces,
             ),
           ),

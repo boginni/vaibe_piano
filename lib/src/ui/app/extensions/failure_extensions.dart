@@ -1,8 +1,14 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:feature_auth/feature_auth.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../domain/failures/account_failure.dart';
+import '../../../domain/failures/levels_failure.dart';
+import '../../../domain/failures/score_attempts_failure.dart';
+import '../../../domain/failures/sound_choice_failure.dart';
 import '../../../domain/failures/song_place_failure.dart';
+import '../../auth/app_auth_texts.dart';
 import '../../../domain/failures/fingering_failure.dart';
 import '../../../domain/failures/midi_shortcut_failure.dart';
 import '../../../domain/failures/microphone_failure.dart';
@@ -44,10 +50,15 @@ extension FailureL10n on Failure {
       MicrophoneFailure() => l10n.could_not_listen_to_the_microphone,
       SoundPresetFailure() => l10n.could_not_keep_the_sound_presets,
       FingeringFailure() => l10n.could_not_keep_the_fingering,
+      LevelsFailure() => l10n.could_not_load_the_levels,
+      ScoreAttemptsFailure() => l10n.could_not_keep_the_scores,
+      SoundChoiceFailure() => l10n.could_not_keep_your_sound,
       SongPlaceFailure() => l10n.could_not_keep_where_you_left_the_song,
       SongLoadFailure(:final path) => l10n.could_not_open_x(
         path.split(RegExp(r'[/\\]')).last,
       ),
+      AccountUnavailableFailure() => l10n.could_not_start_the_account,
+      AuthFailure(:final reason) => AppAuthTexts.of(context).failure(reason),
       _ => '${l10n.unknown_error}: $this',
     };
   }

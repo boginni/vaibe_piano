@@ -1,3 +1,4 @@
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_choice_entity.dart';
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
@@ -33,6 +34,7 @@ void main() {
   late FakeSoundRepository sound;
   late FakeSynthRepository synth;
   late SoundStore store;
+  late FakeSoundChoiceRepository choices;
   late SoundController controller;
 
   setUp(() {
@@ -42,6 +44,7 @@ void main() {
     controller = SoundController(
       sound,
       synth,
+      choices = FakeSoundChoiceRepository(),
       store: store,
       soundPresetsController: SoundPresetsController(
         FakeSoundPresetRepository(),
@@ -349,4 +352,111 @@ void main() {
       expect(controller.controls(input)[SoundControlEnum.delay], 0.2);
     },
   );
+
+  group('given a sound and a preset left in the last run', () {
+    setUp(() {
+      sound.sounds = const Result.success([
+        SoundEntity.synthPiano,
+        strings,
+        organ,
+      ]);
+      choices.kept = SoundChoiceEntity(
+        soundId: organ.id,
+        soundName: organ.name,
+        controls: {
+          for (final c in SoundControlEnum.values) c: c.initial,
+          SoundControlEnum.reverb: 1.5,
+        },
+        preset: 'built_in:cathedralOrgan',
+        matching: true,
+      );
+    });
+
+    test('when the app starts '
+        'then they are loaded again, as they were', () async {
+      await controller.init();
+
+      final channel = ready().channel(input);
+      expect(channel.sound, organ);
+      expect(sound.selectedOn, [(input, organ)]);
+      expect(channel.controls[SoundControlEnum.reverb], 1.5);
+      expect(channel.preset, 'built_in:cathedralOrgan');
+      expect(store.matching, isTrue);
+      expect(
+        synth
+            .performedBy(input)
+            .whereType<ControlChange>()
+            .where(
+              (c) => c.control == SoundControlEnum.reverb && c.value == 1.5,
+            ),
+        hasLength(1),
+      );
+    });
+
+    test('when the SoundFont no longer has that sound '
+        'then the first one plays', () async {
+      sound.sounds = const Result.success([SoundEntity.synthPiano]);
+
+      await controller.init();
+
+      expect(ready().channel(input).sound, SoundEntity.synthPiano);
+    });
+
+    test('when the song of the last run opens with it '
+        'then the instrument played takes the sound left, not its own '
+        'default', () async {
+      sound.matches['Violin'] = strings;
+      await controller.init();
+      await controller.useInstruments([violin]);
+
+      await controller.matchInput(song, keepInput: true);
+
+      expect(ready().channel(input).sound, organ);
+      expect(ready().channel(song).sound, organ);
+      expect(ready().channel(song).controls[SoundControlEnum.reverb], 1.5);
+    });
+  });
+
+  test('given the player changes their sound '
+      'when an instrument, a preset and a knob are chosen '
+      'then each is kept for the next run', () async {
+    sound.sounds = const Result.success([SoundEntity.synthPiano, organ]);
+    await controller.init();
+    expect(choices.kept, isNull);
+
+    await controller.selectSound(input, organ);
+    final preset = SoundPresetRepositoryImpl.builtIn[3];
+    controller.applyPreset(input, preset);
+
+    expect(choices.kept!.soundId, organ.id);
+    expect(choices.kept!.preset, preset.id);
+    expect(preset.matches(choices.kept!.controls), isTrue);
+
+    controller.setControl(input, SoundControlEnum.reverb, 0.2);
+
+    expect(choices.kept!.preset, preset.id);
+    expect(preset.matches(choices.kept!.controls), isFalse);
+  });
+
+  test('given controls changed since their preset '
+      'when they are saved under a name '
+      'then that is the preset they are based on', () async {
+    await controller.init();
+    controller
+      ..applyPreset(input, SoundPresetRepositoryImpl.builtIn.first)
+      ..setControl(input, SoundControlEnum.reverb, 0.2);
+    final presets = controller.soundPresetsController.store;
+    presets.name.text = 'Mine';
+
+    await controller.savePreset(input);
+
+    final id = ready().channel(input).preset;
+    expect(id, 'saved:Mine');
+    expect(
+      presets.presets
+          .singleWhere((p) => p.id == id)
+          .matches(ready().channel(input).controls),
+      isTrue,
+    );
+  });
 }

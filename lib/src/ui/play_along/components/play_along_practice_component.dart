@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
 import '../../../domain/dto/entities/play_along/song_entity.dart';
+import '../../app/extensions/context_extensions.dart';
 import '../controllers/play_along_view_store.dart';
 
 class PlayAlongPracticeComponent extends StatelessWidget {
@@ -44,18 +45,26 @@ class PlayAlongPracticeComponent extends StatelessWidget {
               value: PracticeModeEnum.wait,
               icon: const Icon(Icons.pause_circle_outline),
               label: Text(l10n.wait_for_my_notes),
-              tooltip: l10n.the_song_waits_on_each_note_until_you_play_it,
             ),
             ButtonSegment(
               value: PracticeModeEnum.live,
               icon: const Icon(Icons.speed),
               label: Text(l10n.live),
-              tooltip: l10n
-                  .the_song_runs_in_tempo_from_your_first_note_and_tells_which_notes_came_in_time,
             ),
           ],
           selected: {view.mode},
           onSelectionChanged: (s) => onMode(s.first),
+        ),
+        Text(
+          switch (view.mode) {
+            PracticeModeEnum.wait =>
+              l10n.the_song_waits_on_each_note_until_you_play_it,
+            PracticeModeEnum.live =>
+              l10n.the_song_runs_in_tempo_and_your_precision_is_scored,
+          },
+          style: context.textTheme.bodySmall?.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
+          ),
         ),
         Wrap(
           spacing: 6,

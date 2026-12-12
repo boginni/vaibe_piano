@@ -23,16 +23,15 @@ class PlayAlongLiveScoreComponent extends StatelessWidget {
       final state = songStore.state;
       if (state is! PlayAlongStoreReadyState ||
           state.listening ||
-          sheetStore.state.mode != PracticeModeEnum.live) {
+          (state.live.judged == 0 && state.live.wrong == 0) ||
+          (state.level == null &&
+              sheetStore.state.mode != PracticeModeEnum.live)) {
         return const SizedBox.shrink();
       }
       final live = state.live;
       return Text(
-        context.l10n.x_of_y_in_time_z_wrong(
-          live.inTime,
-          live.judged,
-          live.wrong,
-        ),
+        '${context.l10n.score_x(live.score)} · '
+        '${context.l10n.x_of_y_in_time_z_wrong(live.inTime, live.judged, live.wrong)}',
         style: context.textTheme.titleSmall,
       );
     },

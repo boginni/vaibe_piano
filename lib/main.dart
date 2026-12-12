@@ -12,6 +12,7 @@ void main() {
   runApp(
     AppWidget(
       settingsStore: AppDependencies.get(),
+      sandboxInbox: AppDependencies.get(),
       controller: AppController(
         AppDependencies.get(),
         AppDependencies.get(),

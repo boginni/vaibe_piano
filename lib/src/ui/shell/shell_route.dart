@@ -2,6 +2,8 @@ import 'package:custom_go_router/custom_go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:sheet_music/sheet_music.dart';
 
+import '../account/controllers/account_controller.dart';
+import '../account/controllers/account_store.dart';
 import '../app/app_dependencies.dart';
 import '../blank_sheet/controllers/blank_sheet_controller.dart';
 import '../blank_sheet/controllers/blank_sheet_cursor_store.dart';
@@ -27,6 +29,10 @@ import '../play_along/controllers/play_along_session_store.dart';
 import '../play_along/controllers/play_along_trace_store.dart';
 import '../play_along/controllers/play_along_view_store.dart';
 import '../practice/controllers/practice_controller.dart';
+import '../levels/controllers/levels_controller.dart';
+import '../levels/controllers/levels_store.dart';
+import '../scoring/controllers/scoring_controller.dart';
+import '../scoring/controllers/scoring_store.dart';
 import '../instrument_view/piano/controllers/piano_store.dart';
 import '../instrument_view/violin/controllers/violin_store.dart';
 import '../settings/controllers/settings_controller.dart';
@@ -62,14 +68,17 @@ class ShellRoute extends AppRoute {
 
   late final store = ShellStore();
   late final settingsStore = AppDependencies.get<SettingsStore>();
+  late final accountStore = AccountStore();
   late final heldNotesStore = HeldNotesStore();
   late final keysHeldStore = KeysHeldStore();
   late final noteTrailStore = NoteTrailStore();
   late final pianoStore = PianoStore();
   late final violinStore = ViolinStore();
-  late final soundStore = SoundStore();
+  late final soundStore = AppDependencies.get<SoundStore>();
   late final midiShortcutsStore = MidiShortcutsStore();
-  late final soundPresetsStore = SoundPresetsStore();
+  late final soundPresetsStore = AppDependencies.get<SoundPresetsStore>();
+  late final levelsStore = LevelsStore();
+  late final scoringStore = ScoringStore();
   late final midiInputStore = MidiInputStore();
   late final microphoneInputStore = MicrophoneInputStore();
   late final microphoneTunerStore = MicrophoneTunerStore();
@@ -97,6 +106,7 @@ class ShellRoute extends AppRoute {
   );
 
   late final soundController = SoundController(
+    AppDependencies.get(),
     AppDependencies.get(),
     AppDependencies.get(),
     store: soundStore,
@@ -167,6 +177,18 @@ class ShellRoute extends AppRoute {
         practiceController: PracticeController(
           soundController: soundController,
           playAlongController: playAlongController,
+        ),
+        accountController: AccountController(
+          AppDependencies.get(),
+          store: accountStore,
+        ),
+        levelsController: LevelsController(
+          AppDependencies.get(),
+          store: levelsStore,
+        ),
+        scoringController: ScoringController(
+          AppDependencies.get(),
+          store: scoringStore,
         ),
         settingsController: SettingsController(
           AppDependencies.get(),

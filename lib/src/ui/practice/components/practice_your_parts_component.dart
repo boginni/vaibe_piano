@@ -2,12 +2,10 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
-import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import '../../play_along/components/play_along_hands_component.dart';
-import '../../play_along/components/play_along_practice_component.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../../play_along/controllers/play_along_view_store.dart';
 import '../../sound/controllers/sound_store.dart';
@@ -22,9 +20,6 @@ class PracticeYourPartsComponent extends StatelessWidget {
     required this.soundStore,
     required this.onTogglePart,
     required this.onHands,
-    required this.onAccompaniment,
-    required this.onRestartOnMistakes,
-    required this.onMode,
   });
 
   final PlayAlongStore songStore;
@@ -32,9 +27,6 @@ class PracticeYourPartsComponent extends StatelessWidget {
   final SoundStore soundStore;
   final ValueChanged<String> onTogglePart;
   final ValueChanged<PlayAlongHandsEnum> onHands;
-  final ValueChanged<bool> onAccompaniment;
-  final ValueChanged<bool> onRestartOnMistakes;
-  final ValueChanged<PracticeModeEnum> onMode;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +65,7 @@ class PracticeYourPartsComponent extends StatelessWidget {
                 title: l10n.your_parts,
                 children: [
                   Text(
-                    l10n.tick_the_ones_you_play_the_song_waits_for_their_notes,
+                    l10n.tick_the_instruments_you_play,
                     style: context.textTheme.bodySmall?.copyWith(
                       color: context.colorScheme.onSurfaceVariant,
                     ),
@@ -116,21 +108,6 @@ class PracticeYourPartsComponent extends StatelessWidget {
                 ],
               ),
             ],
-            const Divider(),
-            ShellPanelSectionComponent(
-              icon: Icons.school_outlined,
-              title: l10n.options,
-              children: [
-                PlayAlongPracticeComponent(
-                  song: song,
-                  parts: state.parts,
-                  view: view,
-                  onAccompaniment: onAccompaniment,
-                  onRestartOnMistakes: onRestartOnMistakes,
-                  onMode: onMode,
-                ),
-              ],
-            ),
           ],
         );
       },

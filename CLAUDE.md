@@ -65,7 +65,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 318 tests, all passing today
+flutter test                    # 355 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -246,6 +246,30 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   shell's, written on the notes' path. A login route goes beside `ShellRoute` in
   `AppRoutes`, not inside it; what is the user's (the account, signing out) goes
   in the shell.
+- **Account** (`ui/account`, the start of the online features): `feature_lib`'s
+  `feature_auth`, today over its `sandbox_auth_adapter` (an offline server
+  inside the app, its emails and codes in an inbox over every page,
+  `AppSandboxInbox`; never for production). The app always has an account
+  and starts as a guest: the session is kept in memory, the accounts made
+  in `shared_preferences` (`AppDependencies._sandboxAuth`).
+  `AccountRepository` (`start`: the one signed in, else a new guest;
+  `watch`; `signOut`: back to a new guest) over the `AuthAdapter`,
+  `AccountStore` (`initial`, `loading`, `failure`, `ready`) and
+  `AccountController`, started by `ShellController.init` without holding
+  it up. It is the first section of the settings dialog: a guest can sign
+  in or create an account (keeping the guest's data, `isUpgradingGuest`),
+  one signed in can sign out. The auth pages (`ui/auth`, copied from
+  `feature_lib`'s app) are routes pushed over the shell, never in its
+  place (`AppAuthNavigator.openHome` pops back to it), so the sound, the
+  song and the devices stay as they were.
+- **Planned features** (progress online, friends, the score library, song
+  writing, the song generator) are designed in `docs/online_features.md`: read
+  it before building one, and change it when the design changes. Only their
+  contracts exist (`PracticeHistoryRepository`, `ProgressSyncRepository`,
+  `FriendsRepository`, `ScoreLibraryRepository`, `WrittenSongRepository`,
+  `SongGeneratorRepository`), with no implementation yet. All work on this
+  computer first, never on the notes' path; a server error is an
+  `OnlineFailure` with a reason.
 - **Settings** (`ui/settings`): what applies whatever is played and is kept
   between runs is one `SettingsEntity`, saved whole with `shared_preferences`
   by `SettingsRepository`. `SettingsStore` has a sealed state (`initial`,
@@ -256,11 +280,16 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   must follow (the sheet's naming) is passed on by `ShellController`. The
   theme (system, light, dark) and the language (system, English,
   Português) are settings too, applied by `AppWidget` above every route,
-  so `SettingsStore` is the one store registered in `AppDependencies` (a
-  lazy singleton) and `ShellRoute` takes it from there. The
+  so `SettingsStore` is registered in `AppDependencies` (a
+  lazy singleton) and `ShellRoute` takes it from there. The only other stores
+  there are `SoundStore` and `SoundPresetsStore`, which the splash fills. The
   dialog (`SettingsDialogComponent`, scrolling) shows the output
   (`SettingsOutputComponent`, from `AudioOutputStore`: it is a device, not a
   saved setting) and one component per settings state.
+- **Splash** (`ui/splash`, the first route): greets by the time of day
+  (`DayPartEnum`) while the settings and the sound load (`SplashController`,
+  1.2 s at least), then goes to the shell, also when the sound fails, whose
+  screen shows it.
 - **Note naming is global**: letters (C D E) or do re mi, a setting
   (`SettingsEntity.naming`, `ShellController.setNaming`). It applies to every note
   shown: the keys, the violin's strings, the notes held, the tuner, the MIDI shortcut's key and the
@@ -279,8 +308,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   SoundFont or synth sound, its controls; `SoundController`), `input` (the computer
   keyboard map, the pedal and held-notes display), `instrument_view` (what is drawn
   under the song: `InstrumentViewComponent`, today `PianoKeyboardWidget`), `devices`
-  (MIDI input and audio output), `metronome`, `play_along`, `midi_shortcuts` and
-  `sound_presets`. `ShellController` orchestrates the others through child
+  (MIDI input and audio output), `metronome`, `play_along`, `midi_shortcuts`,
+  `sound_presets`, `scoring`, `levels` and `splash`. `ShellController` orchestrates the others through child
   controllers, as music_transcriber's `ProjectsController` does with
   `server_status`: a note from any input (`ShellController.play`) sounds
   (`SoundController.perform`, nothing while no sound is ready), lights up
@@ -335,11 +364,11 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   of its own (`PlayAlongClockComponent`) whichever song view shows. Without a song, the space above the instrument view shows
   how the sound is doing (loading, a failure) and the notes played, with a hint per
   input that is on.
-- The screen (`ShellPage`): a song bar on top (recent songs, open, then
+- The screen (`ShellPage`): a song bar on top (recent songs, open, levels, then
   the song's controls, `PlayAlongTransportComponent`, and the view, metronome,
   settings and practice buttons), the song view and instrument view in the middle,
   a status bar at the bottom (the MIDI input, the notes held, the pedal while down,
-  the sound, which opens the practice panel, and the output, which opens the
+  the sound, which opens the practice panel's Sound tab, and the output, which opens the
   settings). The **settings dialog** (`SettingsDialogComponent`) holds what applies
   whatever is played: the output device and the settings (note naming). Two side panels hold the rest, split
   by the terms above. The **playback panel** on the left
@@ -355,21 +384,24 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   does, pitch bend upright beside them, and a button that sounds a chord on that
   channel while held (`SoundController.preview`). The **practice panel** on the right
   (`ShellStore.practicePanelOpen`, kept with the layout as
-  `ScreenViewEntity.practicePanelOpen`), one `ShellPanelSectionComponent`
-  per concern: input (the microphone on or off kept between runs,
+  `ScreenViewEntity.practicePanelOpen`) has three tabs, so that nothing is
+  far down (`ShellStore.practiceTab`, `PracticeTabEnum`), each made of
+  `ShellPanelSectionComponent`s. **Song** (`PracticeSongComponent`): how to
+  practise first (waiting or live, accompaniment and, while waiting,
+  restarting on mistakes: `PlayAlongPracticeComponent`; live, the score),
+  then your parts (ticked in their colors, `PracticeInstrumentListComponent`,
+  the hands under the first two-staff one, `PlayAlongHandsComponent`), then
+  the attempts saved; in a level, the level and its score in place of the
+  first two; without a song, buttons to the levels and to pick one. **Input** (the microphone on or off kept between runs,
   `SettingsEntity.microphone`, listening again at start; with it on, a tuner above it, the note heard,
   its frequency and cents off, `MicrophoneTunerComponent` over
   `MicrophoneTunerStore`, apart so only it redraws; under it a bar of every note
   sounding, the microphone's, the primary first, and the keys held, each as
   wide as its share of their strengths (`HeardPitchEntity.strength`), always
   drawn, empty in silence, so the card keeps its size; and which microphone,
-  `MicrophoneInputStore.selected`), sound (the player's: with a song open, the
-  selected instrument's or a custom one, `SoundStore.matching`), with a song open
-  your parts (ticked in
-  their colors, `PracticeInstrumentListComponent`, the hands under the first
-  two-staff one, `PlayAlongHandsComponent`) and options (waiting or live,
-  accompaniment and, while waiting, restarting on mistakes:
-  `PlayAlongPracticeComponent`). How things are shown is neither: two panels
+  `MicrophoneInputStore.selected`). **Sound** (the player's: with a song open, the
+  selected instrument's or a custom one, `SoundStore.matching`, and the preset
+  it is based on, `SoundPresetBaseComponent`). How things are shown is neither: two panels
   under the song bar, opened from it as the metronome's is, each one row. The
   **view panel** (`ShellStore.viewPanelOpen`): the song view, only with a
   song open, and the virtual instrument (`ShellViewsComponent`), and the
@@ -386,8 +418,11 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   screen is grouped by instrument: a new input, sound or view adds its own section
   or item. The panel scrolls a `Column`, not a lazy list: a lazy list moves its
   offset as sections are measured, which shuts any menu open in it.
-- Colors: Flutter's default `ThemeData()`, light or dark as the system is; no seed
-  color. The sheet keeps `sheet_music`'s black paper (shared with music_transcriber).
+- Colors: Flutter's default `ThemeData()`, light or dark as the system is or
+  as chosen in the settings; no seed color. The sheet follows the theme
+  (`ScoreColors.of(..., followTheme: true)`): pitch black in the dark one,
+  white paper and black notes in the light one (music_transcriber keeps
+  `sheet_music`'s black paper).
 - Play-along: `PlayAlongRepositoryImpl` holds the waiting rules (pure, unit-tested);
   `PlayAlongStepModel` turns a score into steps. The cursor moves every frame, so it
   lives in `PlayAlongCursorStore` (the sheet's `ScorePlayhead`), driven by a `Ticker` in
@@ -419,7 +454,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   start. The sheet marks the
   two notes (`ScoreMarkerEntity`, in the sheet scheme's `onSurface` and `error`).
 - Live practice (`PlayAlongViewStore.mode`, `PracticeModeEnum.live`): the cursor
-  waits on the first note, then runs in tempo; a note struck within 0.2 s of
+  waits on the first note, then runs in tempo; a note struck within the
+  precision's window (`PrecisionEntity`, 0.2 s unless a level says otherwise) of
   when one of the step's starts (in quarter notes at the tempo and speed) is in
   time, one gone by unplayed is missed (drawn in the error color in the falling
   notes), any other is wrong (held red on the keyboard), counted in
@@ -427,6 +463,25 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   The rules are `PlayAlongRepository.startLive`, `strike`, `pass` and
   `upcoming` (pure, unit-tested); a loop comes round waiting on its first note
   again, the count starting over. Not kept with the song's place.
+- The score (`LiveScoreEntity.score`, 0 to 100, live only): each note struck
+  earns full credit within the precision's `tolerance`, fading to none at its
+  window (0.1 s more); the credits over the notes gone by, each wrong note
+  adding half a note to them. Only when notes start counts, not how long they
+  are held. At the song's end it is shown under the song bar
+  (`ui/scoring`, `ScoringResultComponent`, `PlayAlongStoreReadyState.result`)
+  and kept only when the player saves it (`ScoreAttemptRepository`, per song
+  path, with `shared_preferences`), which needs a run from the first note to
+  the last at full speed (`canSaveResult`). The attempt holds the numbers, not
+  the notes.
+- Levels (`ui/levels`, a dialog with a tile per level): 52 songs from beginner to
+  professional, in `app_assets`'s `assets/levels/levels.json` (title,
+  composer, tier, tolerance, file), each with its own tolerance (`LevelEntity`,
+  0.15 s down to 0.08 s, wider for rubato). A level is always live, with both
+  hands, at full speed and with no loop. Its stars (50, 75 and 100) come from the best
+  attempt saved (`LevelProgressEntity`); none is locked. Opened by
+  `SongRepository.loadLevel` under the path `level:<id>`: it isn't a recent
+  song and keeps no place. Adding one is a file and an entry in
+  `levels.json`; the level repository's test opens them all.
 - The blank sheet (`ui/blank_sheet`): without a song, the notes played can
   show on a blank sheet instead of rising, or on both, the sheet above the
   rising notes (`ScreenViewEntity.freePlayView`, `FreePlayViewEnum`, "Notes
@@ -511,7 +566,12 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   saved by name with `shared_preferences`; `SoundController.applyPreset` sets every
   control. The current settings can be saved into any of them: a built-in one is
   then kept edited (`editBuiltIn`, marked "(edited)") until restored
-  (`restoreBuiltIn`); the last four used are offered first (`used`, `recent`). Reverb and resonance reach 200% (`SoundControlEnum.max`): past 100% the reverb
+  (`restoreBuiltIn`); the last four used are offered first (`used`, `recent`).
+  The player's own sound, its controls, the preset they came from and whether
+  it matches the instrument are kept between runs (`SoundChoiceRepository`,
+  written 400 ms after the last change and by `ShellController.keepBeforeExit`);
+  a song's other instruments' are not. The sound tab names that preset, with "(edited)"
+  while the controls differ from it (`SoundPresetEntity.matches`). Reverb and resonance reach 200% (`SoundControlEnum.max`): past 100% the reverb
   is all wet in a larger room, the resonance goes on to the filter's limit; a knob's
   whole turn covers a control's whole range. A key let go fades over the
   SoundFont's own release for that key (`music_synth`'s `KeySampleEntity.release`,
@@ -617,10 +677,8 @@ new one:
 
 | Package | Holds |
 | --- | --- |
-| `error_handler_with_result` | `Result<T>`, `Failure` hierarchy |
-| `custom_go_router` | typed routes |
 | `app_l10n` | strings (`intl_en.arb`, `intl_pt.arb`), `context.l10n` |
-| `app_assets` | bundled assets (none today: the SoundFont is chosen at run time) |
+| `app_assets` | bundled assets: the levels' songs (`AppAssetsLevels`); no SoundFont, it is chosen at run time |
 | `app_design_system` | design-system widgets (not copied yet) |
 
 Shared with the other music apps from `../music_lib` (its own repository and
@@ -634,12 +692,17 @@ CLAUDE.md), as a path dependency:
 | `media_file_picker` | the previews in the file dialog (`MediaFilePickerPlugin`) |
 | `pitch_detection` | the pitch of PCM16 audio, its name and MIDI number, notes from it (`PitchNoteTracker`) |
 
+From `../feature_lib`, by path: `feature_auth` (the sign-in pages, their
+logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
+
 - Change these in `../music_lib`, following its CLAUDE.md (move, don't copy; add
   rather than change). After changing an API, run `flutter analyze` and the tests in
   music_lib and in every app that depends on it (music_transcriber uses
   `music_synth`, violin_app `pitch_detection`).
-- `feature_file_picker` and `feature_custom_file_picker` come the same way from
-  `../feature_support_lib`.
+- `error_handler_with_result` (`Result<T>`, the `Failure` hierarchy),
+  `custom_go_router` (typed routes), `feature_file_picker` and
+  `feature_custom_file_picker` come the same way from `../feature_support_lib`;
+  change them there.
 - What stays here: the live player (`SoloudKeysDatasource`: voices, sustain,
   effects, latency) and the microphone capture (`record`). `music_synth`'s
   `PcmPlayer` renders ~120 ms ahead and only on Linux, too late for a key press.

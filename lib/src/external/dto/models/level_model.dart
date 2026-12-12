@@ -1,0 +1,19 @@
+import '../../../domain/dto/entities/levels/level_entity.dart';
+import '../../../domain/dto/entities/levels/level_tier_enum.dart';
+
+class LevelModel {
+  const LevelModel._();
+
+  static LevelEntity fromJson(
+    Map<String, dynamic> json, {
+    required int number,
+  }) => LevelEntity(
+    id: json['id'] as String,
+    number: number,
+    title: json['title'] as String,
+    composer: json['composer'] as String,
+    tier: LevelTierEnum.values.byName(json['tier'] as String),
+    tolerance: (json['tolerance'] as num).toDouble(),
+    file: json['file'] as String,
+  );
+}

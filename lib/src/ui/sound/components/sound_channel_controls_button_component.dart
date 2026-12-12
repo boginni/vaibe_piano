@@ -6,6 +6,7 @@ import '../../../domain/dto/entities/sound_presets/built_in_sound_preset_enum.da
 import '../../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import 'sound_controls_component.dart';
+import 'sound_preset_base_component.dart';
 import '../controllers/sound_store.dart';
 import '../../sound_presets/components/sound_presets_component.dart';
 import '../../sound_presets/controllers/sound_presets_store.dart';
@@ -70,6 +71,11 @@ class SoundChannelControlsButtonComponent extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 12,
                     children: [
+                      SoundPresetBaseComponent(
+                        soundStore: soundStore,
+                        presetsStore: presetsStore,
+                        channel: channel,
+                      ),
                       SoundControlsComponent(
                         controls: ready?.controls ?? const {},
                         pitchBend: ready?.pitchBend ?? 0,
@@ -79,7 +85,7 @@ class SoundChannelControlsButtonComponent extends StatelessWidget {
                       SoundPresetsComponent(
                         presets: presetsStore.value,
                         recent: presetsStore.recent,
-                        name: presetsStore.name,
+                        nameField: presetsStore.name,
                         onApply: onApplyPreset,
                         onOverwrite: onOverwritePreset,
                         onRestore: onRestorePreset,

@@ -1,4 +1,14 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/account/account_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/levels/level_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/levels/level_progress_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/levels/level_tier_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/scoring/score_attempt_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_choice_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/level_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/score_attempt_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/sound_choice_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/account_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/blank_sheet/played_session_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/session_export_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_place_entity.dart';
@@ -224,6 +234,15 @@ class FakeSongRepository implements SongRepository {
     return song!;
   }
 
+  final List<LevelEntity> levels = [];
+
+  @override
+  Future<Result<SongEntity>> loadLevel(LevelEntity level) async {
+    levels.add(level);
+    open = false;
+    return song!;
+  }
+
   @override
   Future<Result<List<RecentSongEntity>>> recent() async =>
       Result.success(recentSongs);
@@ -292,9 +311,9 @@ class FakePlayAlongRepository implements PlayAlongRepository {
   }
 
   @override
-  bool strike(int note, {required double at, required double window}) {
+  double? strike(int note, {required double at, required double window}) {
     played.add(note);
-    return false;
+    return null;
   }
 
   @override
@@ -571,5 +590,99 @@ class FakeSessionExportRepository implements SessionExportRepository {
   Future<Result<void>> openFolder() async {
     opened++;
     return const Result.success(null);
+  }
+}
+
+class FakeAccountRepository implements AccountRepository {
+  AccountEntity account = const AccountEntity(id: 'guest-1', isGuest: true);
+  void Function(AccountEntity account)? onAccount;
+  int signOuts = 0;
+
+  @override
+  Future<Result<AccountEntity>> start() async => Result.success(account);
+
+  @override
+  void watch(void Function(AccountEntity account) onAccount) =>
+      this.onAccount = onAccount;
+
+  @override
+  void stopWatching() => onAccount = null;
+
+  @override
+  Future<Result<AccountEntity>> signOut() async {
+    signOuts++;
+    return Result.success(
+      account = const AccountEntity(id: 'guest-2', isGuest: true),
+    );
+  }
+}
+
+class FakeSoundChoiceRepository implements SoundChoiceRepository {
+  SoundChoiceEntity? kept;
+  int flushes = 0;
+
+  @override
+  Future<Result<SoundChoiceEntity?>> read() async => Result.success(kept);
+
+  @override
+  Future<Result<void>> save(SoundChoiceEntity choice) async {
+    kept = choice;
+    return const Result.success();
+  }
+
+  @override
+  Future<Result<void>> flush() async {
+    flushes++;
+    return const Result.success();
+  }
+}
+
+class FakeScoreAttemptRepository implements ScoreAttemptRepository {
+  final Map<String, List<ScoreAttemptEntity>> attempts = {};
+
+  @override
+  Future<Result<List<ScoreAttemptEntity>>> list(String path) async =>
+      Result.success([...?attempts[path]]);
+
+  @override
+  Future<Result<void>> save(String path, ScoreAttemptEntity attempt) async {
+    attempts[path] = [attempt, ...?attempts[path]];
+    return const Result.success();
+  }
+
+  @override
+  Future<Result<void>> delete(String path, ScoreAttemptEntity attempt) async {
+    attempts[path]?.remove(attempt);
+    return const Result.success();
+  }
+}
+
+class FakeLevelRepository implements LevelRepository {
+  FakeLevelRepository([this.attempts]);
+
+  static const level = LevelEntity(
+    id: 'fixture',
+    number: 1,
+    title: 'Level song',
+    composer: 'Traditional',
+    tier: LevelTierEnum.beginner,
+    tolerance: 0.15,
+    file: 'fixture.musicxml',
+  );
+
+  final FakeScoreAttemptRepository? attempts;
+
+  @override
+  Future<Result<List<LevelProgressEntity>>> list() async {
+    final saved = attempts?.attempts[level.path] ?? const [];
+    return Result.success([
+      LevelProgressEntity(
+        level: level,
+        best: saved.isEmpty
+            ? null
+            : saved.map((a) => a.score).reduce((a, b) => a > b ? a : b),
+        attempts: saved.length,
+      ),
+    ]);
   }
 }

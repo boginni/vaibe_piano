@@ -1,14 +1,18 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/blank_sheet/played_note_entity.dart';
 import '../../../domain/dto/entities/blank_sheet/played_session_entity.dart';
 import '../../../domain/repositories/session_export_repository.dart';
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
+import '../../../domain/dto/entities/levels/level_entity.dart';
 import '../../../domain/dto/entities/play_along/live_score_entity.dart';
 import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
+import '../../../domain/dto/entities/play_along/precision_entity.dart';
+import '../../../domain/dto/entities/scoring/score_attempt_entity.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../../domain/dto/entities/play_along/fingering_request_mode_enum.dart';
 import '../../../domain/dto/entities/play_along/fingering_paste_entity.dart';
@@ -154,6 +158,10 @@ class PlayAlongController {
   void setSpeed(double speed) {
     _updateView((s) => s.copyWith(speed: speed));
     cursor.update(speed: speed);
+    final state = store.state;
+    if (state is PlayAlongStoreReadyState) {
+      store.state = state.copyWith(live: state.live.at(speed));
+    }
   }
 
   int? get bpm => switch (store.state) {
@@ -191,12 +199,23 @@ class PlayAlongController {
     await _showRecent();
   }
 
-  Future<void> load(String path) async {
+  Future<void> load(String path) =>
+      _open(path, () => songRepository.load(path));
+
+  // A level is played live, both hands at its own speed, from the start.
+  Future<void> openLevel(LevelEntity level) =>
+      _open(level.path, () => songRepository.loadLevel(level), level: level);
+
+  Future<void> _open(
+    String path,
+    Future<Result<SongEntity>> Function() read, {
+    LevelEntity? level,
+  }) async {
     await keepPlace();
     stop();
     store.state = PlayAlongStoreState.loading();
 
-    final result = await songRepository.load(path);
+    final result = await read();
     await _showRecent();
     if (result.isFailure) {
       store.state = PlayAlongStoreState.failure(result.failure);
@@ -205,8 +224,17 @@ class PlayAlongController {
 
     final fingered = await fingeringRepository.apply(path, result.success);
     final song = fingered.isFailure ? result.success : fingered.success;
-    final placed = await songPlaceRepository.read(path);
+    final placed = level == null
+        ? await songPlaceRepository.read(path)
+        : const Result<SongPlaceEntity?>.success(null);
     final place = placed.isFailure ? null : placed.success;
+    if (level != null) {
+      viewStore.state = viewStore.state.copyWith(
+        hands: PlayAlongHandsEnum.both,
+        speed: 1,
+        hiddenHands: const {},
+      );
+    }
     if (place != null) {
       viewStore.state = viewStore.state.copyWith(
         hands: place.hands,
@@ -241,6 +269,7 @@ class PlayAlongController {
         song,
         parts: {for (final i in song.instruments) i.part},
       ),
+      level: level,
     ) as PlayAlongStoreReadyState;
     store.state = place == null
         ? ready
@@ -261,7 +290,7 @@ class PlayAlongController {
 
   Future<void> keepPlace() async {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreReadyState || state.level != null) {
       return;
     }
     final place = _place(state);
@@ -295,6 +324,9 @@ class PlayAlongController {
   );
 
   void _keepWhenMoved(PlayAlongStoreReadyState state) {
+    if (state.level != null) {
+      return;
+    }
     final saved = state.savedPlace;
     final place = _place(state);
     final beats = state.song.score.beatsPerBar;
@@ -386,7 +418,12 @@ class PlayAlongController {
       store.state = state.copyWith(
         step: first,
         wrongNotes: const {},
-        live: const LiveScoreEntity(),
+        live: LiveScoreEntity(
+          from: at,
+          whole: state.loopEnd == null && _startsSong(state, at),
+          speed: viewStore.state.speed,
+        ),
+        result: null,
       );
       cursor.update(
         timing: state.song.timing,
@@ -397,7 +434,7 @@ class PlayAlongController {
       );
       return;
     }
-    store.state = state.copyWith(step: null);
+    store.state = state.copyWith(step: null, result: null);
     cursor.update(
       timing: state.song.timing,
       quarters: quarters,
@@ -696,26 +733,84 @@ class PlayAlongController {
     }
   }
 
-  bool get _live => viewStore.state.mode == PracticeModeEnum.live;
+  bool get _live =>
+      viewStore.state.mode == PracticeModeEnum.live || _level != null;
 
-  static const _inTime = 0.2;
+  LevelEntity? get _level => switch (store.state) {
+    PlayAlongStoreReadyState(:final level) => level,
+    _ => null,
+  };
 
-  double _window() {
-    final timing = cursor.timing;
-    return timing == null ? 0 : _inTime * timing.bpm / 60 * cursor.speed;
+  PrecisionEntity get _precision => switch (_level) {
+    final level? => PrecisionEntity(tolerance: level.tolerance),
+    null => const PrecisionEntity(),
+  };
+
+  // Quarter notes a second, as fast as the cursor runs.
+  double get _pace => (cursor.timing?.bpm ?? 0) / 60 * cursor.speed;
+
+  double _window() => _precision.window * _pace;
+
+  bool _startsSong(PlayAlongStoreReadyState state, double at) {
+    final hands = viewStore.state.hands;
+    return !state.notes.any(
+      (n) =>
+          n.start < at - 1e-6 &&
+          state.parts.contains(n.part) &&
+          (hands != PlayAlongHandsEnum.right || n.right) &&
+          (hands != PlayAlongHandsEnum.left || n.left),
+    );
+  }
+
+  // The run is over: what was left unplayed is missed, and it is scored.
+  ScoreAttemptEntity? _finish() {
+    _judgePassed(double.infinity);
+    final state = store.state;
+    if (state is! PlayAlongStoreReadyState || state.live.judged == 0) {
+      return null;
+    }
+    final live = state.live;
+    final beats = state.song.score.beatsPerBar;
+    return ScoreAttemptEntity(
+      playedAt: DateTime.now(),
+      score: live.score,
+      inTime: live.inTime,
+      missed: live.missed.length,
+      wrong: live.wrong,
+      speed: live.speed,
+      hands: viewStore.state.hands,
+      firstBar: (live.from / beats + 1e-6).floor() + 1,
+      lastBar: math.max(1, (_stop(state, live.from) / beats - 1e-6).ceil()),
+      whole: live.whole,
+    );
+  }
+
+  void dismissResult() {
+    final state = store.state;
+    if (state is PlayAlongStoreReadyState) {
+      store.state = state.copyWith(result: null);
+    }
   }
 
   void _strike(PlayAlongStoreReadyState state, int note) {
-    final inTime = playAlongRepository.strike(
+    final off = playAlongRepository.strike(
       note,
       at: cursor.quarters,
       window: _window(),
     );
-    if (inTime && !cursor.moving) {
+    final inTime = off != null;
+    final running = cursor.moving;
+    if (inTime && !running) {
       cursor.update(until: _stop(state, cursor.quarters));
     }
+    final pace = _pace;
     store.state = state.copyWith(
-      live: inTime ? state.live.hit() : state.live.mistake(),
+      live: inTime
+          ? state.live.hit(_precision.credit(pace == 0 ? 0 : off / pace))
+          : running
+          ? state.live.mistake()
+          : null,
+      result: inTime ? null : state.result,
       wrongNotes: inTime ? null : {...state.wrongNotes, note},
       step: playAlongRepository.upcoming(),
     );
@@ -852,6 +947,7 @@ class PlayAlongController {
     if (to < _stop(state, from)) {
       return events;
     }
+    final result = _live && !state.listening ? _finish() : null;
     if (state.listening) {
       events.addAll(_releaseHeard());
       if (state.loopEnd == null) {
@@ -860,6 +956,10 @@ class PlayAlongController {
       startFrom(state.from);
     } else if (state.loopEnd != null && (_live || state.step == null)) {
       startFrom(state.from);
+    }
+    if (store.state case final PlayAlongStoreReadyState ready
+        when result != null) {
+      store.state = ready.copyWith(result: result);
     }
     return events;
   }

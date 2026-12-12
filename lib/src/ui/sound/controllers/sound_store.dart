@@ -54,12 +54,18 @@ sealed class SoundStoreState {
     required List<SoundEntity> sounds,
     required SoundEntity sound,
     List<String> soundFonts = const [],
+    Map<SoundControlEnum, double>? controls,
+    String? preset,
     Failure? failure,
   }) {
     return SoundStoreReadyState(
       sounds: sounds,
       soundFonts: soundFonts,
-      channels: {SynthChannelEntity.input: SoundChannelState.initial(sound)},
+      channels: {
+        SynthChannelEntity.input: SoundChannelState.initial(
+          sound,
+        ).copyWith(controls: controls, preset: preset),
+      },
       failure: failure,
     );
   }
@@ -155,6 +161,7 @@ final class SoundChannelState {
     required this.pitchBend,
     this.instrument,
     this.muted = false,
+    this.preset,
   });
 
   factory SoundChannelState.initial(
@@ -181,6 +188,9 @@ final class SoundChannelState {
 
   final bool muted;
 
+  // The preset the controls started from, by its id.
+  final String? preset;
+
   SoundEntity get current => loadingSound ?? sound;
 
   SoundChannelState after(MidiEvent event) => switch (event) {
@@ -200,6 +210,7 @@ final class SoundChannelState {
     Map<SoundControlEnum, double>? controls,
     double? pitchBend,
     bool? muted,
+    Object? preset = _unchanged,
   }) {
     return SoundChannelState(
       sound: sound ?? this.sound,
@@ -210,6 +221,7 @@ final class SoundChannelState {
       pitchBend: pitchBend ?? this.pitchBend,
       instrument: instrument,
       muted: muted ?? this.muted,
+      preset: identical(preset, _unchanged) ? this.preset : preset as String?,
     );
   }
 }

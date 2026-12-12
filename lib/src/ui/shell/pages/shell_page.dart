@@ -1,3 +1,12 @@
+import 'package:custom_go_router/custom_go_router.dart';
+
+import '../../account/components/account_failure_component.dart';
+import '../../account/components/account_loading_component.dart';
+import '../../account/components/account_ready_component.dart';
+import '../../account/controllers/account_store.dart';
+import '../../auth/routes/sign_in_route.dart';
+import '../../auth/routes/sign_up_route.dart';
+
 import 'dart:async';
 
 import 'dart:ui' show AppExitResponse;
@@ -33,7 +42,12 @@ import '../components/shell_song_bar_component.dart';
 import '../../song_view/components/song_view_component.dart';
 import '../../sound/components/sound_channel_controls_button_component.dart';
 import '../../sound/components/sound_channel_menu_component.dart';
+import '../../levels/components/levels_dialog_component.dart';
+import '../../practice/components/practice_no_song_component.dart';
+import '../../practice/components/practice_song_component.dart';
 import '../../practice/components/practice_sound_section_component.dart';
+import '../../scoring/components/scoring_result_component.dart';
+import '../../sound/components/sound_preset_base_component.dart';
 import '../components/shell_status_bar_component.dart';
 import '../components/shell_status_component.dart';
 import '../components/shell_view_panel_component.dart';
@@ -62,7 +76,7 @@ class _ShellPageState extends State<ShellPage> {
     super.initState();
     lifecycle = AppLifecycleListener(
       onExitRequested: () async {
-        await controller.playAlongController.keepPlace();
+        await controller.keepBeforeExit();
         return AppExitResponse.exit;
       },
     );
@@ -155,22 +169,60 @@ class _ShellPageState extends State<ShellPage> {
         sound.applyPreset(channel, preset);
         unawaited(presets.used(preset));
       },
-      onOverwritePreset: (preset) =>
-          presets.overwrite(preset, sound.controls(channel)),
+      onOverwritePreset: (preset) => sound.overwritePreset(channel, preset),
       onRestorePreset: presets.restore,
       onStartNaming: presets.startNaming,
-      onSavePreset: () => presets.save(sound.controls(channel)),
+      onSavePreset: () => sound.savePreset(channel),
       onDeletePreset: presets.delete,
     );
   }
 
+  Future<void> openLevels() => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => LevelsDialogComponent(
+      store: controller.levelsController.store,
+      onOpen: (level) {
+        Navigator.of(dialogContext).pop();
+        unawaited(controller.openLevel(level));
+      },
+    ),
+  );
+
   Future<void> openSettings() {
     final outputs = controller.audioOutputController.store;
     final settings = controller.settingsController;
+    final account = controller.accountController;
     return showDialog<void>(
       context: context,
-      builder: (context) => SettingsDialogComponent(
+      builder: (dialogContext) => SettingsDialogComponent(
         children: [
+          ValueListenableBuilder(
+            valueListenable: account.store,
+            builder: (context, state, child) => switch (state) {
+              AccountStoreInitialState() => const SizedBox.shrink(),
+              AccountStoreLoadingState() => const AccountLoadingComponent(),
+              AccountStoreFailureState(:final failure) =>
+                AccountFailureComponent(failure: failure),
+              AccountStoreReadyState(account: final signedIn) =>
+                AccountReadyComponent(
+                  account: signedIn,
+                  onSignIn: () {
+                    Navigator.of(dialogContext).pop();
+                    unawaited(this.context.pushRoute(SignInRoute()));
+                  },
+                  onCreateAccount: () {
+                    Navigator.of(dialogContext).pop();
+                    unawaited(
+                      this.context.pushRoute(
+                        SignUpRoute(isUpgradingGuest: signedIn.isGuest),
+                      ),
+                    );
+                  },
+                  onSignOut: account.signOut,
+                ),
+            },
+          ),
+          const Divider(),
           ListenableBuilder(
             listenable: outputs,
             builder: (context, child) => SettingsOutputComponent(
@@ -284,6 +336,7 @@ class _ShellPageState extends State<ShellPage> {
                               metronomeStore: metronome.store,
                               onOpenSong: () =>
                                   controller.openSong(label: l10n.scores),
+                              onOpenLevels: openLevels,
                               onTogglePlaybackPanel:
                                   controller.togglePlaybackPanel,
                               onListen: controller.toggleListening,
@@ -341,6 +394,13 @@ class _ShellPageState extends State<ShellPage> {
                               onBeatsPerBarChanged: metronome.setBeatsPerBar,
                               onTickSoundChanged: metronome.setTickSound,
                               onVolumeChanged: metronome.setVolume,
+                            ),
+                            ScoringResultComponent(
+                              songStore: playAlong.store,
+                              store: controller.scoringController.store,
+                              onSave: controller.saveResult,
+                              onAgain: playAlong.startOver,
+                              onDismiss: playAlong.dismissResult,
                             ),
                             Expanded(
                               child: ListenableBuilder(
@@ -439,6 +499,8 @@ class _ShellPageState extends State<ShellPage> {
                         listenable: shell,
                         builder: (context, child) => PracticePanelComponent(
                           open: shell.practicePanelOpen,
+                          tab: shell.practiceTab,
+                          onTab: controller.showPracticeTab,
                           onClose: controller.togglePracticePanel,
                           input: PracticeInputSectionComponent(
                             noteNames: noteNames,
@@ -470,17 +532,33 @@ class _ShellPageState extends State<ShellPage> {
                               SynthChannelEntity.input,
                               l10n.sound,
                             ),
+                            preset: SoundPresetBaseComponent(
+                              soundStore: sound.store,
+                              presetsStore: sound.soundPresetsController.store,
+                              channel: SynthChannelEntity.input,
+                            ),
                           ),
-                          parts: PracticeYourPartsComponent(
+                          practice: PracticeSongComponent(
                             songStore: playAlong.store,
                             sheetStore: playAlong.viewStore,
-                            soundStore: sound.store,
-                            onTogglePart:
-                                controller.practiceController.togglePart,
-                            onHands: playAlong.setHands,
+                            scoringStore: controller.scoringController.store,
+                            parts: PracticeYourPartsComponent(
+                              songStore: playAlong.store,
+                              sheetStore: playAlong.viewStore,
+                              soundStore: sound.store,
+                              onTogglePart:
+                                  controller.practiceController.togglePart,
+                              onHands: playAlong.setHands,
+                            ),
+                            noSong: PracticeNoSongComponent(
+                              onOpenSong: () =>
+                                  controller.openSong(label: l10n.scores),
+                              onOpenLevels: openLevels,
+                            ),
                             onAccompaniment: playAlong.setAccompaniment,
                             onRestartOnMistakes: playAlong.setRestartOnMistakes,
                             onMode: playAlong.setPracticeMode,
+                            onDeleteAttempt: controller.deleteAttempt,
                           ),
                         ),
                       ),
@@ -499,7 +577,7 @@ class _ShellPageState extends State<ShellPage> {
                   sheetStore: playAlong.viewStore,
                   onConnect: midiInput.connect,
                   onDisconnect: midiInput.disconnect,
-                  onOpenPracticePanel: controller.togglePracticePanel,
+                  onOpenSound: controller.toggleSoundTab,
                   onOpenSettings: openSettings,
                 ),
               ],

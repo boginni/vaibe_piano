@@ -93,7 +93,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   }
 
   @override
-  bool strike(int note, {required double at, required double window}) {
+  double? strike(int note, {required double at, required double window}) {
     for (var i = _passed; i < _steps.length; i++) {
       final step = _steps[i];
       if (step.quarters > at + window) {
@@ -103,10 +103,10 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       if (step.quarters >= at - window &&
           step.notes.contains(note) &&
           _judged.add(key)) {
-        return true;
+        return at - step.quarters;
       }
     }
-    return false;
+    return null;
   }
 
   @override

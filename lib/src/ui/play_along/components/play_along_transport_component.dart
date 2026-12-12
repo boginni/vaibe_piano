@@ -11,6 +11,7 @@ class PlayAlongTransportComponent extends StatelessWidget {
     super.key,
     required this.song,
     required this.showTitle,
+    required this.showLoop,
     required this.finished,
     required this.listening,
     required this.metronomeFollows,
@@ -28,6 +29,7 @@ class PlayAlongTransportComponent extends StatelessWidget {
 
   final SongEntity song;
   final bool showTitle;
+  final bool showLoop;
   final bool finished;
   final bool listening;
   final bool metronomeFollows;
@@ -79,16 +81,18 @@ class PlayAlongTransportComponent extends StatelessWidget {
                   selected: metronomeFollows,
                   onSelected: (_) => onMetronome(),
                 ),
-                const SizedBox(width: 12),
-                PlayAlongLoopComponent(
-                  loopStart: loopStart,
-                  loopEnd: loopEnd,
-                  beatsPerBar: song.score.beatsPerBar,
-                  onStart: onLoopStart,
-                  onEnd: onLoopEnd,
-                  onClear: onClearLoop,
-                  onExport: onExport,
-                ),
+                if (showLoop) ...[
+                  const SizedBox(width: 12),
+                  PlayAlongLoopComponent(
+                    loopStart: loopStart,
+                    loopEnd: loopEnd,
+                    beatsPerBar: song.score.beatsPerBar,
+                    onStart: onLoopStart,
+                    onEnd: onLoopEnd,
+                    onClear: onClearLoop,
+                    onExport: onExport,
+                  ),
+                ],
               ],
             ),
           ),

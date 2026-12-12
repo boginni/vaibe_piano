@@ -29,6 +29,12 @@ import '../../sound/controllers/sound_store.dart';
 import '../../play_along/controllers/play_along_controller.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../../practice/controllers/practice_controller.dart';
+import '../../practice/controllers/practice_tab_enum.dart';
+import '../../levels/controllers/levels_controller.dart';
+import '../../scoring/controllers/scoring_controller.dart';
+import '../../../domain/dto/entities/levels/level_entity.dart';
+import '../../../domain/dto/entities/scoring/score_attempt_entity.dart';
+import '../../account/controllers/account_controller.dart';
 import '../../settings/controllers/settings_controller.dart';
 import '../../instrument_view/piano/controllers/piano_store.dart';
 import '../../instrument_view/violin/controllers/violin_store.dart';
@@ -56,6 +62,9 @@ class ShellController {
     required this.midiShortcutsController,
     required this.practiceController,
     required this.settingsController,
+    required this.accountController,
+    required this.levelsController,
+    required this.scoringController,
     required this.blankSheetController,
     required this.previewPlayer,
   });
@@ -78,6 +87,9 @@ class ShellController {
   final MidiShortcutsController midiShortcutsController;
   final PracticeController practiceController;
   final SettingsController settingsController;
+  final AccountController accountController;
+  final LevelsController levelsController;
+  final ScoringController scoringController;
   final BlankSheetController blankSheetController;
   final MediaPlayerController previewPlayer;
 
@@ -86,6 +98,9 @@ class ShellController {
     required List<String> solfegeNames,
   }) async {
     noteTrailStore.clock.start();
+    // The account never holds up playing.
+    unawaited(accountController.init());
+    unawaited(levelsController.init());
     await Future.wait([
       _initSound(),
       _connectInput(),
@@ -97,21 +112,32 @@ class ShellController {
       _loadView(),
       _initSettings(),
     ]);
-    await _useSongInstruments();
+    await _followSongOpen(keepSound: true);
     _openBlankSheet();
     if (settingsController.settings.microphone) {
       await _listen(true);
     }
   }
 
-  Future<void> _useSongInstruments() async {
+  // What follows the song open: the instruments' sounds and its scores.
+  Future<void> _followSongOpen({bool keepSound = false}) async {
+    await Future.wait([
+      _useSongInstruments(keepSound: keepSound),
+      scoringController.open(switch (playAlongController.store.state) {
+        PlayAlongStoreReadyState(:final path) => path,
+        _ => null,
+      }),
+    ]);
+  }
+
+  Future<void> _useSongInstruments({required bool keepSound}) async {
     await soundController.useInstruments(
       switch (playAlongController.store.state) {
         PlayAlongStoreReadyState(:final song) => song.instruments,
         _ => const [],
       },
     );
-    await practiceController.matchInput();
+    await practiceController.matchInput(keepInput: keepSound);
   }
 
   Future<void> _initSettings() async {
@@ -155,6 +181,7 @@ class ShellController {
   }
 
   void dispose() {
+    accountController.close();
     midiInputController.stopWatching();
     unawaited(microphoneInputController.stop());
     metronomeController.stop();
@@ -339,24 +366,21 @@ class ShellController {
 
   void togglePlayAlongPause() => _performAll(playAlongController.togglePause());
 
-  Future<void> openSong({required String label}) async {
-    _performAll(playAlongController.stopListening());
-    try {
-      await playAlongController.open(label: label);
-    } finally {
-      await _useSongInstruments();
-    }
-    if (metronomeController.followingSong) {
-      _followSong();
-    }
-  }
+  Future<void> openSong({required String label}) =>
+      _open(() => playAlongController.open(label: label));
 
-  Future<void> openRecentSong(String path) async {
+  Future<void> openRecentSong(String path) =>
+      _open(() => playAlongController.load(path));
+
+  Future<void> openLevel(LevelEntity level) =>
+      _open(() => playAlongController.openLevel(level));
+
+  Future<void> _open(Future<void> Function() open) async {
     _performAll(playAlongController.stopListening());
     try {
-      await playAlongController.load(path);
+      await open();
     } finally {
-      await _useSongInstruments();
+      await _followSongOpen();
     }
     if (metronomeController.followingSong) {
       _followSong();
@@ -370,7 +394,30 @@ class ShellController {
       metronomeController.stop();
     }
     playAlongController.close();
-    unawaited(_useSongInstruments());
+    unawaited(_followSongOpen());
+  }
+
+  Future<void> saveResult() async {
+    final state = playAlongController.store.state;
+    if (state is! PlayAlongStoreReadyState || !state.canSaveResult) {
+      return;
+    }
+    await scoringController.save(state.path, state.result!);
+    await levelsController.refresh();
+  }
+
+  Future<void> deleteAttempt(ScoreAttemptEntity attempt) async {
+    final state = playAlongController.store.state;
+    if (state is! PlayAlongStoreReadyState) {
+      return;
+    }
+    await scoringController.delete(state.path, attempt);
+    await levelsController.refresh();
+  }
+
+  Future<void> keepBeforeExit() async {
+    await playAlongController.keepPlace();
+    await soundController.keepNow();
   }
 
   void setPlayAlongSpeed(double speed) {
@@ -446,6 +493,19 @@ class ShellController {
   Future<void> togglePracticePanel() => _setView(
     store.view.copyWith(practicePanelOpen: !store.view.practicePanelOpen),
   );
+
+  void showPracticeTab(PracticeTabEnum tab) => store.practiceTab = tab;
+
+  // The sound in the status bar: opens the practice panel on it, and shuts
+  // it when it is already there.
+  Future<void> toggleSoundTab() async {
+    final shown =
+        store.practicePanelOpen && store.practiceTab == PracticeTabEnum.sound;
+    store.practiceTab = PracticeTabEnum.sound;
+    if (shown || !store.practicePanelOpen) {
+      await togglePracticePanel();
+    }
+  }
 
   void togglePlaybackPanel() =>
       store.playbackPanelOpen = !store.playbackPanelOpen;

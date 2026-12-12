@@ -16,6 +16,7 @@ class PracticeSoundSectionComponent extends StatelessWidget {
     required this.onMatch,
     required this.soundMenu,
     required this.soundControls,
+    required this.preset,
   });
 
   final SoundStore soundStore;
@@ -24,6 +25,7 @@ class PracticeSoundSectionComponent extends StatelessWidget {
   final ValueChanged<bool> onMatch;
   final Widget soundMenu;
   final Widget soundControls;
+  final Widget preset;
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +91,8 @@ class PracticeSoundSectionComponent extends StatelessWidget {
                   soundMenu,
                   soundControls,
                 ],
+                const SizedBox(height: 4),
+                preset,
               ],
             );
           },

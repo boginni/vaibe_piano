@@ -15,6 +15,7 @@ class ShellSongBarComponent extends StatelessWidget {
     required this.shellStore,
     required this.metronomeStore,
     required this.onOpenSong,
+    required this.onOpenLevels,
     required this.onTogglePlaybackPanel,
     required this.onListen,
     required this.onMetronomeSync,
@@ -35,6 +36,7 @@ class ShellSongBarComponent extends StatelessWidget {
   final ShellStore shellStore;
   final MetronomeStore metronomeStore;
   final VoidCallback onOpenSong;
+  final VoidCallback onOpenLevels;
   final VoidCallback onTogglePlaybackPanel;
   final VoidCallback onListen;
   final VoidCallback onMetronomeSync;
@@ -71,6 +73,11 @@ class ShellSongBarComponent extends StatelessWidget {
                 onPressed: onOpenSong,
                 icon: const Icon(Icons.library_music_outlined),
               ),
+              IconButton(
+                tooltip: l10n.levels,
+                onPressed: onOpenLevels,
+                icon: const Icon(Icons.emoji_events_outlined),
+              ),
               if (hasSong)
                 IconButton(
                   tooltip: l10n.playback,
@@ -87,6 +94,7 @@ class ShellSongBarComponent extends StatelessWidget {
                     PlayAlongTransportComponent(
                       song: song,
                       showTitle: !shellStore.playbackPanelOpen,
+                      showLoop: state.level == null,
                       finished: state.finished,
                       listening: listening,
                       metronomeFollows: metronomeStore.followingSong,

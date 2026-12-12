@@ -55,11 +55,12 @@ class ShellPlaybackPanelComponent extends StatelessWidget {
                 children: [
                   Text(song.title, style: context.textTheme.titleMedium),
                   PlayAlongSongDetailsComponent(song: song),
-                  PlayAlongSpeedComponent(
-                    song: song,
-                    speed: sheetStore.state.speed,
-                    onSpeed: onSpeed,
-                  ),
+                  if (state.level == null)
+                    PlayAlongSpeedComponent(
+                      song: song,
+                      speed: sheetStore.state.speed,
+                      onSpeed: onSpeed,
+                    ),
                 ],
               ),
             ),

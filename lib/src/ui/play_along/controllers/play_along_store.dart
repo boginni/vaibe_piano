@@ -1,6 +1,8 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/dto/entities/levels/level_entity.dart';
+import '../../../domain/dto/entities/scoring/score_attempt_entity.dart';
 import '../../../domain/dto/entities/play_along/live_score_entity.dart';
 import '../../../domain/dto/entities/play_along/play_along_note_entity.dart';
 import '../../../domain/dto/entities/play_along/play_along_step_entity.dart';
@@ -40,11 +42,13 @@ sealed class PlayAlongStoreState {
     required SongEntity song,
     required Set<String> parts,
     required List<PlayAlongNoteEntity> notes,
+    LevelEntity? level,
   }) => PlayAlongStoreReadyState(
     path: path,
     song: song,
     parts: parts,
     notes: notes,
+    level: level,
     step: null,
     listening: false,
     loopStart: null,
@@ -83,6 +87,8 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     required this.justPlayed,
     required this.savedPlace,
     this.live = const LiveScoreEntity(),
+    this.level,
+    this.result,
   });
 
   static const _unchanged = Object();
@@ -110,6 +116,19 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
   final SongPlaceEntity? savedPlace;
 
   final LiveScoreEntity live;
+
+  // The level being played, null for a song of the player's own.
+  final LevelEntity? level;
+
+  // How the last live run went, until the next one starts.
+  final ScoreAttemptEntity? result;
+
+  // A level counts only played whole and at its own speed.
+  bool get canSaveResult {
+    final result = this.result;
+    return result != null &&
+        (level == null || (result.whole && result.speed >= 1));
+  }
 
   double get end => (song.score.bars * song.score.beatsPerBar).toDouble();
 
@@ -155,6 +174,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     Set<int>? justPlayed,
     SongPlaceEntity? savedPlace,
     LiveScoreEntity? live,
+    Object? result = _unchanged,
   }) {
     return PlayAlongStoreReadyState(
       path: path,
@@ -175,6 +195,10 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
       justPlayed: justPlayed ?? this.justPlayed,
       savedPlace: savedPlace ?? this.savedPlace,
       live: live ?? this.live,
+      level: level,
+      result: identical(result, _unchanged)
+          ? this.result
+          : result as ScoreAttemptEntity?,
     );
   }
 }
