@@ -6,10 +6,10 @@ import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.d
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_input_status_entity.dart';
 import 'package:vaibe_piano/src/domain/failures/midi_input_failure.dart';
-import 'package:vaibe_piano/src/external/datasources/alsa_midi_datasource.dart';
+import 'package:vaibe_piano/src/external/datasources/midi_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/midi_input_repository_impl.dart';
 
-class _FakeAlsa implements AlsaMidiDatasource {
+class _FakeAlsa implements MidiDatasource {
   List<MidiDeviceEntity> devices = [];
   final Map<String, StreamController<MidiEvent>> ports = {};
 
@@ -19,6 +19,11 @@ class _FakeAlsa implements AlsaMidiDatasource {
   @override
   Stream<MidiEvent> events(String deviceId) =>
       (ports[deviceId] = StreamController<MidiEvent>()).stream;
+
+  StreamController<void>? changes;
+
+  @override
+  Stream<void>? deviceChanges() => changes?.stream;
 }
 
 void main() {
@@ -105,5 +110,51 @@ void main() {
     expect(failures.single, isA<MidiDeviceFailure>());
     expect(statuses.last.connected, isNull);
     expect(alsa.ports, hasLength(1));
+  });
+
+  group('given the system says when devices come and go', () {
+    setUp(() {
+      alsa.changes = StreamController<void>();
+      repository = MidiInputRepositoryImpl(
+        alsa,
+        scanInterval: scan,
+        settleTime: scan,
+      );
+    });
+
+    test('when a keyboard is plugged in without a word '
+        'then nothing is polled, so it is not found', () async {
+      watch();
+      await nextScan();
+
+      alsa.devices = [casio];
+      await nextScan();
+
+      expect(statuses.lastOrNull?.connected, isNull);
+    });
+
+    test('when a keyboard announces itself '
+        'then it is found and connected', () async {
+      watch();
+      await nextScan();
+
+      alsa.devices = [casio];
+      alsa.changes!.add(null);
+      await nextScan();
+
+      expect(statuses.last.connected, casio);
+    });
+
+    test('when the announcements stop '
+        'then devices are polled again', () async {
+      watch();
+      await nextScan();
+
+      await alsa.changes!.close();
+      alsa.devices = [casio];
+      await nextScan();
+
+      expect(statuses.last.connected, casio);
+    });
   });
 }

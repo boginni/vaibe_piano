@@ -14,10 +14,17 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
   MidiInputRepositoryImpl(
     this.datasource, {
     this.scanInterval = const Duration(seconds: 2),
+    this.settleTime = const Duration(milliseconds: 300),
   });
 
   final MidiDatasource datasource;
   final Duration scanInterval;
+
+  // A device plugged in announces itself several times over a moment.
+  final Duration settleTime;
+
+  StreamSubscription<void>? _changes;
+  Timer? _settle;
 
   void Function(MidiInputStatusEntity status)? _onStatus;
   void Function(MidiEvent event)? _onEvent;
@@ -41,7 +48,28 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
     _onEvent = onEvent;
     _onFailure = onFailure;
     unawaited(_scanDevices());
-    _scan = Timer.periodic(scanInterval, (_) => _scanDevices());
+    final changes = datasource.deviceChanges();
+    if (changes == null) {
+      _poll();
+      return;
+    }
+    _changes = changes.listen(
+      (_) {
+        _settle?.cancel();
+        _settle = Timer(settleTime, _scanDevices);
+      },
+      onError: (Object _) => _poll(),
+      onDone: _poll,
+      cancelOnError: true,
+    );
+  }
+
+  void _poll() {
+    _changes = null;
+    if (_onStatus == null) {
+      return;
+    }
+    _scan ??= Timer.periodic(scanInterval, (_) => _scanDevices());
   }
 
   @override
@@ -79,6 +107,10 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
   void stopWatching() {
     _scan?.cancel();
     _scan = null;
+    _settle?.cancel();
+    _settle = null;
+    unawaited(_changes?.cancel());
+    _changes = null;
     _close();
     _onStatus = null;
     _onEvent = null;

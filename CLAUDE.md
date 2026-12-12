@@ -29,7 +29,10 @@ Vaibe Piano is a desktop virtual piano.
   MusicXML (`.mxl`, `.musicxml`, `.xml`) or music_transcriber's `sheet.json`.
 - **Platform:** Linux, Windows and macOS desktop. MIDI comes, behind `MidiDatasource`
   (`forThisPlatform`), from the ALSA sequencer through the `aconnect`/`aseqdump`
-  command-line tools on Linux, from WinMM through FFI (`win32`) on Windows, and from
+  command-line tools on Linux (devices found again when the sequencer's
+  announce port, 0:1, says one came or went, `MidiDatasource.deviceChanges`,
+  not by polling `aconnect`: a fork of the app every few seconds was heard
+  as a glitch on a held note; polled every 2 s where there is no such port), from WinMM through FFI (`win32`) on Windows, and from
   CoreMIDI on macOS, read in the runner (`macos/Runner/CoreMidiInput.swift`, as WinMM
   short messages over a platform channel: CoreMIDI's callback can't go through FFI).
   No plugin is needed. The Windows build can only be made on Windows
@@ -62,7 +65,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 314 tests, all passing today
+flutter test                    # 318 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)

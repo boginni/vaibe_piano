@@ -8,6 +8,13 @@ class MidiDeviceModel extends MidiDeviceEntity {
   static final _clientPattern = RegExp(r"^client (\d+): '(.*)' \[(.*)\]$");
   static final _portPattern = RegExp(r"^\s+(\d+) '(.*)'$");
 
+  static final _announcePattern = RegExp(
+    r'\b(Client|Port) (start|exit|changed)\b',
+  );
+
+  static bool isDeviceChange(String aseqdumpLine) =>
+      _announcePattern.hasMatch(aseqdumpLine);
+
   static List<MidiDeviceModel> listFromAconnect(String listing) {
     final devices = <MidiDeviceModel>[];
     String? client;

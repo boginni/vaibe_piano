@@ -16,4 +16,8 @@ abstract interface class MidiDatasource {
   Future<List<MidiDeviceEntity>> listDevices();
 
   Stream<MidiEvent> events(String deviceId);
+
+  // A tick each time a device may have come or gone, or null where devices
+  // can only be polled.
+  Stream<void>? deviceChanges();
 }

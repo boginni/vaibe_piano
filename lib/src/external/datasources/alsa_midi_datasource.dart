@@ -31,6 +31,44 @@ class AlsaMidiDatasource implements MidiDatasource {
     return MidiDeviceModel.listFromAconnect(result.stdout as String);
   }
 
+  // Polling with aconnect forks the app every few seconds, and a fork of a
+  // process holding a SoundFont's samples stalls the audio thread long
+  // enough to be heard on a held note. The sequencer's announce port
+  // (System:Announce, 0:1) says when a client or port comes or goes instead.
+  @override
+  Stream<void> deviceChanges() {
+    Process? process;
+    late final StreamController<void> controller;
+
+    Future<void> start() async {
+      try {
+        final started = process = await Process.start(
+          'aseqdump',
+          ['-p', '0:1'],
+          environment: _environment,
+        );
+        unawaited(started.stderr.drain<void>());
+        await started.stdout
+            .transform(systemEncoding.decoder)
+            .transform(const LineSplitter())
+            .where(MidiDeviceModel.isDeviceChange)
+            .forEach((_) => controller.add(null));
+        await started.exitCode;
+      } on ProcessException catch (e, s) {
+        controller.addError(e, s);
+      }
+      if (!controller.isClosed) {
+        await controller.close();
+      }
+    }
+
+    controller = StreamController<void>(
+      onListen: start,
+      onCancel: () => process?.kill(),
+    );
+    return controller.stream;
+  }
+
   @override
   Stream<MidiEvent> events(String deviceId) {
     Process? process;

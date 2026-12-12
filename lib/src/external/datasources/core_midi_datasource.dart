@@ -12,6 +12,9 @@ class CoreMidiDatasource implements MidiDatasource {
   static const _events = EventChannel('vaibe_piano/midi/events');
 
   @override
+  Stream<void>? deviceChanges() => null;
+
+  @override
   Future<List<MidiDeviceEntity>> listDevices() async {
     final devices = await _methods.invokeListMethod<Map<Object?, Object?>>(
       'listDevices',

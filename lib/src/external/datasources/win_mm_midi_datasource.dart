@@ -13,6 +13,9 @@ class WinMmMidiDatasource implements MidiDatasource {
   WinMmMidiDatasource();
 
   @override
+  Stream<void>? deviceChanges() => null;
+
+  @override
   Future<List<MidiDeviceEntity>> listDevices() async {
     final caps = calloc<MIDIINCAPS>();
     try {
