@@ -15,6 +15,7 @@ import '../../../domain/dto/entities/shell/screen_layout_enum.dart';
 import '../../../domain/dto/entities/shell/screen_view_entity.dart';
 import '../../../domain/dto/entities/song_view/song_view_enum.dart';
 import '../../../domain/dto/entities/play_along/song_event_entity.dart';
+import '../../../domain/dto/entities/sound/sound_font_entity.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../../domain/repositories/screen_view_repository.dart';
@@ -77,9 +78,8 @@ class ShellController {
     required this.localFilesController,
     required this.aboutController,
     required this.previewPlayer,
+    this.pointerVelocity = 0.75,
   });
-
-  static const double pointerVelocity = 0.75;
 
   final ScreenViewRepository viewRepository;
   final ShellStore store;
@@ -106,6 +106,9 @@ class ShellController {
   final AboutController aboutController;
   final MediaPlayerController previewPlayer;
 
+  // The computer keyboard and the mouse don't say how hard a key is struck.
+  final double pointerVelocity;
+
   Future<void> init({
     required List<String> letterNames,
     required List<String> solfegeNames,
@@ -131,7 +134,7 @@ class ShellController {
     ]);
     _tellMetronome();
     await _followSongOpen(keepSound: true);
-    unawaited(_keepHotKeySounds());
+    unawaited(_preloadHotKeySounds());
     _openBlankSheet();
     if (settingsController.settings.microphone) {
       await _listen(true);
@@ -150,13 +153,15 @@ class ShellController {
   }
 
   Future<void> _useSongInstruments({required bool keepSound}) async {
-    await soundController.useInstruments(
+    await soundController.setUpSongInstruments(
       switch (playAlongController.store.state) {
         PlayAlongStoreReadyState(:final song) => song.instruments,
         _ => const [],
       },
     );
-    await practiceController.matchInput(keepInput: keepSound);
+    await (keepSound
+        ? practiceController.matchInstrumentToPlayer()
+        : practiceController.matchPlayerToInstrument());
   }
 
   Future<void> _initSettings() async {
@@ -183,7 +188,10 @@ class ShellController {
 
   Future<void> _initSound() async {
     try {
-      await soundController.init();
+      if (soundController.store.state is SoundStoreInitialState) {
+        await soundController.init();
+        await soundController.openLastUsedSoundFont();
+      }
     } finally {
       if (soundController.store.state is SoundStoreReadyState) {
         await audioOutputController.refresh();
@@ -229,7 +237,7 @@ class ShellController {
   }
 
   void play(MidiEvent event, {bool sound = true}) {
-    _perform(SynthChannelEntity.input, event, sound: sound);
+    _performAsPlayer(event, sound: sound);
     final blank = _blankSheetShown;
     _hear(event, blank: blank);
     // Once the song has judged it.
@@ -447,36 +455,29 @@ class ShellController {
     }
   }
 
-  // The instrument's the player plays, when their sound is matched to it,
-  // which theirs follows. The sound is asked for first, so that it loads
-  // whatever happens to the preset.
   Future<void> _pickSound(SoundShortcutEntity shortcut) async {
-    final state = soundController.store.state;
-    if (state is! SoundStoreReadyState) {
-      return;
-    }
-    final channel = soundController.store.matched ?? SynthChannelEntity.input;
-    final sound = shortcut.among(state.sounds);
+    final sounds = soundController.store.readyState?.sounds ?? const [];
+    final sound = shortcut.among(sounds);
     final loading = sound == null
         ? null
-        : soundController.selectSound(channel, sound);
+        : soundController.selectPlayerSound(sound);
     final preset = soundController.soundPresetsController.store.presets
         .where((p) => p.id == shortcut.preset)
         .firstOrNull;
     if (preset != null) {
-      soundController.applyPreset(channel, preset);
+      soundController.applyPlayerPreset(preset);
     }
     await loading;
   }
 
   // The hot keys' sounds, loaded ahead when the player wants them to change
   // at once.
-  Future<void> _keepHotKeySounds() async {
+  Future<void> _preloadHotKeySounds() async {
     final state = soundController.store.state;
     if (state is! SoundStoreReadyState) {
       return;
     }
-    await soundController.keepLoaded({
+    await soundController.preloadSounds({
       if (settingsController.settings.keepSoundsLoaded)
         for (final shortcut
             in midiShortcutsController.store.state.shortcuts.sounds)
@@ -486,41 +487,37 @@ class ShellController {
 
   Future<void> setKeepSoundsLoaded(bool on) async {
     await settingsController.setKeepSoundsLoaded(on);
-    await _keepHotKeySounds();
+    await _preloadHotKeySounds();
   }
 
   Future<void> changeSoundShortcut(SoundShortcutEntity shortcut) async {
     await midiShortcutsController.changeSound(shortcut);
-    await _keepHotKeySounds();
+    await _preloadHotKeySounds();
   }
 
   Future<void> removeSoundShortcut(int id) async {
     await midiShortcutsController.removeSound(id);
-    await _keepHotKeySounds();
+    await _preloadHotKeySounds();
   }
 
-  Future<void> chooseSoundFont({required String label}) async {
-    await soundController.chooseSoundFont(label: label);
-    await _keepHotKeySounds();
+  Future<void> pickAndOpenSoundFont({required String label}) async {
+    await soundController.pickAndOpenSoundFont(label: label);
+    await _preloadHotKeySounds();
   }
 
-  Future<void> useSoundFont(String path) async {
-    await soundController.useSoundFont(path);
-    await _keepHotKeySounds();
+  Future<void> openSoundFont(SoundFontEntity soundFont) async {
+    await soundController.openSoundFont(soundFont);
+    await _preloadHotKeySounds();
   }
 
   // With the sound and the preset the player has now.
   Future<void> addSoundShortcut() async {
-    final channel = switch (soundController.store.state) {
-      SoundStoreReadyState(:final channels) =>
-        channels[SynthChannelEntity.input],
-      _ => null,
-    };
+    final player = soundController.store.readyState?.player;
     await midiShortcutsController.addSound(
-      sound: channel?.current,
-      preset: channel?.preset,
+      sound: player?.current,
+      preset: player?.preset,
     );
-    await _keepHotKeySounds();
+    await _preloadHotKeySounds();
   }
 
   void pressKey(int note) => _playKey(NoteOn(note, pointerVelocity));
@@ -676,7 +673,7 @@ class ShellController {
 
   Future<void> keepBeforeExit() async {
     await playAlongController.keepPlace();
-    await soundController.keepNow();
+    await soundController.flushPendingSave();
     await metronomeController.keepNow();
   }
 
@@ -714,13 +711,9 @@ class ShellController {
     }
   }
 
-  void _perform(
-    SynthChannelEntity channel,
-    MidiEvent event, {
-    bool sound = true,
-  }) {
+  void _performAsPlayer(MidiEvent event, {required bool sound}) {
     if (sound) {
-      soundController.perform(channel, event);
+      soundController.performAsPlayer(event);
     }
     heldNotesStore.state = heldNotesStore.state.after(event);
     _trail(event, null);

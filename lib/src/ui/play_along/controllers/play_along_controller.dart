@@ -52,6 +52,8 @@ class PlayAlongController {
     required this.scoreView,
     required this.traces,
     required this.session,
+    this.playbackVelocity = 0.7,
+    this.recentPitchesKept = 7,
   });
 
   final SongRepository songRepository;
@@ -68,7 +70,9 @@ class PlayAlongController {
   final PlayAlongTraceStore traces;
   final PlayAlongSessionStore session;
 
-  static const listeningVelocity = 0.7;
+  // How hard the app strikes what it plays, from 0 to 1.
+  final double playbackVelocity;
+  final int recentPitchesKept;
 
   Future<void> init({
     List<String>? letterNames,
@@ -639,8 +643,6 @@ class PlayAlongController {
     return true;
   }
 
-  static const _recentPitches = 7;
-
   static double _midi(HeardPitchEntity pitch) =>
       69 + 12 * math.log(pitch.frequency / 440) / math.ln2;
 
@@ -673,7 +675,7 @@ class PlayAlongController {
         ..started = true;
     }
     traces.recent.add(_midi(primary(pitches)));
-    if (traces.recent.length > _recentPitches) {
+    if (traces.recent.length > recentPitchesKept) {
       traces.recent.removeAt(0);
     }
     sounding(pitches);
@@ -992,7 +994,7 @@ class PlayAlongController {
         if (cursor.heard.containsKey(key)) {
           events.add(SongEventEntity(n.part, NoteOff(n.note)));
         }
-        events.add(SongEventEntity(n.part, NoteOn(n.note, listeningVelocity)));
+        events.add(SongEventEntity(n.part, NoteOn(n.note, playbackVelocity)));
         cursor.heard[key] = (n.start, n.end);
       }
     }

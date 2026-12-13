@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
+import 'package:vaibe_piano/src/external/stores/play_along_progress_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_step_entity.dart';
@@ -25,7 +26,7 @@ void main() {
   );
 
   setUp(() {
-    repository = PlayAlongRepositoryImpl();
+    repository = PlayAlongRepositoryImpl(store: PlayAlongProgressStore());
     reached = [];
   });
 
@@ -296,7 +297,7 @@ void main() {
           ),
         ],
       );
-      repository = PlayAlongRepositoryImpl()
+      repository = PlayAlongRepositoryImpl(store: PlayAlongProgressStore())
         ..startLive(
           SongEntity(
             title: 'Repeated',
@@ -354,7 +355,7 @@ void main() {
     late PlayAlongRepositoryImpl repository;
 
     setUp(() {
-      repository = PlayAlongRepositoryImpl()
+      repository = PlayAlongRepositoryImpl(store: PlayAlongProgressStore())
         ..startLive(
           songFixture(),
           parts: {'piano'},
@@ -394,7 +395,7 @@ void main() {
   });
 
   group('given pitches heard together, strongest first', () {
-    final repository = PlayAlongRepositoryImpl();
+    final repository = PlayAlongRepositoryImpl(store: PlayAlongProgressStore());
 
     test('when a note is expected '
         'then the primary is the one nearest it, even if weaker', () {

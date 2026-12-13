@@ -248,8 +248,10 @@ void main() {
     'when practice initializes '
     'then the MIDI keyboard still plays the synth piano',
     () async {
-      sound.sounds = const Result.failure(
-        SoundFontFailure('missing', StackTrace.empty),
+      sound.lastUsedSoundFontHas(
+        const Result.failure(
+          SoundFontFailure('missing', StackTrace.empty),
+        ),
       );
 
       await expectLater(init(), throwsA(isA<SoundFontFailure>()));
@@ -264,7 +266,7 @@ void main() {
     'when a MIDI key is played '
     'then nothing sounds, but it lights up and the play-along hears it',
     () async {
-      sound.started = const Result.failure(
+      sound.defaultSettings = const Result.failure(
         AudioEngineFailure('no device', StackTrace.empty),
       );
       await expectLater(init(), throwsA(isA<AudioEngineFailure>()));
@@ -751,7 +753,9 @@ void main() {
         name: 'Church Organ',
         family: SoundFamilyEnum.organ,
       );
-      sound.sounds = const Result.success([SoundEntity.synthPiano, organ]);
+      sound.lastUsedSoundFontHas(
+        const Result.success([SoundEntity.synthPiano, organ]),
+      );
       await init();
       await controller.addSoundShortcut();
       final shortcuts = controller.midiShortcutsController;
@@ -787,7 +791,9 @@ void main() {
         family: SoundFamilyEnum.organ,
       );
       const piano = SynthChannelEntity.part('piano');
-      sound.sounds = const Result.success([SoundEntity.synthPiano, organ]);
+      sound.lastUsedSoundFontHas(
+        const Result.success([SoundEntity.synthPiano, organ]),
+      );
       shortcuts.loaded = const Result.success(
         MidiShortcutsEntity(
           sounds: [
@@ -816,11 +822,11 @@ void main() {
       }
       expect(store.matching, isTrue);
 
-      expect(sound.kept.last, isEmpty);
+      expect(sound.preloaded.last, isEmpty);
       await controller.setKeepSoundsLoaded(true);
-      expect(sound.kept.last, {organ});
+      expect(sound.preloaded.last, {organ});
       await controller.removeSoundShortcut(0);
-      expect(sound.kept.last, isEmpty);
+      expect(sound.preloaded.last, isEmpty);
     },
   );
 

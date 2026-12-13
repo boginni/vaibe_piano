@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/external/datasources/midi_device_scan_datasource.dart';
+import 'package:vaibe_piano/src/external/stores/midi_connection_store.dart';
+import 'package:vaibe_piano/src/external/stores/midi_device_scan_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_input_status_entity.dart';
@@ -41,7 +44,15 @@ void main() {
 
   setUp(() {
     alsa = _FakeAlsa();
-    repository = MidiInputRepositoryImpl(alsa, scanInterval: scan);
+    repository = MidiInputRepositoryImpl(
+      alsa,
+      MidiDeviceScanDatasource(
+        alsa,
+        store: MidiDeviceScanStore(),
+        scanInterval: scan,
+      ),
+      store: MidiConnectionStore(),
+    );
     statuses = [];
     events = [];
     failures = [];
@@ -117,8 +128,13 @@ void main() {
       alsa.changes = StreamController<void>();
       repository = MidiInputRepositoryImpl(
         alsa,
-        scanInterval: scan,
-        settleTime: scan,
+        MidiDeviceScanDatasource(
+          alsa,
+          store: MidiDeviceScanStore(),
+          scanInterval: scan,
+          settleTime: scan,
+        ),
+        store: MidiConnectionStore(),
       );
     });
 

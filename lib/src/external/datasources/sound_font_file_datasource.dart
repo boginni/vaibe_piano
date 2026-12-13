@@ -3,19 +3,21 @@ import 'dart:io';
 import 'package:feature_file_picker/feature_file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../dto/enums/preference_key_enum.dart';
 import 'local_files_datasource.dart';
 
 class SoundFontFileDatasource {
-  const SoundFontFileDatasource(this.preferences, this.picker, this.files);
-
-  static const _key = 'sound_font_path';
-  static const _recentKey = 'sound_font_recent';
-  static const _folderKey = 'sound_font_folder';
-  static const _mostRecent = 10;
+  const SoundFontFileDatasource(
+    this.preferences,
+    this.picker,
+    this.files, {
+    this.recentLimit = 10,
+  });
 
   final SharedPreferencesAsync preferences;
   final FilePicker picker;
   final LocalFilesDatasource files;
+  final int recentLimit;
 
   Future<String?> pick({required String label}) async {
     final file = await picker.pickFile(
@@ -25,16 +27,22 @@ class SoundFontFileDatasource {
       initialDirectory: await _pickedFrom(),
     );
     if (file != null) {
-      await preferences.setString(_folderKey, File(file.path).parent.path);
+      await preferences.setString(
+        PreferenceKeyEnum.soundFontFolder.key,
+        File(file.path).parent.path,
+      );
     }
     return file?.path;
   }
 
-  Future<String?> read() => preferences.getString(_key);
+  Future<String?> read() =>
+      preferences.getString(PreferenceKeyEnum.soundFontPath.key);
 
   // Where SoundFonts are picked from, not where the copies are kept.
   Future<String?> _pickedFrom() async {
-    final folder = await preferences.getString(_folderKey);
+    final folder = await preferences.getString(
+      PreferenceKeyEnum.soundFontFolder.key,
+    );
     if (folder != null && Directory(folder).existsSync()) {
       return folder;
     }
@@ -49,16 +57,20 @@ class SoundFontFileDatasource {
   // In place of the file it is a copy of.
   Future<void> write(String path, {required String from}) async {
     final recent = await readRecent();
-    await preferences.setString(_key, path);
-    await preferences.setStringList(_recentKey, [
+    await preferences.setString(PreferenceKeyEnum.soundFontPath.key, path);
+    await preferences.setStringList(PreferenceKeyEnum.soundFontRecent.key, [
       path,
-      ...recent.where((p) => p != path && p != from).take(_mostRecent - 1),
+      ...recent.where((p) => p != path && p != from).take(recentLimit - 1),
     ]);
   }
 
   Future<List<String>> readRecent() async {
     final current = await read();
-    final recent = await preferences.getStringList(_recentKey) ?? [];
+    final recent =
+        await preferences.getStringList(
+          PreferenceKeyEnum.soundFontRecent.key,
+        ) ??
+        [];
     return [
       if (current != null && !recent.contains(current)) current,
       ...recent,

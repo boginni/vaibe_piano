@@ -5,17 +5,18 @@ import '../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../domain/failures/sound_choice_failure.dart';
 import '../../domain/repositories/sound_choice_repository.dart';
 import '../datasources/sound_choice_datasource.dart';
+import '../stores/sound_choice_save_store.dart';
 
 class SoundChoiceRepositoryImpl implements SoundChoiceRepository {
-  SoundChoiceRepositoryImpl(
+  const SoundChoiceRepositoryImpl(
     this.datasource, {
+    required this.store,
     this.settle = const Duration(milliseconds: 400),
   });
 
   final SoundChoiceDatasource datasource;
+  final SoundChoiceSaveStore store;
   final Duration settle;
-
-  SoundChoiceEntity? _waiting;
 
   @override
   Future<Result<SoundChoiceEntity?>> read() async {
@@ -45,18 +46,18 @@ class SoundChoiceRepositoryImpl implements SoundChoiceRepository {
 
   @override
   Future<Result<void>> save(SoundChoiceEntity choice) async {
-    _waiting = choice;
+    store.unsaved = choice;
     await Future<void>.delayed(settle);
-    return identical(_waiting, choice) ? flush() : const Result.success();
+    return identical(store.unsaved, choice) ? flush() : const Result.success();
   }
 
   @override
   Future<Result<void>> flush() async {
-    final choice = _waiting;
+    final choice = store.unsaved;
     if (choice == null) {
       return const Result.success();
     }
-    _waiting = null;
+    store.unsaved = null;
     try {
       await datasource.write({
         'sound_id': choice.soundId,

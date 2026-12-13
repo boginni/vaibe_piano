@@ -21,7 +21,9 @@ class FingeringRepositoryImpl implements FingeringRepository {
   @override
   Future<Result<SongEntity>> apply(String path, SongEntity song) async {
     try {
-      return Result.success(_with(song, await fingerings.read(path)));
+      return Result.success(
+        FingeringScoreModel.applyToSong(song, await fingerings.read(path)),
+      );
     } catch (e, s) {
       return Result.failure(FingeringFailure(e, s));
     }
@@ -47,7 +49,8 @@ class FingeringRepositoryImpl implements FingeringRepository {
         mode: mode,
         explain: explain,
       );
-      await _ask(request);
+      await clipboard.copy(request.write());
+      await fingerings.writeRequest(request.toJson());
       return const Result.success();
     } catch (e, s) {
       return Result.failure(FingeringFailure(e, s));
@@ -91,7 +94,7 @@ class FingeringRepositoryImpl implements FingeringRepository {
       );
       return Result.success(
         FingeringPasteEntity(
-          song: _with(song, kept),
+          song: FingeringScoreModel.applyToSong(song, kept),
           asked: true,
           found: answer.found,
           notes: answer.notes,
@@ -109,7 +112,9 @@ class FingeringRepositoryImpl implements FingeringRepository {
     try {
       final saved = await fingerings.readRetry();
       if (saved != null) {
-        await _ask(FingeringRequestModel.fromJson(saved));
+        final request = FingeringRequestModel.fromJson(saved);
+        await clipboard.copy(request.write());
+        await fingerings.writeRequest(request.toJson());
         await fingerings.writeRetry(null);
       }
       return const Result.success();
@@ -122,22 +127,9 @@ class FingeringRepositoryImpl implements FingeringRepository {
   Future<Result<SongEntity>> clear(String path, SongEntity song) async {
     try {
       await fingerings.write(path, const {});
-      return Result.success(_with(song, const {}));
+      return Result.success(FingeringScoreModel.applyToSong(song, const {}));
     } catch (e, s) {
       return Result.failure(FingeringFailure(e, s));
     }
   }
-
-  Future<void> _ask(FingeringRequestModel request) async {
-    await clipboard.copy(request.write());
-    await fingerings.writeRequest(request.toJson());
-  }
-
-  static SongEntity _with(SongEntity song, Map<String, String> fingers) =>
-      SongEntity(
-        title: song.title,
-        score: FingeringScoreModel.apply(song.score, fingers),
-        timing: song.timing,
-        programs: song.programs,
-      );
 }

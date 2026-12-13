@@ -1,5 +1,6 @@
 import 'package:sheet_music/sheet_music.dart';
 
+import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../../../domain/dto/entities/play_along/play_along_step_entity.dart';
 
 class PlayAlongStepModel extends PlayAlongStepEntity {
@@ -59,6 +60,28 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
         ),
     ];
   }
+
+  static List<PlayAlongStepEntity> ofHands(
+    List<PlayAlongStepEntity> steps,
+    PlayAlongHandsEnum hands,
+  ) => switch (hands) {
+    PlayAlongHandsEnum.both || PlayAlongHandsEnum.either => steps,
+    PlayAlongHandsEnum.right => _ofOneHand(steps, (step) => step.right),
+    PlayAlongHandsEnum.left => _ofOneHand(steps, (step) => step.left),
+  };
+
+  static List<PlayAlongStepEntity> _ofOneHand(
+    List<PlayAlongStepEntity> steps,
+    Set<int> Function(PlayAlongStepEntity step) notesOfHand,
+  ) => [
+    for (final step in steps)
+      if (notesOfHand(step).isNotEmpty)
+        PlayAlongStepEntity(
+          quarters: step.quarters,
+          notes: notesOfHand(step),
+          fingers: step.fingers,
+        ),
+  ];
 
   static List<(bool, bool)> staffHands(ScoreEntity score) {
     final count = <String, int>{};

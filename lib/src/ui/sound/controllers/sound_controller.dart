@@ -4,11 +4,13 @@ import 'package:error_handler_with_result/error_handler_with_result.dart';
 
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
+import '../../../domain/dto/entities/sound/opened_sound_font_entity.dart';
 import '../../../domain/dto/entities/sound/sound_choice_entity.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../../domain/dto/entities/sound/sound_entity.dart';
-import '../../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
+import '../../../domain/dto/entities/sound/sound_font_entity.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
+import '../../../domain/dto/entities/sound_presets/sound_preset_entity.dart';
 import '../../../domain/repositories/sound_choice_repository.dart';
 import '../../../domain/repositories/sound_repository.dart';
 import '../../../domain/repositories/synth_repository.dart';
@@ -22,6 +24,8 @@ class SoundController {
     this.soundChoiceRepository, {
     required this.store,
     required this.soundPresetsController,
+    this.previewChord = const [60, 64, 67, 72],
+    this.previewVelocity = 0.8,
   });
 
   final SoundRepository soundRepository;
@@ -29,223 +33,323 @@ class SoundController {
   final SoundChoiceRepository soundChoiceRepository;
   final SoundStore store;
   final SoundPresetsController soundPresetsController;
+  final List<int> previewChord;
+  final double previewVelocity;
 
-  void setReverbAdded(bool added) => synthRepository.setReverbAdded(added);
+  // Starting
 
-  // Without the SoundFont it is ready at once, on the synth piano.
-  Future<void> init({bool soundFont = true}) async {
-    if (store.state is! SoundStoreInitialState) {
-      return;
-    }
+  Future<void> init() async {
     store.state = SoundStoreState.loading();
 
-    final started = await soundRepository.start();
-    if (started.isFailure) {
-      store.state = SoundStoreState.failure(started.failure);
-      started.failure.throwError();
-    }
+    await _startAudio();
 
-    final listed = await soundRepository.listSounds(soundFont: soundFont);
-    final sounds = listed.isSuccess
-        ? listed.success
-        : const [SoundEntity.synthPiano];
-    final saved = await soundChoiceRepository.read();
-    final choice = saved.isSuccess ? saved.success : null;
-    var sound = choice?.among(sounds) ?? sounds.first;
-
-    var selected = await soundRepository.selectSound(
-      SynthChannelEntity.input,
-      sound,
-    );
-    if (selected.isFailure && sound != sounds.first) {
-      sound = sounds.first;
-      selected = await soundRepository.selectSound(
-        SynthChannelEntity.input,
-        sound,
-      );
-    }
-    if (selected.isFailure) {
-      store.state = SoundStoreState.failure(selected.failure);
-      selected.failure.throwError();
-    }
-
-    final recent = await soundRepository.recentSoundFonts();
-    final soundFonts = recent.isSuccess ? recent.success : const <String>[];
-    if (!soundFont && choice != null && choice.among(sounds) == null) {
-      store.unread = choice;
-    }
-    store.state = SoundStoreState.ready(
-      sounds: sounds,
-      sound: sound,
-      soundFonts: soundFonts,
-      soundFont: sounds.length > 1 ? soundFonts.firstOrNull : null,
-      controls: choice?.controls,
-      preset: choice?.preset,
-      failure: listed.isFailure
-          ? listed.failure
-          : saved.isFailure
-          ? saved.failure
-          : null,
-    );
-    if (choice != null) {
-      store.matching = choice.matching;
-      for (final MapEntry(:key, :value) in choice.controls.entries) {
-        synthRepository.perform(
-          SynthChannelEntity.input,
-          ControlChange(key, value),
-        );
-      }
-    }
-    await soundPresetsController.init();
-
-    if (listed.isFailure) {
-      listed.failure.throwError();
-    }
-    if (saved.isFailure) {
-      saved.failure.throwError();
-    }
-  }
-
-  // Keeps the player's sound for the next run.
-  Future<void> _keep() async {
-    final state = store.state;
-    if (state is! SoundStoreReadyState) {
-      return;
-    }
-    final channel = state.channel(SynthChannelEntity.input);
-    final result = await soundChoiceRepository.save(
-      SoundChoiceEntity(
-        soundId: store.unread?.soundId ?? channel.sound.id,
-        soundName: store.unread?.soundName ?? channel.sound.name,
-        controls: channel.controls,
-        preset: channel.preset,
-        matching: store.matching,
-      ),
-    );
-    if (result.isFailure) {
-      result.failure.throwError();
-    }
-  }
-
-  Future<void> keepNow() async {
-    final result = await soundChoiceRepository.flush();
-    if (result.isFailure) {
-      result.failure.throwError();
-    }
-  }
-
-  void setMatching(bool on) {
-    store.matching = on;
-    unawaited(_keep());
-  }
-
-  void perform(SynthChannelEntity channel, MidiEvent event) {
-    final state = store.state;
-    if (state is! SoundStoreReadyState) {
-      return;
-    }
-    if (event is NoteOn && state.channels[channel]?.muted == true) {
-      return;
-    }
-    synthRepository.perform(channel, event);
-    store.state = state.after(channel, event);
-    if (event is ControlChange && channel == SynthChannelEntity.input) {
-      unawaited(_keep());
-    }
-  }
-
-  static const _previewChord = [60, 64, 67, 72];
-
-  void preview(SynthChannelEntity channel, {required bool down}) {
-    if (store.state is! SoundStoreReadyState) {
-      return;
-    }
-    for (final note in _previewChord) {
-      synthRepository.perform(
-        channel,
-        down ? NoteOn(note, 0.8) : NoteOff(note),
-      );
-    }
-  }
-
-  void setMuted(SynthChannelEntity channel, {required bool muted}) {
-    final state = store.state;
-    if (state is! SoundStoreReadyState ||
-        !state.channels.containsKey(channel)) {
-      return;
-    }
-    if (muted) {
-      synthRepository.release(channel);
-    }
-    store.state = state.withChannel(
-      channel,
-      state.channel(channel).copyWith(muted: muted),
-    );
-  }
-
-  Future<void> useInstruments(List<ScoreInstrumentEntity> instruments) async {
-    final state = store.state;
-    if (state is! SoundStoreReadyState) {
-      return;
-    }
-    final wanted = {
-      for (final instrument in instruments)
-        SynthChannelEntity.part(instrument.part): instrument,
-    };
-    final gone = {
-      for (final MapEntry(:key, :value) in state.instruments)
-        if (wanted[key] != value.instrument) key,
-    };
-    for (final channel in gone) {
-      synthRepository.release(channel);
-      soundRepository.dropChannel(channel);
-    }
-    final fallback = state.channel(SynthChannelEntity.input).sound;
-    final added = {
-      for (final MapEntry(:key, :value) in wanted.entries)
-        if (gone.contains(key) || !state.channels.containsKey(key))
-          key: SoundChannelState.initial(
-            soundRepository.soundFor(value) ?? fallback,
-            instrument: value,
-          ),
-    };
-    final kept = state.withoutChannels(gone);
-    store.state = kept.copyWith(channels: {...kept.channels, ...added});
     await Future.wait([
-      for (final MapEntry(:key, :value) in added.entries)
-        _loadSound(key, value.sound),
+      _restoreSavedSound(),
+      _loadSoundFonts(),
+      soundPresetsController.init(),
     ]);
   }
 
+  Future<void> _startAudio() async {
+    final defaultSettingsResult = await soundRepository.startAudio();
+
+    if (defaultSettingsResult.isFailure) {
+      store.state = SoundStoreState.failure(defaultSettingsResult.failure);
+      defaultSettingsResult.failure.throwError();
+    }
+
+    final defaultSettings = defaultSettingsResult.success;
+
+    store.state = SoundStoreState.ready(
+      sounds: defaultSettings.sounds,
+      playerSound: defaultSettings.playerSound,
+      playerChannel: defaultSettings.playerChannel,
+    );
+  }
+
+  Future<void> _restoreSavedSound() async {
+    final savedSoundResult = await soundChoiceRepository.read();
+
+    if (savedSoundResult.isFailure) {
+      _showFailure(savedSoundResult.failure);
+    }
+
+    final savedSound = savedSoundResult.success;
+
+    if (savedSound != null) {
+      store.soundToRestore = savedSound;
+      store.matching = savedSound.matching;
+      _restoreControls(savedSound);
+    }
+  }
+
+  void _restoreControls(SoundChoiceEntity savedSound) {
+    final readyState = store.readyState;
+    if (readyState == null) {
+      return;
+    }
+    for (final MapEntry(key: control, :value) in savedSound.controls.entries) {
+      synthRepository.perform(
+        readyState.playerChannel,
+        ControlChange(control, value),
+      );
+    }
+    _updateChannel(
+      readyState.playerChannel,
+      (player) => player.copyWith(
+        controls: {...player.controls, ...savedSound.controls},
+        preset: savedSound.preset,
+      ),
+    );
+  }
+
+  // SoundFonts
+
+  Future<void> _loadSoundFonts() async {
+    final soundFontsResult = await soundRepository.listSoundFontsByLastUsed();
+    if (soundFontsResult.isFailure) {
+      _showFailure(soundFontsResult.failure);
+    }
+    final readyState = store.readyState;
+    if (readyState != null) {
+      store.state = readyState.copyWith(soundFonts: soundFontsResult.success);
+    }
+  }
+
+  Future<void> openLastUsedSoundFont() async {
+    final lastUsedSoundFont = store.readyState?.lastUsedSoundFont;
+    if (lastUsedSoundFont != null) {
+      await openSoundFont(lastUsedSoundFont);
+    }
+  }
+
+  Future<void> pickAndOpenSoundFont({required String label}) async {
+    final pickResult = await soundRepository.pickSoundFontFile(label: label);
+    if (pickResult.isFailure) {
+      _showFailure(pickResult.failure);
+    }
+    final pickedSoundFont = pickResult.success;
+    if (pickedSoundFont != null) {
+      await openSoundFont(pickedSoundFont);
+    }
+  }
+
+  Future<void> openSoundFont(SoundFontEntity soundFont) async {
+    store.openingSoundFont = true;
+    final openResult = await soundRepository.openSoundFont(soundFont);
+    store.openingSoundFont = false;
+    if (openResult.isFailure) {
+      _showFailure(openResult.failure);
+    }
+    await _loadSoundFonts();
+    await _useSoundsOf(openResult.success);
+  }
+
+  Future<void> _useSoundsOf(OpenedSoundFontEntity openedSoundFont) async {
+    final readyState = store.readyState;
+    if (readyState == null) {
+      return;
+    }
+    final sounds = openedSoundFont.sounds;
+    final playerSound =
+        store.soundToRestore?.findIn(sounds) ?? openedSoundFont.defaultSound;
+    store.soundToRestore = null;
+    store.state = readyState.copyWith(
+      sounds: sounds,
+      openSoundFont: openedSoundFont.soundFont,
+    );
+    await Future.wait([
+      _switchChannelSound(readyState.playerChannel, playerSound),
+      for (final MapEntry(key: channel, value: part) in readyState.instruments)
+        _switchChannelSound(
+          channel,
+          soundRepository.chooseSoundForInstrument(
+            part.instrument!,
+            playerSound: playerSound,
+          ),
+        ),
+    ]);
+  }
+
+  Future<void> preloadSounds(Set<SoundEntity> sounds) async {
+    final preloadResult = await soundRepository.preloadSounds(sounds);
+    if (preloadResult.isFailure) {
+      preloadResult.failure.throwError();
+    }
+  }
+
+  // Selecting a sound
+
+  Future<void> selectPlayerSound(SoundEntity sound) async {
+    final channel = store.matched ?? store.readyState?.playerChannel;
+    if (channel != null) {
+      await selectSound(channel, sound);
+    }
+  }
+
+  Future<void> selectSound(
+    SynthChannelEntity channel,
+    SoundEntity sound,
+  ) async {
+    final readyState = store.readyState;
+    if (readyState == null || readyState.channels[channel]?.current == sound) {
+      return;
+    }
+    await Future.wait([
+      _switchChannelSound(channel, sound),
+      if (channel == store.matched)
+        _switchChannelSound(readyState.playerChannel, sound),
+    ]);
+  }
+
+  Future<void> _switchChannelSound(
+    SynthChannelEntity channel,
+    SoundEntity newSound,
+  ) async {
+    synthRepository.release(channel);
+    _clearFailure();
+    _updateChannel(
+      channel,
+      (current) => current.copyWith(loadingSound: newSound).released(),
+    );
+
+    final selectResult = await soundRepository.selectSound(channel, newSound);
+
+    final loadingSound = store.readyState?.channels[channel]?.loadingSound;
+    final anotherSoundWasPicked = loadingSound != newSound;
+    if (anotherSoundWasPicked) {
+      return;
+    }
+    if (selectResult.isFailure) {
+      _updateChannel(
+        channel,
+        (current) => current.copyWith(loadingSound: null),
+      );
+      _showFailure(selectResult.failure);
+    }
+    _updateChannel(
+      channel,
+      (current) => current.copyWith(sound: newSound, loadingSound: null),
+    );
+    if (channel == store.readyState?.playerChannel) {
+      unawaited(_savePlayerSound());
+    }
+  }
+
+  // The instruments of the song open
+
+  Future<void> setUpSongInstruments(
+    List<ScoreInstrumentEntity> instruments,
+  ) async {
+    final readyState = store.readyState;
+    if (readyState == null) {
+      return;
+    }
+    final neededInstruments = {
+      for (final instrument in instruments)
+        SynthChannelEntity.part(instrument.part): instrument,
+    };
+    final removedChannels = {
+      for (final MapEntry(key: channel, value: part) in readyState.instruments)
+        if (neededInstruments[channel] != part.instrument) channel,
+    };
+    for (final channel in removedChannels) {
+      synthRepository.release(channel);
+      soundRepository.dropChannel(channel);
+    }
+    final remainingState = readyState.withoutChannels(removedChannels);
+    final playerSound = readyState.player.sound;
+    final newChannels = {
+      for (final MapEntry(key: channel, value: instrument)
+          in neededInstruments.entries)
+        if (!remainingState.channels.containsKey(channel))
+          channel: SoundChannelState.initial(
+            soundRepository.chooseSoundForInstrument(
+              instrument,
+              playerSound: playerSound,
+            ),
+            instrument: instrument,
+          ),
+    };
+    store.state = remainingState.copyWith(
+      channels: {...remainingState.channels, ...newChannels},
+    );
+    await Future.wait([
+      for (final MapEntry(key: channel, value: part) in newChannels.entries)
+        _switchChannelSound(channel, part.sound),
+    ]);
+  }
+
+  void setMuted(SynthChannelEntity channel, {required bool muted}) {
+    if (muted) {
+      synthRepository.release(channel);
+    }
+    _updateChannel(channel, (current) => current.copyWith(muted: muted));
+  }
+
+  // Matching the player's sound to the instrument they play
+
+  void setMatching(bool on) {
+    store.matching = on;
+    unawaited(_savePlayerSound());
+  }
+
+  void stopMatchingInstrument() => store.matched = null;
+
+  Future<void> matchPlayerToInstrument(SynthChannelEntity instrument) async {
+    store.matched = instrument;
+    await _copySound(
+      from: instrument,
+      to: store.readyState?.playerChannel,
+    );
+  }
+
+  Future<void> matchInstrumentToPlayer(SynthChannelEntity instrument) async {
+    store.matched = instrument;
+    await _copySound(
+      from: store.readyState?.playerChannel,
+      to: instrument,
+    );
+  }
+
+  Future<void> _copySound({
+    required SynthChannelEntity? from,
+    required SynthChannelEntity? to,
+  }) async {
+    final source = store.readyState?.channels[from];
+    final target = store.readyState?.channels[to];
+    if (to == null || source == null || target == null) {
+      return;
+    }
+    for (final MapEntry(key: control, :value) in source.controls.entries) {
+      perform(to, ControlChange(control, value));
+    }
+    _setPreset(to, source.preset);
+    if (source.current != target.current) {
+      await _switchChannelSound(to, source.current);
+    }
+  }
+
+  // Presets and controls
+
   void applyPreset(SynthChannelEntity channel, SoundPresetEntity preset) {
-    for (final MapEntry(:key, :value) in preset.controls.entries) {
-      setControl(channel, key, value);
+    for (final MapEntry(key: control, :value) in preset.controls.entries) {
+      setControl(channel, control, value);
     }
     _setPreset(channel, preset.id);
   }
 
-  void _setPreset(SynthChannelEntity channel, String? id) {
-    final state = store.state;
-    if (state is! SoundStoreReadyState) {
-      return;
+  void applyPlayerPreset(SoundPresetEntity preset) {
+    final channel = store.matched ?? store.readyState?.playerChannel;
+    if (channel != null) {
+      applyPreset(channel, preset);
     }
-    store.state = state.copyWith(
-      channels: {
-        for (final MapEntry(:key, :value) in state.channels.entries)
-          key:
-              key == channel ||
-                  (channel == store.matched && key == SynthChannelEntity.input)
-              ? value.copyWith(preset: id)
-              : value,
-      },
-    );
-    unawaited(_keep());
   }
 
   Future<void> savePreset(SynthChannelEntity channel) async {
-    final id = await soundPresetsController.save(controls(channel));
-    if (id != null) {
-      _setPreset(channel, id);
+    final savedPresetId = await soundPresetsController.save(controls(channel));
+    if (savedPresetId != null) {
+      _setPreset(channel, savedPresetId);
     }
   }
 
@@ -257,13 +361,22 @@ class SoundController {
     _setPreset(channel, preset.id);
   }
 
+  void _setPreset(SynthChannelEntity channel, String? presetId) {
+    _updateChannel(channel, (current) => current.copyWith(preset: presetId));
+    final playerChannel = store.readyState?.playerChannel;
+    if (playerChannel != null && channel == store.matched) {
+      _updateChannel(
+        playerChannel,
+        (player) => player.copyWith(preset: presetId),
+      );
+    }
+    unawaited(_savePlayerSound());
+  }
+
   Map<SoundControlEnum, double> controls(SynthChannelEntity channel) =>
-      switch (store.state) {
-        final SoundStoreReadyState state => state.channel(channel).controls,
-        _ => {
-          for (final control in SoundControlEnum.values)
-            control: control.initial,
-        },
+      store.readyState?.channels[channel]?.controls ??
+      {
+        for (final control in SoundControlEnum.values) control: control.initial,
       };
 
   void setControl(
@@ -273,172 +386,114 @@ class SoundController {
   ) {
     perform(channel, ControlChange(control, value));
     if (channel == store.matched) {
-      perform(SynthChannelEntity.input, ControlChange(control, value));
-    }
-  }
-
-  // The player's sound follows the channel's, or, when it was just brought
-  // back from the last run, the channel follows the player's.
-  Future<void> matchInput(
-    SynthChannelEntity? channel, {
-    bool keepInput = false,
-  }) async {
-    store.matched = channel;
-    final state = store.state;
-    if (channel == null ||
-        state is! SoundStoreReadyState ||
-        !state.channels.containsKey(channel)) {
-      return;
-    }
-    final (from, to) = keepInput
-        ? (SynthChannelEntity.input, channel)
-        : (channel, SynthChannelEntity.input);
-    final source = state.channel(from);
-    for (final MapEntry(:key, :value) in source.controls.entries) {
-      perform(to, ControlChange(key, value));
-    }
-    _setPreset(to, source.preset);
-    if (source.current != state.channel(to).current) {
-      await _loadSound(to, source.current);
+      performAsPlayer(ControlChange(control, value));
     }
   }
 
   void setPitchBend(SynthChannelEntity channel, double amount) =>
       perform(channel, PitchBend(amount));
 
+  void setReverbAdded(bool added) => synthRepository.setReverbAdded(added);
+
+  // Playing
+
+  void performAsPlayer(MidiEvent event) {
+    final readyState = store.readyState;
+    if (readyState != null) {
+      perform(readyState.playerChannel, event);
+    }
+  }
+
+  void perform(SynthChannelEntity channel, MidiEvent event) {
+    final readyState = store.readyState;
+    if (readyState == null) {
+      return;
+    }
+    final isMuted = readyState.channels[channel]?.muted ?? false;
+    if (isMuted && event is NoteOn) {
+      return;
+    }
+    synthRepository.perform(channel, event);
+    store.state = readyState.after(channel, event);
+    if (event is ControlChange && channel == readyState.playerChannel) {
+      unawaited(_savePlayerSound());
+    }
+  }
+
+  void startPreview(SynthChannelEntity channel) {
+    for (final note in previewChord) {
+      synthRepository.perform(channel, NoteOn(note, previewVelocity));
+    }
+  }
+
+  void stopPreview(SynthChannelEntity channel) {
+    for (final note in previewChord) {
+      synthRepository.perform(channel, NoteOff(note));
+    }
+  }
+
   void releaseAll() {
     synthRepository.releaseAll();
-    final state = store.state;
-    if (state is SoundStoreReadyState) {
-      store.state = state.released();
+    final readyState = store.readyState;
+    if (readyState != null) {
+      store.state = readyState.released();
     }
   }
 
-  Future<void> selectSound(
-    SynthChannelEntity channel,
-    SoundEntity choice,
-  ) async {
-    final state = store.state;
-    if (state is! SoundStoreReadyState ||
-        choice == state.channel(channel).current) {
+  // Saving
+
+  Future<void> _savePlayerSound() async {
+    final player = store.readyState?.player;
+    if (player == null) {
       return;
     }
-    await Future.wait([
-      _loadSound(channel, choice),
-      if (channel == store.matched)
-        _loadSound(SynthChannelEntity.input, choice),
-    ]);
-  }
-
-  Future<void> _loadSound(
-    SynthChannelEntity channel,
-    SoundEntity choice,
-  ) async {
-    synthRepository.release(channel);
-    final state = store.state;
-    if (state is! SoundStoreReadyState ||
-        !state.channels.containsKey(channel)) {
-      return;
-    }
-    store.state = state
-        .withChannel(
-          channel,
-          state.channel(channel).copyWith(loadingSound: choice).released(),
-        )
-        .copyWith(failure: null);
-
-    final result = await soundRepository.selectSound(channel, choice);
-
-    final current = store.state;
-    if (current is! SoundStoreReadyState ||
-        current.channels[channel]?.loadingSound != choice) {
-      return;
-    }
-    final settled = current.channel(channel).copyWith(loadingSound: null);
-    if (result.isFailure) {
-      store.state = current
-          .withChannel(channel, settled)
-          .copyWith(failure: result.failure);
-      result.failure.throwError();
-    }
-    store.state = current.withChannel(
-      channel,
-      settled.copyWith(sound: choice),
+    final soundToRestore = store.soundToRestore;
+    final saveResult = await soundChoiceRepository.save(
+      SoundChoiceEntity(
+        soundId: soundToRestore?.soundId ?? player.sound.id,
+        soundName: soundToRestore?.soundName ?? player.sound.name,
+        controls: player.controls,
+        preset: player.preset,
+        matching: store.matching,
+      ),
     );
-    if (channel == SynthChannelEntity.input) {
-      unawaited(_keep());
+    if (saveResult.isFailure) {
+      saveResult.failure.throwError();
     }
   }
 
-  // Those no longer asked for go once nothing plays them.
-  Future<void> keepLoaded(Set<SoundEntity> sounds) async {
-    final result = await soundRepository.keepLoaded(sounds);
-    if (result.isFailure) {
-      result.failure.throwError();
+  Future<void> flushPendingSave() async {
+    final flushResult = await soundChoiceRepository.flush();
+    if (flushResult.isFailure) {
+      flushResult.failure.throwError();
     }
   }
 
-  Future<void> chooseSoundFont({required String label}) =>
-      _switchSoundFont(() => soundRepository.chooseSoundFont(label: label));
+  // Updating the store
 
-  Future<void> useSoundFont(String path) =>
-      _switchSoundFont(() => soundRepository.useSoundFont(path));
+  void _updateChannel(
+    SynthChannelEntity channel,
+    SoundChannelState Function(SoundChannelState current) update,
+  ) {
+    final readyState = store.readyState;
+    final current = readyState?.channels[channel];
+    if (readyState != null && current != null) {
+      store.state = readyState.withChannel(channel, update(current));
+    }
+  }
 
-  Future<void> _switchSoundFont(
-    Future<Result<bool>> Function() choose,
-  ) async {
-    if (store.state is! SoundStoreReadyState || store.takingSoundFont) {
-      return;
+  void _clearFailure() {
+    final readyState = store.readyState;
+    if (readyState != null) {
+      store.state = readyState.copyWith(failure: null);
     }
-    store.takingSoundFont = true;
-    final Result<bool> chosen;
-    try {
-      chosen = await choose();
-    } finally {
-      store.takingSoundFont = false;
+  }
+
+  Never _showFailure(Failure failure) {
+    final readyState = store.readyState;
+    if (readyState != null) {
+      store.state = readyState.copyWith(failure: failure);
     }
-    final listed = chosen.isSuccess && chosen.success
-        ? await soundRepository.listSounds()
-        : null;
-    final recent = listed == null
-        ? null
-        : await soundRepository.recentSoundFonts();
-    final state = store.state;
-    if (state is! SoundStoreReadyState) {
-      return;
-    }
-    if (chosen.isFailure) {
-      store.state = state.copyWith(failure: chosen.failure);
-      chosen.failure.throwError();
-    }
-    if (listed == null) {
-      return;
-    }
-    if (listed.isFailure) {
-      store.state = state.copyWith(failure: listed.failure);
-      listed.failure.throwError();
-    }
-    final first = listed.success.first;
-    final yours = store.unread?.among(listed.success) ?? first;
-    store.unread = null;
-    final soundFonts = recent != null && recent.isSuccess
-        ? recent.success
-        : null;
-    store.state = state.copyWith(
-      sounds: listed.success,
-      soundFonts: soundFonts,
-      soundFont: soundFonts?.firstOrNull,
-      failure: null,
-    );
-    await Future.wait([
-      for (final MapEntry(:key, :value) in state.channels.entries)
-        _loadSound(
-          key,
-          switch (value.instrument) {
-            final instrument? => soundRepository.soundFor(instrument) ?? first,
-            null => yours,
-          },
-        ),
-    ]);
+    failure.throwError();
   }
 }

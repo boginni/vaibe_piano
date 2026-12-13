@@ -14,44 +14,44 @@ class ScoreAttemptRepositoryImpl implements ScoreAttemptRepository {
   @override
   Future<Result<List<ScoreAttemptEntity>>> list(String path) async {
     try {
-      return Result.success(_of(await datasource.read(), path));
+      return Result.success(
+        ScoreAttemptModel.listOfSong(await datasource.read(), path),
+      );
     } catch (e, s) {
       return Result.failure(ScoreAttemptsFailure(e, s));
     }
   }
 
   @override
-  Future<Result<void>> save(String path, ScoreAttemptEntity attempt) => _change(
-    path,
-    (attempts) => [attempt, ...attempts.where((a) => a != attempt)],
-  );
-
-  @override
-  Future<Result<void>> delete(String path, ScoreAttemptEntity attempt) =>
-      _change(path, (attempts) => [...attempts.where((a) => a != attempt)]);
-
-  Future<Result<void>> _change(
-    String path,
-    List<ScoreAttemptEntity> Function(List<ScoreAttemptEntity> attempts) change,
-  ) async {
+  Future<Result<void>> save(String path, ScoreAttemptEntity attempt) async {
     try {
-      final all = await datasource.read();
-      all[path] = [
-        for (final attempt in change(_of(all, path)))
-          ScoreAttemptModel.toJson(attempt),
+      final attemptsByPath = await datasource.read();
+      final attempts = ScoreAttemptModel.listOfSong(attemptsByPath, path);
+      attemptsByPath[path] = [
+        ScoreAttemptModel.toJson(attempt),
+        for (final other in attempts)
+          if (other != attempt) ScoreAttemptModel.toJson(other),
       ];
-      await datasource.write(all);
+      await datasource.write(attemptsByPath);
       return const Result.success();
     } catch (e, s) {
       return Result.failure(ScoreAttemptsFailure(e, s));
     }
   }
 
-  static List<ScoreAttemptEntity> _of(
-    Map<String, List<Map<String, dynamic>>> all,
-    String path,
-  ) => [
-    for (final json in all[path] ?? const <Map<String, dynamic>>[])
-      ScoreAttemptModel.fromJson(json),
-  ];
+  @override
+  Future<Result<void>> delete(String path, ScoreAttemptEntity attempt) async {
+    try {
+      final attemptsByPath = await datasource.read();
+      final attempts = ScoreAttemptModel.listOfSong(attemptsByPath, path);
+      attemptsByPath[path] = [
+        for (final other in attempts)
+          if (other != attempt) ScoreAttemptModel.toJson(other),
+      ];
+      await datasource.write(attemptsByPath);
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(ScoreAttemptsFailure(e, s));
+    }
+  }
 }

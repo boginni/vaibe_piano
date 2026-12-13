@@ -31,6 +31,26 @@ import '../../external/repositories/account_repository_impl.dart';
 import '../../domain/repositories/level_repository.dart';
 import '../../domain/repositories/score_attempt_repository.dart';
 import '../../domain/repositories/sound_choice_repository.dart';
+import '../../external/audio/microphone_note_listener.dart';
+import '../../external/datasources/built_in_sound_presets_datasource.dart';
+import '../../external/datasources/loaded_sounds_datasource.dart';
+import '../../external/datasources/midi_device_scan_datasource.dart';
+import '../../external/datasources/sound_defaults_datasource.dart';
+import '../../external/stores/account_watch_store.dart';
+import '../../external/stores/loaded_sounds_store.dart';
+import '../../external/stores/metronome_settings_store.dart';
+import '../../external/stores/microphone_listening_store.dart';
+import '../../external/stores/midi_connection_store.dart';
+import '../../external/stores/midi_device_scan_store.dart';
+import '../../external/stores/open_sound_font_store.dart';
+import '../../external/stores/play_along_progress_store.dart';
+import '../../external/stores/sound_choice_save_store.dart';
+import '../../external/stores/synth_channels_store.dart';
+import '../../external/stores/preview_synth_store.dart';
+import '../../external/stores/soloud_engine_store.dart';
+import '../../external/stores/soloud_keys_store.dart';
+import '../../external/stores/soloud_percussion_store.dart';
+import '../../external/stores/soloud_routes_store.dart';
 import '../../external/datasources/levels_datasource.dart';
 import '../../external/datasources/score_attempts_datasource.dart';
 import '../../external/datasources/sound_choice_datasource.dart';
@@ -120,14 +140,30 @@ class AppDependencies {
   }
 
   static void _init(GetIt i) {
-    i.registerLazySingleton(() => SoloudEngineDatasource(SoLoud.instance));
-    // The outputs opened besides the engine's belong to the process.
-    i.registerLazySingleton(() => SoloudRoutesDatasource(const SideOutputs()));
     i.registerLazySingleton(
-      () => SoloudKeysDatasource(SoLoud.instance, i.get()),
+      () => SoloudEngineDatasource(SoLoud.instance, store: SoloudEngineStore()),
+    );
+    // The outputs opened besides the engine's belong to the process.
+    i.registerLazySingleton(
+      () => SoloudRoutesDatasource(
+        const SideOutputs(),
+        engineVolume: i.get<SoloudEngineDatasource>().globalVolume,
+        store: SoloudRoutesStore(),
+      ),
     );
     i.registerLazySingleton(
-      () => SoloudPercussionDatasource(SoLoud.instance, i.get()),
+      () => SoloudKeysDatasource(
+        SoLoud.instance,
+        i.get(),
+        store: SoloudKeysStore(),
+      ),
+    );
+    i.registerLazySingleton(
+      () => SoloudPercussionDatasource(
+        SoLoud.instance,
+        i.get(),
+        store: SoloudPercussionStore(),
+      ),
     );
 
     i.registerLazySingleton(AppRoutes.new);
@@ -150,7 +186,9 @@ class AppDependencies {
       ),
     );
 
-    i.registerLazySingleton(() => PreviewSynthDatasource(i.get()));
+    i.registerLazySingleton(
+      () => PreviewSynthDatasource(i.get(), store: PreviewSynthStore()),
+    );
     i.registerLazySingleton(
       () => MediaPlayerController(
         store: MediaPlayerStore(),
@@ -186,7 +224,9 @@ class AppDependencies {
       () => const AppInfoRepositoryImpl(AppInfoDatasource()),
     );
 
-    i.registerLazySingleton(SoundFontDatasource.new);
+    i.registerLazySingleton(
+      () => SoundFontDatasource(store: OpenSoundFontStore()),
+    );
     i.registerFactory(
       () => SoundFontFileDatasource(
         SharedPreferencesAsync(),
@@ -197,6 +237,12 @@ class AppDependencies {
 
     i.registerFactory<KeySampler>(() => const SimpleKeySampler());
 
+    // Which sounds are loaded, shared by the repository and what loads them.
+    i.registerLazySingleton(LoadedSoundsStore.new);
+    i.registerFactory(
+      () => LoadedSoundsDatasource(i.get(), i.get(), i.get(), store: i.get()),
+    );
+    i.registerFactory(() => const SoundDefaultsDatasource());
     i.registerLazySingleton<SoundRepository>(
       () => SoundRepositoryImpl(
         i.get(),
@@ -205,11 +251,13 @@ class AppDependencies {
         i.get(),
         i.get(),
         i.get(),
+        i.get(),
+        store: i.get(),
       ),
     );
 
     i.registerLazySingleton<SynthRepository>(
-      () => SynthRepositoryImpl(i.get()),
+      () => SynthRepositoryImpl(i.get(), store: SynthChannelsStore()),
     );
 
     i.registerFactory<AudioOutputRepository>(
@@ -219,16 +267,30 @@ class AppDependencies {
     i.registerFactory<MidiDatasource>(MidiDatasource.forThisPlatform);
 
     i.registerLazySingleton<MidiInputRepository>(
-      () => MidiInputRepositoryImpl(i.get()),
+      () => MidiInputRepositoryImpl(
+        i.get(),
+        MidiDeviceScanDatasource(i.get(), store: MidiDeviceScanStore()),
+        store: MidiConnectionStore(),
+      ),
     );
 
     i.registerLazySingleton(() => MicrophoneDatasource(AudioRecorder()));
+    // What is being heard, shared by the repository and the listener.
+    i.registerLazySingleton(MicrophoneListeningStore.new);
+    i.registerFactory(
+      () => MicrophoneNoteListener(
+        const PitchDetector(),
+        const MultiPitchDetector(),
+        store: i.get(),
+        sampleRate: i.get<MicrophoneDatasource>().sampleRate,
+      ),
+    );
     i.registerLazySingleton<MicrophoneInputRepository>(
       () => MicrophoneInputRepositoryImpl(
         i.get(),
-        const PitchDetector(),
-        const MultiPitchDetector(),
+        i.get(),
         PitchSettingsDatasource(SharedPreferencesAsync()),
+        store: i.get(),
       ),
     );
 
@@ -237,6 +299,7 @@ class AppDependencies {
         i.get(),
         MetronomeSettingsDatasource(SharedPreferencesAsync()),
         Metronome(),
+        store: MetronomeSettingsStore(),
       ),
     );
 
@@ -258,7 +321,7 @@ class AppDependencies {
     i.registerFactory(() => SoundChoiceDatasource(SharedPreferencesAsync()));
     // A singleton: it holds the choice waiting to be saved.
     i.registerLazySingleton<SoundChoiceRepository>(
-      () => SoundChoiceRepositoryImpl(i.get()),
+      () => SoundChoiceRepositoryImpl(i.get(), store: SoundChoiceSaveStore()),
     );
 
     i.registerFactory(() => MidiShortcutsDatasource(SharedPreferencesAsync()));
@@ -297,11 +360,14 @@ class AppDependencies {
     );
 
     i.registerFactory(() => SoundPresetsDatasource(SharedPreferencesAsync()));
+    i.registerFactory(() => const BuiltInSoundPresetsDatasource());
     i.registerFactory<SoundPresetRepository>(
-      () => SoundPresetRepositoryImpl(i.get()),
+      () => SoundPresetRepositoryImpl(i.get(), i.get()),
     );
 
-    i.registerLazySingleton<PlayAlongRepository>(PlayAlongRepositoryImpl.new);
+    i.registerLazySingleton<PlayAlongRepository>(
+      () => PlayAlongRepositoryImpl(store: PlayAlongProgressStore()),
+    );
     i.registerFactory<SheetWritingRepository>(
       () => const SheetWritingRepositoryImpl(),
     );
@@ -317,7 +383,9 @@ class AppDependencies {
     );
     // A singleton: the session's stream and token refresh live in it.
     i.registerLazySingleton<AuthAdapter>(() => _sandboxAuth(i));
-    i.registerFactory<AccountRepository>(() => AccountRepositoryImpl(i.get()));
+    i.registerFactory<AccountRepository>(
+      () => AccountRepositoryImpl(i.get(), store: AccountWatchStore()),
+    );
   }
 
   // An offline auth server inside the app, until a real one exists. The

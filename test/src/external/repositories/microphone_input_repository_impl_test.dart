@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pitch_detection/pitch_detection.dart';
 import 'package:record/record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vaibe_piano/src/external/audio/microphone_note_listener.dart';
+import 'package:vaibe_piano/src/external/stores/microphone_listening_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/heard_pitch_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/pitch_settings_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
@@ -21,11 +23,18 @@ void main() {
 
   setUp(() {
     audio = StreamController<Uint8List>();
+    final microphone = _FakeMicrophone(audio.stream);
+    final store = MicrophoneListeningStore();
     repository = MicrophoneInputRepositoryImpl(
-      _FakeMicrophone(audio.stream),
-      const PitchDetector(),
-      const MultiPitchDetector(),
+      microphone,
+      MicrophoneNoteListener(
+        const PitchDetector(),
+        const MultiPitchDetector(),
+        store: store,
+        sampleRate: microphone.sampleRate,
+      ),
       _FakePitchSettings(),
+      store: store,
     );
     events = [];
     heard = [];
@@ -115,6 +124,9 @@ class _FakeMicrophone implements MicrophoneDatasource {
   _FakeMicrophone(this.stream);
 
   final Stream<Uint8List> stream;
+
+  @override
+  int get sampleRate => 44100;
 
   @override
   Future<List<InputDevice>> list() async => const [];

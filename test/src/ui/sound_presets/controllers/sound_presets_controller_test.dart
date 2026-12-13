@@ -75,7 +75,8 @@ void main() {
 
     await controller.restore(BuiltInSoundPresetEnum.cathedralOrgan);
     final restored = store.presets.firstWhere((p) => p.id == organ.id);
-    expect((restored.edited, restored.controls), (false, organ.controls));
+    expect(restored.edited, isFalse);
+    expect(restored.controls, organ.controls);
   });
 
   test('given a preset of yours '

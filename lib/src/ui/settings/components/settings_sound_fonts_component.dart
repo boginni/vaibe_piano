@@ -1,6 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/sound/sound_font_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/failure_extensions.dart';
 import '../../sound/controllers/sound_store.dart';
@@ -15,7 +16,7 @@ class SettingsSoundFontsComponent extends StatelessWidget {
   });
 
   final SoundStore store;
-  final ValueChanged<String> onUse;
+  final ValueChanged<SoundFontEntity> onUse;
   final VoidCallback onChoose;
 
   @override
@@ -43,33 +44,34 @@ class SettingsSoundFontsComponent extends StatelessWidget {
               // Always there, so that nothing moves.
               SizedBox(
                 height: 4,
-                child: store.takingSoundFont
+                child: store.openingSoundFont
                     ? const LinearProgressIndicator()
                     : null,
               ),
               if (ready != null &&
-                  ready.soundFont == null &&
+                  ready.openSoundFont == null &&
                   ready.soundFonts.isNotEmpty)
                 Text(
                   l10n.the_soundfont_isnt_loaded_only_the_synth_piano_is_there,
                 ),
-              RadioGroup<String>(
-                groupValue: ready?.soundFont,
-                onChanged: (path) {
-                  if (path != null && !store.takingSoundFont) {
-                    onUse(path);
+              RadioGroup<SoundFontEntity>(
+                groupValue: ready?.openSoundFont,
+                onChanged: (soundFont) {
+                  if (soundFont != null && !store.openingSoundFont) {
+                    onUse(soundFont);
                   }
                 },
                 child: Column(
                   children: [
-                    for (final path in ready?.soundFonts ?? const <String>[])
+                    for (final soundFont
+                        in ready?.soundFonts ?? const <SoundFontEntity>[])
                       RadioListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        value: path,
-                        title: Text(path.split(RegExp(r'[/\\]')).last),
+                        value: soundFont,
+                        title: Text(soundFont.name),
                         subtitle: Text(
-                          path,
+                          soundFont.path,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -86,7 +88,7 @@ class SettingsSoundFontsComponent extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
-                  onPressed: ready == null || store.takingSoundFont
+                  onPressed: ready == null || store.openingSoundFont
                       ? null
                       : onChoose,
                   icon: const Icon(Icons.folder_open),

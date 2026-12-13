@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/sound/sound_entity.dart';
+import '../../../domain/dto/entities/sound/sound_font_entity.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import 'sound_menu_component.dart';
 import '../controllers/sound_store.dart';
@@ -19,7 +20,7 @@ class SoundChannelMenuComponent extends StatelessWidget {
   final SynthChannelEntity channel;
   final ValueChanged<SoundEntity> onSelect;
   final VoidCallback onChooseSoundFont;
-  final ValueChanged<String> onUseSoundFont;
+  final ValueChanged<SoundFontEntity> onUseSoundFont;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -34,10 +35,14 @@ class SoundChannelMenuComponent extends StatelessWidget {
         current: ready?.current,
         loading: ready?.loadingSound != null,
         onSelect: ready == null ? null : onSelect,
-        onChooseSoundFont: ready == null ? null : onChooseSoundFont,
+        onChooseSoundFont: ready == null || soundStore.openingSoundFont
+            ? null
+            : onChooseSoundFont,
         soundFonts: state is SoundStoreReadyState ? state.soundFonts : const [],
-        soundFont: state is SoundStoreReadyState ? state.soundFont : null,
-        onUseSoundFont: ready == null ? null : onUseSoundFont,
+        soundFont: state is SoundStoreReadyState ? state.openSoundFont : null,
+        onUseSoundFont: ready == null || soundStore.openingSoundFont
+            ? null
+            : onUseSoundFont,
       );
     },
   );

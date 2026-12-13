@@ -1,3 +1,4 @@
+import 'package:vaibe_piano/src/external/stores/play_along_progress_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/scoring/score_attempt_entity.dart';
 
 import 'dart:math' as math;
@@ -56,7 +57,7 @@ void main() {
     sheet = ScoreViewStore();
     controller = PlayAlongController(
       songs,
-      PlayAlongRepositoryImpl(),
+      PlayAlongRepositoryImpl(store: PlayAlongProgressStore()),
       exports = FakeSelectionExportRepository(),
       fingerings = FakeFingeringRepository(),
       places = FakeSongPlaceRepository(),

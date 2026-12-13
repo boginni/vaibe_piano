@@ -1,5 +1,7 @@
 import 'package:sheet_music/sheet_music.dart';
 
+import '../../../../domain/dto/entities/play_along/song_entity.dart';
+
 abstract final class FingeringScoreModel {
   static String key(int staff, double quarters, ScoreNoteEntity note) =>
       '$staff:${quarters.toStringAsFixed(4)}:${writtenPitch(note)}';
@@ -8,6 +10,14 @@ abstract final class FingeringScoreModel {
       (note.octave + 1) * 12 +
       const [0, 2, 4, 5, 7, 9, 11][note.step] +
       note.alter;
+
+  static SongEntity applyToSong(SongEntity song, Map<String, String> fingers) =>
+      SongEntity(
+        title: song.title,
+        score: apply(song.score, fingers),
+        timing: song.timing,
+        programs: song.programs,
+      );
 
   static ScoreEntity apply(ScoreEntity score, Map<String, String> fingers) =>
       ScoreEntity(

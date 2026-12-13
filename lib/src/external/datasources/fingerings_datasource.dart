@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../dto/enums/preference_key_enum.dart';
+
 class FingeringsDatasource {
   const FingeringsDatasource(this.preferences);
-
-  static const _key = 'fingerings';
 
   final SharedPreferencesAsync preferences;
 
@@ -21,22 +21,27 @@ class FingeringsDatasource {
     } else {
       all[path] = fingers;
     }
-    await preferences.setString(_key, jsonEncode(all));
+    await preferences.setString(
+      PreferenceKeyEnum.fingerings.key,
+      jsonEncode(all),
+    );
   }
 
-  static const _requestKey = 'fingering_request';
-  static const _retryKey = 'fingering_retry';
+  Future<Map<String, dynamic>?> readRequest() =>
+      _json(PreferenceKeyEnum.fingeringRequest.key);
 
-  Future<Map<String, dynamic>?> readRequest() => _json(_requestKey);
+  Future<void> writeRequest(Map<String, dynamic> request) => preferences
+      .setString(PreferenceKeyEnum.fingeringRequest.key, jsonEncode(request));
 
-  Future<void> writeRequest(Map<String, dynamic> request) =>
-      preferences.setString(_requestKey, jsonEncode(request));
-
-  Future<Map<String, dynamic>?> readRetry() => _json(_retryKey);
+  Future<Map<String, dynamic>?> readRetry() =>
+      _json(PreferenceKeyEnum.fingeringRetry.key);
 
   Future<void> writeRetry(Map<String, dynamic>? retry) => retry == null
-      ? preferences.remove(_retryKey)
-      : preferences.setString(_retryKey, jsonEncode(retry));
+      ? preferences.remove(PreferenceKeyEnum.fingeringRetry.key)
+      : preferences.setString(
+          PreferenceKeyEnum.fingeringRetry.key,
+          jsonEncode(retry),
+        );
 
   Future<Map<String, dynamic>?> _json(String key) async {
     final saved = await preferences.getString(key);
@@ -44,7 +49,7 @@ class FingeringsDatasource {
   }
 
   Future<Map<String, dynamic>> _all() async {
-    final saved = await preferences.getString(_key);
+    final saved = await preferences.getString(PreferenceKeyEnum.fingerings.key);
     return saved == null ? {} : jsonDecode(saved) as Map<String, dynamic>;
   }
 }

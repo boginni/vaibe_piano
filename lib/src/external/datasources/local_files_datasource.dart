@@ -1,16 +1,21 @@
 import 'dart:io';
 
 class LocalFilesDatasource {
-  const LocalFilesDatasource(this.support, {this.linux});
-
-  // linux/CMakeLists.txt's APPLICATION_ID.
-  static const _appId = 'com.example.vaibe_piano';
-  static const _preferences = 'shared_preferences.json';
+  const LocalFilesDatasource(
+    this.support, {
+    this.linux,
+    this.applicationId = 'com.example.vaibe_piano',
+    this.preferencesFile = 'shared_preferences.json',
+  });
 
   final Future<Directory> Function() support;
 
   // Whether it is Linux, for tests; null for this system's.
   final bool? linux;
+
+  // linux/CMakeLists.txt's APPLICATION_ID.
+  final String applicationId;
+  final String preferencesFile;
 
   // On Linux, path_provider takes ~/.local/share/<app id>, unless only the one
   // named after the program is there. That is where install.sh puts the app,
@@ -22,7 +27,7 @@ class LocalFilesDatasource {
       return;
     }
     final current = await support();
-    final own = Directory(_join(current.parent.path, _appId));
+    final own = Directory(_join(current.parent.path, applicationId));
     if (own.existsSync()) {
       return;
     }
@@ -31,9 +36,9 @@ class LocalFilesDatasource {
       await staging.delete(recursive: true);
     }
     await staging.create(recursive: true);
-    final saved = File(_join(current.path, _preferences));
+    final saved = File(_join(current.path, preferencesFile));
     if (saved.existsSync()) {
-      await saved.copy(_join(staging.path, _preferences));
+      await saved.copy(_join(staging.path, preferencesFile));
     }
     await staging.rename(own.path);
   }

@@ -8,6 +8,24 @@ import '../../../domain/dto/entities/note_name.dart';
 abstract final class PlayedSessionTextModel {
   static const _letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
+  static String fileName(
+    PlayedSessionEntity session, {
+    required DateTime writtenAt,
+  }) {
+    final words = session.title
+        .toLowerCase()
+        .replaceAll(RegExp('[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final title = words.isEmpty
+        ? 'session'
+        : words.substring(0, words.length.clamp(0, 40));
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '$title-'
+        '${writtenAt.year}${two(writtenAt.month)}${two(writtenAt.day)}-'
+        '${two(writtenAt.hour)}${two(writtenAt.minute)}'
+        '${two(writtenAt.second)}.txt';
+  }
+
   static String toText(PlayedSessionEntity session) {
     final out = StringBuffer()
       ..writeln('Vaibe Piano, ${session.title}')

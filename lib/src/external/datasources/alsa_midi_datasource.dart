@@ -9,16 +9,16 @@ import '../dto/models/midi_event_model.dart';
 import 'midi_datasource.dart';
 
 class AlsaMidiDatasource implements MidiDatasource {
-  const AlsaMidiDatasource();
+  const AlsaMidiDatasource({this.environment = const {'LC_ALL': 'C'}});
 
-  static const _environment = {'LC_ALL': 'C'};
+  final Map<String, String> environment;
 
   @override
   Future<List<MidiDeviceEntity>> listDevices() async {
     final result = await Process.run(
       'aconnect',
       ['-i'],
-      environment: _environment,
+      environment: environment,
     );
     if (result.exitCode != 0) {
       throw ProcessException(
@@ -45,7 +45,7 @@ class AlsaMidiDatasource implements MidiDatasource {
         final started = process = await Process.start(
           'aseqdump',
           ['-p', '0:1'],
-          environment: _environment,
+          environment: environment,
         );
         unawaited(started.stderr.drain<void>());
         await started.stdout
@@ -79,7 +79,7 @@ class AlsaMidiDatasource implements MidiDatasource {
         final started = process = await Process.start(
           'aseqdump',
           ['-p', deviceId],
-          environment: _environment,
+          environment: environment,
         );
         final stderr = started.stderr.transform(systemEncoding.decoder).join();
         started.stdout

@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 import '../../app/extensions/picker_texts_extensions.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
+import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../input/components/computer_keyboard_map.dart';
 import '../../blank_sheet/components/blank_sheet_component.dart';
@@ -154,15 +155,18 @@ class _ShellPageState extends State<ShellPage> {
     return KeyEventResult.handled;
   }
 
-  Widget soundMenu(SynthChannelEntity channel) {
+  Widget soundMenu(
+    SynthChannelEntity channel, {
+    required ValueChanged<SoundEntity> onSelect,
+  }) {
     final sound = controller.soundController;
     return SoundChannelMenuComponent(
       soundStore: sound.store,
       channel: channel,
-      onSelect: (choice) => sound.selectSound(channel, choice),
+      onSelect: onSelect,
       onChooseSoundFont: () =>
-          controller.chooseSoundFont(label: context.l10n.soundfonts),
-      onUseSoundFont: controller.useSoundFont,
+          controller.pickAndOpenSoundFont(label: context.l10n.soundfonts),
+      onUseSoundFont: controller.openSoundFont,
     );
   }
 
@@ -176,7 +180,8 @@ class _ShellPageState extends State<ShellPage> {
       enabled: enabled,
       onControl: (control, value) => sound.setControl(channel, control, value),
       onPitchBend: (amount) => sound.setPitchBend(channel, amount),
-      onPreview: ({required down}) => sound.preview(channel, down: down),
+      onStartPreview: () => sound.startPreview(channel),
+      onStopPreview: () => sound.stopPreview(channel),
       onApplyPreset: (preset) {
         sound.applyPreset(channel, preset);
         unawaited(presets.used(preset));
@@ -373,7 +378,10 @@ class _ShellPageState extends State<ShellPage> {
       microphoneStore: controller.microphoneInputController.store,
       songStore: controller.playAlongController.store,
       onMatch: controller.practiceController.setMatchInstrument,
-      soundMenu: soundMenu(SynthChannelEntity.input),
+      soundMenu: soundMenu(
+        SynthChannelEntity.input,
+        onSelect: sound.selectPlayerSound,
+      ),
       soundControls: ({required enabled}) =>
           soundControls(SynthChannelEntity.input, enabled: enabled),
     );
@@ -413,8 +421,9 @@ class _ShellPageState extends State<ShellPage> {
     return [
       SettingsSoundFontsComponent(
         store: sound.store,
-        onUse: sound.useSoundFont,
-        onChoose: () => sound.chooseSoundFont(label: context.l10n.soundfonts),
+        onUse: controller.openSoundFont,
+        onChoose: () =>
+            controller.pickAndOpenSoundFont(label: context.l10n.soundfonts),
       ),
       const Divider(),
       ListenableBuilder(
@@ -513,7 +522,11 @@ class _ShellPageState extends State<ShellPage> {
                                 SoundControlEnum.volume,
                                 volume,
                               ),
-                              soundMenu: soundMenu,
+                              soundMenu: (channel) => soundMenu(
+                                channel,
+                                onSelect: (choice) =>
+                                    sound.selectSound(channel, choice),
+                              ),
                               soundControls: soundControlsButton,
                             ),
                       ),

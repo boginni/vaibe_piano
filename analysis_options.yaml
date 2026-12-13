@@ -2,6 +2,14 @@ include: package:flutter_lints/flutter.yaml
 formatter:
   trailing_commas: preserve
 
+plugins:
+  architecture_lints:
+    path: packages/architecture_lints
+    diagnostics:
+      avoid_static_values: true
+      avoid_mutable_fields: true
+      avoid_private_repository_methods: true
+
 analyzer:
   exclude:
     - '**/*.g.dart'

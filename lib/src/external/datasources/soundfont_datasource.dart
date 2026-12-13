@@ -3,16 +3,16 @@ import 'dart:typed_data';
 
 import 'package:music_synth/music_synth.dart';
 
-class SoundFontDatasource {
-  SoundFontDatasource();
+import '../stores/open_sound_font_store.dart';
 
-  String? _path;
-  SoundFontKeySampler? _sampler;
-  List<SynthInstrumentEntity> _instruments = const [];
+class SoundFontDatasource {
+  const SoundFontDatasource({required this.store});
+
+  final OpenSoundFontStore store;
 
   Future<List<SynthInstrumentEntity>> open(String path) async {
-    if (path == _path && _sampler != null) {
-      return _instruments;
+    if (path == store.path && store.sampler != null) {
+      return store.instruments;
     }
     final sampler = SoundFontKeySampler(
       loadSoundFont: () async =>
@@ -25,10 +25,11 @@ class SoundFontDatasource {
       await sampler.dispose();
       rethrow;
     }
-    await _sampler?.dispose();
-    _sampler = sampler;
-    _instruments = instruments;
-    _path = path;
+    await store.sampler?.dispose();
+    store
+      ..sampler = sampler
+      ..instruments = instruments
+      ..path = path;
     return instruments;
   }
 
@@ -37,7 +38,7 @@ class SoundFontDatasource {
     int lowest,
     int highest,
   ) {
-    final sampler = _sampler;
+    final sampler = store.sampler;
     if (sampler == null) {
       throw StateError('The SoundFont is not open');
     }

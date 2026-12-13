@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:metronome/metronome.dart';
+import 'package:vaibe_piano/src/external/stores/metronome_settings_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_rhythm_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/metronome_settings_datasource.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_settings_entity.dart';
@@ -46,6 +47,7 @@ void main() {
       percussion,
       datasource = _FakeSettings(),
       Metronome(),
+      store: MetronomeSettingsStore(),
     );
   });
 

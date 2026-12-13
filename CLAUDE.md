@@ -22,7 +22,7 @@ Vaibe Piano is a desktop virtual piano.
   MIDI SoundFont's presets are grouped by family; one whose names don't match
   their numbers (`SoundFontPresetsModel.isGeneralMidi`: a quarter of bank 0's
   must), as an organ's, by bank in its own order, and no song part is matched
-  to its presets by number (`SoundRepository.soundFor`). Until one
+  to its presets by number (`SoundRepository.chooseSoundForInstrument`). Until one
   is chosen, or when it can't be read, only the built-in synth piano plays.
 - **Also:** a choice of audio output for everything, or for each of your
   sound, the playback and the metronome (kept between runs, in the settings
@@ -67,7 +67,8 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 420 tests, all passing today
+dart analyze                    # the same, plus our own linters (packages/architecture_lints)
+flutter test                    # 425 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -78,7 +79,8 @@ flutter run -d macos
 ./install_macos.sh --uninstall
 ```
 
-Verify every change with `flutter analyze` and the tests; say when a change isn't
+Verify every change with `dart analyze` (`flutter analyze` doesn't run our
+linters) and the tests; say when a change isn't
 exercised by tests.
 
 ## Real-time audio comes first
@@ -109,7 +111,8 @@ pattern, the hand-written code it names as the reference (`ui/projects`, `ui/his
 ```
 lib/main.dart                      bootstrap only
 lib/src/domain/                    entities, params, repository interfaces, failures. Pure Dart.
-lib/src/external/                  datasources (aconnect/aseqdump, WinMM, SoLoud, SoundFont), repository impls
+lib/src/external/                  datasources (aconnect/aseqdump, WinMM, SoLoud, SoundFont), repository impls,
+                                   stores/ (what they keep in memory), audio/ (what turns notes and sound into each other)
 lib/src/ui/                        app/ (composition root, routes), one folder per feature
 packages/                          workspace packages, each exportable as is
 test/src/                          mirrors lib/src/
@@ -139,15 +142,28 @@ external/datasources/x_datasource.dart         class XDatasource { ... }   // th
 external/repositories/x_repository_impl.dart   catches, returns Result<T>
 ```
 - **Repositories own business logic and composition.** There is no use-case layer.
-  The sustain-pedal rules in `SynthRepositoryImpl` are the core business logic: keep
-  them in one place, pure and unit-tested.
+  The sustain-pedal rules in `SynthChannelPlayer` (`external/audio`) are the core
+  business logic: keep them in one place, pure and unit-tested.
+- **Nothing mutable, static or private hides in them** (`architecture_lints` warns):
+  - What a repository or datasource keeps in memory (a subscription, a timer, a
+    cache) is in a plain class it is given, under `external/stores/`
+    (`LoadedSoundsStore`). Only the UI's stores extend `ChangeNotifier`. Two
+    classes sharing a store are given the same one by `AppDependencies`.
+  - Fixed values come through the constructor, or live in the entity or enum they
+    describe. The names things are saved under are in `PreferenceKeyEnum`: changing
+    one loses what players saved.
+  - A repository has no private methods. One used once is written where it is used;
+    any other goes to the datasource, model or entity it belongs to
+    (`KeySampleModel`, `RecentSongModel.listFromJson`).
+  - A default the player can meet (the first sound, its channel) comes from a
+    datasource (`SoundDefaultsDatasource.getDefaultSoundSettings`).
 - **Datasources are the backend:** all I/O happens there and nowhere else.
 - **Failures:** methods off the hot path (load a sound, list devices, pick an
   output) return `Future<Result<T>>` from `error_handler_with_result`. New failures
   extend `Failure` and set `isFatal`. Error text shown to the user comes from l10n,
   never from `'Could not …: $e'` strings built in a controller.
-- **Streams** (MIDI events, device lists): the repository owns the subscription, as in
-  music_transcriber's `ServerRepositoryImpl.watchStatus`. It exposes
+- **Streams** (MIDI events, device lists): the repository owns the subscription, kept in
+  its store, as in music_transcriber's `ServerRepositoryImpl.watchStatus`. It exposes
   `watch(onEvent)` and `stopWatching()`, so controllers hold no subscriptions.
 
 ### UI feature
@@ -216,7 +232,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - When unsure, ask.
 - **Controllers are `const`, stateless plain classes:** only `final` injected
   dependencies. No mutable fields, timers or subscriptions. Timers (device scan,
-  metronome) live in a repository or datasource.
+  metronome) are started by a repository or datasource and kept in its store.
 - On failure: `store.state = XStoreState.failure(result.failure); result.failure.throwError();`,
   or, in a store of fields, `store.failure = result.failure;` before throwing.
   Never swallow errors.
@@ -302,7 +318,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   "One panel at a time" (`SettingsEntity.onePanel`): opening the view, the sheet
   or the metronome panel shuts the others. "Quick start" (`fastStart`): the splash
   doesn't read the SoundFont, so only the synth piano is there until one is picked;
-  the player's sound is remembered meanwhile (`SoundStore.unread`). "Keep open"
+  the player's sound is remembered meanwhile (`SoundStore.soundToRestore`).
+  Every start is on the built-in sound (`SoundController.init`); the SoundFont is
+  opened after it as one picked from the menu is (`openLastUsedSoundFont`). "Keep open"
   (`keepOpen`): closing the window asks first (`AppWidget.confirmQuit`), everything
   playing on while it does.
 - **Local files** (`ui/local_files`, `LocalFilesRepository`): the settings' section
@@ -599,20 +617,20 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   the song): the player and each of the song's instruments (`SongEntity.instruments`,
   the parts with pitches, `ScoreInstrumentEntity`) sound on their own channel, with its
   own sound, controls, presets, sustain and voices (`SoloudKeysChannel`, a mixing bus
-  each), so the same note can sound on several. `SoundController.useInstruments`
+  each), so the same note can sound on several. `SoundController.setUpSongInstruments`
   follows the song open (`ShellController`), each instrument on the sound
-  closest to it (`SoundRepository.soundFor`: the score's `midi-program`, else its
+  closest to it (`SoundRepository.chooseSoundForInstrument`: the score's `midi-program`, else its
   name through `music_synth`'s `GeneralMidiInstrumentEnum.ofName`), else on the player's. What the song plays
   comes as `SongEventEntity` (part and event). Channels on the same sound share one
-  load (`SoundRepositoryImpl`), freed once none plays it. With a song open the
+  load (`LoadedSoundsDatasource`), freed once none plays it. With a song open the
   player's sound can match the first instrument they play
-  (`SoundStore.matching`, `SoundController.matchInput`: its sound and controls,
+  (`SoundStore.matching`, `SoundController.matchPlayerToInstrument`: its sound and controls,
   following their changes).
 - Instrument colors: `InstrumentColors` (`ui/app/theme`), a `ThemeExtension` read
   as `context.instrumentColors`, a color per instrument in the score's order. The
   keyboard lights a note the song holds in its instrument's color
   (`HeldNotesStoreState.parts`).
-- Sound presets (`ui/sound_presets`): built in (`SoundPresetRepositoryImpl.builtIn`) and
+- Sound presets (`ui/sound_presets`): built in (`BuiltInSoundPresetsDatasource`) and
   saved by name with `shared_preferences`; `SoundController.applyPreset` sets every
   control. The current settings can be saved into any of them: a built-in one is
   then kept edited (`editBuiltIn`, marked "(edited)") until restored
@@ -625,7 +643,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   is all wet in a larger room, the resonance goes on to the filter's limit; a knob's
   whole turn covers a control's whole range. A key let go fades over the
   SoundFont's own release for that key (`music_synth`'s `KeySampleEntity.release`,
-  made a linear fade of 0.28 of it in `SoundRepositoryImpl`; 220 ms for the synth
+  made a linear fade of 0.28 of it in `KeySampleModel`; 220 ms for the synth
   piano), times the Release control (`SoundControlEnum.release`, MIDI CC 72,
   100% as the sound has it, up to 200%), kept between 10 ms and 6 s
   (`SoloudKeysChannel.releaseFade`): an organ stops at once, a bell rings on.
@@ -755,6 +773,7 @@ new one:
 | `app_assets` | bundled assets: the levels' songs (`AppAssetsLevels`); no SoundFont, it is chosen at run time |
 | `side_outputs` | a second, third… audio device fed from a SoLoud bus (C, miniaudio, built by `hook/build.dart`) |
 | `metronome` | the clock, count-in and tempo names; no sound, no app |
+| `architecture_lints` | our linters, run by `dart analyze`; not a workspace member, its versions follow the Dart SDK's |
 | `app_design_system` | design-system widgets (not copied yet) |
 
 Shared with the other music apps from `../music_lib` (its own repository and

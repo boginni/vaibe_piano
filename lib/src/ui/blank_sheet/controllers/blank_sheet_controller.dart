@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:sheet_music/sheet_music.dart';
 
+import '../../../domain/dto/entities/blank_sheet/blank_sheet_limits_entity.dart';
 import '../../../domain/dto/entities/blank_sheet/played_note_entity.dart';
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
@@ -18,6 +19,7 @@ class BlankSheetController {
     required this.store,
     required this.cursor,
     required this.scoreView,
+    this.limits = const BlankSheetLimitsEntity(),
   });
 
   final SheetWritingRepository repository;
@@ -25,18 +27,7 @@ class BlankSheetController {
   final BlankSheetStore store;
   final BlankSheetCursorStore cursor;
   final ScoreViewController scoreView;
-
-  // Bars of silence before the cursor stops; bars laid out ahead of it; and
-  // the bars of a page, after which the sheet starts over, so laying it out
-  // and drawing on it never grow with how long one plays.
-  static const _silentBars = 2;
-  static const _aheadBars = 2;
-  static const _pageBars = 32;
-
-  // A dot closer than this to the last of its note, in quarters and cents,
-  // adds nothing to see.
-  static const _dotQuarters = 1 / 32;
-  static const _dotCents = 3.0;
+  final BlankSheetLimitsEntity limits;
 
   void open(
     InstrumentViewEnum instrument, {
@@ -80,7 +71,7 @@ class BlankSheetController {
   void _newPage() {
     final score = repository.withBars(
       repository.blank(store.instrument, beatsPerBar: store.beatsPerBar),
-      _aheadBars,
+      limits.barsAheadOfCursor,
     );
     store
       ..score = score
@@ -215,7 +206,8 @@ class BlankSheetController {
       final cents = (midi - note) * 100;
       final points = store.dots.putIfAbsent(note, () => []);
       if (points.lastOrNull case (final q, final c)
-          when at - q < _dotQuarters && (cents - c).abs() < _dotCents) {
+          when at - q < limits.quartersBetweenDots &&
+              (cents - c).abs() < limits.centsBetweenDots) {
         continue;
       }
       points.add((at, cents));
@@ -245,18 +237,23 @@ class BlankSheetController {
     var written = _flush(score);
     if (store.struck.isEmpty &&
         store.ended.isEmpty &&
-        at - store.lastEnd > _silentBars * bar) {
+        at - store.lastEnd > limits.silentBarsBeforeStopping * bar) {
       _update(written, score);
       store.running = false;
       cursor.update(playing: false);
       return;
     }
-    if (at >= _pageBars * bar && store.struck.isEmpty && store.ended.isEmpty) {
+    if (at >= limits.barsPerPage * bar &&
+        store.struck.isEmpty &&
+        store.ended.isEmpty) {
       _newPage();
       cursor.update(quarters: 0);
       return;
     }
-    written = repository.withBars(written, (at / bar).floor() + _aheadBars);
+    written = repository.withBars(
+      written,
+      (at / bar).floor() + limits.barsAheadOfCursor,
+    );
     _update(written, score);
     cursor.update(quarters: at);
   }

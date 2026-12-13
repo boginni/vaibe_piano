@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../../domain/dto/entities/devices/audio_output_target_enum.dart';
+import '../stores/soloud_keys_store.dart';
 import 'soloud_routes_datasource.dart';
 
 class KeySample {
@@ -257,18 +258,19 @@ class SoloudKeysChannel {
 }
 
 class SoloudKeysDatasource {
-  SoloudKeysDatasource(this._soloud, this._routes);
+  const SoloudKeysDatasource(
+    this._soloud,
+    this._routes, {
+    required this.store,
+  });
 
   final SoLoud _soloud;
   final SoloudRoutesDatasource _routes;
-
-  final Map<String, SoloudKeysChannel> _channels = {};
-  bool _open = false;
-  int _loadCount = 0;
+  final SoloudKeysStore store;
 
   void open() {
-    _open = true;
-    for (final channel in _channels.values) {
+    store.isOpen = true;
+    for (final channel in store.channels.values) {
       channel._open();
     }
   }
@@ -277,11 +279,11 @@ class SoloudKeysDatasource {
   SoloudKeysChannel channel(
     String name, {
     AudioOutputTargetEnum target = AudioOutputTargetEnum.mySound,
-  }) => _channels[name] ??= _make(name, target);
+  }) => store.channels[name] ??= _make(name, target);
 
   SoloudKeysChannel _make(String name, AudioOutputTargetEnum target) {
     final channel = SoloudKeysChannel._(_soloud, _routes, name, target);
-    if (_open) {
+    if (store.isOpen) {
       channel._open();
     }
     return channel;
@@ -291,7 +293,7 @@ class SoloudKeysDatasource {
     Map<int, KeySample> samples, {
     bool letRing = false,
   }) async {
-    final load = _loadCount++;
+    final load = store.loadCount++;
     final sources = <int, AudioSource>{};
     final loops = <int, int>{};
     final releases = <int, Duration>{};
@@ -321,11 +323,11 @@ class SoloudKeysDatasource {
   }
 
   void close() {
-    for (final channel in _channels.values) {
+    for (final channel in store.channels.values) {
       channel._close();
     }
-    _channels.clear();
+    store.channels.clear();
     _routes.close();
-    _open = false;
+    store.isOpen = false;
   }
 }

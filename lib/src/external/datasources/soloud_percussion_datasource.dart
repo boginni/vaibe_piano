@@ -3,23 +3,26 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import '../../domain/dto/entities/metronome/percussion_enum.dart';
 import '../../domain/dto/entities/devices/audio_output_target_enum.dart';
 import '../audio/percussion_synthesizer.dart';
+import '../stores/soloud_percussion_store.dart';
 import 'soloud_routes_datasource.dart';
 
 class SoloudPercussionDatasource {
-  SoloudPercussionDatasource(this._soloud, this._routes);
+  const SoloudPercussionDatasource(
+    this._soloud,
+    this._routes, {
+    required this.store,
+  });
 
   final SoLoud _soloud;
   final SoloudRoutesDatasource _routes;
-  Bus? _bus;
-
-  final Map<PercussionEnum, AudioSource> _sources = {};
+  final SoloudPercussionStore store;
 
   Future<void> load() async {
-    final bus = _bus = _soloud.createMixingBus(name: 'metronome')
+    final bus = store.bus = _soloud.createMixingBus(name: 'metronome')
       ..playOnEngine();
     _routes.add(bus, AudioOutputTargetEnum.metronome);
     for (final voice in PercussionEnum.values) {
-      _sources[voice] = await _soloud.loadMem(
+      store.sources[voice] = await _soloud.loadMem(
         'percussion_${voice.name}.wav',
         PercussionSynthesizer.render(voice),
       );
@@ -27,8 +30,8 @@ class SoloudPercussionDatasource {
   }
 
   void hit(PercussionEnum voice, double volume) {
-    final source = _sources[voice];
-    final bus = _bus;
+    final source = store.sources[voice];
+    final bus = store.bus;
     if (source == null || bus == null) {
       return;
     }

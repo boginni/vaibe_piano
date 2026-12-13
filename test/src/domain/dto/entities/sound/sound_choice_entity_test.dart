@@ -16,7 +16,7 @@ void main() {
       'when the choice is looked for '
       'then the one at its place is found', () {
     expect(
-      choice.among([sound('sf2:1', 'Flute 8'), sound('sf2:2', 'Flute 8')])?.id,
+      choice.findIn([sound('sf2:1', 'Flute 8'), sound('sf2:2', 'Flute 8')])?.id,
       'sf2:2',
     );
   });
@@ -25,9 +25,9 @@ void main() {
       'when the choice is looked for '
       'then it is found by name, never by place alone', () {
     expect(
-      choice.among([sound('sf2:2', 'Piano'), sound('sf2:9', 'Flute 8')])?.id,
+      choice.findIn([sound('sf2:2', 'Piano'), sound('sf2:9', 'Flute 8')])?.id,
       'sf2:9',
     );
-    expect(choice.among([sound('sf2:2', 'Piano')]), isNull);
+    expect(choice.findIn([sound('sf2:2', 'Piano')]), isNull);
   });
 }

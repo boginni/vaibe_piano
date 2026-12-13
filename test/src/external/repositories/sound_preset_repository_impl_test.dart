@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vaibe_piano/src/external/datasources/built_in_sound_presets_datasource.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound_presets/built_in_sound_preset_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/sound_presets_datasource.dart';
@@ -38,7 +39,10 @@ void main() {
   late SoundPresetRepositoryImpl repository;
 
   setUp(
-    () => repository = SoundPresetRepositoryImpl(_FakeSoundPresetsDatasource()),
+    () => repository = SoundPresetRepositoryImpl(
+      _FakeSoundPresetsDatasource(),
+      const BuiltInSoundPresetsDatasource(),
+    ),
   );
 
   test(

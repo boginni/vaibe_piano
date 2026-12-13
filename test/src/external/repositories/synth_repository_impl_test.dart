@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/external/stores/synth_channels_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:vaibe_piano/src/external/repositories/synth_repository_impl.dart';
@@ -11,7 +12,7 @@ void main() {
 
   setUp(() {
     keys = FakeKeysDatasource();
-    piano = SynthRepositoryImpl(keys);
+    piano = SynthRepositoryImpl(keys, store: SynthChannelsStore());
   });
 
   test('given a pressed key '

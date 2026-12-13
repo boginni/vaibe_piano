@@ -14,6 +14,13 @@ class RecentSongModel extends RecentSongEntity {
         openedAt: DateTime.parse(json['openedAt'] as String),
       );
 
+  static List<RecentSongEntity> listFromJson(
+    List<Map<String, dynamic>> songs,
+  ) => [for (final song in songs) RecentSongModel.fromJson(song)];
+
+  static List<Map<String, dynamic>> listToJson(List<RecentSongEntity> songs) =>
+      [for (final song in songs) toJson(song)];
+
   static Map<String, dynamic> toJson(RecentSongEntity song) => {
     'path': song.path,
     'title': song.title,

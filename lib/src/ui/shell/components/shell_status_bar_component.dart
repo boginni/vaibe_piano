@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../../domain/dto/entities/note_name.dart';
 import '../../../domain/dto/entities/devices/audio_output_target_enum.dart';
-import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import '../../devices/components/midi_input_component.dart';
@@ -106,17 +105,16 @@ class ShellStatusBarComponent extends StatelessWidget {
             listenable: Listenable.merge([soundStore, audioOutputStore]),
             builder: (context, child) {
               final (name, loading) = switch (soundStore.state) {
-                SoundStoreReadyState(:final channels) =>
-                  switch (channels[SynthChannelEntity.input]!) {
-                    SoundChannelState(:final loadingSound?) => (
-                      l10n.loading_x(loadingSound.label(context)),
-                      true,
-                    ),
-                    SoundChannelState(:final sound) => (
-                      sound.label(context),
-                      false,
-                    ),
-                  },
+                SoundStoreReadyState(:final player) => switch (player) {
+                  SoundChannelState(:final loadingSound?) => (
+                    l10n.loading_x(loadingSound.label(context)),
+                    true,
+                  ),
+                  SoundChannelState(:final sound) => (
+                    sound.label(context),
+                    false,
+                  ),
+                },
                 SoundStoreLoadingState() => (l10n.loading_sounds, true),
                 _ => ('–', false),
               };

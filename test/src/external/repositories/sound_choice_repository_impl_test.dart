@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/external/stores/sound_choice_save_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_choice_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/sound_choice_datasource.dart';
@@ -29,6 +30,7 @@ void main() {
     datasource = _FakeSoundChoiceDatasource();
     repository = SoundChoiceRepositoryImpl(
       datasource,
+      store: SoundChoiceSaveStore(),
       settle: const Duration(milliseconds: 5),
     );
   });

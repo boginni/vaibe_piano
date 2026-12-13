@@ -3,10 +3,15 @@ import 'dart:typed_data';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_synth/music_synth.dart';
+import 'package:vaibe_piano/src/external/datasources/loaded_sounds_datasource.dart';
+import 'package:vaibe_piano/src/external/datasources/sound_defaults_datasource.dart';
+import 'package:vaibe_piano/src/external/stores/loaded_sounds_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/score_instrument_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_family_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
+import 'package:vaibe_piano/src/domain/failures/audio_engine_failure.dart';
 import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
 import 'package:vaibe_piano/src/domain/failures/sound_load_failure.dart';
 import 'package:vaibe_piano/src/external/datasources/soloud_engine_datasource.dart';
@@ -81,14 +86,38 @@ class _SynthPiano implements KeySampler {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-class _Unused
-    implements
-        SoloudEngineDatasource,
-        SoloudPercussionDatasource,
-        SoundFontDatasource,
-        SoundFontFileDatasource {
+class _EmptyFont implements SoundFontDatasource, SoundFontFileDatasource {
   @override
-  Future<String?> read() async => null;
+  Future<({String path, bool made})> keep(String path) async =>
+      (path: path, made: false);
+
+  @override
+  Future<List<SynthInstrumentEntity>> open(String path) async => const [];
+
+  @override
+  Future<void> write(String path, {required String from}) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _Engine implements SoloudEngineDatasource {
+  Exception? broken;
+
+  @override
+  Future<void> init() async {
+    if (broken case final broken?) {
+      throw broken;
+    }
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _Percussion implements SoloudPercussionDatasource {
+  @override
+  Future<void> load() async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -135,15 +164,33 @@ SoundRepositoryImpl _withFont(
   List<SynthInstrumentEntity> presets, {
   _Font? file,
 }) {
-  final unused = _Unused();
   final font = file ?? _Font(presets);
+  return _repository(
+    engine: _Engine(),
+    keys: _Keys(),
+    soundFont: font,
+    soundFontFile: font,
+    synthPiano: _SynthPiano(),
+  );
+}
+
+SoundRepositoryImpl _repository({
+  required SoloudEngineDatasource engine,
+  required SoloudKeysDatasource keys,
+  required SoundFontDatasource soundFont,
+  required SoundFontFileDatasource soundFontFile,
+  required KeySampler synthPiano,
+}) {
+  final store = LoadedSoundsStore();
   return SoundRepositoryImpl(
-    unused,
-    _Keys(),
-    unused,
-    font,
-    font,
-    _SynthPiano(),
+    engine,
+    keys,
+    _Percussion(),
+    soundFont,
+    soundFontFile,
+    const SoundDefaultsDatasource(),
+    LoadedSoundsDatasource(keys, soundFont, synthPiano, store: store),
+    store: store,
   );
 }
 
@@ -156,6 +203,7 @@ SynthInstrumentEntity _preset(int bank, int program, String name) =>
     );
 
 void main() {
+  const font = SoundFontEntity('/fonts/font.sf2');
   const input = SynthChannelEntity.input;
   const song = SynthChannelEntity.part('P1');
   const other = SoundEntity(
@@ -164,6 +212,7 @@ void main() {
     family: SoundFamilyEnum.organ,
   );
 
+  late _Engine engine;
   late _Keys keys;
   late _SynthPiano synthPiano;
   late SoundRepositoryImpl repository;
@@ -171,14 +220,13 @@ void main() {
   setUp(() {
     keys = _Keys();
     synthPiano = _SynthPiano();
-    final unused = _Unused();
-    repository = SoundRepositoryImpl(
-      unused,
-      keys,
-      unused,
-      unused,
-      unused,
-      synthPiano,
+    final noFont = _EmptyFont();
+    repository = _repository(
+      engine: engine = _Engine(),
+      keys: keys,
+      soundFont: noFont,
+      soundFontFile: noFont,
+      synthPiano: synthPiano,
     );
   });
 
@@ -219,7 +267,7 @@ void main() {
       'when it is picked, left, then no longer kept '
       'then it is loaded once, and freed only at the end', () {
     fakeAsync((async) {
-      repository.keepLoaded({SoundEntity.synthPiano});
+      repository.preloadSounds({SoundEntity.synthPiano});
       async.flushMicrotasks();
       expect(keys.loads, 1);
       expect(keys.channels, isEmpty);
@@ -231,7 +279,7 @@ void main() {
       async.elapse(const Duration(seconds: 1));
       expect((keys.loads, keys.disposed.length), (1, 0));
 
-      repository.keepLoaded({});
+      repository.preloadSounds({});
       async.flushMicrotasks();
       expect(keys.disposed, [1]);
     });
@@ -240,10 +288,34 @@ void main() {
   test('given sounds to keep loaded '
       'when one of them fails '
       'then the others are loaded, and the failure is told', () async {
-    final result = await repository.keepLoaded({other, SoundEntity.synthPiano});
+    final result = await repository.preloadSounds({
+      other,
+      SoundEntity.synthPiano,
+    });
 
     expect(result.failure, isA<SoundLoadFailure>());
     expect(keys.loads, 1);
+  });
+
+  test('given the app starts '
+      'when the audio starts '
+      'then the sound of the player is ready on their channel', () async {
+    final defaultSettings = (await repository.startAudio()).success;
+
+    expect(defaultSettings.sounds, contains(defaultSettings.playerSound));
+    expect(keys.channel(defaultSettings.playerChannel.id).using, isNotNull);
+    expect(keys.loads, 1);
+  });
+
+  test('given an audio engine that cannot start '
+      'when the audio starts '
+      'then it fails, and no sound is loaded', () async {
+    engine.broken = Exception('no device');
+
+    final result = await repository.startAudio();
+
+    expect(result.failure, isA<AudioEngineFailure>());
+    expect(keys.loads, 0);
   });
 
   test('given a channel playing a sound alone '
@@ -252,7 +324,7 @@ void main() {
     fakeAsync((async) {
       repository.selectSound(song, SoundEntity.synthPiano);
       async.flushMicrotasks();
-      repository.listSounds();
+      repository.openSoundFont(font);
       async.flushMicrotasks();
 
       repository.selectSound(song, SoundEntity.synthPiano);
@@ -276,7 +348,7 @@ void main() {
         _preset(0, 40, 'Violin'),
       ]);
 
-      final sounds = (await repository.listSounds()).success;
+      final sounds = (await repository.openSoundFont(font)).success.sounds;
 
       expect(
         [for (final s in sounds) (s.name, s.family, s.bank)],
@@ -289,14 +361,15 @@ void main() {
       );
       expect(
         repository
-            .soundFor(
+            .chooseSoundForInstrument(
               const ScoreInstrumentEntity(
                 part: 'P1',
                 name: 'Organ',
                 program: 19,
               ),
+              playerSound: SoundEntity.synthPiano,
             )
-            ?.name,
+            .name,
         'Church Organ',
       );
     },
@@ -304,8 +377,8 @@ void main() {
 
   test('given a SoundFont whose numbers are not General MIDI, as an organ font '
       'when its sounds are listed '
-      'then they are grouped by bank in its order and no song part is matched '
-      'by number', () async {
+      'then they are grouped by bank in its order and a song part gets the '
+      'sound of the player', () async {
     final repository = _withFont([
       _preset(1, 0, 'Viola 8'),
       _preset(0, 1, 'Prestant 4'),
@@ -313,7 +386,7 @@ void main() {
       _preset(0, 2, 'Doublette 2'),
     ]);
 
-    final sounds = (await repository.listSounds()).success;
+    final sounds = (await repository.openSoundFont(font)).success.sounds;
 
     expect(
       [for (final s in sounds) (s.name, s.family, s.bank)],
@@ -326,10 +399,11 @@ void main() {
       ],
     );
     expect(
-      repository.soundFor(
+      repository.chooseSoundForInstrument(
         const ScoreInstrumentEntity(part: 'P1', name: 'Piano', program: 0),
+        playerSound: SoundEntity.synthPiano,
       ),
-      isNull,
+      SoundEntity.synthPiano,
     );
   });
 
@@ -338,14 +412,20 @@ void main() {
     'when it is used '
     'then the copy the app keeps is read and remembered, not the original',
     () async {
-      final font = _Font(const []);
-      final repository = _withFont(const [], file: font);
+      final file = _Font(const []);
+      final repository = _withFont(const [], file: file);
 
-      final used = await repository.useSoundFont('/downloads/Grand.sf2');
+      final used = await repository.openSoundFont(
+        const SoundFontEntity('/downloads/Grand.sf2'),
+      );
 
-      expect(used.success, isTrue);
-      expect(font.opened, ['/app/soundfonts/Grand.sf2']);
-      expect(font.written, [
+      expect(used.success.sounds, [SoundEntity.synthPiano]);
+      expect(
+        used.success.soundFont,
+        const SoundFontEntity('/app/soundfonts/Grand.sf2'),
+      );
+      expect(file.opened, ['/app/soundfonts/Grand.sf2']);
+      expect(file.written, [
         ('/app/soundfonts/Grand.sf2', '/downloads/Grand.sf2'),
       ]);
     },
@@ -354,13 +434,15 @@ void main() {
   test('given a file that is no SoundFont '
       'when it is used '
       'then it fails, and its copy is not left behind', () async {
-    final font = _Font(const [])..broken = const FormatException('not one');
-    final repository = _withFont(const [], file: font);
+    final file = _Font(const [])..broken = const FormatException('not one');
+    final repository = _withFont(const [], file: file);
 
-    final used = await repository.useSoundFont('/downloads/song.sf2');
+    final used = await repository.openSoundFont(
+      const SoundFontEntity('/downloads/song.sf2'),
+    );
 
     expect(used.failure, isA<SoundFontFailure>());
-    expect(font.discarded, ['/app/soundfonts/song.sf2']);
-    expect(font.written, isEmpty);
+    expect(file.discarded, ['/app/soundfonts/song.sf2']);
+    expect(file.written, isEmpty);
   });
 }

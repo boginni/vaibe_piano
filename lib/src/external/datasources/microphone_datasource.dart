@@ -3,11 +3,10 @@ import 'dart:typed_data';
 import 'package:record/record.dart';
 
 class MicrophoneDatasource {
-  MicrophoneDatasource(this._recorder);
-
-  static const sampleRate = 44100;
+  const MicrophoneDatasource(this._recorder, {this.sampleRate = 44100});
 
   final AudioRecorder _recorder;
+  final int sampleRate;
 
   Future<bool> hasPermission() => _recorder.hasPermission();
 

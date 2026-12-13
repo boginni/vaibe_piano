@@ -1,6 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:metronome/metronome.dart';
 
+import '../../domain/dto/entities/metronome/metronome_levels_entity.dart';
 import '../../domain/dto/entities/metronome/metronome_rhythm_enum.dart';
 import '../../domain/dto/entities/metronome/metronome_settings_entity.dart';
 import '../../domain/dto/entities/metronome/metronome_tick_sound_enum.dart';
@@ -10,21 +11,24 @@ import '../../domain/repositories/metronome_repository.dart';
 import '../datasources/metronome_settings_datasource.dart';
 import '../datasources/soloud_percussion_datasource.dart';
 import '../dto/models/metronome_settings_model.dart';
+import '../stores/metronome_settings_store.dart';
 
 class MetronomeRepositoryImpl implements MetronomeRepository {
-  MetronomeRepositoryImpl(this.percussion, this.datasource, this.metronome);
-
-  static const double _accent = 1.0;
-  static const double _normal = 0.6;
-  static const double _between = 0.3;
-  static const _settling = Duration(milliseconds: 400);
+  const MetronomeRepositoryImpl(
+    this.percussion,
+    this.datasource,
+    this.metronome, {
+    required this.store,
+    this.levels = const MetronomeLevelsEntity(),
+    this.settle = const Duration(milliseconds: 400),
+  });
 
   final SoloudPercussionDatasource percussion;
   final MetronomeSettingsDatasource datasource;
   final Metronome metronome;
-
-  MetronomeSettingsEntity _settings = const MetronomeSettingsEntity();
-  MetronomeSettingsEntity? _unsaved;
+  final MetronomeSettingsStore store;
+  final MetronomeLevelsEntity levels;
+  final Duration settle;
 
   @override
   Future<Result<MetronomeSettingsEntity>> load() async {
@@ -39,15 +43,17 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
 
   @override
   Future<Result<void>> save(MetronomeSettingsEntity settings) async {
-    _unsaved = settings;
-    await Future<void>.delayed(_settling);
-    return identical(_unsaved, settings) ? flush() : const Result.success();
+    store.unsaved = settings;
+    await Future<void>.delayed(settle);
+    return identical(store.unsaved, settings)
+        ? flush()
+        : const Result.success();
   }
 
   @override
   Future<Result<void>> flush() async {
-    final settings = _unsaved;
-    _unsaved = null;
+    final settings = store.unsaved;
+    store.unsaved = null;
     if (settings == null) {
       return const Result.success();
     }
@@ -64,11 +70,11 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     MetronomeSettingsEntity settings, {
     required void Function(int beat) onBeat,
   }) {
-    _settings = settings;
+    store.playing = settings;
     metronome.start(
       settings.tempo,
       onTick: (tick) {
-        playTick(_settings, tick);
+        playTick(store.playing, tick);
         if (tick.isBeat) {
           onBeat(tick.beat);
         }
@@ -82,12 +88,12 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     required void Function(int beat, int left) onBeat,
   }) {
     // The plain beats are counted, whatever the rhythm.
-    _settings = settings.copyWith(rhythm: MetronomeRhythmEnum.beats);
+    store.playing = settings.copyWith(rhythm: MetronomeRhythmEnum.beats);
     return metronome.countIn(
       settings.tempo,
       beats: settings.countIn,
       onTick: (tick) {
-        playTick(_settings, tick);
+        playTick(store.playing, tick);
         onBeat(tick.beat, tick.left!);
       },
     );
@@ -95,7 +101,7 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
 
   @override
   void update(MetronomeSettingsEntity settings) {
-    _settings = settings;
+    store.playing = settings;
     metronome.update(settings.tempo);
   }
 
@@ -111,10 +117,10 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     }
     final downbeat = settings.accent && tick.isDownbeat;
     final level = downbeat
-        ? _accent
+        ? levels.accent
         : tick.isBeat
-        ? _normal
-        : _between;
+        ? levels.beat
+        : levels.betweenBeats;
 
     void hit(PercussionEnum voice, [double? at]) =>
         percussion.hit(voice, (at ?? level) * settings.volume);
@@ -129,12 +135,12 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
       case MetronomeTickSoundEnum.hiHat:
         hit(.hiHat);
       case MetronomeTickSoundEnum.drumKit:
-        hit(.hiHat, tick.isBeat ? 0.55 : _between);
+        hit(.hiHat, tick.isBeat ? 0.55 : levels.betweenBeats);
     }
     if (drums && tick.isBeat) {
       final backbeat =
           tick.beat.isOdd || (settings.beatsPerBar == 3 && tick.beat != 0);
-      backbeat ? hit(.snare, 0.8) : hit(.kick, _accent);
+      backbeat ? hit(.snare, 0.8) : hit(.kick, levels.accent);
     }
   }
 }

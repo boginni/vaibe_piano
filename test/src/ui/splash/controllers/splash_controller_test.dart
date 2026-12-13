@@ -71,7 +71,7 @@ void main() {
   test('given audio that does not start '
       'when the splash ends '
       'then the failure is kept for the shell to tell', () async {
-    sounds.started = Result.failure(
+    sounds.defaultSettings = Result.failure(
       AudioEngineFailure(StateError('no audio'), StackTrace.empty),
     );
 
@@ -85,20 +85,22 @@ void main() {
       'when the splash ends '
       'then only the synth piano is there, the SoundFont unread', () async {
     settings.loaded = const Result.success(SettingsEntity(fastStart: true));
-    sounds.sounds = const Result.success([
-      SoundEntity(
-        id: 'sf2:0',
-        name: 'Grand',
-        family: SoundFamilyEnum.piano,
-      ),
-      SoundEntity.synthPiano,
-    ]);
+    sounds.lastUsedSoundFontHas(
+      const Result.success([
+        SoundEntity(
+          id: 'sf2:0',
+          name: 'Grand',
+          family: SoundFamilyEnum.piano,
+        ),
+        SoundEntity.synthPiano,
+      ]),
+    );
 
     await controller.init();
 
     final state = soundStore.state as SoundStoreReadyState;
     expect(state.sounds, [SoundEntity.synthPiano]);
-    expect(state.soundFont, isNull);
+    expect(state.openSoundFont, isNull);
     expect(localFiles.prepares, 1);
   });
 }

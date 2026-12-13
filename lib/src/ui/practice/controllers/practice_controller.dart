@@ -16,25 +16,38 @@ class PracticeController {
 
   void togglePart(String part) {
     playAlongController.togglePart(part);
-    unawaited(matchInput());
+    unawaited(matchPlayerToInstrument());
   }
 
   Future<void> setMatchInstrument(bool on) async {
     soundController.setMatching(on);
-    await matchInput();
+    await matchPlayerToInstrument();
   }
 
-  Future<void> matchInput({bool keepInput = false}) {
+  Future<void> matchPlayerToInstrument() async {
+    final instrument = _instrumentToMatch;
+    instrument == null
+        ? soundController.stopMatchingInstrument()
+        : await soundController.matchPlayerToInstrument(instrument);
+  }
+
+  Future<void> matchInstrumentToPlayer() async {
+    final instrument = _instrumentToMatch;
+    instrument == null
+        ? soundController.stopMatchingInstrument()
+        : await soundController.matchInstrumentToPlayer(instrument);
+  }
+
+  SynthChannelEntity? get _instrumentToMatch {
     final state = playAlongController.store.state;
-    final yours =
-        soundController.store.matching && state is PlayAlongStoreReadyState
-        ? state.song.instruments
-              .where((i) => state.parts.contains(i.part))
-              .firstOrNull
-        : null;
-    return soundController.matchInput(
-      yours == null ? null : SynthChannelEntity.part(yours.part),
-      keepInput: keepInput,
-    );
+    if (state is PlayAlongStoreReadyState && soundController.store.matching) {
+      final firstPlayed = state.song.instruments
+          .where((instrument) => state.parts.contains(instrument.part))
+          .firstOrNull;
+      return firstPlayed == null
+          ? null
+          : SynthChannelEntity.part(firstPlayed.part);
+    }
+    return null;
   }
 }

@@ -25,7 +25,9 @@ import 'package:vaibe_piano/src/domain/dto/entities/play_along/fingering_paste_e
 import 'package:vaibe_piano/src/domain/repositories/fingering_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_outputs_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/opened_sound_font_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/default_sound_settings_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/metronome/metronome_settings_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/heard_pitch_entity.dart';
@@ -40,7 +42,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_
 import 'package:vaibe_piano/src/domain/repositories/midi_shortcut_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/selection_export_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/sound_preset_repository.dart';
-import 'package:vaibe_piano/src/external/repositories/sound_preset_repository_impl.dart';
+import 'package:vaibe_piano/src/external/datasources/built_in_sound_presets_datasource.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound_presets/built_in_sound_preset_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound_presets/sound_preset_entity.dart';
@@ -59,46 +61,78 @@ import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_view_entity.dar
 import 'package:vaibe_piano/src/domain/repositories/screen_view_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/settings_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/settings/settings_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/score_instrument_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/microphone_input_repository.dart';
 
 class FakeSoundRepository implements SoundRepository {
-  Result<List<SoundEntity>> sounds = const Result.success([
-    SoundEntity.synthPiano,
-  ]);
-  final List<SoundEntity> selected = [];
-  Result<bool> chosen = const Result.success(false);
-  Result<void> started = const Result.success();
-  final List<String> chooseLabels = [];
+  Result<DefaultSoundSettingsEntity> defaultSettings = const Result.success(
+    DefaultSoundSettingsEntity(
+      sounds: [SoundEntity.synthPiano],
+      playerSound: SoundEntity.synthPiano,
+      playerChannel: SynthChannelEntity.input,
+    ),
+  );
 
   @override
-  Future<Result<bool>> chooseSoundFont({required String label}) async {
-    chooseLabels.add(label);
-    return chosen;
+  Future<Result<DefaultSoundSettingsEntity>> startAudio() async {
+    if (defaultSettings.isSuccess) {
+      final DefaultSoundSettingsEntity(:playerChannel, :playerSound) =
+          defaultSettings.success;
+      await selectSound(playerChannel, playerSound);
+    }
+    return defaultSettings;
   }
 
-  List<String> soundFonts = [];
-  final List<String> used = [];
+  List<SoundFontEntity> soundFonts = [];
 
   @override
-  Future<Result<List<String>>> recentSoundFonts() async =>
+  Future<Result<List<SoundFontEntity>>> listSoundFontsByLastUsed() async =>
       Result.success(soundFonts);
 
+  Result<SoundFontEntity?> picked = const Result.success();
+  final List<String> pickLabels = [];
+
   @override
-  Future<Result<bool>> useSoundFont(String path) async {
-    used.add(path);
-    soundFonts = [path, ...soundFonts.where((p) => p != path)];
-    return const Result.success(true);
+  Future<Result<SoundFontEntity?>> pickSoundFontFile({
+    required String label,
+  }) async {
+    pickLabels.add(label);
+    return picked;
+  }
+
+  Result<List<SoundEntity>> soundsOfSoundFont = const Result.success([
+    SoundEntity.synthPiano,
+  ]);
+  SoundEntity? defaultSound;
+  final List<SoundFontEntity> opened = [];
+
+  void lastUsedSoundFontHas(Result<List<SoundEntity>> sounds) {
+    soundFonts = const [SoundFontEntity('/fonts/last_used.sf2')];
+    soundsOfSoundFont = sounds;
   }
 
   @override
-  Future<Result<void>> start() async => started;
+  Future<Result<OpenedSoundFontEntity>> openSoundFont(
+    SoundFontEntity soundFont,
+  ) async {
+    opened.add(soundFont);
+    if (soundsOfSoundFont.isSuccess) {
+      soundFonts = [soundFont, ...soundFonts.where((s) => s != soundFont)];
+    }
+    return soundsOfSoundFont.isFailure
+        ? Result.failure(soundsOfSoundFont.failure)
+        : Result.success(
+            OpenedSoundFontEntity(
+              soundFont: soundFont,
+              sounds: soundsOfSoundFont.success,
+              defaultSound: defaultSound ?? soundsOfSoundFont.success.first,
+            ),
+          );
+  }
 
-  @override
-  Future<Result<List<SoundEntity>>> listSounds({bool soundFont = true}) async =>
-      soundFont ? sounds : const Result.success([SoundEntity.synthPiano]);
-
+  final List<SoundEntity> selected = [];
   final List<(SynthChannelEntity, SoundEntity)> selectedOn = [];
 
   @override
@@ -111,11 +145,11 @@ class FakeSoundRepository implements SoundRepository {
     return const Result.success();
   }
 
-  final List<Set<SoundEntity>> kept = [];
+  final List<Set<SoundEntity>> preloaded = [];
 
   @override
-  Future<Result<void>> keepLoaded(Set<SoundEntity> sounds) async {
-    kept.add(sounds);
+  Future<Result<void>> preloadSounds(Set<SoundEntity> sounds) async {
+    preloaded.add(sounds);
     return const Result.success();
   }
 
@@ -123,8 +157,10 @@ class FakeSoundRepository implements SoundRepository {
   final List<SynthChannelEntity> dropped = [];
 
   @override
-  SoundEntity? soundFor(ScoreInstrumentEntity instrument) =>
-      matches[instrument.name];
+  SoundEntity chooseSoundForInstrument(
+    ScoreInstrumentEntity instrument, {
+    required SoundEntity playerSound,
+  }) => matches[instrument.name] ?? playerSound;
 
   @override
   void dropChannel(SynthChannelEntity channel) => dropped.add(channel);
@@ -476,7 +512,7 @@ class FakeSoundPresetRepository implements SoundPresetRepository {
 
   @override
   Future<Result<List<SoundPresetEntity>>> list() async => Result.success([
-    for (final preset in SoundPresetRepositoryImpl.builtIn)
+    for (final preset in await const BuiltInSoundPresetsDatasource().read())
       if (edited[preset.builtIn] case final controls?)
         SoundPresetEntity(
           builtIn: preset.builtIn,

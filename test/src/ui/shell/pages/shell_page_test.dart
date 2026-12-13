@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show FragmentProgram;
 
+import 'package:vaibe_piano/src/external/stores/play_along_progress_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
@@ -123,7 +124,7 @@ void main() {
     );
     final playAlong = PlayAlongController(
       songs,
-      PlayAlongRepositoryImpl(),
+      PlayAlongRepositoryImpl(store: PlayAlongProgressStore()),
       FakeSelectionExportRepository(),
       fingerings,
       FakeSongPlaceRepository(),

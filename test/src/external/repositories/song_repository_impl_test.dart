@@ -141,13 +141,13 @@ void main() {
     'when they are opened '
     'then only the latest ones are remembered',
     () async {
-      for (var i = 0; i < SongRepositoryImpl.recentLimit + 3; i++) {
+      for (var i = 0; i < repository.recentLimit + 3; i++) {
         await repository.load('/s/$i.musicxml');
       }
 
       final paths = await recentPaths();
-      expect(paths, hasLength(SongRepositoryImpl.recentLimit));
-      expect(paths.first, '/s/${SongRepositoryImpl.recentLimit + 2}.musicxml');
+      expect(paths, hasLength(repository.recentLimit));
+      expect(paths.first, '/s/${repository.recentLimit + 2}.musicxml');
     },
   );
 

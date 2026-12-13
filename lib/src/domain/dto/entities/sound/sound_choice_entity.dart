@@ -23,7 +23,7 @@ class SoundChoiceEntity {
 
   // The sound among those of the SoundFont, which may have changed since:
   // its place in it when the name there still fits, else its name.
-  SoundEntity? among(List<SoundEntity> sounds) {
+  SoundEntity? findIn(List<SoundEntity> sounds) {
     final named = sounds.where((s) => s.name == soundName);
     return named.where((s) => s.id == soundId).firstOrNull ?? named.firstOrNull;
   }

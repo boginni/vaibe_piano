@@ -28,14 +28,17 @@ class SplashController {
     try {
       await settingsController.init();
     } finally {
-      final fast = settingsController.settings.fastStart;
-      await Future.wait([
-        soundController.init(soundFont: !fast),
-        if (!fast) Future<void>.delayed(shortest),
-      ]);
+      await (settingsController.settings.fastStart
+          ? soundController.init()
+          : _startWithLastUsedSoundFont());
     }
     if (prepared.isFailure) {
       prepared.failure.throwError();
     }
   }
+
+  Future<void> _startWithLastUsedSoundFont() => Future.wait([
+    soundController.init().then((_) => soundController.openLastUsedSoundFont()),
+    Future<void>.delayed(shortest),
+  ]);
 }

@@ -6,13 +6,14 @@ import 'package:feature_auth/feature_auth.dart';
 import '../../domain/dto/entities/account/account_entity.dart';
 import '../../domain/failures/account_failure.dart';
 import '../../domain/repositories/account_repository.dart';
+import '../dto/models/account_model.dart';
+import '../stores/account_watch_store.dart';
 
 class AccountRepositoryImpl implements AccountRepository {
-  AccountRepositoryImpl(this.auth);
+  const AccountRepositoryImpl(this.auth, {required this.store});
 
   final AuthAdapter auth;
-
-  StreamSubscription<AuthUserEntity?>? _watching;
+  final AccountWatchStore store;
 
   @override
   Future<Result<AccountEntity>> start() async {
@@ -22,25 +23,32 @@ class AccountRepositoryImpl implements AccountRepository {
     }
     final user = current.success;
     if (user != null) {
-      return Result.success(_accountOf(user));
+      return Result.success(AccountModel.fromUser(user));
     }
-    return _continueAsGuest();
+    final guestResult = await auth.guest?.continueAsGuest();
+    if (guestResult == null) {
+      return Result.failure(AccountUnavailableFailure(StackTrace.current));
+    }
+    if (guestResult.isFailure) {
+      return Result.failure(guestResult.failure);
+    }
+    return Result.success(AccountModel.fromUser(guestResult.success));
   }
 
   @override
   void watch(void Function(AccountEntity account) onAccount) {
     stopWatching();
-    _watching = auth.session.watchUser().listen((user) {
+    store.subscription = auth.session.watchUser().listen((user) {
       if (user != null) {
-        onAccount(_accountOf(user));
+        onAccount(AccountModel.fromUser(user));
       }
     });
   }
 
   @override
   void stopWatching() {
-    unawaited(_watching?.cancel());
-    _watching = null;
+    unawaited(store.subscription?.cancel());
+    store.subscription = null;
   }
 
   @override
@@ -49,26 +57,13 @@ class AccountRepositoryImpl implements AccountRepository {
     if (signedOut.isFailure) {
       return Result.failure(signedOut.failure);
     }
-    return _continueAsGuest();
-  }
-
-  Future<Result<AccountEntity>> _continueAsGuest() async {
-    final guest = auth.guest;
-    if (guest == null) {
+    final guestResult = await auth.guest?.continueAsGuest();
+    if (guestResult == null) {
       return Result.failure(AccountUnavailableFailure(StackTrace.current));
     }
-    final user = await guest.continueAsGuest();
-    if (user.isFailure) {
-      return Result.failure(user.failure);
+    if (guestResult.isFailure) {
+      return Result.failure(guestResult.failure);
     }
-    return Result.success(_accountOf(user.success));
+    return Result.success(AccountModel.fromUser(guestResult.success));
   }
-
-  static AccountEntity _accountOf(AuthUserEntity user) => AccountEntity(
-    id: user.id,
-    email: user.email,
-    displayName: user.displayName,
-    isGuest: user.isGuest,
-    isEmailVerified: user.isEmailVerified,
-  );
 }

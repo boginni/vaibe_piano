@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/dto/entities/sound/sound_family_enum.dart';
+import '../../../domain/dto/entities/sound/sound_font_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 
@@ -29,11 +30,11 @@ class SoundMenuComponent extends StatelessWidget {
   final ValueChanged<SoundEntity>? onSelect;
   final VoidCallback? onChooseSoundFont;
 
-  final List<String> soundFonts;
+  final List<SoundFontEntity> soundFonts;
 
   // The one the sounds are from.
-  final String? soundFont;
-  final ValueChanged<String>? onUseSoundFont;
+  final SoundFontEntity? soundFont;
+  final ValueChanged<SoundFontEntity>? onUseSoundFont;
 
   // What it is called with no sound current, and the way back to none.
   final String? unset;
@@ -82,15 +83,15 @@ class SoundMenuComponent extends StatelessWidget {
           SubmenuButton(
             leadingIcon: const Icon(Icons.history, size: 18),
             menuChildren: [
-              for (final path in soundFonts)
+              for (final recent in soundFonts)
                 MenuItemButton(
-                  leadingIcon: _CheckIcon(visible: path == soundFont),
-                  onPressed: onUseSoundFont == null || path == soundFont
+                  leadingIcon: _CheckIcon(visible: recent == soundFont),
+                  onPressed: onUseSoundFont == null || recent == soundFont
                       ? null
-                      : () => onUseSoundFont(path),
+                      : () => onUseSoundFont(recent),
                   child: Tooltip(
-                    message: path,
-                    child: Text(path.split(RegExp(r'[/\\]')).last),
+                    message: recent.path,
+                    child: Text(recent.name),
                   ),
                 ),
             ],

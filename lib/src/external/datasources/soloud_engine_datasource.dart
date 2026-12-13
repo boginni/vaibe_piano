@@ -1,15 +1,19 @@
 import 'package:flutter_soloud/flutter_soloud.dart';
 
-class SoloudEngineDatasource {
-  SoloudEngineDatasource(this._soloud);
+import '../stores/soloud_engine_store.dart';
 
-  static const globalVolume = 0.6;
+class SoloudEngineDatasource {
+  const SoloudEngineDatasource(
+    this._soloud, {
+    required this.store,
+    this.globalVolume = 0.6,
+  });
 
   final SoLoud _soloud;
+  final SoloudEngineStore store;
+  final double globalVolume;
 
-  PlaybackDevice? _output;
-
-  PlaybackDevice? get output => _output;
+  PlaybackDevice? get output => store.output;
 
   Future<void> init() async {
     try {
@@ -23,9 +27,17 @@ class SoloudEngineDatasource {
 
   List<PlaybackDevice> listOutputs() => _soloud.listPlaybackDevices();
 
+  PlaybackDevice findOutput(String name) => listOutputs().firstWhere(
+    (device) => device.name == name,
+    orElse: () => throw StateError('$name is no longer available'),
+  );
+
+  PlaybackDevice? findSystemDefaultOutput() =>
+      listOutputs().where((device) => device.isDefault).firstOrNull;
+
   Future<void> changeOutput(PlaybackDevice? device) async {
     await _soloud.changeDevice(newDevice: device);
-    _output = device;
+    store.output = device;
   }
 
   void dispose() {

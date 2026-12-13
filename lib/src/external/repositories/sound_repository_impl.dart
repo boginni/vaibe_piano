@@ -1,151 +1,120 @@
-import 'dart:async';
-
 import 'package:error_handler_with_result/error_handler_with_result.dart';
-import 'package:music_synth/music_synth.dart';
 
 import '../../domain/dto/entities/play_along/score_instrument_entity.dart';
+import '../../domain/dto/entities/sound/opened_sound_font_entity.dart';
 import '../../domain/dto/entities/sound/sound_entity.dart';
-import '../../domain/dto/entities/sound/sound_family_enum.dart';
-import '../../domain/dto/entities/instrument_view/piano_range.dart';
+import '../../domain/dto/entities/sound/sound_font_entity.dart';
+import '../../domain/dto/entities/sound/default_sound_settings_entity.dart';
 import '../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../domain/failures/audio_engine_failure.dart';
 import '../../domain/failures/sound_load_failure.dart';
 import '../../domain/failures/sound_font_copy_failure.dart';
 import '../../domain/failures/sound_font_failure.dart';
 import '../../domain/repositories/sound_repository.dart';
+import '../datasources/loaded_sounds_datasource.dart';
 import '../datasources/soloud_engine_datasource.dart';
 import '../datasources/soloud_keys_datasource.dart';
 import '../datasources/soloud_percussion_datasource.dart';
+import '../datasources/sound_defaults_datasource.dart';
 import '../datasources/sound_font_file_datasource.dart';
 import '../datasources/soundfont_datasource.dart';
-import '../dto/models/sound_font_presets_model.dart';
-import '../audio/wav_encoder.dart';
+import '../dto/models/sound_font_sounds_model.dart';
+import '../stores/loaded_sounds_store.dart';
 
 class SoundRepositoryImpl implements SoundRepository {
-  SoundRepositoryImpl(
+  const SoundRepositoryImpl(
     this.engine,
     this.keys,
     this.percussion,
     this.soundFont,
     this.soundFontFile,
-    this.synthPiano,
-  );
-
-  static const _presetIdPrefix = 'sf2:';
+    this.soundDefaults,
+    this.loadedSounds, {
+    required this.store,
+  });
 
   final SoloudEngineDatasource engine;
   final SoloudKeysDatasource keys;
   final SoloudPercussionDatasource percussion;
   final SoundFontDatasource soundFont;
   final SoundFontFileDatasource soundFontFile;
-  final KeySampler synthPiano;
-
-  final Map<String, SynthInstrumentEntity> _presets = {};
-  bool _generalMidi = true;
-
-  final Map<SynthChannelEntity, int> _selections = {};
-
-  final Map<String, Future<LoadedSound>> _loads = {};
-  int _listing = 0;
-
-  final Map<SynthChannelEntity, String> _playing = {};
-  final Map<String, int> _waiting = {};
-  Set<String> _kept = const {};
+  final SoundDefaultsDatasource soundDefaults;
+  final LoadedSoundsDatasource loadedSounds;
+  final LoadedSoundsStore store;
 
   @override
-  Future<Result<void>> start() async {
+  Future<Result<DefaultSoundSettingsEntity>> startAudio() async {
     try {
       await engine.init();
       keys.open();
       await percussion.load();
-      return const Result.success();
     } catch (e, s) {
       return Result.failure(AudioEngineFailure(e, s));
     }
+
+    final defaultSettings = await soundDefaults.getDefaultSoundSettings();
+
+    final selectResult = await selectSound(
+      defaultSettings.playerChannel,
+      defaultSettings.playerSound,
+    );
+
+    if (selectResult.isFailure) {
+      return Result.failure(selectResult.failure);
+    }
+
+    return Result.success(defaultSettings);
   }
 
   @override
-  Future<Result<List<SoundEntity>>> listSounds({bool soundFont = true}) async {
-    final List<(int, SynthInstrumentEntity)> presets;
+  Future<Result<List<SoundFontEntity>>> listSoundFontsByLastUsed() async {
     try {
-      final path = soundFont ? await soundFontFile.read() : null;
-      presets = path == null
-          ? []
-          : [...(await this.soundFont.open(path)).indexed];
+      final paths = await soundFontFile.readRecent();
+      return Result.success([for (final path in paths) SoundFontEntity(path)]);
     } catch (e, s) {
       return Result.failure(SoundFontFailure(e, s));
     }
-    final generalMidi = SoundFontPresetsModel.isGeneralMidi(
-      presets.map((p) => p.$2),
-    );
-    presets.sort((x, y) {
-      final (a, b) = (x.$2, y.$2);
-      return a.percussion != b.percussion
-          ? (a.percussion ? 1 : -1)
-          : !generalMidi && a.bank != b.bank
-          ? a.bank.compareTo(b.bank)
-          : a.program != b.program
-          ? a.program.compareTo(b.program)
-          : a.bank.compareTo(b.bank);
-    });
-    _generalMidi = generalMidi;
-    _listing++;
-    _presets
-      ..clear()
-      ..addEntries(
-        presets.map((p) => MapEntry('$_presetIdPrefix${p.$1}', p.$2)),
-      );
-    return Result.success([
-      for (final MapEntry(key: id, value: preset) in _presets.entries)
-        SoundEntity(
-          id: id,
-          name: preset.name,
-          family: preset.percussion
-              ? SoundFamilyEnum.drumKits
-              : generalMidi
-              ? SoundFamilyEnum.ofProgram(preset.program)
-              : SoundFamilyEnum.bank,
-          bank: generalMidi || preset.percussion ? null : preset.bank,
-        ),
-      SoundEntity.synthPiano,
-    ]);
   }
 
   @override
-  Future<Result<bool>> chooseSoundFont({required String label}) async {
+  Future<Result<SoundFontEntity?>> pickSoundFontFile({
+    required String label,
+  }) async {
     try {
       final path = await soundFontFile.pick(label: label);
-      return path == null ? const Result.success(false) : await _take(path);
+      return Result.success(path == null ? null : SoundFontEntity(path));
     } catch (e, s) {
       return Result.failure(SoundFontFailure(e, s));
     }
   }
-
-  @override
-  Future<Result<List<String>>> recentSoundFonts() async {
-    try {
-      return Result.success(await soundFontFile.readRecent());
-    } catch (e, s) {
-      return Result.failure(SoundFontFailure(e, s));
-    }
-  }
-
-  @override
-  Future<Result<bool>> useSoundFont(String path) => _take(path);
 
   // Read from a copy of the app's own, so that it stays when the file it was
-  // chosen from goes.
-  Future<Result<bool>> _take(String path) async {
+  // picked from goes.
+  @override
+  Future<Result<OpenedSoundFontEntity>> openSoundFont(
+    SoundFontEntity soundFont,
+  ) async {
     final ({String path, bool made}) copy;
     try {
-      copy = await soundFontFile.keep(path);
+      copy = await soundFontFile.keep(soundFont.path);
     } catch (e, s) {
       return Result.failure(SoundFontCopyFailure(e, s));
     }
     try {
-      await soundFont.open(copy.path);
-      await soundFontFile.write(copy.path, from: path);
-      return const Result.success(true);
+      final instruments = await this.soundFont.open(copy.path);
+      await soundFontFile.write(copy.path, from: soundFont.path);
+      final soundFontSounds = SoundFontSoundsModel.fromInstruments(instruments);
+      store
+        ..soundFontSounds = soundFontSounds
+        ..soundFontsOpened += 1;
+      final sounds = soundFontSounds.sounds;
+      return Result.success(
+        OpenedSoundFontEntity(
+          soundFont: SoundFontEntity(copy.path),
+          sounds: sounds,
+          defaultSound: sounds.first,
+        ),
+      );
     } catch (e, s) {
       if (copy.made) {
         await soundFontFile.discard(copy.path);
@@ -159,51 +128,53 @@ class SoundRepositoryImpl implements SoundRepository {
     SynthChannelEntity channel,
     SoundEntity sound,
   ) async {
-    final selection = _selections[channel] = (_selections[channel] ?? 0) + 1;
-    final key = _keyOf(sound);
-    _waiting[key] = (_waiting[key] ?? 0) + 1;
+    final selection = (store.selectionCount[channel] ?? 0) + 1;
+    store.selectionCount[channel] = selection;
+    final loadKey = store.loadKeyOf(sound);
+    store.waitingCount[loadKey] = (store.waitingCount[loadKey] ?? 0) + 1;
     try {
-      final loaded = await (_loads[key] ??= _load(sound));
-      if (selection != _selections[channel]) {
+      final loaded = await loadedSounds.load(sound);
+      if (selection != store.selectionCount[channel]) {
         return const Result.success();
       }
-      final previous = _playing[channel];
-      _playing[channel] = key;
+      final previous = store.playingByChannel[channel];
+      store.playingByChannel[channel] = loadKey;
       keys.channel(channel.id, target: channel.output).useSound(loaded);
-      if (previous != null && previous != key) {
-        Timer(SoloudKeysChannel.fadeTime * 2, () => _disposeIfUnused(previous));
+      if (previous != null && previous != loadKey) {
+        loadedSounds.freeAfterFadeIfUnused(previous);
       }
       return const Result.success();
     } catch (e, s) {
-      unawaited(_loads.remove(key)?.then((_) {}, onError: (_) {}));
+      loadedSounds.forgetFailedLoad(loadKey);
       return Result.failure(SoundLoadFailure(sound, e, s));
     } finally {
-      _waiting[key] = _waiting[key]! - 1;
-      if (_waiting[key] == 0) {
-        _waiting.remove(key);
-        _disposeIfUnused(key);
+      final stillWaiting = store.waitingCount[loadKey]! - 1;
+      if (stillWaiting > 0) {
+        store.waitingCount[loadKey] = stillWaiting;
+      } else {
+        store.waitingCount.remove(loadKey);
+        loadedSounds.freeIfUnused(loadKey);
       }
     }
   }
 
-  String _keyOf(SoundEntity sound) => '$_listing:${sound.id}';
-
   @override
-  Future<Result<void>> keepLoaded(Set<SoundEntity> sounds) async {
-    final wanted = {for (final sound in sounds) _keyOf(sound): sound};
-    final dropped = _kept.difference(wanted.keys.toSet());
-    _kept = wanted.keys.toSet();
-    dropped.forEach(_disposeIfUnused);
+  Future<Result<void>> preloadSounds(Set<SoundEntity> sounds) async {
+    final wanted = {for (final sound in sounds) store.loadKeyOf(sound): sound};
+    final dropped = store.preloaded.difference(wanted.keys.toSet());
+    store.preloaded = wanted.keys.toSet();
+    dropped.forEach(loadedSounds.freeIfUnused);
     Failure? failure;
     // One at a time: a sound picked meanwhile waits for one at most.
-    for (final MapEntry(:key, value: sound) in wanted.entries) {
-      if (!_kept.contains(key) || key != _keyOf(sound)) {
+    for (final MapEntry(key: loadKey, value: sound) in wanted.entries) {
+      if (!store.preloaded.contains(loadKey) ||
+          loadKey != store.loadKeyOf(sound)) {
         continue;
       }
       try {
-        await (_loads[key] ??= _load(sound));
+        await loadedSounds.load(sound);
       } catch (e, s) {
-        unawaited(_loads.remove(key)?.then((_) {}, onError: (_) {}));
+        loadedSounds.forgetFailedLoad(loadKey);
         failure ??= SoundLoadFailure(sound, e, s);
       }
     }
@@ -211,59 +182,19 @@ class SoundRepositoryImpl implements SoundRepository {
   }
 
   @override
-  SoundEntity? soundFor(ScoreInstrumentEntity instrument) {
-    final program =
-        instrument.program ??
-        GeneralMidiInstrumentEnum.ofName(instrument.name)?.program;
-    if (program == null || !_generalMidi) {
-      return null;
-    }
-    MapEntry<String, SynthInstrumentEntity>? best;
-    for (final entry in _presets.entries) {
-      final preset = entry.value;
-      if (preset.percussion || preset.program != program) {
-        continue;
-      }
-      if (best == null || preset.bank < best.value.bank) {
-        best = entry;
-      }
-    }
-    if (best == null) {
-      return null;
-    }
-    return SoundEntity(
-      id: best.key,
-      name: best.value.name,
-      family: SoundFamilyEnum.ofProgram(program),
-    );
-  }
+  SoundEntity chooseSoundForInstrument(
+    ScoreInstrumentEntity instrument, {
+    required SoundEntity playerSound,
+  }) => store.soundFontSounds.findSoundOf(instrument) ?? playerSound;
 
   @override
   void dropChannel(SynthChannelEntity channel) {
-    _selections[channel] = (_selections[channel] ?? 0) + 1;
-    final playing = _playing.remove(channel);
+    store.selectionCount[channel] = (store.selectionCount[channel] ?? 0) + 1;
+    final playing = store.playingByChannel.remove(channel);
     keys.channel(channel.id, target: channel.output).clearSound();
     if (playing != null) {
-      Timer(SoloudKeysChannel.fadeTime * 2, () => _disposeIfUnused(playing));
+      loadedSounds.freeAfterFadeIfUnused(playing);
     }
-  }
-
-  Future<LoadedSound> _load(SoundEntity sound) async {
-    final preset = _presets[sound.id];
-    final samples = preset != null
-        ? await _renderPreset(preset)
-        : await _renderBuiltIn(sound);
-    return keys.loadSound(samples, letRing: preset?.percussion ?? false);
-  }
-
-  void _disposeIfUnused(String key) {
-    if (_playing.containsValue(key) ||
-        _waiting.containsKey(key) ||
-        _kept.contains(key)) {
-      return;
-    }
-    final load = _loads.remove(key);
-    unawaited(load?.then(keys.disposeSound, onError: (_) {}));
   }
 
   @override
@@ -271,41 +202,4 @@ class SoundRepositoryImpl implements SoundRepository {
     keys.close();
     engine.dispose();
   }
-
-  Future<Map<int, KeySample>> _renderPreset(
-    SynthInstrumentEntity preset,
-  ) async => _wavs(
-    await soundFont.render(preset, PianoRange.lowest, PianoRange.highest),
-  );
-
-  Future<Map<int, KeySample>> _renderBuiltIn(SoundEntity sound) async {
-    if (sound != SoundEntity.synthPiano) {
-      throw ArgumentError.value(sound.id, 'sound', 'Unknown');
-    }
-    return _wavs(
-      await synthPiano.keySamples(
-        SimpleKeySampler.piano,
-        lowest: PianoRange.lowest,
-        highest: PianoRange.highest,
-      ),
-    );
-  }
-
-  static Map<int, KeySample> _wavs(List<KeySampleEntity?> keys) => {
-    for (final (i, key) in keys.indexed)
-      if (key != null)
-        PianoRange.lowest + i: KeySample(
-          encodeWav(key.samples, 1, PcmFormat.sampleRate),
-          loopStart: key.loopStart,
-          release: switch (key.release) {
-            // The SoundFont's release is an exponential fall of 80 dB, a 20 dB
-            // fall after a quarter of it; SoLoud's fade is linear, 20 dB down
-            // at 90% of it, so the fade lasts 0.28 of the release.
-            final seconds? => Duration(
-              microseconds: (seconds * 0.28 * 1e6).round(),
-            ),
-            null => null,
-          },
-        ),
-  };
 }

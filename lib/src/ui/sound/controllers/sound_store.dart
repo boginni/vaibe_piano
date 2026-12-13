@@ -6,6 +6,7 @@ import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
 import '../../../domain/dto/entities/sound/sound_choice_entity.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../../domain/dto/entities/sound/sound_entity.dart';
+import '../../../domain/dto/entities/sound/sound_font_entity.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 
 class SoundStore extends ChangeNotifier
@@ -14,13 +15,17 @@ class SoundStore extends ChangeNotifier
   bool _matching = false;
   SynthChannelEntity? _matched;
 
-  // The player's sound from before, while the SoundFont it is in is left
-  // unread: kept as it was, and taken up once that is loaded.
-  SoundChoiceEntity? unread;
+  // Waits here until the SoundFont it belongs to is open.
+  SoundChoiceEntity? soundToRestore;
 
-  bool _takingSoundFont = false;
+  bool _openingSoundFont = false;
 
   SoundStoreState get state => _state;
+
+  SoundStoreReadyState? get readyState => switch (_state) {
+    final SoundStoreReadyState readyState => readyState,
+    _ => null,
+  };
 
   set state(SoundStoreState value) {
     if (identical(value, _state)) {
@@ -30,11 +35,10 @@ class SoundStore extends ChangeNotifier
     notifyListeners();
   }
 
-  // Whether a SoundFont is being chosen, copied and read.
-  bool get takingSoundFont => _takingSoundFont;
+  bool get openingSoundFont => _openingSoundFont;
 
-  set takingSoundFont(bool value) {
-    _takingSoundFont = value;
+  set openingSoundFont(bool value) {
+    _openingSoundFont = value;
     notifyListeners();
   }
 
@@ -67,25 +71,14 @@ sealed class SoundStoreState {
 
   factory SoundStoreState.ready({
     required List<SoundEntity> sounds,
-    required SoundEntity sound,
-    List<String> soundFonts = const [],
-    String? soundFont,
-    Map<SoundControlEnum, double>? controls,
-    String? preset,
-    Failure? failure,
-  }) {
-    return SoundStoreReadyState(
-      sounds: sounds,
-      soundFonts: soundFonts,
-      soundFont: soundFont,
-      channels: {
-        SynthChannelEntity.input: SoundChannelState.initial(
-          sound,
-        ).copyWith(controls: controls, preset: preset),
-      },
-      failure: failure,
-    );
-  }
+    required SoundEntity playerSound,
+    required SynthChannelEntity playerChannel,
+  }) => SoundStoreReadyState(
+    sounds: sounds,
+    playerChannel: playerChannel,
+    channels: {playerChannel: SoundChannelState.initial(playerSound)},
+    failure: null,
+  );
 }
 
 class SoundStoreInitialState extends SoundStoreState {
@@ -106,7 +99,8 @@ class SoundStoreReadyState extends SoundStoreState {
   const SoundStoreReadyState({
     required this.sounds,
     this.soundFonts = const [],
-    this.soundFont,
+    this.openSoundFont,
+    required this.playerChannel,
     required this.channels,
     required this.failure,
   });
@@ -115,12 +109,15 @@ class SoundStoreReadyState extends SoundStoreState {
 
   final List<SoundEntity> sounds;
 
-  // The files used lately, latest first.
-  final List<String> soundFonts;
+  final List<SoundFontEntity> soundFonts;
+  final SoundFontEntity? openSoundFont;
 
-  // The one the sounds are from, null when only the synth piano is there.
-  final String? soundFont;
+  SoundFontEntity? get lastUsedSoundFont => soundFonts.firstOrNull;
+
+  final SynthChannelEntity playerChannel;
   final Map<SynthChannelEntity, SoundChannelState> channels;
+
+  SoundChannelState get player => channel(playerChannel);
 
   final Failure? failure;
 
@@ -160,15 +157,16 @@ class SoundStoreReadyState extends SoundStoreState {
 
   SoundStoreReadyState copyWith({
     List<SoundEntity>? sounds,
-    List<String>? soundFonts,
-    String? soundFont,
+    List<SoundFontEntity>? soundFonts,
+    SoundFontEntity? openSoundFont,
     Map<SynthChannelEntity, SoundChannelState>? channels,
     Object? failure = _unchanged,
   }) {
     return SoundStoreReadyState(
       sounds: sounds ?? this.sounds,
       soundFonts: soundFonts ?? this.soundFonts,
-      soundFont: soundFont ?? this.soundFont,
+      openSoundFont: openSoundFont ?? this.openSoundFont,
+      playerChannel: playerChannel,
       channels: channels ?? this.channels,
       failure: identical(failure, _unchanged)
           ? this.failure

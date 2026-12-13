@@ -21,6 +21,14 @@ class ScoreAttemptModel {
         letGoEarly: json['let_go_early'] as int? ?? 0,
       );
 
+  static List<ScoreAttemptEntity> listOfSong(
+    Map<String, List<Map<String, dynamic>>> attemptsByPath,
+    String path,
+  ) => [
+    for (final json in attemptsByPath[path] ?? const <Map<String, dynamic>>[])
+      fromJson(json),
+  ];
+
   static Map<String, dynamic> toJson(ScoreAttemptEntity attempt) => {
     'played_at': attempt.playedAt.toIso8601String(),
     'score': attempt.score,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../domain/dto/entities/midi_event.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_reserved_controller_enum.dart';
 import '../../../domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
 import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
 import '../../../domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
@@ -9,22 +10,17 @@ import '../../../domain/repositories/midi_shortcut_repository.dart';
 import 'midi_shortcuts_store.dart';
 
 class MidiShortcutsController {
-  const MidiShortcutsController(this.repository, {required this.store});
-
-  static const _bank = 0;
-  static const _bankFine = 32;
-
-  // What a keyboard sends by itself with a sound button or while a slider
-  // moves: never a hot key. From 120 on, they are orders to the channel.
-  static const _notButtons = {
-    _bank, 6, 7, 10, 11, _bankFine, 38, 96, 97, 98, 99, 100, 101, //
-  };
-  static const _channelMode = 120;
-
-  static const _onePress = Duration(milliseconds: 150);
+  const MidiShortcutsController(
+    this.repository, {
+    required this.store,
+    this.echoTime = const Duration(milliseconds: 150),
+  });
 
   final MidiShortcutRepository repository;
   final MidiShortcutsStore store;
+
+  // How long after a sound button's program the others are its echoes.
+  final Duration echoTime;
 
   Future<void> init() async {
     final result = await repository.load();
@@ -114,7 +110,7 @@ class MidiShortcutsController {
   bool _isEcho(MidiTriggerEntity trigger) {
     final since = store.sinceProgram;
     if (since.isRunning &&
-        since.elapsed < _onePress &&
+        since.elapsed < echoTime &&
         trigger != store.program) {
       return true;
     }
@@ -133,7 +129,7 @@ class MidiShortcutsController {
   (MidiTriggerEntity?, bool) _controller(int number, int value) {
     final before = store.controllers[number];
     store.controllers[number] = value;
-    if (_notButtons.contains(number) || number >= _channelMode) {
+    if (MidiReservedControllerEnum.isReserved(number)) {
       return (null, false);
     }
     final pressed =
@@ -142,8 +138,8 @@ class MidiShortcutsController {
   }
 
   int get _bankPicked =>
-      (store.controllers[_bank] ?? 0) << 7 |
-      (store.controllers[_bankFine] ?? 0);
+      (store.controllers[MidiReservedControllerEnum.bank.number] ?? 0) << 7 |
+      (store.controllers[MidiReservedControllerEnum.bankFine.number] ?? 0);
 
   Future<void> _change(
     MidiShortcutsEntity shortcuts, {

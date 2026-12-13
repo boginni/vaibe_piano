@@ -16,27 +16,14 @@ class SessionExportRepositoryImpl implements SessionExportRepository {
   @override
   Future<Result<String>> export(PlayedSessionEntity session) async {
     try {
-      final now = DateTime.now();
-      String two(int n) => n.toString().padLeft(2, '0');
-      final name =
-          '${_slug(session.title)}-${now.year}${two(now.month)}${two(now.day)}-'
-          '${two(now.hour)}${two(now.minute)}${two(now.second)}.txt';
-      return Result.success(
-        await datasource.write(name, PlayedSessionTextModel.toText(session)),
+      final path = await datasource.write(
+        PlayedSessionTextModel.fileName(session, writtenAt: DateTime.now()),
+        PlayedSessionTextModel.toText(session),
       );
+      return Result.success(path);
     } catch (e, s) {
       return Result.failure(SessionExportFailure(e, s));
     }
-  }
-
-  static String _slug(String title) {
-    final slug = title
-        .toLowerCase()
-        .replaceAll(RegExp('[^a-z0-9]+'), '-')
-        .replaceAll(RegExp(r'^-+|-+$'), '');
-    return slug.isEmpty
-        ? 'session'
-        : slug.substring(0, slug.length.clamp(0, 40));
   }
 
   @override

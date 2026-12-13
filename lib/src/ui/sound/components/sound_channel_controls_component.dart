@@ -20,7 +20,8 @@ class SoundChannelControlsComponent extends StatelessWidget {
     required this.enabled,
     required this.onControl,
     required this.onPitchBend,
-    required this.onPreview,
+    required this.onStartPreview,
+    required this.onStopPreview,
     required this.onApplyPreset,
     required this.onOverwritePreset,
     required this.onRestorePreset,
@@ -35,7 +36,8 @@ class SoundChannelControlsComponent extends StatelessWidget {
   final bool enabled;
   final void Function(SoundControlEnum control, double value) onControl;
   final ValueChanged<double> onPitchBend;
-  final void Function({required bool down}) onPreview;
+  final VoidCallback onStartPreview;
+  final VoidCallback onStopPreview;
   final ValueChanged<SoundPresetEntity> onApplyPreset;
   final ValueChanged<SoundPresetEntity> onOverwritePreset;
   final ValueChanged<BuiltInSoundPresetEnum> onRestorePreset;
@@ -78,7 +80,10 @@ class SoundChannelControlsComponent extends StatelessWidget {
                   channel: channel,
                 ),
               ),
-              SoundPreviewButtonComponent(onPreview: onPreview),
+              SoundPreviewButtonComponent(
+                onStartPreview: onStartPreview,
+                onStopPreview: onStopPreview,
+              ),
             ],
           ),
           SoundControlsComponent(
