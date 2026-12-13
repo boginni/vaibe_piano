@@ -13,6 +13,7 @@ class PitchSettingsDatasource {
     final text = await preferences.getString(
       PreferenceKeyEnum.pitchSettings.key,
     );
+
     return text == null ? null : jsonDecode(text) as Map<String, dynamic>;
   }
 

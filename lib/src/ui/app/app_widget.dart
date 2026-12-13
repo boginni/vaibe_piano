@@ -48,20 +48,25 @@ class _AppWidgetState extends State<AppWidget> {
     _ => const SettingsEntity(),
   };
 
-  // Everything plays on while it asks.
+  /// Everything plays on while it asks.
   Future<bool> confirmQuit() async {
     final navigator = widget.controller.appRoutes.navigatorKey.currentContext;
     if (!settings.keepOpen || navigator == null) {
       return true;
     }
+
     if (widget.store.askingToQuit) {
       return false;
     }
+
     widget.store.askingToQuit = true;
+
     try {
       return await showDialog<bool>(
             context: navigator,
-            builder: (context) => const AppQuitDialogComponent(),
+            builder: (context) {
+              return const AppQuitDialogComponent();
+            },
           ) ??
           false;
     } finally {
@@ -73,7 +78,9 @@ class _AppWidgetState extends State<AppWidget> {
     if (!await confirmQuit()) {
       return AppExitResponse.cancel;
     }
+
     await widget.controller.close();
+
     return AppExitResponse.exit;
   }
 
@@ -89,9 +96,13 @@ class _AppWidgetState extends State<AppWidget> {
       valueListenable: widget.settingsStore,
       builder: (context, state, child) {
         final settings = this.settings;
+
         final code = settings.language.code;
+
         return MaterialApp.router(
-          onGenerateTitle: (context) => context.l10n.vaibe_piano,
+          onGenerateTitle: (context) {
+            return context.l10n.vaibe_piano;
+          },
           debugShowCheckedModeBanner: false,
           theme: theme,
           darkTheme: darkTheme,

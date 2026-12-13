@@ -55,63 +55,66 @@ class ShellSheetPanelComponent extends StatelessWidget {
   final VoidCallback onClearFingering;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([shellStore, songStore, sheetStore]),
-    builder: (context, child) {
-      final song = songStore.state;
-      final sheet = sheetStore.state;
-      return ShellDropPanelComponent(
-        open: shellStore.sheetPanelOpen && song is PlayAlongStoreReadyState,
-        children: [
-          if (song is PlayAlongStoreReadyState) ...[
-            SegmentedButton<SheetWidthEnum>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: [
-                ButtonSegment(
-                  value: SheetWidthEnum.page,
-                  icon: const Icon(Icons.description_outlined),
-                  label: Text(context.l10n.page),
-                ),
-                ButtonSegment(
-                  value: SheetWidthEnum.wide,
-                  icon: const Icon(Icons.crop_landscape),
-                  label: Text(context.l10n.wide),
-                ),
-                ButtonSegment(
-                  value: SheetWidthEnum.expand,
-                  icon: const Icon(Icons.open_in_full),
-                  label: Text(context.l10n.expand),
-                ),
-              ],
-              selected: {shellStore.view.sheetWidth},
-              onSelectionChanged: (s) => onSheetWidth(s.first),
-            ),
-            PlayAlongViewOptionsComponent(
-              view: sheet,
-              onShowHands: onShowHands,
-              onNoteNames: onNoteNames,
-              onHorizontal: onHorizontal,
-              onFollow: onFollow,
-              onTrace: onTrace,
-              onZoomIn: onZoomIn,
-              onZoomOut: onZoomOut,
-              onResetZoom: onResetZoom,
-            ),
-            PlayAlongFingeringComponent(
-              shown: sheet.fingering,
-              hasFingering: song.hasFingering,
-              explain: sheet.fingeringExplanation,
-              onShown: onFingering,
-              onExplain: onFingeringExplanation,
-              onAsk: onAskFingering,
-              onPaste: onPasteFingering,
-              onRetry: onRetryFingering,
-              onClear: onClearFingering,
-            ),
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([shellStore, songStore, sheetStore]),
+      builder: (context, child) {
+        final song = songStore.state;
+        final sheet = sheetStore.state;
+
+        return ShellDropPanelComponent(
+          open: shellStore.sheetPanelOpen && song is PlayAlongStoreSuccessState,
+          children: [
+            if (song is PlayAlongStoreSuccessState) ...[
+              SegmentedButton<SheetWidthEnum>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: [
+                  ButtonSegment(
+                    value: SheetWidthEnum.page,
+                    icon: const Icon(Icons.description_outlined),
+                    label: Text(context.l10n.page),
+                  ),
+                  ButtonSegment(
+                    value: SheetWidthEnum.wide,
+                    icon: const Icon(Icons.crop_landscape),
+                    label: Text(context.l10n.wide),
+                  ),
+                  ButtonSegment(
+                    value: SheetWidthEnum.expand,
+                    icon: const Icon(Icons.open_in_full),
+                    label: Text(context.l10n.expand),
+                  ),
+                ],
+                selected: {shellStore.view.sheetWidth},
+                onSelectionChanged: (s) => onSheetWidth(s.first),
+              ),
+              PlayAlongViewOptionsComponent(
+                view: sheet,
+                onShowHands: onShowHands,
+                onNoteNames: onNoteNames,
+                onHorizontal: onHorizontal,
+                onFollow: onFollow,
+                onTrace: onTrace,
+                onZoomIn: onZoomIn,
+                onZoomOut: onZoomOut,
+                onResetZoom: onResetZoom,
+              ),
+              PlayAlongFingeringComponent(
+                shown: sheet.fingering,
+                hasFingering: song.hasFingering,
+                explain: sheet.fingeringExplanation,
+                onShown: onFingering,
+                onExplain: onFingeringExplanation,
+                onAsk: onAskFingering,
+                onPaste: onPasteFingering,
+                onRetry: onRetryFingering,
+                onClear: onClearFingering,
+              ),
+            ],
           ],
-        ],
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 }

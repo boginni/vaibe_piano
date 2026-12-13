@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:sheet_music/sheet_music.dart';
 
-// Where the blank sheet is written, moving every frame while it runs.
 class BlankSheetCursorStore extends ChangeNotifier implements ScorePlayhead {
   static const _past = 1e-6;
 

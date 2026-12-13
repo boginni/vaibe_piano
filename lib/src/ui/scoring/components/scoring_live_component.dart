@@ -16,6 +16,7 @@ class ScoringLiveComponent extends StatelessWidget {
       color: context.colorScheme.onSurfaceVariant,
     );
     final started = live.judged > 0;
+
     return Row(
       spacing: 16,
       children: [
@@ -47,7 +48,7 @@ class ScoringLiveComponent extends StatelessWidget {
               Text(
                 started
                     ? l10n.x_of_y_played_z_wrong(
-                        live.inTime,
+                        live.playedNotes,
                         live.judged,
                         live.wrong,
                       )

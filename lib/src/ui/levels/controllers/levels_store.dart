@@ -27,8 +27,8 @@ sealed class LevelsStoreState {
 
   factory LevelsStoreState.failure(Failure failure) = LevelsStoreFailureState;
 
-  factory LevelsStoreState.ready(List<LevelProgressEntity> levels) =
-      LevelsStoreReadyState;
+  factory LevelsStoreState.success(List<LevelProgressEntity> levels) =
+      LevelsStoreSuccessState;
 }
 
 class LevelsStoreInitialState extends LevelsStoreState {
@@ -45,8 +45,8 @@ class LevelsStoreFailureState extends LevelsStoreState {
   final Failure failure;
 }
 
-class LevelsStoreReadyState extends LevelsStoreState {
-  const LevelsStoreReadyState(this.levels);
+class LevelsStoreSuccessState extends LevelsStoreState {
+  const LevelsStoreSuccessState(this.levels);
 
   final List<LevelProgressEntity> levels;
 

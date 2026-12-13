@@ -28,13 +28,14 @@ class AlsaMidiDatasource implements MidiDatasource {
         result.exitCode,
       );
     }
+
     return MidiDeviceModel.listFromAconnect(result.stdout as String);
   }
 
-  // Polling with aconnect forks the app every few seconds, and a fork of a
-  // process holding a SoundFont's samples stalls the audio thread long
-  // enough to be heard on a held note. The sequencer's announce port
-  // (System:Announce, 0:1) says when a client or port comes or goes instead.
+  /// Polling with aconnect forks the app every few seconds, and a fork of a
+  /// process holding a SoundFont's samples stalls the audio thread long
+  /// enough to be heard on a held note. The sequencer's announce port
+  /// (System:Announce, 0:1) says when a client or port comes or goes instead.
   @override
   Stream<void> deviceChanges() {
     Process? process;
@@ -42,21 +43,23 @@ class AlsaMidiDatasource implements MidiDatasource {
 
     Future<void> start() async {
       try {
-        final started = process = await Process.start(
+        final startedProcess = process = await Process.start(
           'aseqdump',
           ['-p', '0:1'],
           environment: environment,
         );
-        unawaited(started.stderr.drain<void>());
-        await started.stdout
+        unawaited(startedProcess.stderr.drain<void>());
+        await startedProcess.stdout
             .transform(systemEncoding.decoder)
             .transform(const LineSplitter())
             .where(MidiDeviceModel.isDeviceChange)
             .forEach((_) => controller.add(null));
-        await started.exitCode;
+
+        await startedProcess.exitCode;
       } on ProcessException catch (e, s) {
         controller.addError(e, s);
       }
+
       if (!controller.isClosed) {
         await controller.close();
       }
@@ -66,6 +69,7 @@ class AlsaMidiDatasource implements MidiDatasource {
       onListen: start,
       onCancel: () => process?.kill(),
     );
+
     return controller.stream;
   }
 
@@ -76,13 +80,16 @@ class AlsaMidiDatasource implements MidiDatasource {
 
     Future<void> start() async {
       try {
-        final started = process = await Process.start(
+        final startedProcess = process = await Process.start(
           'aseqdump',
           ['-p', deviceId],
           environment: environment,
         );
-        final stderr = started.stderr.transform(systemEncoding.decoder).join();
-        started.stdout
+        final stderr = startedProcess.stderr
+            .transform(systemEncoding.decoder)
+            .join();
+
+        startedProcess.stdout
             .transform(systemEncoding.decoder)
             .transform(const LineSplitter())
             .listen((line) {
@@ -91,16 +98,20 @@ class AlsaMidiDatasource implements MidiDatasource {
                 controller.add(event);
               }
             });
-        final exitCode = await started.exitCode;
+
+        final exitCode = await startedProcess.exitCode;
+
         if (controller.isClosed) {
           return;
         }
+
         final message = (await stderr).trim();
         if (exitCode != 0 && message.isNotEmpty) {
           controller.addError(
             ProcessException('aseqdump', ['-p', deviceId], message, exitCode),
           );
         }
+
         await controller.close();
       } on ProcessException catch (e, s) {
         controller.addError(e, s);
@@ -112,6 +123,7 @@ class AlsaMidiDatasource implements MidiDatasource {
       onListen: start,
       onCancel: () => process?.kill(),
     );
+
     return controller.stream;
   }
 }

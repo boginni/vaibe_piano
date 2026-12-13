@@ -12,6 +12,7 @@ class AboutController {
     if (result.isFailure) {
       result.failure.throwError();
     }
+
     store.info = result.success;
   }
 }

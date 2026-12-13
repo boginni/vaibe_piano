@@ -4,7 +4,7 @@ class ScoreAttemptEntity {
   const ScoreAttemptEntity({
     required this.playedAt,
     required this.score,
-    required this.inTime,
+    required this.playedNotes,
     required this.missed,
     required this.wrong,
     required this.speed,
@@ -17,7 +17,7 @@ class ScoreAttemptEntity {
 
   final DateTime playedAt;
   final int score;
-  final int inTime;
+  final int playedNotes;
   final int missed;
   final int wrong;
   final double speed;
@@ -25,18 +25,18 @@ class ScoreAttemptEntity {
   final int firstBar;
   final int lastBar;
 
-  // Whether the song was played from its first note to its last.
+  /// Whether the song was played from its first note to its last.
   final bool whole;
 
-  // The notes not held for their written length.
+  /// The notes not held for their written length.
   final int letGoEarly;
 
-  // Whether none of the others does as well: only runs of the whole song
-  // compare, as fast or faster, with the same hands.
-  bool isBestOf(Iterable<ScoreAttemptEntity> others) =>
+  /// Whether none of the others does as well: only runs of the whole song
+  /// compare, as fast or faster, with the same hands.
+  bool isBestOf(Iterable<ScoreAttemptEntity> otherAttempts) =>
       whole &&
       score > 0 &&
-      !others.any(
+      !otherAttempts.any(
         (a) =>
             a.whole && a.hands == hands && a.speed >= speed && a.score >= score,
       );
@@ -46,7 +46,7 @@ class ScoreAttemptEntity {
       other is ScoreAttemptEntity &&
       other.playedAt == playedAt &&
       other.score == score &&
-      other.inTime == inTime &&
+      other.playedNotes == playedNotes &&
       other.missed == missed &&
       other.wrong == wrong &&
       other.speed == speed &&
@@ -60,7 +60,7 @@ class ScoreAttemptEntity {
   int get hashCode => Object.hash(
     playedAt,
     score,
-    inTime,
+    playedNotes,
     missed,
     wrong,
     speed,

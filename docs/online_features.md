@@ -28,7 +28,7 @@ How the next features will work, before any is built. The contracts are in
 ## What has to change first
 
 1. **A song needs an id that isn't its path.** Places, fingerings, saved scores and
-   `PlayAlongStoreReadyState` use the file's absolute path, which means nothing on
+   `PlayAlongStoreSuccessState` use the file's absolute path, which means nothing on
    another computer, breaks when a file is moved, and doesn't exist for a
    generated or written song. The id (`songId`):
    - a file, opened or downloaded: `file:<sha256 of its bytes>`;

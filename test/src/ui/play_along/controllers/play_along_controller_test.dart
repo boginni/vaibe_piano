@@ -31,6 +31,7 @@ import '../../../fakes/fake_repositories.dart';
 import '../../../fixtures/song_fixture.dart';
 
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_event_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_start_record.dart';
 
 const _frame = Duration(milliseconds: 10);
 
@@ -75,7 +76,8 @@ void main() {
     );
   });
 
-  PlayAlongStoreReadyState ready() => store.state as PlayAlongStoreReadyState;
+  PlayAlongStoreSuccessState ready() =>
+      store.state as PlayAlongStoreSuccessState;
 
   test(
     'given a song '
@@ -1031,7 +1033,7 @@ void main() {
       await controller.init();
 
       expect(songs.loaded, ['/songs/sheet.json']);
-      expect(store.state, isA<PlayAlongStoreReadyState>());
+      expect(store.state, isA<PlayAlongStoreSuccessState>());
     },
   );
 
@@ -1073,12 +1075,12 @@ void main() {
         ..notePlayed(60)
         ..notePlayed(48);
       expect(cursor.moving, isTrue);
-      expect(ready().live.inTime, 2);
+      expect(ready().live.playedNotes, 2);
 
       controller.advance(const Duration(milliseconds: 750));
       expect(ready().live.missed, isEmpty);
       controller.advance(const Duration(milliseconds: 300));
-      expect(ready().live.missed, {(1.0, 62)});
+      expect(ready().live.missed, {const NoteStartRecord(start: 1, note: 62)});
       expect(ready().step?.quarters, 2);
 
       controller.notePlayed(61);
@@ -1108,8 +1110,6 @@ void main() {
     List<ScoreTraceEntity> drawn() => traces.sheet.traces;
     HeardPitchEntity pitchAt(double midi) => HeardPitchEntity(
       frequency: 440 * math.pow(2, (midi - 69) / 12).toDouble(),
-      note: midi.round(),
-      cents: 0,
     );
 
     setUp(() async {
@@ -1123,8 +1123,8 @@ void main() {
 
       expect(drawn().single.note, 60);
       expect(drawn().single.dots, isTrue);
-      expect(drawn().single.points.single.$1, 0);
-      expect(drawn().single.points.single.$2, closeTo(30, 1e-6));
+      expect(drawn().single.points.single.quarters, 0);
+      expect(drawn().single.points.single.cents, closeTo(30, 1e-6));
     });
 
     test('when it hears two pitches at once, then one as the cursor moves '
@@ -1137,8 +1137,8 @@ void main() {
 
       final byNote = {for (final t in drawn()) t.note: t.points};
       expect(byNote.keys, unorderedEquals([62, 69]));
-      expect(byNote[62]!.map((p) => p.$1), [0, 0.5]);
-      expect(byNote[62]!.last.$2, closeTo(-20, 1e-6));
+      expect(byNote[62]!.map((p) => p.quarters), [0, 0.5]);
+      expect(byNote[62]!.last.cents, closeTo(-20, 1e-6));
       expect(byNote[69], hasLength(1));
     });
 
@@ -1156,14 +1156,14 @@ void main() {
       controller.sounding([pitchAt(64)]);
 
       expect(drawn().single.note, 64);
-      expect(drawn().single.points.single.$2, 0);
+      expect(drawn().single.points.single.cents, 0);
     });
 
     test('when the microphone hears a note an octave and more away louder '
         'than one a semitone from the note expected '
         'then the one near the note expected is the primary', () {
       final expected =
-          (store.state as PlayAlongStoreReadyState).step!.notes.first;
+          (store.state as PlayAlongStoreSuccessState).step!.notes.first;
 
       final primary = controller.primary([
         pitchAt(expected + 21.0),
@@ -1198,7 +1198,11 @@ void main() {
       await controller.load('/songs/sheet.json');
       controller
         ..notePlayed(60)
-        ..heard(const [HeardPitchEntity(frequency: 261.6, note: 60, cents: 0)])
+        ..heard(const [
+          HeardPitchEntity(
+            frequency: 261.6,
+          ),
+        ])
         ..advance(const Duration(milliseconds: 250))
         ..noteReleased(60);
 
@@ -1207,7 +1211,7 @@ void main() {
       final session = sessions.exported.single;
       expect(session.title, songFixture().title);
       expect(session.notes.single.note, 60);
-      expect(session.heard.single.$2.single.note, 60);
+      expect(session.heard.single.pitches.single.note, 60);
       expect(session.expected.map((n) => n.note), contains(60));
       expect(controller.session.exported, '/home/exports/session.txt');
     },
@@ -1288,7 +1292,11 @@ void main() {
       await controller.load('/songs/sheet.json');
       controller
         ..notePlayed(60)
-        ..heard(const [HeardPitchEntity(frequency: 261.6, note: 60, cents: 0)])
+        ..heard(const [
+          HeardPitchEntity(
+            frequency: 261.6,
+          ),
+        ])
         ..clearPlayed();
 
       expect(controller.session.started, isFalse);
@@ -1329,7 +1337,7 @@ void main() {
       playWhole();
 
       expect(result().score, 100);
-      expect(result().inTime, 6);
+      expect(result().playedNotes, 6);
       expect(result().missed, 0);
       expect(result().whole, isTrue);
       expect((result().firstBar, result().lastBar), (1, 2));
@@ -1363,7 +1371,7 @@ void main() {
       run(const Duration(seconds: 6));
 
       expect(result().wrong, 0);
-      expect(result().inTime, 2);
+      expect(result().playedNotes, 2);
       expect(result().missed, 4);
       expect(result().score, 33);
     });
@@ -1456,7 +1464,7 @@ void main() {
           'then nothing is taken off', () async {
         await playHolding(const Duration(milliseconds: 1800));
 
-        expect(result().inTime, 6);
+        expect(result().playedNotes, 6);
         expect(result().letGoEarly, 0);
         expect(result().score, 100);
       });
@@ -1465,7 +1473,7 @@ void main() {
           'then the notes are in time but the score is lower', () async {
         await playHolding(const Duration(milliseconds: 48));
 
-        expect(result().inTime, 6);
+        expect(result().playedNotes, 6);
         expect(result().letGoEarly, 6);
         expect(result().score, inInclusiveRange(70, 72));
       });

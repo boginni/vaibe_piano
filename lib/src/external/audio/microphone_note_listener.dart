@@ -8,8 +8,6 @@ import '../../domain/dto/entities/devices/pitch_settings_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
 import '../stores/microphone_listening_store.dart';
 
-// Turns the microphone's audio into the notes started and let go, and the
-// pitches heard.
 class MicrophoneNoteListener {
   const MicrophoneNoteListener(
     this.detector,
@@ -22,7 +20,6 @@ class MicrophoneNoteListener {
       minFrequency: 90,
       maxFrequency: 2200,
     ),
-    this.pitchClassMapper = const PitchClassMapper(),
   });
 
   final PitchDetector detector;
@@ -32,11 +29,10 @@ class MicrophoneNoteListener {
   final int windowBytes;
   final double velocity;
   final PitchDetectionConfigEntity range;
-  final PitchClassMapper pitchClassMapper;
 
   int get _hopBytes => windowBytes ~/ 2;
 
-  // Several notes need a finer spectrum: twice the window, the same hop.
+  /// Several notes need a finer spectrum: twice the window, the same hop.
   int get _severalNotesWindowBytes => windowBytes * 2;
 
   void start({
@@ -54,20 +50,26 @@ class MicrophoneNoteListener {
 
   void hear(Uint8List audio) {
     final noteTracker = store.noteTracker;
+
     final severalNotesTracker = store.severalNotesTracker;
     if (noteTracker == null || severalNotesTracker == null) {
       return;
     }
+
     store.unheardBytes.addAll(audio);
+
     final severalNotes = store.severalNotes;
+
     final size = severalNotes == null ? windowBytes : _severalNotesWindowBytes;
     while (store.unheardBytes.length >= size) {
       final window = Uint8List.fromList(store.unheardBytes.sublist(0, size));
+
       store.unheardBytes.removeRange(0, _hopBytes);
       if (severalNotes == null) {
         final frequency = store.filter.next(
           detector.detect(window, sampleRate, store.detection ?? range),
         );
+
         _sendChange(noteTracker.next(frequency));
         store.onPitch?.call([?_heardPitch(frequency)]);
       } else {
@@ -79,6 +81,7 @@ class MicrophoneNoteListener {
             for (final pitch in pitches) pitch.frequency,
           ]),
         );
+
         store.onPitch?.call([
           for (final pitch in pitches)
             ?_heardPitch(pitch.frequency, strength: pitch.strength),
@@ -99,6 +102,7 @@ class MicrophoneNoteListener {
       ..unheardBytes.clear();
   }
 
+  /// Lets go of what the other way of hearing still holds: it would be stuck.
   void useSettings(PitchSettingsEntity settings) {
     final hopSeconds = _hopBytes / 2 / sampleRate;
     store
@@ -124,7 +128,7 @@ class MicrophoneNoteListener {
               minStrength: settings.minStrength,
             )
           : null;
-    // What the other way of hearing still holds would be stuck.
+
     if (settings.several) {
       _letGoOfNote();
     } else {
@@ -136,13 +140,8 @@ class MicrophoneNoteListener {
     if (frequency == null || frequency <= 0) {
       return null;
     }
-    final pitch = pitchClassMapper.map(frequency);
-    return HeardPitchEntity(
-      frequency: frequency,
-      note: pitch.midiNumber,
-      cents: pitch.centsOffset,
-      strength: strength,
-    );
+
+    return HeardPitchEntity(frequency: frequency, strength: strength);
   }
 
   void _letGoOfNote() {
@@ -161,6 +160,7 @@ class MicrophoneNoteListener {
     if (change.ended case final note?) {
       store.onEvent?.call(NoteOff(note));
     }
+
     if (change.started case final note?) {
       store.onEvent?.call(NoteOn(note, velocity));
     }
@@ -170,6 +170,7 @@ class MicrophoneNoteListener {
     for (final note in changes.ended) {
       store.onEvent?.call(NoteOff(note));
     }
+
     for (final note in changes.started) {
       store.onEvent?.call(NoteOn(note, velocity));
     }

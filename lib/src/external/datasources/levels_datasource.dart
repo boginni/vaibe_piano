@@ -14,6 +14,7 @@ class LevelsDatasource {
 
   Future<Uint8List> readFile(String name) async {
     final data = await assets.load(AppAssetsLevels.file(name));
+
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
 }

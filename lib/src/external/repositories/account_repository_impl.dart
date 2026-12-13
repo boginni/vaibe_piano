@@ -17,21 +17,25 @@ class AccountRepositoryImpl implements AccountRepository {
 
   @override
   Future<Result<AccountEntity>> start() async {
-    final current = await auth.session.currentUser();
-    if (current.isFailure) {
-      return Result.failure(current.failure);
+    final currentUserResult = await auth.session.currentUser();
+    if (currentUserResult.isFailure) {
+      return Result.failure(currentUserResult.failure);
     }
-    final user = current.success;
+
+    final user = currentUserResult.success;
     if (user != null) {
       return Result.success(AccountModel.fromUser(user));
     }
+
     final guestResult = await auth.guest?.continueAsGuest();
     if (guestResult == null) {
       return Result.failure(AccountUnavailableFailure(StackTrace.current));
     }
+
     if (guestResult.isFailure) {
       return Result.failure(guestResult.failure);
     }
+
     return Result.success(AccountModel.fromUser(guestResult.success));
   }
 
@@ -53,17 +57,20 @@ class AccountRepositoryImpl implements AccountRepository {
 
   @override
   Future<Result<AccountEntity>> signOut() async {
-    final signedOut = await auth.session.signOut();
-    if (signedOut.isFailure) {
-      return Result.failure(signedOut.failure);
+    final signOutResult = await auth.session.signOut();
+    if (signOutResult.isFailure) {
+      return Result.failure(signOutResult.failure);
     }
+
     final guestResult = await auth.guest?.continueAsGuest();
     if (guestResult == null) {
       return Result.failure(AccountUnavailableFailure(StackTrace.current));
     }
+
     if (guestResult.isFailure) {
       return Result.failure(guestResult.failure);
     }
+
     return Result.success(AccountModel.fromUser(guestResult.success));
   }
 }

@@ -20,6 +20,7 @@ class PlayAlongHandsComponent extends StatelessWidget {
         hands == PlayAlongHandsEnum.left || hands == PlayAlongHandsEnum.both;
     final right =
         hands == PlayAlongHandsEnum.right || hands == PlayAlongHandsEnum.both;
+
     return Wrap(
       spacing: 6,
       runSpacing: 6,
@@ -28,13 +29,13 @@ class PlayAlongHandsComponent extends StatelessWidget {
           label: Text(l10n.left_hand),
           tooltip: l10n.wait_only_on_the_left_hands_notes,
           selected: left,
-          onSelected: (on) => onHands(_of(left: on, right: right)),
+          onSelected: (on) => onHands(_handsOf(left: on, right: right)),
         ),
         FilterChip(
           label: Text(l10n.right_hand),
           tooltip: l10n.wait_only_on_the_right_hands_notes,
           selected: right,
-          onSelected: (on) => onHands(_of(left: left, right: on)),
+          onSelected: (on) => onHands(_handsOf(left: left, right: on)),
         ),
         FilterChip(
           label: Text(l10n.either_hand),
@@ -46,11 +47,18 @@ class PlayAlongHandsComponent extends StatelessWidget {
     );
   }
 
-  static PlayAlongHandsEnum _of({required bool left, required bool right}) =>
-      switch ((left, right)) {
-        (true, true) => PlayAlongHandsEnum.both,
-        (true, false) => PlayAlongHandsEnum.left,
-        (false, true) => PlayAlongHandsEnum.right,
-        (false, false) => PlayAlongHandsEnum.either,
-      };
+  static PlayAlongHandsEnum _handsOf({
+    required bool left,
+    required bool right,
+  }) {
+    if (left && right) {
+      return PlayAlongHandsEnum.both;
+    }
+
+    if (left) {
+      return PlayAlongHandsEnum.left;
+    }
+
+    return right ? PlayAlongHandsEnum.right : PlayAlongHandsEnum.either;
+  }
 }

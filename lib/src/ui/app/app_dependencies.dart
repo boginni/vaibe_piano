@@ -136,14 +136,27 @@ class AppDependencies {
   ];
 
   static void init() {
-    _init(_app);
+    _registerAll(_app);
   }
 
-  static void _init(GetIt i) {
+  /// Lazy singletons are what holds something for the whole process: the
+  /// engine, its side outputs, the MIDI reader and the stores below.
+  ///
+  /// - `SettingsStore`: the theme and the language follow it, above every route.
+  /// - `SoundStore`, `SoundPresetsStore`: filled by the splash, used by the shell.
+  /// - `LoadedSoundsStore`: shared by the repository and what loads the sounds.
+  /// - `MicrophoneListeningStore`: shared by the repository and the listener.
+  /// - `SoundChoiceRepository`: holds the choice waiting to be saved.
+  /// - `SandboxInboxController`: the emails and codes of the offline server.
+  /// - `AuthAdapter`: the session's stream and token refresh live in it.
+  ///
+  /// The previews' synth is looked up when a song is played: the file picker it
+  /// needs is the one the previews' player is in.
+  static void _registerAll(GetIt i) {
     i.registerLazySingleton(
       () => SoloudEngineDatasource(SoLoud.instance, store: SoloudEngineStore()),
     );
-    // The outputs opened besides the engine's belong to the process.
+
     i.registerLazySingleton(
       () => SoloudRoutesDatasource(
         const SideOutputs(),
@@ -151,6 +164,7 @@ class AppDependencies {
         store: SoloudRoutesStore(),
       ),
     );
+
     i.registerLazySingleton(
       () => SoloudKeysDatasource(
         SoLoud.instance,
@@ -167,20 +181,24 @@ class AppDependencies {
     );
 
     i.registerLazySingleton(AppRoutes.new);
-    // The app's theme and language follow the settings, above every route.
+
     i.registerLazySingleton(SettingsStore.new);
-    // The splash loads the sound, the shell plays it.
+
     i.registerLazySingleton(SoundStore.new);
     i.registerLazySingleton(SoundPresetsStore.new);
 
     i.registerLazySingleton<FilePicker>(
       () => CustomFilePicker(
         navigatorKey: i.get<AppRoutes>().navigatorKey,
-        texts: (context) => context.filePickerTexts,
+        texts: (context) {
+          return context.filePickerTexts;
+        },
         plugins: [
           MediaFilePickerPlugin(
             player: i.get(),
-            texts: (context) => context.mediaPreviewTexts,
+            texts: (context) {
+              return context.mediaPreviewTexts;
+            },
           ),
         ],
       ),
@@ -194,8 +212,6 @@ class AppDependencies {
         store: MediaPlayerStore(),
         engines: [
           SynthMediaEngine(
-            // Looked up when a song is played: the picker these datasources
-            // need is the one this player is in.
             synth: () => i.get<PreviewSynthDatasource>().open(),
             player: SongPlayer(PcmPlayer(SoLoudAudioOutput(SoLoud.instance))),
             readers: [
@@ -237,7 +253,6 @@ class AppDependencies {
 
     i.registerFactory<KeySampler>(() => const SimpleKeySampler());
 
-    // Which sounds are loaded, shared by the repository and what loads them.
     i.registerLazySingleton(LoadedSoundsStore.new);
     i.registerFactory(
       () => LoadedSoundsDatasource(i.get(), i.get(), i.get(), store: i.get()),
@@ -275,7 +290,7 @@ class AppDependencies {
     );
 
     i.registerLazySingleton(() => MicrophoneDatasource(AudioRecorder()));
-    // What is being heard, shared by the repository and the listener.
+
     i.registerLazySingleton(MicrophoneListeningStore.new);
     i.registerFactory(
       () => MicrophoneNoteListener(
@@ -319,7 +334,7 @@ class AppDependencies {
     );
 
     i.registerFactory(() => SoundChoiceDatasource(SharedPreferencesAsync()));
-    // A singleton: it holds the choice waiting to be saved.
+
     i.registerLazySingleton<SoundChoiceRepository>(
       () => SoundChoiceRepositoryImpl(i.get(), store: SoundChoiceSaveStore()),
     );
@@ -375,22 +390,19 @@ class AppDependencies {
       () => SessionExportRepositoryImpl(i.get(), i.get()),
     );
 
-    // --
-
-    // The sandbox's emails and codes, shown on the page that waits for them.
     i.registerLazySingleton(
       () => SandboxInboxController(store: SandboxInboxStore()),
     );
-    // A singleton: the session's stream and token refresh live in it.
+
     i.registerLazySingleton<AuthAdapter>(() => _sandboxAuth(i));
     i.registerFactory<AccountRepository>(
       () => AccountRepositoryImpl(i.get(), store: AccountWatchStore()),
     );
   }
 
-  // An offline auth server inside the app, until a real one exists. The
-  // session is kept in memory, so the app always starts as a guest; the
-  // accounts made are kept, to sign in to again.
+  /// An offline auth server inside the app, until a real one exists. The
+  /// session is kept in memory, so the app always starts as a guest; the
+  /// accounts made are kept, to sign in to again.
   static AuthAdapter _sandboxAuth(GetIt i) => SandboxAuthAdapter.create(
     InMemoryAuthSessionStorage(),
     SandboxAuthBackend(

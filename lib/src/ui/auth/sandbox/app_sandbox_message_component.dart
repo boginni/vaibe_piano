@@ -7,7 +7,7 @@ import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../routes/auth_action_route.dart';
 
-// The latest email of a kind the offline auth server would have sent.
+/// The latest email of a kind the offline auth server would have sent.
 class AppSandboxMessageComponent extends StatelessWidget {
   const AppSandboxMessageComponent({
     super.key,
@@ -18,7 +18,7 @@ class AppSandboxMessageComponent extends StatelessWidget {
   final SandboxInboxStore store;
   final SandboxMessageKindEnum kind;
 
-  // Pushed, not replaced: two links share one path and need two pages.
+  /// Pushed, not replaced: two links share one path and need two pages.
   void _openLink(BuildContext context, SandboxMessageEntity message) {
     final AppRoute link = AuthActionRoute(
       isEmailVerification:
@@ -31,15 +31,18 @@ class AppSandboxMessageComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return ListenableBuilder(
       listenable: store,
       builder: (context, child) {
         final message = store.messages
             .where((message) => message.kind == kind)
             .firstOrNull;
+
         if (message == null) {
           return const SizedBox.shrink();
         }
+
         return Card.outlined(
           margin: EdgeInsets.zero,
           child: Padding(

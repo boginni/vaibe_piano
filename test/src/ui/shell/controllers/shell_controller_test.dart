@@ -24,6 +24,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/settings/note_naming_enum.da
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_slot_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_step_entity.dart';
@@ -217,7 +218,7 @@ void main() {
     solfegeNames: const ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
   );
 
-  SoundStoreReadyState ready() => store.state as SoundStoreReadyState;
+  SoundStoreSuccessState ready() => store.state as SoundStoreSuccessState;
 
   HeldNotesStoreState held() => heldNotes.state;
 
@@ -417,7 +418,7 @@ void main() {
       controller.metronomeController.setCountIn(3);
       bool listening() =>
           (controller.playAlongController.store.state
-                  as PlayAlongStoreReadyState)
+                  as PlayAlongStoreSuccessState)
               .listening;
 
       final starting = controller.toggleListening();
@@ -447,7 +448,8 @@ void main() {
       await starting;
 
       expect(
-        (controller.playAlongController.store.state as PlayAlongStoreReadyState)
+        (controller.playAlongController.store.state
+                as PlayAlongStoreSuccessState)
             .listening,
         isFalse,
       );
@@ -487,10 +489,9 @@ void main() {
     () async {
       await init();
       await controller.playAlongController.load('/songs/sheet.json');
-      controller.midiShortcutsController.learn((
-        action: MidiShortcutEnum.startOver,
-        sound: null,
-      ));
+      controller.midiShortcutsController.learn(
+        const ActionSlotEntity(MidiShortcutEnum.startOver),
+      );
       midi.onEvent!(const NoteOn(21, 1));
       midi.onEvent!(const NoteOff(21));
       expect(shortcuts.saved.last.actions, {
@@ -575,10 +576,9 @@ void main() {
       'then the song starts over, as from the MIDI keyboard', () async {
     await init();
     await controller.playAlongController.load('/songs/sheet.json');
-    controller.midiShortcutsController.learn((
-      action: MidiShortcutEnum.startOver,
-      sound: null,
-    ));
+    controller.midiShortcutsController.learn(
+      const ActionSlotEntity(MidiShortcutEnum.startOver),
+    );
     midi.onEvent!(const NoteOn(69, 1));
     midi.onEvent!(const NoteOff(69));
     playAlong.startedFrom.clear();
@@ -674,7 +674,7 @@ void main() {
         ..advancePlayAlong(const Duration(milliseconds: 10));
 
       expect(drawn().single.note, 62);
-      expect(drawn().single.points.map((p) => p.$2), [0, 0]);
+      expect(drawn().single.points.map((p) => p.cents), [0, 0]);
 
       controller
         ..releaseKey(62)
@@ -771,7 +771,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       final channel =
-          (controller.soundController.store.state as SoundStoreReadyState)
+          (controller.soundController.store.state as SoundStoreSuccessState)
               .channel(SynthChannelEntity.input);
       expect(channel.current, organ);
       expect(channel.preset, 'built_in:cathedralOrgan');
@@ -815,7 +815,7 @@ void main() {
       midi.onEvent!(const ProgramChange(19));
       await Future<void>.delayed(Duration.zero);
 
-      final state = store.state as SoundStoreReadyState;
+      final state = store.state as SoundStoreSuccessState;
       for (final channel in [piano, SynthChannelEntity.input]) {
         expect(state.channel(channel).current, organ);
         expect(state.channel(channel).preset, 'built_in:cathedralOrgan');
@@ -840,7 +840,7 @@ void main() {
       controller.metronomeController.setCountIn(3);
       final song = controller.playAlongController;
       song.setRestartOnMistakes(true);
-      song.store.state = (song.store.state as PlayAlongStoreReadyState)
+      song.store.state = (song.store.state as PlayAlongStoreSuccessState)
           .copyWith(step: const PlayAlongStepEntity(quarters: 0, notes: {60}));
 
       controller.play(const NoteOn(61, 1));

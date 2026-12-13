@@ -30,6 +30,9 @@ class EmailVerificationRoute extends AppRoute {
 
   late final store = EmailVerificationStore();
 
+  /// Opened from the email's link, there is nothing left to offer.
+  bool get isWaitingForEmail => code == null;
+
   @override
   String toPath() => Uri(
     path: '/${EmailVerificationRouteConfig.basePath}',
@@ -44,8 +47,7 @@ class EmailVerificationRoute extends AppRoute {
         store: store,
         code: code,
       ),
-      // Opened from the email's link, there is nothing left to offer.
-      settings: code == null
+      settings: isWaitingForEmail
           ? AppAuthSettings.withEmail(
               AppDependencies.get(),
               SandboxMessageKindEnum.emailVerification,

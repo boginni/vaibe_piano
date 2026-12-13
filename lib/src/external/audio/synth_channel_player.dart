@@ -5,7 +5,7 @@ import '../../domain/dto/entities/midi_event.dart';
 import '../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../datasources/soloud_keys_datasource.dart';
 
-// One channel's keys down, pedal and controls: the rules of what sounds.
+/// One channel's keys down, pedal and controls: the rules of what sounds.
 class SynthChannelPlayer {
   SynthChannelPlayer(this.keys);
 
@@ -30,6 +30,7 @@ class SynthChannelPlayer {
         if (!PianoRange.contains(note)) {
           return;
         }
+
         _held.add(note);
         _sustained.remove(note);
         keys.play(note, _volumeOf(velocity));
@@ -37,17 +38,21 @@ class SynthChannelPlayer {
         if (!_held.remove(note)) {
           return;
         }
+
         if (_pedalDown) {
           _sustained.add(note);
         } else {
           keys.release(note);
         }
+
       case SustainPedal(:final pressed):
         _pedalDown = pressed;
         if (!pressed) {
           _sustained.forEach(keys.release);
+
           _sustained.clear();
         }
+
       case ControlChange(:final control, :final value):
         _setControl(control, value.clamp(0.0, control.max));
       case PitchBend(:final amount):
@@ -59,8 +64,11 @@ class SynthChannelPlayer {
 
   void releaseAll() {
     _held.forEach(keys.release);
+
     _sustained.forEach(keys.release);
+
     _held.clear();
+
     _sustained.clear();
     _pedalDown = false;
     keys.setPitchBend(0);
@@ -69,6 +77,7 @@ class SynthChannelPlayer {
   double _volumeOf(double velocity) {
     final touched =
         _evenTouch + _touch * (velocity.clamp(0.0, 1.0) - _evenTouch);
+
     return 0.08 + 0.92 * math.pow(touched, 1.6);
   }
 

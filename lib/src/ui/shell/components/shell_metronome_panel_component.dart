@@ -27,32 +27,38 @@ class ShellMetronomePanelComponent extends StatelessWidget {
   final VoidCallback onOpenSettings;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: shellStore,
-    builder: (context, child) => AnimatedSize(
-      duration: const Duration(milliseconds: 200),
-      alignment: Alignment.topCenter,
-      child: !shellStore.metronomeOpen
-          ? const SizedBox(width: double.infinity)
-          : Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: ListenableBuilder(
-                listenable: metronomeStore,
-                builder: (context, child) => MetronomeComponent(
-                  settings: metronomeStore.heard,
-                  on: metronomeStore.on,
-                  following: metronomeStore.following,
-                  hasSong: metronomeStore.song != null,
-                  currentBeat: metronomeStore.currentBeat,
-                  onRunningToggled: onRunningToggled,
-                  onBpmChanged: onBpmChanged,
-                  onVolumeChanged: onVolumeChanged,
-                  onSync: onSync,
-                  onCountIn: onCountIn,
-                  onOpenSettings: onOpenSettings,
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: shellStore,
+      builder: (context, child) {
+        return AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          alignment: Alignment.topCenter,
+          child: !shellStore.metronomeOpen
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: ListenableBuilder(
+                    listenable: metronomeStore,
+                    builder: (context, child) {
+                      return MetronomeComponent(
+                        settings: metronomeStore.heard,
+                        on: metronomeStore.on,
+                        following: metronomeStore.following,
+                        hasSong: metronomeStore.song != null,
+                        currentBeat: metronomeStore.currentBeat,
+                        onRunningToggled: onRunningToggled,
+                        onBpmChanged: onBpmChanged,
+                        onVolumeChanged: onVolumeChanged,
+                        onSync: onSync,
+                        onCountIn: onCountIn,
+                        onOpenSettings: onOpenSettings,
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ),
-    ),
-  );
+        );
+      },
+    );
+  }
 }

@@ -14,6 +14,7 @@ class SongModel extends SongEntity {
     required String fallbackTitle,
   }) {
     final title = json['title'] as String?;
+
     return SongModel(
       title: title == null || title.isEmpty ? fallbackTitle : title,
       score: ScoreModel.fromJson(json['score'] as Map<String, dynamic>),

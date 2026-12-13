@@ -14,6 +14,7 @@ class LocalFilesController {
       store.failure = result.failure;
       result.failure.throwError();
     }
+
     store.folders = result.success;
   }
 

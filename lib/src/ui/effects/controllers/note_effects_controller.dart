@@ -6,7 +6,6 @@ import 'note_effects_store.dart';
 class NoteEffectsController {
   const NoteEffectsController(this.load, {required this.store});
 
-  // A shader's program, by its asset.
   final Future<FragmentProgram> Function(String asset) load;
   final NoteEffectsStore store;
 
@@ -29,11 +28,13 @@ class NoteEffectsController {
     if (!store.enabled) {
       return;
     }
+
     final now = store.now;
     final effects = store.effects..removeWhere((e) => e.over(now));
     if (effects.length == NoteEffectsStore.most) {
       effects.removeAt(0);
     }
+
     effects.add(
       NoteEffectEntry(
         effect: wrong ? NoteEffectEnum.wrong : NoteEffectEnum.struck,
@@ -43,6 +44,7 @@ class NoteEffectsController {
         start: now,
       ),
     );
+
     store.played();
   }
 

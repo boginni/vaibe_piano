@@ -5,7 +5,7 @@ import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/dto/entities/sound/sound_family_enum.dart';
 import 'sound_font_presets_model.dart';
 
-// A SoundFont's presets as the sounds the player picks from, by sound id.
+/// A SoundFont's presets as the sounds the player picks from, by sound id.
 final class SoundFontSoundsModel {
   const SoundFontSoundsModel({
     required this.presets,
@@ -18,19 +18,24 @@ final class SoundFontSoundsModel {
     List<SynthInstrumentEntity> instruments,
   ) {
     final isGeneralMidi = SoundFontPresetsModel.isGeneralMidi(instruments);
-    final sorted = [...instruments.indexed]
-      ..sort((x, y) {
-        final (a, b) = (x.$2, y.$2);
-        return a.percussion != b.percussion
-            ? (a.percussion ? 1 : -1)
-            : !isGeneralMidi && a.bank != b.bank
-            ? a.bank.compareTo(b.bank)
-            : a.program != b.program
-            ? a.program.compareTo(b.program)
-            : a.bank.compareTo(b.bank);
+
+    final sortedIndexes = [for (var i = 0; i < instruments.length; i++) i]
+      ..sort((index, otherIndex) {
+        final preset = instruments[index];
+
+        final otherPreset = instruments[otherIndex];
+
+        return preset.percussion != otherPreset.percussion
+            ? (preset.percussion ? 1 : -1)
+            : !isGeneralMidi && preset.bank != otherPreset.bank
+            ? preset.bank.compareTo(otherPreset.bank)
+            : preset.program != otherPreset.program
+            ? preset.program.compareTo(otherPreset.program)
+            : preset.bank.compareTo(otherPreset.bank);
       });
+
     return SoundFontSoundsModel(
-      presets: {for (final (i, preset) in sorted) 'sf2:$i': preset},
+      presets: {for (final i in sortedIndexes) 'sf2:$i': instruments[i]},
       isGeneralMidi: isGeneralMidi,
     );
   }
@@ -60,21 +65,24 @@ final class SoundFontSoundsModel {
     if (program == null || !isGeneralMidi) {
       return null;
     }
-    MapEntry<String, SynthInstrumentEntity>? best;
+
+    MapEntry<String, SynthInstrumentEntity>? bestEntry;
     for (final entry in presets.entries) {
       final preset = entry.value;
       if (preset.percussion || preset.program != program) {
         continue;
       }
-      if (best == null || preset.bank < best.value.bank) {
-        best = entry;
+
+      if (bestEntry == null || preset.bank < bestEntry.value.bank) {
+        bestEntry = entry;
       }
     }
-    return best == null
+
+    return bestEntry == null
         ? null
         : SoundEntity(
-            id: best.key,
-            name: best.value.name,
+            id: bestEntry.key,
+            name: bestEntry.value.name,
             family: SoundFamilyEnum.ofProgram(program),
           );
   }

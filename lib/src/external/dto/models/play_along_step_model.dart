@@ -2,6 +2,7 @@ import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../../../domain/dto/entities/play_along/play_along_step_entity.dart';
+import 'staff_hands_record.dart';
 
 class PlayAlongStepModel extends PlayAlongStepEntity {
   const PlayAlongStepModel({
@@ -19,25 +20,29 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
     required Set<String> parts,
   }) {
     final onsets = <double, List<Set<int>>>{};
+
     final fingers = <double, Map<int, String>>{};
     final handsOf = staffHands(score);
-    for (final (index, staff) in score.staves.indexed) {
+    for (var i = 0; i < score.staves.length; i++) {
+      final staff = score.staves[i];
       if (!parts.contains(staff.part) || staff.clef == ClefEnum.percussion) {
         continue;
       }
-      final (right, left) = handsOf[index];
-      final hands = [if (right) 0, if (left) 1];
+
+      final hands = [if (handsOf[i].right) 0, if (handsOf[i].left) 1];
       for (final measure in staff.measures) {
         for (final element in measure) {
           if (element.rest) {
             continue;
           }
+
           for (final note in element.notes) {
             if (!note.tiedFromBefore) {
               if (note.fingering case final finger?) {
                 (fingers[element.start] ??= {})[midi(note, staff.clef)] =
                     finger;
               }
+
               for (final hand in hands) {
                 (onsets[element.start] ??= [{}, {}])[hand].add(
                   midi(note, staff.clef),
@@ -48,7 +53,9 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
         }
       }
     }
+
     final starts = onsets.keys.toList()..sort();
+
     return [
       for (final start in starts)
         PlayAlongStepModel(
@@ -83,19 +90,21 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
         ),
   ];
 
-  static List<(bool, bool)> staffHands(ScoreEntity score) {
+  static List<StaffHandsRecord> staffHands(ScoreEntity score) {
     final count = <String, int>{};
     for (final staff in score.staves) {
       count[staff.part] = (count[staff.part] ?? 0) + 1;
     }
+
     final seen = <String>{};
+
     return [
       for (final staff in score.staves)
         count[staff.part] == 1
-            ? (true, true)
+            ? const StaffHandsRecord(right: true, left: true)
             : seen.add(staff.part)
-            ? (true, false)
-            : (false, true),
+            ? const StaffHandsRecord(right: true, left: false)
+            : const StaffHandsRecord(right: false, left: true),
     ];
   }
 

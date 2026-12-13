@@ -4,7 +4,7 @@ formatter:
 
 plugins:
   architecture_lints:
-    path: packages/architecture_lints
+    path: ../feature_support_lib/packages/architecture_lints
     diagnostics:
       avoid_static_values: true
       avoid_mutable_fields: true
@@ -32,6 +32,10 @@ plugins:
       locator_only_in_routes: true
       avoid_hardcoded_text: true
       avoid_widget_variables: true
+      avoid_arrow_builders: true
+      blank_line_after_brace: true
+      blank_line_before_last_return: true
+      private_method_says_what: true
 
 analyzer:
   exclude:
@@ -43,6 +47,7 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    - packages/**
 
 linter:
   rules:

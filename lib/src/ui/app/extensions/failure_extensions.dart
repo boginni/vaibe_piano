@@ -30,6 +30,7 @@ import 'sound_extensions.dart';
 extension FailureL10n on Failure {
   String message(BuildContext context) {
     final l10n = context.l10n;
+
     return switch (this) {
       AudioEngineFailure() => l10n.could_not_start_the_audio,
       AppInfoFailure() => l10n.could_not_read_the_version,

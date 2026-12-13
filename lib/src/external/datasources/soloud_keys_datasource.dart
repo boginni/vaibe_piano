@@ -7,6 +7,7 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import '../../domain/dto/entities/devices/audio_output_target_enum.dart';
 import '../stores/soloud_keys_store.dart';
 import 'soloud_routes_datasource.dart';
+import '../dto/models/reverb_mix_record.dart';
 
 class KeySample {
   const KeySample(this.wav, {this.loopStart, this.release});
@@ -64,15 +65,22 @@ class SoloudKeysChannel {
 
   double releaseScale = 1;
 
-  void _open() {
+  void _openBus() {
     final bus = _bus = _soloud.createMixingBus(name: 'keys_$name')
       ..playOnEngine();
+
     final filters = bus.filters;
+
     filters.biquadFilter.activate();
+
     filters.flangerFilter.activate();
+
     filters.echoFilter.activate();
+
     filters.freeverbFilter.activate();
+
     filters.flangerFilter.delay().value = 0.012;
+
     filters.flangerFilter.freq().value = 0.6;
     filters.echoFilter.decay().value = 0.45;
     filters.freeverbFilter.roomSize().value = 0.75;
@@ -88,21 +96,24 @@ class SoloudKeysChannel {
   }
 
   void useSound(LoadedSound sound) {
-    final previous = _sound;
+    final previousSound = _sound;
     _sound = sound;
-    if (previous != null) {
+    if (previousSound != null) {
       releaseAll();
     }
   }
 
   void play(int key, double volume) {
     final sound = _sound;
+
     final bus = _bus;
     final source = sound?._sources[key];
     if (source == null || bus == null) {
       return;
     }
+
     _fadeOut(key, _retriggerTime);
+
     final loopStart = sound!._loops[key];
     final handle = bus.play(
       source,
@@ -113,10 +124,12 @@ class SoloudKeysChannel {
     if (attackTime != Duration.zero) {
       _soloud.fadeVolume(handle, volume, attackTime);
     }
+
     final speed = _playSpeed;
     if (speed != 1) {
       _soloud.setRelativePlaySpeed(handle, speed);
     }
+
     _voices[key] = handle;
   }
 
@@ -125,6 +138,7 @@ class SoloudKeysChannel {
     if (sound != null && sound.letRing && !sound._loops.containsKey(key)) {
       return;
     }
+
     _fadeOut(key, releaseFade(sound?._releases[key], releaseScale));
   }
 
@@ -144,14 +158,16 @@ class SoloudKeysChannel {
   double _reverb = 0;
   bool _reverbAdded = false;
 
-  // SoLoud's freeverb crossfades: its dry is 1 - wet, so a note starts
-  // quieter the more reverb there is and swells as the room fills. Added,
-  // the wet is lowered and the bus raised to match, so the note keeps its
-  // full strength with the same reverb under it.
-  static (double wet, double gain) reverbMix(
+  /// SoLoud's freeverb crossfades: its dry is 1 - wet, so a note starts
+  /// quieter the more reverb there is and swells as the room fills. Added,
+  /// the wet is lowered and the bus raised to match, so the note keeps its
+  /// full strength with the same reverb under it.
+  static ReverbMixRecord reverbMix(
     double wet, {
     required bool added,
-  }) => added ? (wet / (1 + wet), 1 + wet) : (wet, 1);
+  }) => added
+      ? ReverbMixRecord(wet: wet / (1 + wet), gain: 1 + wet)
+      : ReverbMixRecord(wet: wet, gain: 1);
 
   bool get reverbAdded => _reverbAdded;
 
@@ -170,13 +186,16 @@ class SoloudKeysChannel {
     if (bus == null) {
       return;
     }
-    final (wet, gain) = reverbMix(_reverb, added: _reverbAdded);
-    bus.filters.freeverbFilter.wet().value = wet;
+
+    final mix = reverbMix(_reverb, added: _reverbAdded);
+    bus.filters.freeverbFilter.wet().value = mix.wet;
+
     final handle = bus.soundHandle;
     if (handle != null) {
-      _soloud.setVolume(handle, _volume * gain);
+      _soloud.setVolume(handle, _volume * mix.gain);
     }
-    _routed?.setVolume(_volume * gain);
+
+    _routed?.setVolume(_volume * mix.gain);
   }
 
   void setCutoff(double frequency) =>
@@ -200,6 +219,7 @@ class SoloudKeysChannel {
     if (reverb == null) {
       return;
     }
+
     reverb.roomSize().value = size;
     reverb.damp().value = damp;
   }
@@ -211,9 +231,12 @@ class SoloudKeysChannel {
 
   void setVibrato(double semitones) {
     _vibratoSemitones = semitones;
+
     if (semitones == 0) {
       _vibratoTimer?.cancel();
+
       _vibratoTimer = null;
+
       _vibratoClock.stop();
       _applyPitch();
     } else {
@@ -222,10 +245,13 @@ class SoloudKeysChannel {
     }
   }
 
-  void _close() {
+  void _closeBus() {
     _vibratoTimer?.cancel();
+
     _vibratoTimer = null;
+
     _voices.clear();
+
     _sound = null;
     _bus = null;
     _routed = null;
@@ -236,6 +262,7 @@ class SoloudKeysChannel {
         _vibratoClock.elapsedMicroseconds / Duration.microsecondsPerSecond;
     final wobble =
         _vibratoSemitones * math.sin(2 * math.pi * _vibratoRate * seconds);
+
     return math.pow(2, (_bendSemitones + wobble) / 12).toDouble();
   }
 
@@ -252,6 +279,7 @@ class SoloudKeysChannel {
     if (handle == null || !_soloud.getIsValidVoiceHandle(handle)) {
       return;
     }
+
     _soloud.fadeVolume(handle, 0, time);
     _soloud.scheduleStop(handle, time);
   }
@@ -271,21 +299,22 @@ class SoloudKeysDatasource {
   void open() {
     store.isOpen = true;
     for (final channel in store.channels.values) {
-      channel._open();
+      channel._openBus();
     }
   }
 
-  // The target is where the channel is heard, set when it is first asked for.
+  /// The target is where the channel is heard, set when it is first asked for.
   SoloudKeysChannel channel(
     String name, {
     AudioOutputTargetEnum target = AudioOutputTargetEnum.mySound,
-  }) => store.channels[name] ??= _make(name, target);
+  }) => store.channels[name] ??= _makeChannel(name, target);
 
-  SoloudKeysChannel _make(String name, AudioOutputTargetEnum target) {
+  SoloudKeysChannel _makeChannel(String name, AudioOutputTargetEnum target) {
     final channel = SoloudKeysChannel._(_soloud, _routes, name, target);
     if (store.isOpen) {
-      channel._open();
+      channel._openBus();
     }
+
     return channel;
   }
 
@@ -294,7 +323,9 @@ class SoloudKeysDatasource {
     bool letRing = false,
   }) async {
     final load = store.loadCount++;
+
     final sources = <int, AudioSource>{};
+
     final loops = <int, int>{};
     final releases = <int, Duration>{};
     try {
@@ -303,6 +334,7 @@ class SoloudKeysDatasource {
         if (value.loopStart case final loopStart?) {
           loops[key] = loopStart;
         }
+
         if (value.release case final release?) {
           releases[key] = release;
         }
@@ -311,8 +343,10 @@ class SoloudKeysDatasource {
       for (final source in sources.values) {
         await _soloud.disposeSource(source);
       }
+
       rethrow;
     }
+
     return LoadedSound._(sources, loops, releases, letRing: letRing);
   }
 
@@ -324,8 +358,9 @@ class SoloudKeysDatasource {
 
   void close() {
     for (final channel in store.channels.values) {
-      channel._close();
+      channel._closeBus();
     }
+
     store.channels.clear();
     _routes.close();
     store.isOpen = false;

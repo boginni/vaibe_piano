@@ -4,7 +4,7 @@ import '../../../domain/dto/entities/midi_event.dart';
 
 class HeldNotesStore extends ChangeNotifier
     implements ValueListenable<HeldNotesStoreState> {
-  HeldNotesStoreState _state = const HeldNotesStoreState();
+  HeldNotesStoreState _state = const HeldNotesStoreState.initial();
 
   HeldNotesStoreState get state => _state;
 
@@ -12,6 +12,7 @@ class HeldNotesStore extends ChangeNotifier
     if (identical(value, _state)) {
       return;
     }
+
     _state = value;
     notifyListeners();
   }
@@ -26,6 +27,8 @@ final class HeldNotesStoreState {
     this.parts = const {},
     this.pedalDown = false,
   });
+
+  const HeldNotesStoreState.initial() : this();
 
   final Set<int> notes;
 

@@ -7,7 +7,6 @@ class LocalFilesStore extends ChangeNotifier {
   Map<LocalFolderEnum, String> _folders = const {};
   Failure? _failure;
 
-  // Where each is, empty until found.
   Map<LocalFolderEnum, String> get folders => _folders;
 
   set folders(Map<LocalFolderEnum, String> value) {

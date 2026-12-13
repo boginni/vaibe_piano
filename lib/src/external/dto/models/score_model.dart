@@ -11,17 +11,20 @@ class ScoreModel extends ScoreEntity {
 
   factory ScoreModel.fromJson(Map<String, dynamic> json) {
     final beatsPerBar = json['beatsPerBar'] as int;
+
     return ScoreModel(
       sharps: json['sharps'] as int,
       beatsPerBar: beatsPerBar,
       bars: json['bars'] as int,
       staves: [
-        for (final s in (json['staves'] as List).cast<Map<String, dynamic>>())
-          ScoreStaffModel.fromJson(s, beatsPerBar: beatsPerBar),
+        for (final staff
+            in (json['staves'] as List).cast<Map<String, dynamic>>())
+          ScoreStaffModel.fromJson(staff, beatsPerBar: beatsPerBar),
       ],
       groups: [
-        for (final g in (json['groups'] as List).cast<Map<String, dynamic>>())
-          (g['staves'] as List).cast<int>(),
+        for (final group
+            in (json['groups'] as List).cast<Map<String, dynamic>>())
+          (group['staves'] as List).cast<int>(),
       ],
     );
   }
@@ -40,16 +43,18 @@ class ScoreStaffModel extends ScoreStaffEntity {
     Map<String, dynamic> json, {
     required int beatsPerBar,
   }) {
+    final measures = (json['measures'] as List).cast<List<dynamic>>();
+
     return ScoreStaffModel(
       part: json['part'] as String,
       name: json['name'] as String,
       abbreviation: json['abbrev'] as String,
       clef: ClefEnum.values.byName(json['clef'] as String),
       measures: [
-        for (final (bar, m) in (json['measures'] as List).indexed)
+        for (var bar = 0; bar < measures.length; bar++)
           [
-            for (final e in (m as List).cast<Map<String, dynamic>>())
-              ScoreElementModel.fromJson(e, barStart: bar * beatsPerBar),
+            for (final element in measures[bar].cast<Map<String, dynamic>>())
+              ScoreElementModel.fromJson(element, barStart: bar * beatsPerBar),
           ],
       ],
     );
@@ -72,6 +77,7 @@ class ScoreElementModel extends ScoreElementEntity {
     required int barStart,
   }) {
     final offset = (json['o'] as num).toDouble();
+
     return ScoreElementModel(
       start: barStart + offset,
       offset: offset,
@@ -80,8 +86,8 @@ class ScoreElementModel extends ScoreElementEntity {
       dots: json['dots'] as int,
       rest: json['rest'] as bool,
       notes: [
-        for (final n in (json['notes'] as List).cast<List<dynamic>>())
-          ScoreNoteModel.fromJson(n),
+        for (final note in (json['notes'] as List).cast<List<dynamic>>())
+          ScoreNoteModel.fromJson(note),
       ],
     );
   }

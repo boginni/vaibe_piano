@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-// Ticks only while the blank sheet runs, so a sheet at rest asks for no
-// frames.
+/// Ticks only while the blank sheet runs, so a sheet at rest asks for no
+/// frames.
 class BlankSheetClockComponent extends StatefulWidget {
   const BlankSheetClockComponent({
     super.key,
@@ -29,16 +29,16 @@ class _BlankSheetClockComponentState extends State<BlankSheetClockComponent>
   void initState() {
     super.initState();
     _ticker = createTicker(_onTick);
-    _follow();
+    _followRunning();
   }
 
   @override
   void didUpdateWidget(BlankSheetClockComponent old) {
     super.didUpdateWidget(old);
-    _follow();
+    _followRunning();
   }
 
-  void _follow() {
+  void _followRunning() {
     if (widget.running && !_ticker.isActive) {
       _last = Duration.zero;
       _ticker.start();
@@ -59,5 +59,7 @@ class _BlankSheetClockComponentState extends State<BlankSheetClockComponent>
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    return widget.child;
+  }
 }

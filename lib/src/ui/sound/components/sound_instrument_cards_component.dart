@@ -1,17 +1,15 @@
-import 'dart:typed_data';
-
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:music_synth/music_synth.dart';
 
 import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
-import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../controllers/sound_store.dart';
+import 'sound_instrument_card_component.dart';
 
 class SoundInstrumentCardsComponent extends StatelessWidget {
   const SoundInstrumentCardsComponent({
@@ -36,7 +34,9 @@ class SoundInstrumentCardsComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     final colors = context.instrumentColors;
+
     final texts = SynthMixerTextsEntity(
       instrumentSounds: l10n.instruments,
       soundFont: l10n.soundfonts,
@@ -53,63 +53,42 @@ class SoundInstrumentCardsComponent extends StatelessWidget {
       showOnSheet: '',
       xNotes: l10n.x_notes,
     );
+
     return ListenableBuilder(
       listenable: Listenable.merge([soundStore, songStore]),
       builder: (context, child) {
         final song = songStore.state;
+
         final state = soundStore.state;
-        if (song is! PlayAlongStoreReadyState ||
-            state is! SoundStoreReadyState) {
+        if (song is! PlayAlongStoreSuccessState ||
+            state is! SoundStoreSuccessState) {
           return const SizedBox.shrink();
         }
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
           children: [
-            for (final (i, instrument) in instruments.indexed)
-              if (state.channels[SynthChannelEntity.part(instrument.part)]
+            for (var i = 0; i < instruments.length; i++)
+              if (state.channels[SynthChannelEntity.part(instruments[i].part)]
                   case final channelState?)
-                _card(
+                SoundInstrumentCardComponent(
                   texts: texts,
-                  name: instrument.name.isEmpty
+                  name: instruments[i].name.isEmpty
                       ? l10n.instrument_x(i + 1)
-                      : instrument.name,
+                      : instruments[i].name,
                   color: colors.of(i),
-                  notes: song.song.noteCount(instrument.part),
-                  channel: SynthChannelEntity.part(instrument.part),
+                  notes: song.song.noteCount(instruments[i].part),
+                  channel: SynthChannelEntity.part(instruments[i].part),
                   channelState: channelState,
+                  onMuted: onMuted,
+                  onVolume: onVolume,
+                  soundMenu: soundMenu,
+                  soundControls: soundControls,
                 ),
           ],
         );
       },
     );
   }
-
-  Widget _card({
-    required SynthMixerTextsEntity texts,
-    required String name,
-    required Color color,
-    required int notes,
-    required SynthChannelEntity channel,
-    required SoundChannelState channelState,
-  }) => SynthTrackCardWidget(
-    track: MixTrackEntity(
-      id: channel.id,
-      name: name,
-      notes: Float64List(0),
-      source: channelState.muted ? TrackSourceEnum.off : TrackSourceEnum.synth,
-      volume: channelState.controls[SoundControlEnum.volume]!,
-      loading: channelState.loadingSound != null,
-    ),
-    name: name,
-    color: color,
-    notes: notes,
-    instruments: const [],
-    texts: texts,
-    onSource: (source) => onMuted(channel, source == TrackSourceEnum.off),
-    onVolume: (volume) => onVolume(channel, volume),
-    onInstrument: (_) {},
-    instrumentPicker: soundMenu(channel),
-    action: soundControls(channel, name),
-  );
 }

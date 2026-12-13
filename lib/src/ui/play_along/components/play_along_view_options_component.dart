@@ -31,6 +31,7 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Wrap(
       spacing: 16,
       runSpacing: 8,

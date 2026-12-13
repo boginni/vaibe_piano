@@ -45,6 +45,7 @@ class LocalFilesRepositoryImpl implements LocalFilesRepository {
         LocalFolderEnum.soundFonts => await files.soundFonts(),
         LocalFolderEnum.exports => exports.folder,
       };
+
       await fileManager.open(directory);
       return const Result.success();
     } catch (e, s) {

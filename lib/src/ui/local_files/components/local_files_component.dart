@@ -5,6 +5,7 @@ import '../../../domain/dto/entities/local_files/local_folder_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/failure_extensions.dart';
 import '../controllers/local_files_store.dart';
+import 'local_folder_texts_record.dart';
 
 class LocalFilesComponent extends StatelessWidget {
   const LocalFilesComponent({
@@ -16,26 +17,28 @@ class LocalFilesComponent extends StatelessWidget {
   final LocalFilesStore store;
   final ValueChanged<LocalFolderEnum> onOpen;
 
-  static (IconData, String, String) _about(
+  static LocalFolderTextsRecord _folderTexts(
     BuildContext context,
     LocalFolderEnum folder,
   ) {
     final l10n = context.l10n;
+
     return switch (folder) {
-      LocalFolderEnum.data => (
-        Icons.folder_outlined,
-        l10n.saved_data,
-        l10n.your_settings_scores_fingerings_and_presets,
+      LocalFolderEnum.data => LocalFolderTextsRecord(
+        icon: Icons.folder_outlined,
+        title: l10n.saved_data,
+        explanation: l10n.your_settings_scores_fingerings_and_presets,
       ),
-      LocalFolderEnum.soundFonts => (
-        Icons.library_music_outlined,
-        l10n.soundfonts,
-        l10n.each_soundfont_you_choose_is_copied_here_so_the_original_can_go,
+      LocalFolderEnum.soundFonts => LocalFolderTextsRecord(
+        icon: Icons.library_music_outlined,
+        title: l10n.soundfonts,
+        explanation: l10n
+            .each_soundfont_you_choose_is_copied_here_so_the_original_can_go,
       ),
-      LocalFolderEnum.exports => (
-        Icons.description_outlined,
-        l10n.exports,
-        l10n.what_you_played_exported_as_text,
+      LocalFolderEnum.exports => LocalFolderTextsRecord(
+        icon: Icons.description_outlined,
+        title: l10n.exports,
+        explanation: l10n.what_you_played_exported_as_text,
       ),
     };
   }
@@ -43,33 +46,32 @@ class LocalFilesComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     final hint = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
+
     return ListenableBuilder(
       listenable: store,
       builder: (context, child) {
         final failure = store.failure;
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
           children: [
             Text(l10n.what_the_app_keeps_on_this_computer, style: hint),
             for (final folder in LocalFolderEnum.values)
-              if (_about(context, folder) case (
-                final icon,
-                final title,
-                final explanation,
-              ))
+              if (_folderTexts(context, folder) case final texts)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   isThreeLine: true,
-                  leading: Icon(icon),
-                  title: Text(title),
+                  leading: Icon(texts.icon),
+                  title: Text(texts.title),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(explanation),
+                      Text(texts.explanation),
                       Text(store.folders[folder] ?? '', style: hint),
                     ],
                   ),

@@ -11,22 +11,24 @@ class ShellDropPanelComponent extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-    duration: const Duration(milliseconds: 200),
-    alignment: Alignment.topCenter,
-    child: !open
-        ? const SizedBox(width: double.infinity)
-        : Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: Wrap(
-                spacing: 24,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: children,
+  Widget build(BuildContext context) {
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 200),
+      alignment: Alignment.topCenter,
+      child: !open
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Wrap(
+                  spacing: 24,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: children,
+                ),
               ),
             ),
-          ),
-  );
+    );
+  }
 }

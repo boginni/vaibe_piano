@@ -8,7 +8,6 @@ import '../../devices/controllers/microphone_input_store.dart';
 import '../../devices/controllers/midi_input_store.dart';
 import 'settings_section_component.dart';
 
-// What can be played with, each switched on or off.
 class SettingsInputComponent extends StatelessWidget {
   const SettingsInputComponent({
     super.key,
@@ -32,17 +31,23 @@ class SettingsInputComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     final hint = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
     final error = hint?.copyWith(color: context.colorScheme.error);
+
     return ListenableBuilder(
       listenable: Listenable.merge([midiStore, microphoneStore]),
       builder: (context, child) {
         final devices = midiStore.status.devices;
-        final connected = midiStore.status.connected;
+
+        final connectedDevice = midiStore.status.connected;
+
         final midiFailure = midiStore.failure;
+
         final microphoneFailure = microphoneStore.failure;
+
         return SettingsSectionComponent(
           title: l10n.devices,
           child: Column(
@@ -79,11 +84,11 @@ class SettingsInputComponent extends StatelessWidget {
                   secondary: const Icon(Icons.piano),
                   title: Text(device.name),
                   subtitle: Text(
-                    device == connected
+                    device == connectedDevice
                         ? l10n.midi_keyboard_connected
                         : l10n.midi_keyboard_not_connected,
                   ),
-                  value: device == connected,
+                  value: device == connectedDevice,
                   onChanged: (on) => on ? onConnect(device) : onDisconnect(),
                 ),
               if (devices.isNotEmpty && midiFailure != null)

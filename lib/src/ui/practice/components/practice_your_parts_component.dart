@@ -11,6 +11,7 @@ import '../../play_along/controllers/play_along_view_store.dart';
 import '../../sound/controllers/sound_store.dart';
 import 'practice_instrument_list_component.dart';
 import '../../shell/components/shell_panel_section_component.dart';
+import 'practice_instrument_record.dart';
 
 class PracticeYourPartsComponent extends StatelessWidget {
   const PracticeYourPartsComponent({
@@ -31,30 +32,38 @@ class PracticeYourPartsComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     final colors = context.instrumentColors;
+
     return ListenableBuilder(
       listenable: Listenable.merge([songStore, sheetStore, soundStore]),
       builder: (context, child) {
         final state = songStore.state;
-        if (state is! PlayAlongStoreReadyState) {
+        if (state is! PlayAlongStoreSuccessState) {
           return const SizedBox.shrink();
         }
+
         final song = state.song;
+
         final view = sheetStore.state;
+
         final sounds = switch (soundStore.state) {
-          SoundStoreReadyState(:final channels) => channels,
+          SoundStoreSuccessState(:final channels) => channels,
           _ => const <SynthChannelEntity, SoundChannelState>{},
         };
+
         final instruments = song.instruments;
         final twoHanded = [
           for (final i in instruments)
             if (state.parts.contains(i.part) && song.isTwoHanded(i.part))
               i.part,
         ];
+
         final hands = PlayAlongHandsComponent(
           hands: view.hands,
           onHands: onHands,
         );
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -72,20 +81,20 @@ class PracticeYourPartsComponent extends StatelessWidget {
                   ),
                   PracticeInstrumentListComponent(
                     instruments: [
-                      for (final (i, instrument) in instruments.indexed)
-                        (
-                          name: instrument.name.isEmpty
+                      for (var i = 0; i < instruments.length; i++)
+                        PracticeInstrumentRecord(
+                          name: instruments[i].name.isEmpty
                               ? l10n.instrument_x(i + 1)
-                              : instrument.name,
+                              : instruments[i].name,
                           sound:
                               sounds[SynthChannelEntity.part(
-                                    instrument.part,
+                                    instruments[i].part,
                                   )]
                                   ?.current
                                   .label(context),
                           color: colors.of(i),
-                          yours: state.parts.contains(instrument.part),
-                          below: twoHanded.firstOrNull == instrument.part
+                          isYours: state.parts.contains(instruments[i].part),
+                          below: twoHanded.firstOrNull == instruments[i].part
                               ? twoHanded.length > 1
                                     ? Column(
                                         crossAxisAlignment:

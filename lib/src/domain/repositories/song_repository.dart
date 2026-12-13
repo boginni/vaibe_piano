@@ -9,17 +9,17 @@ abstract interface class SongRepository {
 
   Future<Result<SongEntity>> load(String path);
 
-  // A level's song. It isn't one of the recent songs, and the app starts
-  // without a song after it.
+  /// A level's song. It isn't one of the recent songs, and the app starts
+  /// without a song after it.
   Future<Result<SongEntity>> loadLevel(LevelEntity level);
 
   Future<Result<List<RecentSongEntity>>> recent();
 
   Future<Result<void>> forget(String path);
 
-  // Whether the latest song was left open, to open it again at start.
+  /// Whether the latest song was left open, to open it again at start.
   Future<Result<bool>> wasOpen();
 
-  // The song was closed: the app starts without one.
+  /// The song was closed: the app starts without one.
   Future<Result<void>> closed();
 }

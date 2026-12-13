@@ -26,13 +26,16 @@ class ScoreAttemptRepositoryImpl implements ScoreAttemptRepository {
   Future<Result<void>> save(String path, ScoreAttemptEntity attempt) async {
     try {
       final attemptsByPath = await datasource.read();
+
       final attempts = ScoreAttemptModel.listOfSong(attemptsByPath, path);
       attemptsByPath[path] = [
         ScoreAttemptModel.toJson(attempt),
-        for (final other in attempts)
-          if (other != attempt) ScoreAttemptModel.toJson(other),
+        for (final savedAttempt in attempts)
+          if (savedAttempt != attempt) ScoreAttemptModel.toJson(savedAttempt),
       ];
+
       await datasource.write(attemptsByPath);
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(ScoreAttemptsFailure(e, s));
@@ -43,12 +46,15 @@ class ScoreAttemptRepositoryImpl implements ScoreAttemptRepository {
   Future<Result<void>> delete(String path, ScoreAttemptEntity attempt) async {
     try {
       final attemptsByPath = await datasource.read();
+
       final attempts = ScoreAttemptModel.listOfSong(attemptsByPath, path);
       attemptsByPath[path] = [
-        for (final other in attempts)
-          if (other != attempt) ScoreAttemptModel.toJson(other),
+        for (final savedAttempt in attempts)
+          if (savedAttempt != attempt) ScoreAttemptModel.toJson(savedAttempt),
       ];
+
       await datasource.write(attemptsByPath);
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(ScoreAttemptsFailure(e, s));

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/song_view/lane_label_enum.dart';
 
-// What the notes in the lanes show: the finger or the note's name.
 class ShellLaneLabelPickerComponent extends StatelessWidget {
   const ShellLaneLabelPickerComponent({
     super.key,
@@ -17,6 +16,7 @@ class ShellLaneLabelPickerComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

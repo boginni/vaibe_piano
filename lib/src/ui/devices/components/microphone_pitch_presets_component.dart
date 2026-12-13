@@ -14,7 +14,7 @@ class MicrophonePitchPresetsComponent extends StatelessWidget {
   final PitchSettingsEntity settings;
   final ValueChanged<PitchSettingsEntity> onChanged;
 
-  static String _label(BuildContext context, PitchPresetEnum preset) =>
+  static String _presetLabel(BuildContext context, PitchPresetEnum preset) =>
       switch (preset) {
         PitchPresetEnum.oneNote => context.l10n.one_note,
         PitchPresetEnum.violin => context.l10n.violin,
@@ -26,22 +26,23 @@ class MicrophonePitchPresetsComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final current = PitchPresetEnum.of(settings);
+    final currentPreset = PitchPresetEnum.of(settings);
+
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
         for (final preset in PitchPresetEnum.values)
           ChoiceChip(
-            label: Text(_label(context, preset)),
-            selected: preset == current,
+            label: Text(_presetLabel(context, preset)),
+            selected: preset == currentPreset,
             onSelected: (_) => onChanged(preset.settings),
           ),
-        // What the fine tuning makes of it: there is nothing to pick.
+
         ChoiceChip(
           label: Text(context.l10n.custom),
-          selected: current == null,
-          onSelected: current == null ? (_) {} : null,
+          selected: currentPreset == null,
+          onSelected: currentPreset == null ? (_) {} : null,
         ),
       ],
     );

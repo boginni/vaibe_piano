@@ -17,7 +17,7 @@ void main() {
   });
 
   AccountEntity? shown() => switch (store.state) {
-    AccountStoreReadyState(:final account) => account,
+    AccountStoreSuccessState(:final account) => account,
     _ => null,
   };
 

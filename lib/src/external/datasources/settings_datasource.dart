@@ -10,8 +10,13 @@ class SettingsDatasource {
   final SharedPreferencesAsync preferences;
 
   Future<Map<String, dynamic>> read() async {
-    final saved = await preferences.getString(PreferenceKeyEnum.settings.key);
-    return saved == null ? {} : jsonDecode(saved) as Map<String, dynamic>;
+    final savedJson = await preferences.getString(
+      PreferenceKeyEnum.settings.key,
+    );
+
+    return savedJson == null
+        ? {}
+        : jsonDecode(savedJson) as Map<String, dynamic>;
   }
 
   Future<void> write(Map<String, dynamic> settings) => preferences.setString(

@@ -35,6 +35,7 @@ class SoloudPercussionDatasource {
     if (source == null || bus == null) {
       return;
     }
+
     bus.play(source, volume: volume);
   }
 }

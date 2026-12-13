@@ -2,29 +2,43 @@ import 'dart:math' as math;
 
 import 'package:sheet_music/sheet_music.dart';
 
-// The notes played, as they are written on a staff.
+import 'note_value_record.dart';
+import 'spelled_pitch_record.dart';
+import 'written_piece_record.dart';
+
+/// The notes played, as they are written on a staff.
 abstract final class WrittenChordModel {
   static const part = 'played';
   static const sameTime = 1e-6;
 
-  // Note values in quarters, longest first, with their type and dots.
-  static const _values = <(double, String, int)>[
-    (4, 'whole', 0),
-    (3, 'half', 1),
-    (2, 'half', 0),
-    (1.5, 'quarter', 1),
-    (1, 'quarter', 0),
-    (0.75, 'eighth', 1),
-    (0.5, 'eighth', 0),
-    (0.375, '16th', 1),
-    (0.25, '16th', 0),
-    (0.125, '32nd', 0),
+  /// Note values in quarters, longest first, with their type and dots.
+  static const _values = <NoteValueRecord>[
+    NoteValueRecord(quarters: 4, type: 'whole', dots: 0),
+    NoteValueRecord(quarters: 3, type: 'half', dots: 1),
+    NoteValueRecord(quarters: 2, type: 'half', dots: 0),
+    NoteValueRecord(quarters: 1.5, type: 'quarter', dots: 1),
+    NoteValueRecord(quarters: 1, type: 'quarter', dots: 0),
+    NoteValueRecord(quarters: 0.75, type: 'eighth', dots: 1),
+    NoteValueRecord(quarters: 0.5, type: 'eighth', dots: 0),
+    NoteValueRecord(quarters: 0.375, type: '16th', dots: 1),
+    NoteValueRecord(quarters: 0.25, type: '16th', dots: 0),
+    NoteValueRecord(quarters: 0.125, type: '32nd', dots: 0),
   ];
 
-  // Each pitch class as a step of C major and its alteration, sharps up.
-  static const _spelling = <(int, int)>[
-    (0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (3, 0), //
-    (3, 1), (4, 0), (4, 1), (5, 0), (5, 1), (6, 0),
+  /// Each pitch class as a step of C major and its alteration, sharps up.
+  static const _spelling = <SpelledPitchRecord>[
+    SpelledPitchRecord(diatonic: 0, alter: 0),
+    SpelledPitchRecord(diatonic: 0, alter: 1),
+    SpelledPitchRecord(diatonic: 1, alter: 0),
+    SpelledPitchRecord(diatonic: 1, alter: 1),
+    SpelledPitchRecord(diatonic: 2, alter: 0),
+    SpelledPitchRecord(diatonic: 3, alter: 0),
+    SpelledPitchRecord(diatonic: 3, alter: 1),
+    SpelledPitchRecord(diatonic: 4, alter: 0),
+    SpelledPitchRecord(diatonic: 4, alter: 1),
+    SpelledPitchRecord(diatonic: 5, alter: 0),
+    SpelledPitchRecord(diatonic: 5, alter: 1),
+    SpelledPitchRecord(diatonic: 6, alter: 0),
   ];
 
   static int staffOf(ScoreEntity score, int note) =>
@@ -38,20 +52,28 @@ abstract final class WrittenChordModel {
     double end,
   ) {
     final bar = score.beatsPerBar.toDouble();
-    final pieces = <(double, double, String, int)>[];
-    var at = start;
-    while (at < end - sameTime) {
-      final barEnd = ((at / bar).floor() + 1) * bar;
-      final left = math.min(end, barEnd) - at;
+
+    final pieces = <WrittenPieceRecord>[];
+
+    var position = start;
+    while (position < end - sameTime) {
+      final barEnd = ((position / bar).floor() + 1) * bar;
+      final remainingLength = math.min(end, barEnd) - position;
       final value = _values.firstWhere(
-        (v) => v.$1 <= left + sameTime,
+        (v) => v.quarters <= remainingLength + sameTime,
         orElse: () => _values.last,
       );
-      pieces.add((at, value.$1, value.$2, value.$3));
-      at += value.$1;
+
+      pieces.add(WrittenPieceRecord(start: position, value: value));
+
+      position += value.quarters;
     }
-    var written = score;
-    for (final (i, (from, length, type, dots)) in pieces.indexed) {
+
+    var writtenScore = score;
+    for (var i = 0; i < pieces.length; i++) {
+      final pieceStart = pieces[i].start;
+
+      final value = pieces[i].value;
       final tie = pieces.length == 1
           ? TieEnum.none
           : i == 0
@@ -59,54 +81,69 @@ abstract final class WrittenChordModel {
           : i == pieces.length - 1
           ? TieEnum.stop
           : TieEnum.continued;
-      final barIndex = (from / bar + sameTime).floor();
+
+      final barIndex = (pieceStart / bar + sameTime).floor();
       final barStart = barIndex * bar;
-      written = written.withElement(
+      writtenScore = writtenScore.withElement(
         staff,
         ScoreElementEntity(
-          start: from,
-          offset: from - barStart,
-          duration: length,
-          type: type,
-          dots: dots,
+          start: pieceStart,
+          offset: pieceStart - barStart,
+          duration: value.quarters,
+          type: value.type,
+          dots: value.dots,
           rest: false,
           notes: [
             for (final note in notes)
-              _note(written.staves[staff], barIndex, from, note, tie),
+              _writtenNote(
+                writtenScore.staves[staff],
+                barIndex,
+                pieceStart,
+                note,
+                tie,
+              ),
           ],
         ),
       );
     }
-    return written;
+
+    return writtenScore;
   }
 
-  static ScoreNoteEntity _note(
+  static ScoreNoteEntity _writtenNote(
     ScoreStaffEntity staff,
     int bar,
-    double at,
+    double noteStart,
     int note,
     TieEnum tie,
   ) {
-    final (step, alter) = _spelling[note % 12];
+    final spelledPitch = _spelling[note % 12];
+    final step = spelledPitch.diatonic;
+
+    final alter = spelledPitch.alter;
+
     final octave = note ~/ 12 - 1;
     final diatonic = octave * 7 + step;
     var accidental = '';
     if (tie == TieEnum.none || tie == TieEnum.start) {
-      var current = 0;
+      var currentAlter = 0;
       for (final element in staff.measures.elementAtOrNull(bar) ?? const []) {
-        if (element.start >= at - sameTime) {
+        if (element.start >= noteStart - sameTime) {
           break;
         }
-        for (final n in element.notes) {
-          if (n.diatonic == diatonic) {
-            current = n.alter;
+
+        for (final earlierNote in element.notes) {
+          if (earlierNote.diatonic == diatonic) {
+            currentAlter = earlierNote.alter;
           }
         }
       }
-      if (current != alter) {
+
+      if (currentAlter != alter) {
         accidental = alter == 1 ? '#' : 'n';
       }
     }
+
     return ScoreNoteEntity(
       step: step,
       octave: octave,

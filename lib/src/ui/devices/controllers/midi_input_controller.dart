@@ -17,16 +17,19 @@ class MidiInputController {
   }) {
     repository.watch(
       onStatus: (status) {
-        final previous = store.status.connected;
-        if (previous != null && previous != status.connected) {
+        final previousDevice = store.status.connected;
+        if (previousDevice != null && previousDevice != status.connected) {
           onStopped();
         }
+
         store.status = status;
+
         store.failure = null;
       },
       onEvent: onEvent,
       onFailure: (failure) {
         store.failure = failure;
+
         failure.throwError();
       },
     );

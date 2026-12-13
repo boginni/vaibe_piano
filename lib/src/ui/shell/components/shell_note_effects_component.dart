@@ -12,7 +12,6 @@ import '../../instrument_view/violin/components/violin_layout.dart';
 import '../../instrument_view/violin/controllers/violin_store.dart';
 import '../../play_along/controllers/play_along_store.dart';
 
-// The notes' effects over the instrument view, whichever it is.
 class ShellNoteEffectsComponent extends StatelessWidget {
   const ShellNoteEffectsComponent({
     super.key,
@@ -28,28 +27,31 @@ class ShellNoteEffectsComponent extends StatelessWidget {
   final ViolinStore violinStore;
   final InstrumentViewEnum view;
 
-  // The instrument.
   final Widget child;
 
-  // The far end of a key, where the falling notes land, or the place on the
-  // string that is stopped.
-  Offset? _place(int note, Size size) {
+  /// The far end of a key, where the falling notes land, or the place on the
+  /// string that is stopped.
+  Offset? _placeOf(int note, Size size) {
     final strings = view.strings;
     if (strings == null) {
       return PianoRange.contains(note)
           ? PianoKeyLayout(size).keyRect(note).topCenter
           : null;
     }
+
     final position = ViolinPosition.of(note, strings: strings);
     if (position == null) {
       return null;
     }
+
     final layout = ViolinLayout(
       size,
       zoom: violinStore.zoom,
       strings: strings,
     );
+
     final y = layout.tapeY(position.tape);
+
     return Offset(layout.stringX(position.string, y: y), y);
   }
 
@@ -61,11 +63,13 @@ class ShellNoteEffectsComponent extends StatelessWidget {
       if (entry.effect == NoteEffectEnum.wrong) {
         return scheme.error;
       }
+
       final index = switch (songStore.state) {
-        PlayAlongStoreReadyState(:final song) when entry.part != null =>
+        PlayAlongStoreSuccessState(:final song) when entry.part != null =>
           song.instruments.indexWhere((i) => i.part == entry.part),
         _ => -1,
       };
+
       return index < 0 ? scheme.primary : colors.of(index);
     }
 
@@ -74,7 +78,7 @@ class ShellNoteEffectsComponent extends StatelessWidget {
       children: [
         child,
         Positioned.fill(
-          child: NoteEffectsWidget(store: store, place: _place, color: color),
+          child: NoteEffectsWidget(store: store, place: _placeOf, color: color),
         ),
       ],
     );

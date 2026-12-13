@@ -5,29 +5,32 @@ import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_kind_enum.dart'
 import '../../../domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 
 abstract final class MidiShortcutsModel {
+  /// What was saved before any input could be a hot key has no 'actions': each
+  /// action held its note alone.
   static MidiShortcutsEntity fromJson(Map<String, dynamic> json) {
-    // Before any input could be a hot key, an action held its note alone.
     final actions = json['actions'] as Map<String, dynamic>? ?? json;
-    final sounds = json['sounds'] as List<dynamic>? ?? const [];
+    final sounds = (json['sounds'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
+
     return MidiShortcutsEntity(
       actions: {
         for (final action in MidiShortcutEnum.values)
-          action: ?_trigger(actions[action.name]),
+          action: ?_triggerFromJson(actions[action.name]),
       },
       sounds: [
-        for (final (i, sound) in sounds.cast<Map<String, dynamic>>().indexed)
+        for (var i = 0; i < sounds.length; i++)
           SoundShortcutEntity(
             id: i,
-            trigger: _trigger(sound['trigger']),
-            soundId: sound['sound_id'] as String?,
-            soundName: sound['sound_name'] as String?,
-            preset: sound['preset'] as String?,
+            trigger: _triggerFromJson(sounds[i]['trigger']),
+            soundId: sounds[i]['sound_id'] as String?,
+            soundName: sounds[i]['sound_name'] as String?,
+            preset: sounds[i]['preset'] as String?,
           ),
       ],
     );
   }
 
-  static MidiTriggerEntity? _trigger(Object? json) => switch (json) {
+  static MidiTriggerEntity? _triggerFromJson(Object? json) => switch (json) {
     final int note => MidiTriggerEntity.note(note),
     {'kind': final String kind, 'number': final int number} =>
       switch (MidiTriggerKindEnum.values.asNameMap()[kind]) {

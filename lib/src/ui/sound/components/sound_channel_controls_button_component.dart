@@ -12,23 +12,27 @@ class SoundChannelControlsButtonComponent extends StatelessWidget {
   final Widget controls;
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
-    onPressed: () => showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(
-          child: SizedBox(width: 520, child: controls),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.l10n.close),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: Text(title),
+            content: SingleChildScrollView(
+              child: SizedBox(width: 520, child: controls),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(context.l10n.close),
+              ),
+            ],
+          );
+        },
       ),
-    ),
-    icon: const Icon(Icons.tune),
-    label: Text(context.l10n.sound_controls),
-  );
+      icon: const Icon(Icons.tune),
+      label: Text(context.l10n.sound_controls),
+    );
+  }
 }

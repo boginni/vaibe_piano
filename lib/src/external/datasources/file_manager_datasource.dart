@@ -3,7 +3,8 @@ import 'dart:io';
 class FileManagerDatasource {
   const FileManagerDatasource();
 
-  // Made first if nothing was kept in it yet.
+  /// Made first if nothing was kept in it yet. The exit code says nothing on
+  /// Windows: explorer exits with 1 even when it opened the folder.
   Future<void> open(Directory folder) async {
     await folder.create(recursive: true);
     final command = Platform.isWindows
@@ -12,8 +13,10 @@ class FileManagerDatasource {
         ? 'open'
         : 'xdg-open';
     final result = await Process.run(command, [folder.path]);
-    // explorer exits with 1 even when it opened the folder.
-    if (result.exitCode != 0 && !Platform.isWindows) {
+
+    final hasFailed = result.exitCode != 0 && !Platform.isWindows;
+
+    if (hasFailed) {
       throw ProcessException(
         command,
         [folder.path],

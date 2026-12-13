@@ -27,18 +27,15 @@ class BlankSheetComponent extends StatelessWidget {
   final BlankSheetCursorStore cursor;
   final ScoreViewController scoreView;
 
-  // Shown over the sheet until something is played on it.
+  /// Shown over the sheet until something is played on it.
   final Widget status;
   final ValueChanged<Duration> onAdvance;
   final VoidCallback onClear;
 
-  // Saves what was played so far to a file.
   final VoidCallback onExport;
 
-  // Pauses the sheet, or lets it go on.
   final VoidCallback onPause;
 
-  // Shows the exports' folder in the file manager.
   final VoidCallback onOpenExports;
   final double maxWidth;
 
@@ -68,38 +65,41 @@ class BlankSheetComponent extends StatelessWidget {
         ),
       ),
     );
+
     return ListenableBuilder(
       listenable: store,
-      builder: (context, child) => BlankSheetClockComponent(
-        running: store.running,
-        onAdvance: onAdvance,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            child!,
-            if (!store.started) Center(child: status),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: SheetControlsWidget(
-                paused: store.paused,
-                played: store.started,
-                onPause: onPause,
-                onExport: onExport,
-                onOpenExports: onOpenExports,
-                onClear: onClear,
-                clearTooltip: context.l10n.clear_the_sheet,
-                failed: store.failure != null,
-                note: store.failure != null
-                    ? context.l10n.could_not_reach_the_exports
-                    : store.exported == null
-                    ? null
-                    : context.l10n.saved_to_x(store.exported!),
+      builder: (context, child) {
+        return BlankSheetClockComponent(
+          running: store.running,
+          onAdvance: onAdvance,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              child!,
+              if (!store.started) Center(child: status),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: SheetControlsWidget(
+                  paused: store.paused,
+                  played: store.started,
+                  onPause: onPause,
+                  onExport: onExport,
+                  onOpenExports: onOpenExports,
+                  onClear: onClear,
+                  clearTooltip: context.l10n.clear_the_sheet,
+                  failed: store.failure != null,
+                  note: store.failure != null
+                      ? context.l10n.could_not_reach_the_exports
+                      : store.exported == null
+                      ? null
+                      : context.l10n.saved_to_x(store.exported!),
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
       child: sheet,
     );
   }

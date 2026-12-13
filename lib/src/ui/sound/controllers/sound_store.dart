@@ -15,15 +15,15 @@ class SoundStore extends ChangeNotifier
   bool _matching = false;
   SynthChannelEntity? _matched;
 
-  // Waits here until the SoundFont it belongs to is open.
+  /// Waits here until the SoundFont it belongs to is open.
   SoundChoiceEntity? soundToRestore;
 
   bool _openingSoundFont = false;
 
   SoundStoreState get state => _state;
 
-  SoundStoreReadyState? get readyState => switch (_state) {
-    final SoundStoreReadyState readyState => readyState,
+  SoundStoreSuccessState? get successState => switch (_state) {
+    final SoundStoreSuccessState successState => successState,
     _ => null,
   };
 
@@ -31,6 +31,7 @@ class SoundStore extends ChangeNotifier
     if (identical(value, _state)) {
       return;
     }
+
     _state = value;
     notifyListeners();
   }
@@ -69,11 +70,11 @@ sealed class SoundStoreState {
 
   factory SoundStoreState.failure(Failure failure) = SoundStoreFailureState;
 
-  factory SoundStoreState.ready({
+  factory SoundStoreState.success({
     required List<SoundEntity> sounds,
     required SoundEntity playerSound,
     required SynthChannelEntity playerChannel,
-  }) => SoundStoreReadyState(
+  }) => SoundStoreSuccessState(
     sounds: sounds,
     playerChannel: playerChannel,
     channels: {playerChannel: SoundChannelState.initial(playerSound)},
@@ -95,8 +96,8 @@ class SoundStoreFailureState extends SoundStoreState {
   final Failure failure;
 }
 
-class SoundStoreReadyState extends SoundStoreState {
-  const SoundStoreReadyState({
+class SoundStoreSuccessState extends SoundStoreState {
+  const SoundStoreSuccessState({
     required this.sounds,
     this.soundFonts = const [],
     this.openSoundFont,
@@ -126,28 +127,32 @@ class SoundStoreReadyState extends SoundStoreState {
   Iterable<MapEntry<SynthChannelEntity, SoundChannelState>> get instruments =>
       channels.entries.where((e) => e.value.instrument != null);
 
-  SoundStoreReadyState after(SynthChannelEntity channel, MidiEvent event) {
-    final before = channels[channel];
-    if (before == null) {
+  SoundStoreSuccessState after(SynthChannelEntity channel, MidiEvent event) {
+    final previousChannel = channels[channel];
+    if (previousChannel == null) {
       return this;
     }
-    final after = before.after(event);
-    return identical(after, before) ? this : withChannel(channel, after);
+
+    final updatedChannel = previousChannel.after(event);
+
+    return identical(updatedChannel, previousChannel)
+        ? this
+        : withChannel(channel, updatedChannel);
   }
 
-  SoundStoreReadyState released() => copyWith(
+  SoundStoreSuccessState released() => copyWith(
     channels: {
       for (final MapEntry(:key, :value) in channels.entries)
         key: value.released(),
     },
   );
 
-  SoundStoreReadyState withChannel(
+  SoundStoreSuccessState withChannel(
     SynthChannelEntity channel,
     SoundChannelState state,
   ) => copyWith(channels: {...channels, channel: state});
 
-  SoundStoreReadyState withoutChannels(Set<SynthChannelEntity> gone) =>
+  SoundStoreSuccessState withoutChannels(Set<SynthChannelEntity> gone) =>
       copyWith(
         channels: {
           for (final MapEntry(:key, :value) in channels.entries)
@@ -155,14 +160,14 @@ class SoundStoreReadyState extends SoundStoreState {
         },
       );
 
-  SoundStoreReadyState copyWith({
+  SoundStoreSuccessState copyWith({
     List<SoundEntity>? sounds,
     List<SoundFontEntity>? soundFonts,
     SoundFontEntity? openSoundFont,
     Map<SynthChannelEntity, SoundChannelState>? channels,
     Object? failure = _unchanged,
   }) {
-    return SoundStoreReadyState(
+    return SoundStoreSuccessState(
       sounds: sounds ?? this.sounds,
       soundFonts: soundFonts ?? this.soundFonts,
       openSoundFont: openSoundFont ?? this.openSoundFont,
@@ -210,7 +215,6 @@ final class SoundChannelState {
 
   final bool muted;
 
-  // The preset the controls started from, by its id.
   final String? preset;
 
   SoundEntity get current => loadingSound ?? sound;

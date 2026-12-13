@@ -5,6 +5,7 @@ import 'package:sheet_music/sheet_music.dart';
 import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../../../domain/dto/entities/play_along/play_along_note_entity.dart';
 import 'play_along_step_model.dart';
+import '../../../domain/dto/entities/play_along/note_start_record.dart';
 
 class PlayAlongNoteModel extends PlayAlongNoteEntity {
   const PlayAlongNoteModel({
@@ -20,46 +21,53 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     ScoreEntity score, {
     required Set<String> parts,
   }) {
-    final out = <PlayAlongNoteModel>[];
+    final songNotes = <PlayAlongNoteModel>[];
+
     final handsOf = PlayAlongStepModel.staffHands(score);
-    for (final (index, staff) in score.staves.indexed) {
+
+    for (var i = 0; i < score.staves.length; i++) {
+      final staff = score.staves[i];
       if (!parts.contains(staff.part) || staff.clef == ClefEnum.percussion) {
         continue;
       }
-      final (right, left) = handsOf[index];
+
+      final hands = handsOf[i];
+
       final held = <int, int>{};
       for (final measure in staff.measures) {
         for (final element in measure) {
           if (element.rest) {
             continue;
           }
-          for (final n in element.notes) {
-            final note = PlayAlongStepModel.midi(n, staff.clef);
-            final tiedTo = n.tiedFromBefore ? held[note] : null;
+
+          for (final scoreNote in element.notes) {
+            final note = PlayAlongStepModel.midi(scoreNote, staff.clef);
+            final tiedTo = scoreNote.tiedFromBefore ? held[note] : null;
             if (tiedTo != null) {
-              final from = out[tiedTo];
-              out[tiedTo] = PlayAlongNoteModel(
+              final tiedNote = songNotes[tiedTo];
+              songNotes[tiedTo] = PlayAlongNoteModel(
                 part: staff.part,
                 note: note,
-                start: from.start,
+                start: tiedNote.start,
                 end: element.end,
-                right: right,
-                left: left,
+                right: hands.right,
+                left: hands.left,
               );
             } else {
-              out.add(
+              songNotes.add(
                 PlayAlongNoteModel(
                   part: staff.part,
                   note: note,
                   start: element.start,
                   end: element.end,
-                  right: right,
-                  left: left,
+                  right: hands.right,
+                  left: hands.left,
                 ),
               );
             }
-            if (n.tiesForward) {
-              held[note] = tiedTo ?? out.length - 1;
+
+            if (scoreNote.tiesForward) {
+              held[note] = tiedTo ?? songNotes.length - 1;
             } else {
               held.remove(note);
             }
@@ -67,32 +75,37 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
         }
       }
     }
-    return out..sort((a, b) => a.start.compareTo(b.start));
+
+    return songNotes..sort((a, b) => a.start.compareTo(b.start));
   }
 
-  // When each note ends, by when it starts and its key.
-  // A key struck again must be let go before: its note ends there at most.
-  static Map<(double, int), double> endsByNote(
+  /// When each note ends, by when it starts and its key.
+  /// A key struck again must be let go before: its note ends there at most.
+  static Map<NoteStartRecord, double> endsByNote(
     List<PlayAlongNoteEntity> notes,
     PlayAlongHandsEnum hands,
   ) {
-    final ends = <(double, int), double>{};
-    final next = <int, double>{};
-    for (final n in notes.reversed) {
-      if ((hands == PlayAlongHandsEnum.right && !n.right) ||
-          (hands == PlayAlongHandsEnum.left && !n.left)) {
+    final ends = <NoteStartRecord, double>{};
+
+    final nextStarts = <int, double>{};
+    for (final note in notes.reversed) {
+      if ((hands == PlayAlongHandsEnum.right && !note.right) ||
+          (hands == PlayAlongHandsEnum.left && !note.left)) {
         continue;
       }
-      final key = (n.start, n.note);
-      final again = next[n.note];
+
+      final key = NoteStartRecord(start: note.start, note: note.note);
+      final nextStart = nextStarts[note.note];
       ends[key] = math.max(
         ends[key] ?? 0,
-        again != null && again > n.start + 1e-6
-            ? math.min(n.end, again)
-            : n.end,
+        nextStart != null && nextStart > note.start + 1e-6
+            ? math.min(note.end, nextStart)
+            : note.end,
       );
-      next[n.note] = n.start;
+
+      nextStarts[note.note] = note.start;
     }
+
     return ends;
   }
 }

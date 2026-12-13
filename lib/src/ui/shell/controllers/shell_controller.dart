@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:media_playback_components/media_playback_components.dart';
 
@@ -7,7 +6,7 @@ import '../../../domain/dto/entities/song_view/lane_label_enum.dart';
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
-import '../../../domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_slot_entity.dart';
 import '../../../domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
 import '../../../domain/dto/entities/shell/free_play_view_enum.dart';
@@ -106,19 +105,24 @@ class ShellController {
   final AboutController aboutController;
   final MediaPlayerController previewPlayer;
 
-  // The computer keyboard and the mouse don't say how hard a key is struck.
+  /// The computer keyboard and the mouse don't say how hard a key is struck.
   final double pointerVelocity;
 
+  /// What loads without being waited for never holds up playing.
   Future<void> init({
     required List<String> letterNames,
     required List<String> solfegeNames,
   }) async {
     noteTrailStore.clock.start();
-    // The account never holds up playing.
+
     unawaited(accountController.init());
+
     unawaited(levelsController.init());
+
     unawaited(noteEffectsController.init());
+
     unawaited(localFilesController.init());
+
     unawaited(aboutController.init());
     await Future.wait([
       _initSound(),
@@ -132,21 +136,22 @@ class ShellController {
       _initSettings(),
       metronomeController.init(),
     ]);
+
     _tellMetronome();
     await _followSongOpen(keepSound: true);
     unawaited(_preloadHotKeySounds());
     _openBlankSheet();
     if (settingsController.settings.microphone) {
-      await _listen(true);
+      await _setListening(true);
     }
   }
 
-  // What follows the song open: the instruments' sounds and its scores.
+  /// What follows the song open: the instruments' sounds and its scores.
   Future<void> _followSongOpen({bool keepSound = false}) async {
     await Future.wait([
       _useSongInstruments(keepSound: keepSound),
       scoringController.open(switch (playAlongController.store.state) {
-        PlayAlongStoreReadyState(:final path) => path,
+        PlayAlongStoreSuccessState(:final path) => path,
         _ => null,
       }),
     ]);
@@ -155,7 +160,7 @@ class ShellController {
   Future<void> _useSongInstruments({required bool keepSound}) async {
     await soundController.setUpSongInstruments(
       switch (playAlongController.store.state) {
-        PlayAlongStoreReadyState(:final song) => song.instruments,
+        PlayAlongStoreSuccessState(:final song) => song.instruments,
         _ => const [],
       },
     );
@@ -193,7 +198,7 @@ class ShellController {
         await soundController.openLastUsedSoundFont();
       }
     } finally {
-      if (soundController.store.state is SoundStoreReadyState) {
+      if (soundController.store.state is SoundStoreSuccessState) {
         await audioOutputController.refresh();
         await audioOutputController.restore();
       }
@@ -210,13 +215,17 @@ class ShellController {
     if (result.isFailure) {
       result.failure.throwError();
     }
+
     store.view = result.success;
   }
 
   void dispose() {
     accountController.close();
+
     midiInputController.stopWatching();
+
     unawaited(microphoneInputController.stop());
+
     metronomeController.stop();
     playAlongController.stop();
     releaseAll();
@@ -224,23 +233,29 @@ class ShellController {
 
   void releaseAll() {
     soundController.releaseAll();
+
     playAlongController.pedal(pressed: false);
-    heldNotesStore.state = const HeldNotesStoreState();
+
+    heldNotesStore.state = const HeldNotesStoreState.initial();
     keysHeldStore.notes.clear();
     noteEffectsController.releaseAll();
     blankSheetController.releaseAll();
     microphoneInputController.showKeys(const []);
+
     final now = noteTrailStore.now;
+
     for (final entry in noteTrailStore.notes) {
       entry.end ??= now;
     }
   }
 
+  /// The effect is drawn once the song has judged the note.
   void play(MidiEvent event, {bool sound = true}) {
     _performAsPlayer(event, sound: sound);
+
     final blank = _blankSheetShown;
-    _hear(event, blank: blank);
-    // Once the song has judged it.
+    _passToSong(event, blank: blank);
+
     switch (event) {
       case NoteOn(:final note, :final velocity):
         noteEffectsController.noteOn(
@@ -255,11 +270,13 @@ class ShellController {
   }
 
   bool _isWrong(int note) => switch (playAlongController.store.state) {
-    PlayAlongStoreReadyState(:final wrongNotes) => wrongNotes.contains(note),
+    PlayAlongStoreSuccessState(:final wrongNotes) => wrongNotes.contains(note),
     _ => false,
   };
 
-  void _hear(MidiEvent event, {required bool blank}) {
+  /// Until it is counted in, the song takes nothing: the pause before each try
+  /// is kept. On the last beat counted, the first note may come.
+  void _passToSong(MidiEvent event, {required bool blank}) {
     switch (event) {
       case NoteOn(:final note) when blank:
         _keepBlankSheetTempo();
@@ -267,20 +284,21 @@ class ShellController {
       case NoteOff(:final note) when blank:
         blankSheetController.noteOff(note);
       case NoteOn(:final note):
-        // Until it is counted in, the song takes nothing: the pause before
-        // each try is kept. On the last beat counted, the first note may come.
-        final left = metronomeController.store.countingIn;
-        if (left != null) {
-          if (store.playbackDue || left > 1) {
+        final beatsLeft = metronomeController.store.countingIn;
+        if (beatsLeft != null) {
+          if (store.playbackDue || beatsLeft > 1) {
             return;
           }
+
           metronomeController.stopCountIn();
         }
+
         playAlongController.notePlayed(note);
       case NoteOff(:final note):
         if (playAlongController.noteReleased(note)) {
           unawaited(_countInAgain());
         }
+
       case SustainPedal(:final pressed):
         playAlongController.pedal(pressed: pressed);
       default:
@@ -315,28 +333,23 @@ class ShellController {
 
   void clearBlankSheet() => _openBlankSheet();
 
-  // What the microphone hears: the song's, or the blank sheet's while shown.
-  void _heard(List<HeardPitchEntity> pitches) {
+  /// What the microphone hears: the song's, or the blank sheet's while shown.
+  void _microphoneHeard(List<HeardPitchEntity> pitches) {
     playAlongController.heard(pitches);
     if (_blankSheetShown) {
       blankSheetController.heard(pitches);
     }
   }
 
-  void advanceBlankSheet(Duration by) {
-    blankSheetController.advance(by);
+  void advanceBlankSheet(Duration elapsed) {
+    blankSheetController.advance(elapsed);
     if (keysHeldStore.notes.isNotEmpty) {
       blankSheetController.sounding(_keysSounding());
     }
   }
 
   List<HeardPitchEntity> _keysSounding() => [
-    for (final note in keysHeldStore.notes)
-      HeardPitchEntity(
-        frequency: 440 * math.pow(2, (note - 69) / 12).toDouble(),
-        note: note,
-        cents: 0,
-      ),
+    for (final note in keysHeldStore.notes) HeardPitchEntity.ofNote(note),
   ];
 
   Future<void> setFreePlayView(FreePlayViewEnum view) async {
@@ -362,7 +375,7 @@ class ShellController {
       _setView(store.view.copyWith(laneLabel: label));
 
   void _playMidi(MidiEvent event) {
-    if (!midiShortcutsController.handle(event, _shortcut)) {
+    if (!midiShortcutsController.handle(event, _runShortcut)) {
       _playKey(event);
     }
   }
@@ -375,6 +388,7 @@ class ShellController {
         keysHeldStore.notes.remove(note);
       default:
     }
+
     play(event);
     if (event is NoteOn || event is NoteOff) {
       microphoneInputController.showKeys(keysHeldStore.notes);
@@ -382,20 +396,20 @@ class ShellController {
   }
 
   void _playMicrophone(MidiEvent event) {
-    if (!midiShortcutsController.handle(event, _shortcut)) {
+    if (!midiShortcutsController.handle(event, _runShortcut)) {
       play(event, sound: false);
     }
   }
 
   Future<void> setMicrophone({required bool listening}) async {
-    await _listen(listening);
+    await _setListening(listening);
     await settingsController.setMicrophone(listening);
   }
 
-  Future<void> _listen(bool listening) => listening
+  Future<void> _setListening(bool listening) => listening
       ? microphoneInputController.start(
           onEvent: _playMicrophone,
-          onPitch: _heard,
+          onPitch: _microphoneHeard,
           primary: playAlongController.primary,
         )
       : microphoneInputController.stop();
@@ -404,17 +418,17 @@ class ShellController {
       microphoneInputController.select(
         microphone,
         onEvent: _playMicrophone,
-        onPitch: _heard,
+        onPitch: _microphoneHeard,
         primary: playAlongController.primary,
       );
 
-  void _shortcut(MidiShortcutSlot slot) {
+  void _runShortcut(MidiShortcutSlotEntity slot) {
     switch (slot) {
-      case (action: final action?, sound: _):
-        _act(action);
-      case (action: null, sound: final id):
+      case ActionSlotEntity(:final action):
+        _runAction(action);
+      case SoundSlotEntity(:final soundId):
         final shortcut = midiShortcutsController.store.state.shortcuts.sounds
-            .where((s) => s.id == id)
+            .where((s) => s.id == soundId)
             .firstOrNull;
         if (shortcut != null) {
           unawaited(_pickSound(shortcut));
@@ -422,7 +436,7 @@ class ShellController {
     }
   }
 
-  void _act(MidiShortcutEnum action) => switch (action) {
+  void _runAction(MidiShortcutEnum action) => switch (action) {
     MidiShortcutEnum.startOver => unawaited(startOver()),
     MidiShortcutEnum.playback => unawaited(toggleListening()),
     MidiShortcutEnum.pause => togglePlayAlongPause(),
@@ -438,45 +452,50 @@ class ShellController {
     MidiShortcutEnum.metronome => metronomeController.toggleRunning(),
   };
 
-  // A level has no loop.
+  /// A level has no loop.
   void _unlessLevel(void Function() act) {
-    if (playAlongController.store.state case PlayAlongStoreReadyState(
+    if (playAlongController.store.state case PlayAlongStoreSuccessState(
       level: null,
     )) {
       act();
     }
   }
 
-  void _changeSpeed(int by) {
+  void _changeSpeed(int steps) {
     const speeds = PlayAlongViewStoreState.speeds;
-    final at = speeds.indexOf(playAlongController.viewStore.state.speed) + by;
-    if (at >= 0 && at < speeds.length) {
-      setPlayAlongSpeed(speeds[at]);
+    final speedIndex =
+        speeds.indexOf(playAlongController.viewStore.state.speed) + steps;
+    if (speedIndex >= 0 && speedIndex < speeds.length) {
+      setPlayAlongSpeed(speeds[speedIndex]);
     }
   }
 
   Future<void> _pickSound(SoundShortcutEntity shortcut) async {
-    final sounds = soundController.store.readyState?.sounds ?? const [];
+    final sounds = soundController.store.successState?.sounds ?? const [];
     final sound = shortcut.among(sounds);
     final loading = sound == null
         ? null
         : soundController.selectPlayerSound(sound);
+
     final preset = soundController.soundPresetsController.store.presets
         .where((p) => p.id == shortcut.preset)
         .firstOrNull;
+
     if (preset != null) {
       soundController.applyPlayerPreset(preset);
     }
+
     await loading;
   }
 
-  // The hot keys' sounds, loaded ahead when the player wants them to change
-  // at once.
+  /// The hot keys' sounds, loaded ahead when the player wants them to change
+  /// at once.
   Future<void> _preloadHotKeySounds() async {
     final state = soundController.store.state;
-    if (state is! SoundStoreReadyState) {
+    if (state is! SoundStoreSuccessState) {
       return;
     }
+
     await soundController.preloadSounds({
       if (settingsController.settings.keepSoundsLoaded)
         for (final shortcut
@@ -510,9 +529,8 @@ class ShellController {
     await _preloadHotKeySounds();
   }
 
-  // With the sound and the preset the player has now.
   Future<void> addSoundShortcut() async {
-    final player = soundController.store.readyState?.player;
+    final player = soundController.store.successState?.player;
     await midiShortcutsController.addSound(
       sound: player?.current,
       preset: player?.preset,
@@ -527,39 +545,45 @@ class ShellController {
   void setPedal({required bool pressed}) =>
       play(SustainPedal(pressed: pressed));
 
-  void advancePlayAlong(Duration by) {
-    // The song holds still until it is counted in.
+  /// The song holds still until it is counted in.
+  void advancePlayAlong(Duration elapsed) {
     if (metronomeController.store.countingIn != null) {
       return;
     }
-    final from = playAlongController.cursor.quarters;
-    final before = _result;
-    _performAll(playAlongController.advance(by));
+
+    final startQuarters = playAlongController.cursor.quarters;
+    final previousResult = _result;
+
+    _performAll(playAlongController.advance(elapsed));
     final result = _result;
-    if (result != null && !identical(result, before)) {
+    if (result != null && !identical(result, previousResult)) {
       unawaited(_keepBest(result));
     }
+
     if (keysHeldStore.notes.isNotEmpty) {
       playAlongController.sounding(_keysSounding());
     }
-    final to = playAlongController.cursor.quarters;
-    if (to > from) {
-      metronomeController.musicMoved(from, to);
+
+    final endQuarters = playAlongController.cursor.quarters;
+    if (endQuarters > startQuarters) {
+      metronomeController.musicMoved(startQuarters, endQuarters);
     }
   }
 
-  // Playback starts once the count-in is over; asked again while it counts,
-  // it doesn't start.
+  /// Playback starts once the count-in is over; asked again while it counts,
+  /// it doesn't start. With nothing to count it starts at once, not a moment
+  /// later.
   Future<void> toggleListening() async {
     if (metronomeController.store.countingIn != null) {
       metronomeController.stopCountIn();
       return;
     }
+
     final state = playAlongController.store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
-    // With nothing to count it starts at once, not a moment later.
+
     if (state.listening ||
         metronomeController.store.settings.countIn == 0 ||
         await _countIn(state.path, playback: true)) {
@@ -567,18 +591,22 @@ class ShellController {
     }
   }
 
-  // While you practise, the first note is yours, once counted in.
+  /// While you practise, the first note is yours, once counted in.
   Future<void> startOver() async {
     metronomeController.stopCountIn();
+
     final state = playAlongController.store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     if (!state.listening) {
       playAlongController.startOver();
       await _countIn(state.path);
+
       return;
     }
+
     _performAll(playAlongController.stopListening());
     playAlongController.startOver();
     if (await _countIn(state.path, playback: true)) {
@@ -587,22 +615,23 @@ class ShellController {
   }
 
   Future<void> _countInAgain() async {
-    if (playAlongController.store.state case PlayAlongStoreReadyState(
+    if (playAlongController.store.state case PlayAlongStoreSuccessState(
       :final path,
     )) {
       await _countIn(path);
     }
   }
 
-  // Whether to start the song: it counted to the end, and nothing else was
-  // opened or started meanwhile.
+  /// Whether to start the song: it counted to the end, and nothing else was
+  /// opened or started meanwhile.
   Future<bool> _countIn(String path, {bool playback = false}) async {
     store.playbackDue = playback;
     final counted = await metronomeController.countIn();
+
     return counted &&
         switch (playAlongController.store.state) {
-          PlayAlongStoreReadyState(path: final open, listening: false) =>
-            open == path,
+          PlayAlongStoreSuccessState(path: final openPath, listening: false) =>
+            openPath == path,
           _ => false,
         };
   }
@@ -613,40 +642,44 @@ class ShellController {
   }
 
   Future<void> openSong({required String label}) =>
-      _open(() => playAlongController.open(label: label));
+      _openSong(() => playAlongController.open(label: label));
 
   Future<void> openRecentSong(String path) =>
-      _open(() => playAlongController.load(path));
+      _openSong(() => playAlongController.load(path));
 
   Future<void> openLevel(LevelEntity level) =>
-      _open(() => playAlongController.openLevel(level));
+      _openSong(() => playAlongController.openLevel(level));
 
-  Future<void> _open(Future<void> Function() open) async {
+  Future<void> _openSong(Future<void> Function() loadSong) async {
     metronomeController.stopCountIn();
+
     _performAll(playAlongController.stopListening());
     try {
-      await open();
+      await loadSong();
     } finally {
       await _followSongOpen();
     }
+
     _tellMetronome();
   }
 
   void closeSong() {
     metronomeController.stopCountIn();
+
     unawaited(playAlongController.keepPlace());
+
     _performAll(playAlongController.stopListening());
+
     playAlongController.close();
     metronomeController.clearSong();
     unawaited(_followSongOpen());
   }
 
   ScoreAttemptEntity? get _result => switch (playAlongController.store.state) {
-    PlayAlongStoreReadyState(:final result) => result,
+    PlayAlongStoreSuccessState(:final result) => result,
     _ => null,
   };
 
-  // The best run is kept without being asked.
   Future<void> _keepBest(ScoreAttemptEntity result) async {
     if (result.isBestOf(scoringController.store.attempts)) {
       await saveResult();
@@ -655,18 +688,20 @@ class ShellController {
 
   Future<void> saveResult() async {
     final state = playAlongController.store.state;
-    if (state is! PlayAlongStoreReadyState || !state.canSaveResult) {
+    if (state is! PlayAlongStoreSuccessState || !state.canSaveResult) {
       return;
     }
+
     await scoringController.save(state.path, state.result!);
     await levelsController.refresh();
   }
 
   Future<void> deleteAttempt(ScoreAttemptEntity attempt) async {
     final state = playAlongController.store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     await scoringController.delete(state.path, attempt);
     await levelsController.refresh();
   }
@@ -682,11 +717,10 @@ class ShellController {
     _tellMetronome();
   }
 
-  // The tempo it can sync with.
   void _tellMetronome() {
     final bpm = playAlongController.bpm;
     final state = playAlongController.store.state;
-    if (bpm != null && state is PlayAlongStoreReadyState) {
+    if (bpm != null && state is PlayAlongStoreSuccessState) {
       metronomeController.setSong(
         bpm: bpm,
         beatsPerBar: state.song.score.beatsPerBar,
@@ -699,8 +733,10 @@ class ShellController {
   void _performAll(List<SongEventEntity> events) {
     for (final SongEventEntity(:part, :event) in events) {
       soundController.perform(SynthChannelEntity.part(part), event);
+
       heldNotesStore.state = heldNotesStore.state.after(event, part: part);
-      _trail(event, part);
+
+      _updateTrail(event, part);
       switch (event) {
         case NoteOn(:final note, :final velocity):
           noteEffectsController.noteOn(note, strength: velocity, part: part);
@@ -715,11 +751,12 @@ class ShellController {
     if (sound) {
       soundController.performAsPlayer(event);
     }
+
     heldNotesStore.state = heldNotesStore.state.after(event);
-    _trail(event, null);
+    _updateTrail(event, null);
   }
 
-  void _trail(MidiEvent event, String? part) {
+  void _updateTrail(MidiEvent event, String? part) {
     final trail = noteTrailStore;
     switch (event) {
       case NoteOn(:final note):
@@ -734,9 +771,11 @@ class ShellController {
         for (final entry in trail.notes.reversed) {
           if (entry.note == note && entry.part == part && entry.end == null) {
             entry.end = trail.now;
+
             break;
           }
         }
+
       default:
     }
   }
@@ -768,7 +807,7 @@ class ShellController {
     }
   }
 
-  // With several open, the first in the bar stays.
+  /// With several open, the first in the bar stays.
   Future<void> setOnePanel(bool on) async {
     if (on) {
       store
@@ -778,6 +817,7 @@ class ShellController {
             !store.viewPanelOpen &&
             !store.sheetPanelOpen;
     }
+
     await settingsController.setOnePanel(on);
   }
 
@@ -785,6 +825,7 @@ class ShellController {
     if (!on) {
       releaseAll();
     }
+
     await settingsController.setComputerKeyboard(on);
   }
 
@@ -797,7 +838,7 @@ class ShellController {
     store.settingsTab = tab;
   }
 
-  // What was being tried or waited for there stops.
+  /// What was being tried or waited for there stops.
   void leaveSettingsTab() {
     metronomeController.stopPreview();
     midiShortcutsController.stopLearning();
@@ -823,13 +864,13 @@ class ShellController {
 
   Future<void> _setView(ScreenViewEntity view) async {
     store.view = view;
-    final saved = await viewRepository.save(view);
-    if (saved.isFailure) {
-      saved.failure.throwError();
+    final saveResult = await viewRepository.save(view);
+    if (saveResult.isFailure) {
+      saveResult.failure.throwError();
     }
   }
 
-  // For one target, or for everything with null.
+  /// For one target, or for everything with null.
   Future<void> selectOutput(
     AudioOutputEntity? output, {
     AudioOutputTargetEnum? target,

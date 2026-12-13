@@ -13,6 +13,7 @@ class SettingsStore extends ChangeNotifier
     if (identical(value, _state)) {
       return;
     }
+
     _state = value;
     notifyListeners();
   }

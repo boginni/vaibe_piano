@@ -22,6 +22,7 @@ class CoreMidiDatasource implements MidiDatasource {
     final devices = await methodChannel.invokeListMethod<Map<Object?, Object?>>(
       'listDevices',
     );
+
     return [
       for (final device in devices ?? const <Map<Object?, Object?>>[])
         MidiDeviceEntity(

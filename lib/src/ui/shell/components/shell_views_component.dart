@@ -25,15 +25,7 @@ class ShellViewsComponent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final label = Theme.of(context).textTheme.labelMedium;
-    Widget group(String title, Widget picker) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      spacing: 4,
-      children: [
-        Text(title, style: label),
-        picker,
-      ],
-    );
+
     return Wrap(
       spacing: 24,
       runSpacing: 8,
@@ -64,30 +56,35 @@ class ShellViewsComponent extends StatelessWidget {
             onSelectionChanged: (s) => onSongView(s.first),
           ),
         ],
-        group(
-          l10n.virtual_instrument,
-          SegmentedButton<InstrumentViewEnum>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: InstrumentViewEnum.piano,
-                icon: const Icon(Icons.piano),
-                label: Text(l10n.piano),
-              ),
-              ButtonSegment(
-                value: InstrumentViewEnum.violin,
-                icon: const Icon(Icons.straighten),
-                label: Text(l10n.violin),
-              ),
-              ButtonSegment(
-                value: InstrumentViewEnum.viola,
-                icon: const Icon(Icons.straighten),
-                label: Text(l10n.viola),
-              ),
-            ],
-            selected: {instrumentView},
-            onSelectionChanged: (s) => onInstrumentView(s.first),
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Text(l10n.virtual_instrument, style: label),
+            SegmentedButton<InstrumentViewEnum>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: InstrumentViewEnum.piano,
+                  icon: const Icon(Icons.piano),
+                  label: Text(l10n.piano),
+                ),
+                ButtonSegment(
+                  value: InstrumentViewEnum.violin,
+                  icon: const Icon(Icons.straighten),
+                  label: Text(l10n.violin),
+                ),
+                ButtonSegment(
+                  value: InstrumentViewEnum.viola,
+                  icon: const Icon(Icons.straighten),
+                  label: Text(l10n.viola),
+                ),
+              ],
+              selected: {instrumentView},
+              onSelectionChanged: (s) => onInstrumentView(s.first),
+            ),
+          ],
         ),
       ],
     );

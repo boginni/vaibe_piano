@@ -18,6 +18,7 @@ abstract final class LevelProgressModel {
       ))
         attempt.score,
     ];
+
     return LevelProgressEntity(
       level: level,
       best: scores.isEmpty ? null : scores.reduce(math.max),

@@ -11,6 +11,7 @@ import '../../../domain/repositories/session_export_repository.dart';
 import '../../../domain/repositories/sheet_writing_repository.dart';
 import 'blank_sheet_cursor_store.dart';
 import 'blank_sheet_store.dart';
+import '../../../domain/dto/entities/blank_sheet/heard_pitches_record.dart';
 
 class BlankSheetController {
   const BlankSheetController(
@@ -47,17 +48,19 @@ class BlankSheetController {
       ..drawDots = dots;
   }
 
-  // Takes the tempo for the next sheet started, unless it has begun.
+  /// Takes the tempo for the next sheet started, unless it has begun.
   void setTempo({required int bpm, required int beatsPerBar}) {
     if (store.started ||
         (bpm == store.bpm && beatsPerBar == store.beatsPerBar)) {
       return;
     }
+
     open(store.instrument, bpm: bpm, beatsPerBar: beatsPerBar);
   }
 
   void clear() {
     _newPage();
+
     store.played.clear();
     store.heard.clear();
     store
@@ -65,6 +68,7 @@ class BlankSheetController {
       ..started = false
       ..exported = null
       ..failure = null;
+
     cursor.update(quarters: 0, playing: false);
   }
 
@@ -73,11 +77,15 @@ class BlankSheetController {
       repository.blank(store.instrument, beatsPerBar: store.beatsPerBar),
       limits.barsAheadOfCursor,
     );
+
     store
       ..score = score
       ..lastEnd = 0;
+
     store.struck.clear();
+
     store.ended.clear();
+
     store.dots.clear();
     store.traces.traces = const [];
     cursor.update(bpm: store.bpm.toDouble());
@@ -98,54 +106,61 @@ class BlankSheetController {
     steady: true,
   );
 
-  // On the notes' path: only notes down, and the clock started.
+  /// On the notes' path: only notes down, and the clock started.
   void noteOn(int note) {
     if (store.score == null || store.paused) {
       return;
     }
+
     if (!store.running) {
-      _start();
+      _startCursor();
     }
+
     store.struck[note] = cursor.quarters;
   }
 
   void noteOff(int note) {
-    final at = store.struck.remove(note);
-    if (at == null) {
+    final noteStart = store.struck.remove(note);
+    if (noteStart == null) {
       return;
     }
+
     final end = cursor.quarters;
-    final played = PlayedNoteEntity(note: note, start: at, end: end);
-    store.ended.add(played);
-    store.played.add(played);
+
+    final playedNote = PlayedNoteEntity(note: note, start: noteStart, end: end);
+    store.ended.add(playedNote);
+
+    store.played.add(playedNote);
     store.lastEnd = math.max(store.lastEnd, end);
   }
 
-  // Lets every note held go, where the cursor is.
   void releaseAll() {
     for (final note in [...store.struck.keys]) {
       noteOff(note);
     }
   }
 
-  // Pausing writes the notes held where the cursor is and stops it; nothing
-  // played reaches the sheet until it goes on, after the last note.
+  /// Pausing writes the notes held where the cursor is and stops it; nothing
+  /// played reaches the sheet until it goes on, after the last note.
   void togglePause() {
     if (store.paused) {
       store.paused = false;
+
       return;
     }
+
     releaseAll();
     if (store.score case final score?) {
-      _update(_flush(score), score);
+      _updateScore(_writeEndedNotes(score), score);
     }
+
     store
       ..running = false
       ..paused = true;
     cursor.update(playing: false);
   }
 
-  void _start() {
+  void _startCursor() {
     final beat = store.started ? store.lastEnd.ceilToDouble() : 0.0;
     store
       ..lastEnd = beat
@@ -154,19 +169,24 @@ class BlankSheetController {
     cursor.update(quarters: beat, playing: true);
   }
 
-  // What the microphone hears: kept for the export, and drawn.
+  /// What the microphone hears: kept for the export, and drawn.
   void heard(List<HeardPitchEntity> pitches) {
     if (store.paused) {
       return;
     }
+
     if (store.running && pitches.isNotEmpty) {
-      store.heard.add((cursor.quarters, pitches));
+      store.heard.add(
+        HeardPitchesRecord(quarters: cursor.quarters, pitches: pitches),
+      );
     }
+
     sounding(pitches);
   }
 
   Future<void> export() async {
     store.failure = null;
+
     final result = await exportRepository.export(
       PlayedSessionEntity(
         title: 'blank sheet',
@@ -181,6 +201,7 @@ class BlankSheetController {
       store.failure = result.failure;
       result.failure.throwError();
     }
+
     store.exported = result.success;
   }
 
@@ -193,26 +214,27 @@ class BlankSheetController {
     }
   }
 
-  // Each pitch sounding, from whatever input, a dot where the cursor is.
   void sounding(List<HeardPitchEntity> pitches) {
     if (!store.running || !store.drawDots || pitches.isEmpty) {
       return;
     }
-    final at = cursor.quarters;
+
+    final quarters = cursor.quarters;
+
     var added = false;
     for (final pitch in pitches) {
-      final midi = 69 + 12 * math.log(pitch.frequency / 440) / math.ln2;
-      final note = midi.round();
-      final cents = (midi - note) * 100;
-      final points = store.dots.putIfAbsent(note, () => []);
-      if (points.lastOrNull case (final q, final c)
-          when at - q < limits.quartersBetweenDots &&
-              (cents - c).abs() < limits.centsBetweenDots) {
+      final cents = pitch.cents;
+      final points = store.dots.putIfAbsent(pitch.note, () => []);
+      if (points.lastOrNull case final lastPoint?
+          when quarters - lastPoint.quarters < limits.quartersBetweenDots &&
+              (cents - lastPoint.cents).abs() < limits.centsBetweenDots) {
         continue;
       }
-      points.add((at, cents));
+
+      points.add(ScoreTracePointRecord(quarters: quarters, cents: cents));
       added = true;
     }
+
     if (added) {
       store.traces.traces = [
         for (final MapEntry(:key, :value) in store.dots.entries)
@@ -227,86 +249,105 @@ class BlankSheetController {
     }
   }
 
-  void advance(Duration by) {
+  void advance(Duration elapsed) {
     final score = store.score;
     if (!store.running || score == null) {
       return;
     }
-    final at = cursor.quarters + by.inMicroseconds / 1e6 * store.bpm / 60;
+
+    final quarters =
+        cursor.quarters + elapsed.inMicroseconds / 1e6 * store.bpm / 60;
+
     final bar = store.beatsPerBar;
-    var written = _flush(score);
+    var writtenScore = _writeEndedNotes(score);
     if (store.struck.isEmpty &&
         store.ended.isEmpty &&
-        at - store.lastEnd > limits.silentBarsBeforeStopping * bar) {
-      _update(written, score);
+        quarters - store.lastEnd > limits.silentBarsBeforeStopping * bar) {
+      _updateScore(writtenScore, score);
       store.running = false;
       cursor.update(playing: false);
+
       return;
     }
-    if (at >= limits.barsPerPage * bar &&
+
+    if (quarters >= limits.barsPerPage * bar &&
         store.struck.isEmpty &&
         store.ended.isEmpty) {
       _newPage();
       cursor.update(quarters: 0);
+
       return;
     }
-    written = repository.withBars(
-      written,
-      (at / bar).floor() + limits.barsAheadOfCursor,
+
+    writtenScore = repository.withBars(
+      writtenScore,
+      (quarters / bar).floor() + limits.barsAheadOfCursor,
     );
-    _update(written, score);
-    cursor.update(quarters: at);
+
+    _updateScore(writtenScore, score);
+    cursor.update(quarters: quarters);
   }
 
-  // Writes the chords whose notes have all been let go.
-  ScoreEntity _flush(ScoreEntity score) {
+  ScoreEntity _writeEndedNotes(ScoreEntity score) {
     if (store.ended.isEmpty) {
       return score;
     }
+
     if (!store.writeNotes) {
       store.ended.clear();
+
       return score;
     }
+
     final grid = store.grid;
-    double round(double q) => (q / grid).round() * grid;
-    final held = {for (final at in store.struck.values) round(at)};
+    double round(double quarters) => (quarters / grid).round() * grid;
+    final held = {
+      for (final noteStart in store.struck.values) round(noteStart),
+    };
+
     final chords = <double, List<PlayedNoteEntity>>{};
-    for (final played in store.ended) {
-      chords.putIfAbsent(round(played.start), () => []).add(played);
+    for (final playedNote in store.ended) {
+      chords.putIfAbsent(round(playedNote.start), () => []).add(playedNote);
     }
+
     final ready = [
-      for (final at in chords.keys)
-        if (!held.contains(at)) at,
+      for (final chordStart in chords.keys)
+        if (!held.contains(chordStart)) chordStart,
     ]..sort();
     if (ready.isEmpty) {
       return score;
     }
-    final later = [
+
+    final laterNotes = [
       for (final MapEntry(:key, :value) in store.struck.entries)
         PlayedNoteEntity(note: key, start: value, end: value),
       ...store.ended,
     ];
-    var written = score;
-    for (final at in ready) {
-      written = repository.write(
-        written,
-        chords[at]!,
+    var writtenScore = score;
+    for (final chordStart in ready) {
+      writtenScore = repository.write(
+        writtenScore,
+        chords[chordStart]!,
         grid: grid,
-        later: [
-          for (final next in later)
-            if (round(next.start) > at) next,
+        laterNotes: [
+          for (final laterNote in laterNotes)
+            if (round(laterNote.start) > chordStart) laterNote,
         ],
       );
-      store.ended.removeWhere((played) => round(played.start) == at);
+      store.ended.removeWhere(
+        (playedNote) => round(playedNote.start) == chordStart,
+      );
     }
-    return written;
+
+    return writtenScore;
   }
 
-  void _update(ScoreEntity written, ScoreEntity was) {
-    if (identical(written, was)) {
+  void _updateScore(ScoreEntity writtenScore, ScoreEntity was) {
+    if (identical(writtenScore, was)) {
       return;
     }
-    store.score = written;
-    scoreView.update(written);
+
+    store.score = writtenScore;
+    scoreView.update(writtenScore);
   }
 }

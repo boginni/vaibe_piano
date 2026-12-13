@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:sheet_music/sheet_music.dart';
 
+import 'note_span_record.dart';
+import 'part_note_record.dart';
+
 class PlayAlongCursorStore extends ChangeNotifier implements ScorePlayhead {
   static const _past = 1e-6;
 
@@ -18,11 +21,12 @@ class PlayAlongCursorStore extends ChangeNotifier implements ScorePlayhead {
 
   bool get moving => _playing && _quarters < _until;
 
-  final Map<(String, int), (double, double)> heard = {};
+  final Map<PartNoteRecord, NoteSpanRecord> heard = {};
 
   @override
   double get seconds {
     final timing = _timing;
+
     return timing == null ? 0 : timing.secondsAt(_quarters) + _past;
   }
 
@@ -40,8 +44,11 @@ class PlayAlongCursorStore extends ChangeNotifier implements ScorePlayhead {
     double? speed,
   }) {
     _timing = timing ?? _timing;
+
     _quarters = quarters ?? _quarters;
+
     _until = until ?? _until;
+
     _playing = playing ?? _playing;
     _speed = speed ?? _speed;
     notifyListeners();

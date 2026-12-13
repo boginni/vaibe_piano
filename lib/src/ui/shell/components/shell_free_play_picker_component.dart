@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/shell/free_play_view_enum.dart';
 
-// Without a song: whether the notes played rise from the instrument or are
-// written on a blank sheet, as notes, dots or both.
 class ShellFreePlayPickerComponent extends StatelessWidget {
   const ShellFreePlayPickerComponent({
     super.key,
@@ -26,6 +24,7 @@ class ShellFreePlayPickerComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

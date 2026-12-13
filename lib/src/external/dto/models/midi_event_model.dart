@@ -50,6 +50,7 @@ abstract final class MidiEventModel {
     if (pitchBend != null) {
       return _pitchBendEvent(int.parse(pitchBend.group(1)!));
     }
+
     return null;
   }
 
@@ -57,6 +58,7 @@ abstract final class MidiEventModel {
     final status = message & 0xF0;
     final data1 = (message >> 8) & 0x7F;
     final data2 = (message >> 16) & 0x7F;
+
     return switch (status) {
       0x80 => _noteEvent(data1, data2, on: false),
       0x90 => _noteEvent(data1, data2, on: true),
@@ -74,7 +76,9 @@ abstract final class MidiEventModel {
     if (number == _sustainController) {
       return SustainPedal(pressed: value >= 64);
     }
+
     final control = _controls[number];
+
     return control == null
         ? ControllerChange(number, value)
         : ControlChange(control, value / 127 * control.max);

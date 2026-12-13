@@ -45,6 +45,7 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
   Future<Result<void>> save(MetronomeSettingsEntity settings) async {
     store.unsaved = settings;
     await Future<void>.delayed(settle);
+
     return identical(store.unsaved, settings)
         ? flush()
         : const Result.success();
@@ -53,12 +54,15 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
   @override
   Future<Result<void>> flush() async {
     final settings = store.unsaved;
+
     store.unsaved = null;
     if (settings == null) {
       return const Result.success();
     }
+
     try {
       await datasource.write(MetronomeSettingsModel.toJson(settings));
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(MetronomeFailure(e, s));
@@ -87,13 +91,15 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     MetronomeSettingsEntity settings, {
     required void Function(int beat, int left) onBeat,
   }) {
-    // The plain beats are counted, whatever the rhythm.
-    store.playing = settings.copyWith(rhythm: MetronomeRhythmEnum.beats);
+    final plainBeats = settings.copyWith(rhythm: MetronomeRhythmEnum.beats);
+    store.playing = plainBeats;
+
     return metronome.countIn(
       settings.tempo,
       beats: settings.countIn,
       onTick: (tick) {
         playTick(store.playing, tick);
+
         onBeat(tick.beat, tick.left!);
       },
     );
@@ -112,9 +118,11 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
   void playTick(MetronomeSettingsEntity settings, MetronomeTick tick) {
     final sound = settings.tickSound;
     final drums = sound == MetronomeTickSoundEnum.drumKit;
+
     if (!settings.rhythm.sounds(tick.part)) {
       return;
     }
+
     final downbeat = settings.accent && tick.isDownbeat;
     final level = downbeat
         ? levels.accent
@@ -122,8 +130,8 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
         ? levels.beat
         : levels.betweenBeats;
 
-    void hit(PercussionEnum voice, [double? at]) =>
-        percussion.hit(voice, (at ?? level) * settings.volume);
+    void hit(PercussionEnum voice, [double? loudness]) =>
+        percussion.hit(voice, (loudness ?? level) * settings.volume);
 
     switch (sound) {
       case MetronomeTickSoundEnum.click:
@@ -137,9 +145,11 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
       case MetronomeTickSoundEnum.drumKit:
         hit(.hiHat, tick.isBeat ? 0.55 : levels.betweenBeats);
     }
+
     if (drums && tick.isBeat) {
       final backbeat =
           tick.beat.isOdd || (settings.beatsPerBar == 3 && tick.beat != 0);
+
       backbeat ? hit(.snare, 0.8) : hit(.kick, levels.accent);
     }
   }

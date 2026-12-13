@@ -26,6 +26,7 @@ abstract final class NoteName {
   static String pitchName(int note, List<String> naturals) {
     final pitch = note % 12;
     final sharp = _letters[pitch].endsWith('♯') ? '♯' : '';
+
     return '${naturals[_naturals[pitch]]}$sharp';
   }
 }

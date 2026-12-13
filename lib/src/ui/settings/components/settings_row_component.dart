@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../app/extensions/context_extensions.dart';
 
-// A setting's name and what it does, with its control at the end.
 class SettingsRowComponent extends StatelessWidget {
   const SettingsRowComponent({
     super.key,
@@ -18,6 +17,7 @@ class SettingsRowComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final explanation = this.explanation;
+
     return Row(
       spacing: 12,
       children: [

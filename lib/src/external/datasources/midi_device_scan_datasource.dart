@@ -4,8 +4,8 @@ import '../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../stores/midi_device_scan_store.dart';
 import 'midi_datasource.dart';
 
-// Says which MIDI devices there are: at once, then each time the system says
-// one came or went, or every scanInterval where it can't.
+/// Says which MIDI devices there are: at once, then each time the system says
+/// one came or went, or every scanInterval where it can't.
 class MidiDeviceScanDatasource {
   const MidiDeviceScanDatasource(
     this.midi, {
@@ -18,7 +18,7 @@ class MidiDeviceScanDatasource {
   final MidiDeviceScanStore store;
   final Duration scanInterval;
 
-  // A device plugged in announces itself several times over a moment.
+  /// A device plugged in announces itself several times over a moment.
   final Duration settleTime;
 
   void start({
@@ -29,19 +29,23 @@ class MidiDeviceScanDatasource {
     store
       ..onDevices = onDevices
       ..onError = onError;
-    unawaited(_scan());
+
+    unawaited(_scanDevices());
+
     final changes = midi.deviceChanges();
     if (changes == null) {
-      _poll();
+      _startPolling();
+
       return;
     }
+
     store.changes = changes.listen(
       (_) {
         store.waitToSettle?.cancel();
-        store.waitToSettle = Timer(settleTime, _scan);
+        store.waitToSettle = Timer(settleTime, _scanDevices);
       },
-      onError: (Object _) => _poll(),
-      onDone: _poll,
+      onError: (Object _) => _startPolling(),
+      onDone: _startPolling,
       cancelOnError: true,
     );
   }
@@ -58,28 +62,33 @@ class MidiDeviceScanDatasource {
       ..onError = null;
   }
 
-  void _poll() {
+  void _startPolling() {
     store.changes = null;
     if (store.onDevices == null) {
       return;
     }
-    store.polling ??= Timer.periodic(scanInterval, (_) => _scan());
+
+    store.polling ??= Timer.periodic(scanInterval, (_) => _scanDevices());
   }
 
-  // An error is told once, not at every scan that meets it again.
-  Future<void> _scan() async {
+  /// An error is told once, not at every scan that meets it again.
+  Future<void> _scanDevices() async {
     final List<MidiDeviceEntity> devices;
     try {
       devices = await midi.listDevices();
     } catch (e, s) {
       final isNewError = !store.didLastScanFail;
+
       store.didLastScanFail = true;
+
       store.onDevices?.call(const []);
       if (isNewError) {
         store.onError?.call(e, s);
       }
+
       return;
     }
+
     store.didLastScanFail = false;
     store.onDevices?.call(devices);
   }

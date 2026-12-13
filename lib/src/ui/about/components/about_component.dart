@@ -17,6 +17,7 @@ class AboutComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 16,
@@ -31,19 +32,21 @@ class AboutComponent extends StatelessWidget {
                 Text(l10n.vaibe_piano, style: context.textTheme.titleLarge),
                 ListenableBuilder(
                   listenable: store,
-                  builder: (context, child) => Text(
-                    switch (store.info) {
-                      final info? => l10n.version_x(
-                        info.build.isEmpty
-                            ? info.version
-                            : '${info.version} (${info.build})',
+                  builder: (context, child) {
+                    return Text(
+                      switch (store.info) {
+                        final info? => l10n.version_x(
+                          info.build.isEmpty
+                              ? info.version
+                              : '${info.version} (${info.build})',
+                        ),
+                        null => '',
+                      },
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
-                      null => '',
-                    },
-                    style: context.textTheme.bodySmall?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ],
             ),

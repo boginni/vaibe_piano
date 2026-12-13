@@ -4,6 +4,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_slot_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_controller.dart';
@@ -12,12 +13,12 @@ import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_sto
 import '../../../fakes/fake_repositories.dart';
 
 void main() {
-  const startOver = (action: MidiShortcutEnum.startOver, sound: null);
-  const pause = (action: MidiShortcutEnum.pause, sound: null);
+  const startOver = ActionSlotEntity(MidiShortcutEnum.startOver);
+  const pause = ActionSlotEntity(MidiShortcutEnum.pause);
   late FakeMidiShortcutRepository repository;
   late MidiShortcutsStore store;
   late MidiShortcutsController controller;
-  late List<MidiShortcutSlot> fired;
+  late List<MidiShortcutSlotEntity> fired;
 
   setUp(() {
     repository = FakeMidiShortcutRepository();
@@ -91,7 +92,7 @@ void main() {
     'then only that button picks the sound, not its bank nor another',
     () async {
       await controller.addSound(sound: SoundEntity.synthPiano);
-      expect(store.state.learning, (action: null, sound: 0));
+      expect(store.state.learning, const SoundSlotEntity(0));
       expect(handle(const ControllerChange(0, 1)), isFalse);
       expect(handle(const ControllerChange(32, 3)), isFalse);
       expect(handle(const ProgramChange(19)), isTrue);
@@ -103,7 +104,7 @@ void main() {
       expect(handle(const ProgramChange(19)), isTrue);
       handle(const ControllerChange(32, 0));
       expect(handle(const ProgramChange(19)), isFalse);
-      expect(fired, [(action: null, sound: 0)]);
+      expect(fired, [const SoundSlotEntity(0)]);
     },
   );
 
@@ -126,11 +127,11 @@ void main() {
 
       expect(handle(const ProgramChange(30)), isTrue);
       expect(handle(const ProgramChange(16)), isTrue);
-      expect(fired, [(action: null, sound: 1)]);
+      expect(fired, [const SoundSlotEntity(1)]);
 
       await Future<void>.delayed(const Duration(milliseconds: 200));
       expect(handle(const ProgramChange(16)), isTrue);
-      expect(fired.last, (action: null, sound: 0));
+      expect(fired.last, const SoundSlotEntity(0));
     },
   );
 

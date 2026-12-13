@@ -10,6 +10,7 @@ class NoteTrailStore extends ChangeNotifier {
 
   bool still(double window) {
     final now = this.now;
+
     return notes.every((n) => n.end != null && now - n.end! > window);
   }
 

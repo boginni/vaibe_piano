@@ -1,4 +1,4 @@
-// The names things are saved under. Changing one loses what players saved.
+/// The names things are saved under. Changing one loses what players saved.
 enum PreferenceKeyEnum {
   audioOutput('audio_output'),
   fingerings('fingerings'),

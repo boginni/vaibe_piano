@@ -7,7 +7,7 @@ class WrittenSongEntity {
     required this.updatedAt,
   });
 
-  // Stays the same while the song is edited.
+  /// Stays the same while the song is edited.
   final String id;
 
   final SongEntity song;

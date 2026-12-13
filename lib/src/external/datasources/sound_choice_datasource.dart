@@ -10,10 +10,13 @@ class SoundChoiceDatasource {
   final SharedPreferencesAsync preferences;
 
   Future<Map<String, dynamic>?> read() async {
-    final saved = await preferences.getString(
+    final savedJson = await preferences.getString(
       PreferenceKeyEnum.soundChoice.key,
     );
-    return saved == null ? null : jsonDecode(saved) as Map<String, dynamic>;
+
+    return savedJson == null
+        ? null
+        : jsonDecode(savedJson) as Map<String, dynamic>;
   }
 
   Future<void> write(Map<String, dynamic> choice) => preferences.setString(

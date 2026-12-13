@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 
 import 'sheet_note_widget.dart';
 
-// The buttons over a sheet that is written on as one plays: pause, export
-// what was played, open the exports' folder, clear. Always the same four in
-// the same place, disabled when they can't act; a line under them says what
-// happened, without moving them.
+/// The buttons over a sheet that is written on as one plays: pause, export
+/// what was played, open the exports' folder, clear. Always the same four in
+/// the same place, disabled when they can't act; a line under them says what
+/// happened, without moving them.
 class SheetControlsWidget extends StatelessWidget {
   const SheetControlsWidget({
     super.key,
@@ -23,7 +23,7 @@ class SheetControlsWidget extends StatelessWidget {
 
   final bool paused;
 
-  // Whether anything was played to export or clear.
+  /// Whether anything was played to export or clear.
   final bool played;
   final VoidCallback onPause;
   final VoidCallback onExport;
@@ -37,6 +37,7 @@ class SheetControlsWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final note = this.note;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,

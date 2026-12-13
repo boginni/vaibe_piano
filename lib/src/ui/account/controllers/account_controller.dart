@@ -9,25 +9,30 @@ class AccountController {
 
   Future<void> init() async {
     store.state = AccountStoreState.loading();
-    final started = await repository.start();
-    if (started.isFailure) {
-      store.state = AccountStoreState.failure(started.failure);
-      started.failure.throwError();
+
+    final startResult = await repository.start();
+    if (startResult.isFailure) {
+      store.state = AccountStoreState.failure(startResult.failure);
+
+      startResult.failure.throwError();
     }
-    store.state = AccountStoreState.ready(started.success);
+
+    store.state = AccountStoreState.success(startResult.success);
     repository.watch(
-      (account) => store.state = AccountStoreState.ready(account),
+      (account) => store.state = AccountStoreState.success(account),
     );
   }
 
   Future<void> signOut() async {
     store.state = AccountStoreState.loading();
-    final signedOut = await repository.signOut();
-    if (signedOut.isFailure) {
-      store.state = AccountStoreState.failure(signedOut.failure);
-      signedOut.failure.throwError();
+
+    final signOutResult = await repository.signOut();
+    if (signOutResult.isFailure) {
+      store.state = AccountStoreState.failure(signOutResult.failure);
+      signOutResult.failure.throwError();
     }
-    store.state = AccountStoreState.ready(signedOut.success);
+
+    store.state = AccountStoreState.success(signOutResult.success);
   }
 
   void close() => repository.stopWatching();

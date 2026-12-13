@@ -16,30 +16,32 @@ class SettingsNavigationComponent extends StatelessWidget {
   final ValueChanged<SettingsTabEnum> onTab;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colorScheme.surfaceContainerLow,
-    child: ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: Text(
-            context.l10n.settings,
-            style: context.textTheme.titleLarge,
+  Widget build(BuildContext context) {
+    return Material(
+      color: context.colorScheme.surfaceContainerLow,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Text(
+              context.l10n.settings,
+              style: context.textTheme.titleLarge,
+            ),
           ),
-        ),
-        for (final tab in SettingsTabEnum.values)
-          ListTile(
-            dense: true,
-            shape: const StadiumBorder(),
-            selected: tab == this.tab,
-            selectedColor: context.colorScheme.onSecondaryContainer,
-            selectedTileColor: context.colorScheme.secondaryContainer,
-            leading: Icon(tab.icon, size: 20),
-            title: Text(tab.label(context)),
-            onTap: () => onTab(tab),
-          ),
-      ],
-    ),
-  );
+          for (final tab in SettingsTabEnum.values)
+            ListTile(
+              dense: true,
+              shape: const StadiumBorder(),
+              selected: tab == this.tab,
+              selectedColor: context.colorScheme.onSecondaryContainer,
+              selectedTileColor: context.colorScheme.secondaryContainer,
+              leading: Icon(tab.icon, size: 20),
+              title: Text(tab.label(context)),
+              onTap: () => onTab(tab),
+            ),
+        ],
+      ),
+    );
+  }
 }

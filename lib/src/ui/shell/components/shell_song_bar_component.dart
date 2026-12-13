@@ -53,12 +53,14 @@ class ShellSongBarComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       child: ListenableBuilder(
         listenable: Listenable.merge([songStore, shellStore, metronomeStore]),
         builder: (context, child) {
-          final hasSong = songStore.state is PlayAlongStoreReadyState;
+          final hasSong = songStore.state is PlayAlongStoreSuccessState;
+
           return Row(
             children: [
               IconButton(
@@ -87,7 +89,7 @@ class ShellSongBarComponent extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: switch (songStore.state) {
-                  PlayAlongStoreReadyState(:final song, :final listening) &&
+                  PlayAlongStoreSuccessState(:final song, :final listening) &&
                       final state =>
                     PlayAlongTransportComponent(
                       song: song,
@@ -106,8 +108,11 @@ class ShellSongBarComponent extends StatelessWidget {
                       onClearLoop: onClearLoop,
                       onExport: (export) async {
                         final copied = l10n.copied_paste_it_where_you_like;
+
                         final messenger = ScaffoldMessenger.of(context);
+
                         await onExport(export);
+
                         messenger.showSnackBar(SnackBar(content: Text(copied)));
                       },
                       onStartOver: onStartOver,

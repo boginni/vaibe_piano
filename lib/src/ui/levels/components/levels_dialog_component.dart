@@ -8,6 +8,7 @@ import 'levels_failure_component.dart';
 import 'levels_list_component.dart';
 import 'levels_loading_component.dart';
 
+/// The tiles' ink needs a Material inside the dialog's clip.
 class LevelsDialogComponent extends StatelessWidget {
   const LevelsDialogComponent({
     super.key,
@@ -19,7 +20,7 @@ class LevelsDialogComponent extends StatelessWidget {
 
   final LevelsStore store;
 
-  // The one open, if any.
+  /// The one open, if any.
   final LevelEntity? current;
   final ValueChanged<LevelEntity> onOpen;
   final Widget Function(LevelEntity level) preview;
@@ -27,27 +28,36 @@ class LevelsDialogComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final [one, two, three] = LevelEntity.starScores;
-    final current = this.current;
+
+    final [oneStar, twoStars, threeStars] = LevelEntity.starScores;
+
+    final currentLevel = current;
+
     final hint = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
+
     return AlertDialog(
       title: ValueListenableBuilder(
         valueListenable: store,
-        builder: (context, state, child) => Row(
-          children: [
-            Expanded(child: Text(l10n.piano_levels)),
-            if (state case LevelsStoreReadyState(:final levels, :final stars))
-              Text(
-                l10n.x_of_y_stars(
-                  stars,
-                  levels.length * LevelEntity.starScores.length,
+        builder: (context, state, child) {
+          return Row(
+            children: [
+              Expanded(child: Text(l10n.piano_levels)),
+              if (state case LevelsStoreSuccessState(
+                :final levels,
+                :final stars,
+              ))
+                Text(
+                  l10n.x_of_y_stars(
+                    stars,
+                    levels.length * LevelEntity.starScores.length,
+                  ),
+                  style: context.textTheme.titleSmall,
                 ),
-                style: context.textTheme.titleSmall,
-              ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
       content: SizedBox(
         width: 560,
@@ -57,7 +67,11 @@ class LevelsDialogComponent extends StatelessWidget {
           spacing: 12,
           children: [
             Text(
-              l10n.levels_are_played_live_stars_at_x_y_and_z(one, two, three),
+              l10n.levels_are_played_live_stars_at_x_y_and_z(
+                oneStar,
+                twoStars,
+                threeStars,
+              ),
               style: hint,
             ),
             Text(
@@ -68,30 +82,33 @@ class LevelsDialogComponent extends StatelessWidget {
               l10n.these_levels_are_for_the_piano_other_instruments_will_have_their_own,
               style: hint,
             ),
-            if (current != null)
+            if (currentLevel != null)
               Text(
-                l10n.now_level_x_y(current.number, current.title),
+                l10n.now_level_x_y(currentLevel.number, currentLevel.title),
                 style: context.textTheme.titleSmall?.copyWith(
                   color: context.colorScheme.primary,
                 ),
               ),
             Expanded(
-              // The tiles' ink needs a material inside the dialog's clip.
               child: Material(
                 type: MaterialType.transparency,
                 child: ValueListenableBuilder(
                   valueListenable: store,
-                  builder: (context, state, child) => switch (state) {
-                    LevelsStoreInitialState() => const SizedBox.shrink(),
-                    LevelsStoreLoadingState() => const LevelsLoadingComponent(),
-                    LevelsStoreFailureState(:final failure) =>
-                      LevelsFailureComponent(failure: failure),
-                    LevelsStoreReadyState(:final levels) => LevelsListComponent(
-                      levels: levels,
-                      current: current,
-                      onOpen: onOpen,
-                      preview: preview,
-                    ),
+                  builder: (context, state, child) {
+                    return switch (state) {
+                      LevelsStoreInitialState() => const SizedBox.shrink(),
+                      LevelsStoreLoadingState() =>
+                        const LevelsLoadingComponent(),
+                      LevelsStoreFailureState(:final failure) =>
+                        LevelsFailureComponent(failure: failure),
+                      LevelsStoreSuccessState(:final levels) =>
+                        LevelsListComponent(
+                          levels: levels,
+                          current: currentLevel,
+                          onOpen: onOpen,
+                          preview: preview,
+                        ),
+                    };
                   },
                 ),
               ),

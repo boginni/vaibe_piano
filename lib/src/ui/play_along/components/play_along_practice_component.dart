@@ -34,6 +34,7 @@ class PlayAlongPracticeComponent extends StatelessWidget {
     final accompanies =
         song.instruments.any((i) => !parts.contains(i.part)) ||
         (oneHand && song.hasHands(parts));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,

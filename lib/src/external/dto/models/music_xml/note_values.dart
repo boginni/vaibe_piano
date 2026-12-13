@@ -1,47 +1,57 @@
 import 'dart:math' as math;
 
+import '../note_value_record.dart';
+
 abstract final class NoteValues {
   static const eps = 1e-6;
 
   static const _values = [
-    (6.0, 'whole', 1),
-    (4.0, 'whole', 0),
-    (3.0, 'half', 1),
-    (2.0, 'half', 0),
-    (1.5, 'quarter', 1),
-    (1.0, 'quarter', 0),
-    (0.75, 'eighth', 1),
-    (0.5, 'eighth', 0),
-    (0.375, '16th', 1),
-    (0.25, '16th', 0),
-    (0.1875, '32nd', 1),
-    (0.125, '32nd', 0),
-    (0.0625, '64th', 0),
+    NoteValueRecord(quarters: 6.0, type: 'whole', dots: 1),
+    NoteValueRecord(quarters: 4.0, type: 'whole', dots: 0),
+    NoteValueRecord(quarters: 3.0, type: 'half', dots: 1),
+    NoteValueRecord(quarters: 2.0, type: 'half', dots: 0),
+    NoteValueRecord(quarters: 1.5, type: 'quarter', dots: 1),
+    NoteValueRecord(quarters: 1.0, type: 'quarter', dots: 0),
+    NoteValueRecord(quarters: 0.75, type: 'eighth', dots: 1),
+    NoteValueRecord(quarters: 0.5, type: 'eighth', dots: 0),
+    NoteValueRecord(quarters: 0.375, type: '16th', dots: 1),
+    NoteValueRecord(quarters: 0.25, type: '16th', dots: 0),
+    NoteValueRecord(quarters: 0.1875, type: '32nd', dots: 1),
+    NoteValueRecord(quarters: 0.125, type: '32nd', dots: 0),
+    NoteValueRecord(quarters: 0.0625, type: '64th', dots: 0),
   ];
 
-  static List<(double, String, int)> split(double length) {
-    final pieces = <(double, String, int)>[];
-    var left = length;
-    while (left > eps) {
-      final value = _values.where((v) => v.$1 <= left + eps).firstOrNull;
+  static List<NoteValueRecord> split(double length) {
+    final pieces = <NoteValueRecord>[];
+
+    var remainingLength = length;
+    while (remainingLength > eps) {
+      final value = _values
+          .where((v) => v.quarters <= remainingLength + eps)
+          .firstOrNull;
       if (value == null) {
         break;
       }
+
       pieces.add(value);
-      left -= value.$1;
+      remainingLength -= value.quarters;
     }
-    if (left > eps || pieces.isEmpty) {
-      return [(length, plainAtLeast(length), 0)];
+
+    if (remainingLength > eps || pieces.isEmpty) {
+      return [
+        NoteValueRecord(quarters: length, type: plainAtLeast(length), dots: 0),
+      ];
     }
+
     return pieces;
   }
 
   static String plainAtLeast(double length) => _values
       .lastWhere(
-        (v) => v.$3 == 0 && v.$1 >= length - eps,
+        (v) => v.dots == 0 && v.quarters >= length - eps,
         orElse: () => _values[1],
       )
-      .$2;
+      .type;
 
   static double round(double quarters) =>
       (quarters / eps).roundToDouble() * eps;

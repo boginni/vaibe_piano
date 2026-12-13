@@ -21,7 +21,7 @@ class MetronomeComponent extends StatelessWidget {
     required this.onOpenSettings,
   });
 
-  // As heard: the song's tempo while following it.
+  /// As heard: the song's tempo while following it.
   final MetronomeSettingsEntity settings;
   final bool on;
   final bool following;
@@ -39,7 +39,9 @@ class MetronomeComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     final colorScheme = context.colorScheme;
+
     const min = MetronomeSettingsEntity.minBpm;
     const max = MetronomeSettingsEntity.maxBpm;
 

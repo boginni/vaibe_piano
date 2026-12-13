@@ -9,9 +9,9 @@ import 'routes/password_recovery_route.dart';
 import 'routes/sign_in_route.dart';
 import 'routes/sign_up_route.dart';
 
-// The auth pages open over the shell, never in its place: the shell holds
-// the sound, the song and the devices, and going back to it must not build
-// them again.
+/// The auth pages open over the shell, never in its place: the shell holds
+/// the sound, the song and the devices, and going back to it must not build
+/// them again.
 class AppAuthNavigator implements AuthNavigator {
   const AppAuthNavigator();
 

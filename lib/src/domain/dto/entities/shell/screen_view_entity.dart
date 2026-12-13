@@ -24,8 +24,6 @@ final class ScreenViewEntity {
   final SheetWidthEnum sheetWidth;
   final bool practicePanelOpen;
 
-  // Without a song: the notes rising, or written on a blank sheet, as notes,
-  // dots or both.
   final FreePlayViewEnum freePlayView;
   final bool blankSheetNotes;
   final bool blankSheetDots;

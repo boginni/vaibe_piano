@@ -35,40 +35,47 @@ class InstrumentViewComponent extends StatelessWidget {
   final List<String> noteNames;
 
   @override
-  Widget build(BuildContext context) => switch (view) {
-    InstrumentViewEnum.piano => LayoutBuilder(
-      builder: (context, constraints) => SizedBox(
-        height: (constraints.maxWidth / 52 * 6).clamp(120.0, 280.0),
-        child: PianoKeyboardWidget(
-          store: pianoStore,
+  Widget build(BuildContext context) {
+    return switch (view) {
+      InstrumentViewEnum.piano => LayoutBuilder(
+        builder: (context, constraints) {
+          return SizedBox(
+            height: (constraints.maxWidth / 52 * 6).clamp(120.0, 280.0),
+            child: PianoKeyboardWidget(
+              store: pianoStore,
+              pressedNotes: notes,
+              expectedNotes: expectedNotes,
+              wrongNotes: wrongNotes,
+              fingers: fingers,
+              noteColors: noteColors,
+              onKeyDown: onNoteDown,
+              onKeyUp: onNoteUp,
+              noteNames: noteNames,
+            ),
+          );
+        },
+      ),
+      InstrumentViewEnum.violin ||
+      InstrumentViewEnum.viola => ListenableBuilder(
+        listenable: violinStore,
+        builder: (context, child) {
+          return SizedBox(
+            width: violinStore.width * view.strings!.sizeToViolin,
+            child: child,
+          );
+        },
+        child: ViolinFingerboardWidget(
+          store: violinStore,
+          strings: view.strings!,
           pressedNotes: notes,
           expectedNotes: expectedNotes,
           wrongNotes: wrongNotes,
-          fingers: fingers,
           noteColors: noteColors,
-          onKeyDown: onNoteDown,
-          onKeyUp: onNoteUp,
+          onNoteDown: onNoteDown,
+          onNoteUp: onNoteUp,
           noteNames: noteNames,
         ),
       ),
-    ),
-    InstrumentViewEnum.violin || InstrumentViewEnum.viola => ListenableBuilder(
-      listenable: violinStore,
-      builder: (context, child) => SizedBox(
-        width: violinStore.width * view.strings!.sizeToViolin,
-        child: child,
-      ),
-      child: ViolinFingerboardWidget(
-        store: violinStore,
-        strings: view.strings!,
-        pressedNotes: notes,
-        expectedNotes: expectedNotes,
-        wrongNotes: wrongNotes,
-        noteColors: noteColors,
-        onNoteDown: onNoteDown,
-        onNoteUp: onNoteUp,
-        noteNames: noteNames,
-      ),
-    ),
-  };
+    };
+  }
 }

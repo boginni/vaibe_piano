@@ -33,7 +33,7 @@ void main() {
   ScoreAttemptEntity attempt(int minute) => ScoreAttemptEntity(
     playedAt: DateTime(2026, 12, 12, 10, minute),
     score: 80 + minute,
-    inTime: 10,
+    playedNotes: 10,
     missed: 2,
     wrong: 1,
     speed: 0.75,

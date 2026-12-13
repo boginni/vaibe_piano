@@ -27,7 +27,9 @@ void main() {
       'then it names the note, its frequency and how sharp', (tester) async {
     await pump(
       tester,
-      const HeardPitchEntity(frequency: 445, note: 69, cents: 19.6),
+      const HeardPitchEntity(
+        frequency: 445,
+      ),
     );
 
     expect(find.text('A4'), findsOneWidget);
@@ -73,14 +75,16 @@ void main() {
 
       final silent = await sizeWith(const []);
       final three = await sizeWith(const [
-        HeardPitchEntity(frequency: 246.9, note: 59, cents: -1),
+        HeardPitchEntity(
+          frequency: 246.9,
+        ),
         HeardPitchEntity(
           frequency: 494.5,
-          note: 71,
-          cents: 2.2,
           strength: 0.4,
         ),
-        HeardPitchEntity(frequency: 261.6, note: 60, cents: 0),
+        HeardPitchEntity(
+          frequency: 261.6,
+        ),
       ]);
 
       expect(three, silent);

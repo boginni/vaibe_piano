@@ -27,22 +27,30 @@ class ShellStatusComponent extends StatelessWidget {
         children: [
           ValueListenableBuilder(
             valueListenable: soundStore,
-            builder: (context, state, child) => switch (state) {
-              SoundStoreInitialState() ||
-              SoundStoreReadyState(failure: null) => const SizedBox.shrink(),
-              SoundStoreLoadingState() => const SoundLoadingComponent(),
-              SoundStoreFailureState(:final failure) ||
-              SoundStoreReadyState(:final failure?) => SoundFailureComponent(
-                failure: failure,
-              ),
+            builder: (context, state, child) {
+              return switch (state) {
+                SoundStoreInitialState() ||
+                SoundStoreSuccessState(
+                  failure: null,
+                ) => const SizedBox.shrink(),
+                SoundStoreLoadingState() => const SoundLoadingComponent(),
+                SoundStoreFailureState(:final failure) ||
+                SoundStoreSuccessState(
+                  :final failure?,
+                ) => SoundFailureComponent(
+                  failure: failure,
+                ),
+              };
             },
           ),
           ValueListenableBuilder(
             valueListenable: heldNotesStore,
-            builder: (context, held, child) => HeldNotesComponent(
-              noteNames: noteNames,
-              notes: held.notes,
-            ),
+            builder: (context, held, child) {
+              return HeldNotesComponent(
+                noteNames: noteNames,
+                notes: held.notes,
+              );
+            },
           ),
         ],
       ),

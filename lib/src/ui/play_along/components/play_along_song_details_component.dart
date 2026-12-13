@@ -14,6 +14,7 @@ class PlayAlongSongDetailsComponent extends StatelessWidget {
     final l10n = context.l10n;
     final score = song.score;
     final minutes = (score.bars * song.timing.barSeconds / 60).ceil();
+
     return Text(
       [
         l10n.x_bars(score.bars),

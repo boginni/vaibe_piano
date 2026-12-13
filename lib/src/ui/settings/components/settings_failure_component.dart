@@ -10,10 +10,12 @@ class SettingsFailureComponent extends StatelessWidget {
   final Failure failure;
 
   @override
-  Widget build(BuildContext context) => Text(
-    failure.message(context),
-    style: context.textTheme.bodyMedium?.copyWith(
-      color: context.colorScheme.error,
-    ),
-  );
+  Widget build(BuildContext context) {
+    return Text(
+      failure.message(context),
+      style: context.textTheme.bodyMedium?.copyWith(
+        color: context.colorScheme.error,
+      ),
+    );
+  }
 }

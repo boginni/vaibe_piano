@@ -13,6 +13,7 @@ class AccountStore extends ChangeNotifier
     if (identical(value, _state)) {
       return;
     }
+
     _state = value;
     notifyListeners();
   }
@@ -30,8 +31,8 @@ sealed class AccountStoreState {
 
   factory AccountStoreState.failure(Failure failure) = AccountStoreFailureState;
 
-  factory AccountStoreState.ready(AccountEntity account) =
-      AccountStoreReadyState;
+  factory AccountStoreState.success(AccountEntity account) =
+      AccountStoreSuccessState;
 }
 
 final class AccountStoreInitialState extends AccountStoreState {
@@ -48,8 +49,8 @@ final class AccountStoreFailureState extends AccountStoreState {
   final Failure failure;
 }
 
-final class AccountStoreReadyState extends AccountStoreState {
-  const AccountStoreReadyState(this.account);
+final class AccountStoreSuccessState extends AccountStoreState {
+  const AccountStoreSuccessState(this.account);
 
   final AccountEntity account;
 }

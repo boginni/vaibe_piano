@@ -37,11 +37,12 @@ class SongRepositoryImpl implements SongRepository {
           .where(files.folderExists)
           .firstOrNull;
     } catch (_) {}
+
     try {
       return Result.success(
         await files.pick(
           label: label,
-          extensions: [for (final f in formats) ...f.extensions],
+          extensions: [for (final format in formats) ...format.extensions],
           initialDirectory: lastFolder,
         ),
       );
@@ -58,6 +59,7 @@ class SongRepositoryImpl implements SongRepository {
       if (!files.exists(path)) {
         await forget(path);
       }
+
       song = SongFormat.ofFile(
         name,
         formats,
@@ -65,29 +67,34 @@ class SongRepositoryImpl implements SongRepository {
     } catch (e, s) {
       return Result.failure(SongLoadFailure(path, e, s));
     }
+
     try {
       await recentSongs.writeOpen(true);
-      final opened = RecentSongEntity(
+
+      final openedSong = RecentSongEntity(
         path: path,
         title: song.title,
         openedAt: DateTime.now(),
       );
-      final others = RecentSongModel.listFromJson(await recentSongs.read())
-          .where((other) => other.path != path);
+
+      final otherSongs = RecentSongModel.listFromJson(await recentSongs.read())
+          .where((recentSong) => recentSong.path != path);
       await recentSongs.write(
         RecentSongModel.listToJson(
-          [opened, ...others].take(recentLimit).toList(),
+          [openedSong, ...otherSongs].take(recentLimit).toList(),
         ),
       );
     } catch (e, s) {
       return Result.failure(RecentSongsFailure(e, s));
     }
+
     return Result.success(song);
   }
 
   @override
   Future<Result<SongEntity>> loadLevel(LevelEntity level) async {
     final SongEntity song;
+
     try {
       final format = SongFormat.ofFile(level.file, formats);
       song = format.read(
@@ -97,10 +104,12 @@ class SongRepositoryImpl implements SongRepository {
     } catch (e, s) {
       return Result.failure(SongLoadFailure(level.title, e, s));
     }
-    final left = await closed();
-    if (left.isFailure) {
-      return Result.failure(left.failure);
+
+    final closeResult = await closed();
+    if (closeResult.isFailure) {
+      return Result.failure(closeResult.failure);
     }
+
     return Result.success(
       SongEntity(
         title: level.title,
@@ -125,9 +134,9 @@ class SongRepositoryImpl implements SongRepository {
   @override
   Future<Result<void>> forget(String path) async {
     try {
-      final others = RecentSongModel.listFromJson(await recentSongs.read())
+      final otherSongs = RecentSongModel.listFromJson(await recentSongs.read())
           .where((song) => song.path != path);
-      await recentSongs.write(RecentSongModel.listToJson(others.toList()));
+      await recentSongs.write(RecentSongModel.listToJson(otherSongs.toList()));
       return const Result.success();
     } catch (e, s) {
       return Result.failure(RecentSongsFailure(e, s));

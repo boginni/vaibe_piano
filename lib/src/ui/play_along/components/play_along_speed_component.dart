@@ -19,6 +19,7 @@ class PlayAlongSpeedComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Row(
       children: [
         Expanded(child: Text(l10n.speed)),

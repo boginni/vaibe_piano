@@ -39,6 +39,7 @@ class InstrumentColors extends ThemeExtension<InstrumentColors> {
     if (other == null) {
       return this;
     }
+
     return InstrumentColors([
       for (var i = 0; i < colors.length; i++)
         Color.lerp(colors[i], other.of(i), t)!,

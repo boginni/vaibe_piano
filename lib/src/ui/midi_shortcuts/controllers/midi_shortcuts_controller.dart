@@ -3,11 +3,13 @@ import 'dart:async';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/midi_shortcuts/midi_reserved_controller_enum.dart';
 import '../../../domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_slot_entity.dart';
 import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
 import '../../../domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/repositories/midi_shortcut_repository.dart';
 import 'midi_shortcuts_store.dart';
+import 'trigger_press_record.dart';
 
 class MidiShortcutsController {
   const MidiShortcutsController(
@@ -19,7 +21,7 @@ class MidiShortcutsController {
   final MidiShortcutRepository repository;
   final MidiShortcutsStore store;
 
-  // How long after a sound button's program the others are its echoes.
+  /// How long after a sound button's program the others are its echoes.
   final Duration echoTime;
 
   Future<void> init() async {
@@ -27,29 +29,31 @@ class MidiShortcutsController {
     if (result.isFailure) {
       result.failure.throwError();
     }
+
     store.state = MidiShortcutsStoreState(shortcuts: result.success);
   }
 
-  // Asked again, it stops waiting.
-  void learn(MidiShortcutSlot slot) => store.state = MidiShortcutsStoreState(
-    shortcuts: store.state.shortcuts,
-    learning: store.state.learning == slot ? null : slot,
-  );
+  /// Asked again, it stops waiting.
+  void learn(MidiShortcutSlotEntity slot) =>
+      store.state = MidiShortcutsStoreState(
+        shortcuts: store.state.shortcuts,
+        learning: store.state.learning == slot ? null : slot,
+      );
 
   void stopLearning() {
-    if (store.state.learning case final learning?) {
-      learn(learning);
+    if (store.state.learning case final learningSlot?) {
+      learn(learningSlot);
     }
   }
 
-  Future<void> clear(MidiShortcutSlot slot) =>
-      _change(store.state.shortcuts.setting(slot, null));
+  Future<void> clear(MidiShortcutSlotEntity slot) =>
+      _changeShortcuts(store.state.shortcuts.setting(slot, null));
 
-  // With the sound heard now, waiting for its key.
+  /// With the sound heard now, waiting for its key.
   Future<void> addSound({SoundEntity? sound, String? preset}) async {
     final shortcuts = store.state.shortcuts;
     final id = shortcuts.sounds.fold(0, (id, s) => s.id >= id ? s.id + 1 : id);
-    await _change(
+    await _changeShortcuts(
       shortcuts.adding(
         SoundShortcutEntity(
           id: id,
@@ -58,55 +62,74 @@ class MidiShortcutsController {
           preset: preset,
         ),
       ),
-      learning: (action: null, sound: id),
+      learningSlot: SoundSlotEntity(id),
     );
   }
 
   Future<void> changeSound(SoundShortcutEntity sound) =>
-      _change(store.state.shortcuts.replacing(sound));
+      _changeShortcuts(store.state.shortcuts.replacing(sound));
 
   Future<void> removeSound(int id) =>
-      _change(store.state.shortcuts.without(id));
+      _changeShortcuts(store.state.shortcuts.without(id));
 
-  // Whether the event is a hot key's, and so is not to be played.
-  bool handle(MidiEvent event, void Function(MidiShortcutSlot) onShortcut) {
-    final (trigger, pressed) = switch (event) {
-      NoteOn(:final note) => (MidiTriggerEntity.note(note), true),
-      NoteOff(:final note) => (MidiTriggerEntity.note(note), false),
-      ControllerChange(:final number, :final value) => _controller(
+  /// Whether the event is a hot key's, and so is not to be played.
+  bool handle(
+    MidiEvent event,
+    void Function(MidiShortcutSlotEntity) onShortcut,
+  ) {
+    final press = switch (event) {
+      NoteOn(:final note) => TriggerPressRecord(
+        trigger: MidiTriggerEntity.note(note),
+        isPressed: true,
+      ),
+      NoteOff(:final note) => TriggerPressRecord(
+        trigger: MidiTriggerEntity.note(note),
+        isPressed: false,
+      ),
+      ControllerChange(:final number, :final value) => _controllerPress(
         number,
         value,
       ),
-      ProgramChange(:final program) => (
-        MidiTriggerEntity.program(program, bank: _bankPicked),
-        true,
+      ProgramChange(:final program) => TriggerPressRecord(
+        trigger: MidiTriggerEntity.program(program, bank: _bankPicked),
+        isPressed: true,
       ),
-      SustainPedal() || ControlChange() || PitchBend() => (null, false),
+      SustainPedal() || ControlChange() || PitchBend() => null,
     };
-    if (trigger == null) {
+
+    if (press == null) {
       return false;
     }
+
+    final trigger = press.trigger;
+
     final state = store.state;
-    if (state.learning case final learning? when pressed) {
+    if (state.learning case final learningSlot? when press.isPressed) {
       if (event is ProgramChange) {
-        _programmed(trigger);
+        _rememberProgram(trigger);
       }
-      unawaited(_change(state.shortcuts.setting(learning, trigger)));
+
+      unawaited(
+        _changeShortcuts(state.shortcuts.setting(learningSlot, trigger)),
+      );
       return true;
     }
+
     final slot = state.byTrigger[trigger];
-    if (slot != null && pressed) {
+    if (slot != null && press.isPressed) {
       if (event is ProgramChange && _isEcho(trigger)) {
         return true;
       }
+
       onShortcut(slot);
     }
+
     return slot != null;
   }
 
-  // A piano may send a program for each of its parts when one sound button is
-  // pressed. The first is the button's, the one learnt; another hot key's
-  // right after it would take its sound away while it loads.
+  /// A piano may send a program for each of its parts when one sound button is
+  /// pressed. The first is the button's, the one learnt; another hot key's
+  /// right after it would take its sound away while it loads.
   bool _isEcho(MidiTriggerEntity trigger) {
     final since = store.sinceProgram;
     if (since.isRunning &&
@@ -114,40 +137,49 @@ class MidiShortcutsController {
         trigger != store.program) {
       return true;
     }
-    _programmed(trigger);
+
+    _rememberProgram(trigger);
+
     return false;
   }
 
-  void _programmed(MidiTriggerEntity trigger) {
+  void _rememberProgram(MidiTriggerEntity trigger) {
     store
       ..program = trigger
       ..sinceProgram.reset()
       ..sinceProgram.start();
   }
 
-  // Some buttons send 127 then 0, others the same value at each press.
-  (MidiTriggerEntity?, bool) _controller(int number, int value) {
-    final before = store.controllers[number];
+  /// Some buttons send 127 then 0, others the same value at each press.
+  TriggerPressRecord? _controllerPress(int number, int value) {
+    final previousValue = store.controllers[number];
+
     store.controllers[number] = value;
     if (MidiReservedControllerEnum.isReserved(number)) {
-      return (null, false);
+      return null;
     }
+
     final pressed =
-        value >= 64 && (before == null || before < 64 || before == value);
-    return (MidiTriggerEntity.controller(number), pressed);
+        value >= 64 &&
+        (previousValue == null || previousValue < 64 || previousValue == value);
+
+    return TriggerPressRecord(
+      trigger: MidiTriggerEntity.controller(number),
+      isPressed: pressed,
+    );
   }
 
   int get _bankPicked =>
       (store.controllers[MidiReservedControllerEnum.bank.number] ?? 0) << 7 |
       (store.controllers[MidiReservedControllerEnum.bankFine.number] ?? 0);
 
-  Future<void> _change(
+  Future<void> _changeShortcuts(
     MidiShortcutsEntity shortcuts, {
-    MidiShortcutSlot? learning,
+    MidiShortcutSlotEntity? learningSlot,
   }) async {
     store.state = MidiShortcutsStoreState(
       shortcuts: shortcuts,
-      learning: learning,
+      learning: learningSlot,
     );
     final result = await repository.save(shortcuts);
     if (result.isFailure) {

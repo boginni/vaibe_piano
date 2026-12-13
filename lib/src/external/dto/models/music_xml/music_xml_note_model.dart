@@ -33,10 +33,11 @@ class MusicXmlNoteModel {
 
   int get diatonic => octave * 7 + step;
 
-  MusicXmlNoteModel clipped(double from, double to) {
-    final start = onset < from ? from : onset;
-    final stop = end > to ? to : end;
+  MusicXmlNoteModel clipped(double clipStart, double clipEnd) {
+    final start = onset < clipStart ? clipStart : onset;
+    final stop = end > clipEnd ? clipEnd : end;
     final cut = start != onset || stop != end;
+
     return MusicXmlNoteModel(
       staff: staff,
       onset: start,
@@ -46,16 +47,16 @@ class MusicXmlNoteModel {
       alter: alter,
       type: cut ? null : type,
       dots: cut ? 0 : dots,
-      tieStart: tieStart || end > to,
-      tieStop: tieStop || onset < from,
+      tieStart: tieStart || end > clipEnd,
+      tieStop: tieStop || onset < clipStart,
       cross: cross,
     );
   }
 
-  MusicXmlNoteModel shifted({double by = 0, int octaves = 0}) =>
+  MusicXmlNoteModel shifted({double quarters = 0, int octaves = 0}) =>
       MusicXmlNoteModel(
         staff: staff,
-        onset: onset + by,
+        onset: onset + quarters,
         duration: duration,
         step: step,
         octave: octave + octaves,

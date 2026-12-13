@@ -7,7 +7,7 @@ class ScoringStore extends ChangeNotifier {
   List<ScoreAttemptEntity> _attempts = const [];
   Failure? _failure;
 
-  // The attempts saved of the song open, latest first.
+  /// The attempts saved of the song open, latest first.
   List<ScoreAttemptEntity> get attempts => _attempts;
 
   set attempts(List<ScoreAttemptEntity> value) {

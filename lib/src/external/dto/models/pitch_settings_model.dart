@@ -15,21 +15,26 @@ class PitchSettingsModel extends PitchSettingsEntity {
   });
 
   factory PitchSettingsModel.fromJson(Map<String, dynamic> json) {
-    const d = PitchSettingsEntity();
+    const defaults = PitchSettingsEntity();
+
     return PitchSettingsModel(
       method:
           PitchDetectionMethodEnum.values.asNameMap()[json['method']] ??
-          d.method,
-      minClarity: (json['minClarity'] as num?)?.toDouble() ?? d.minClarity,
+          defaults.method,
+      minClarity:
+          (json['minClarity'] as num?)?.toDouble() ?? defaults.minClarity,
       gateDecibels:
-          (json['gateDecibels'] as num?)?.toDouble() ?? d.gateDecibels,
-      gateSeconds: (json['gateSeconds'] as num?)?.toDouble() ?? d.gateSeconds,
+          (json['gateDecibels'] as num?)?.toDouble() ?? defaults.gateDecibels,
+      gateSeconds:
+          (json['gateSeconds'] as num?)?.toDouble() ?? defaults.gateSeconds,
       maxJumpCents:
-          (json['maxJumpCents'] as num?)?.toDouble() ?? d.maxJumpCents,
-      jumpWindows: (json['jumpWindows'] as num?)?.toInt() ?? d.jumpWindows,
-      median: (json['median'] as num?)?.toInt() ?? d.median,
-      maxNotes: (json['maxNotes'] as num?)?.toInt() ?? d.maxNotes,
-      minStrength: (json['minStrength'] as num?)?.toDouble() ?? d.minStrength,
+          (json['maxJumpCents'] as num?)?.toDouble() ?? defaults.maxJumpCents,
+      jumpWindows:
+          (json['jumpWindows'] as num?)?.toInt() ?? defaults.jumpWindows,
+      median: (json['median'] as num?)?.toInt() ?? defaults.median,
+      maxNotes: (json['maxNotes'] as num?)?.toInt() ?? defaults.maxNotes,
+      minStrength:
+          (json['minStrength'] as num?)?.toDouble() ?? defaults.minStrength,
     );
   }
 

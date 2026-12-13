@@ -21,6 +21,7 @@ import 'package:vaibe_piano/src/external/datasources/soloud_percussion_datasourc
 import 'package:vaibe_piano/src/external/datasources/sound_font_file_datasource.dart';
 import 'package:vaibe_piano/src/external/datasources/soundfont_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/sound_repository_impl.dart';
+import 'package:vaibe_piano/src/external/dto/models/kept_sound_font_record.dart';
 
 class _Keys implements SoloudKeysDatasource {
   int loads = 0;
@@ -88,8 +89,8 @@ class _SynthPiano implements KeySampler {
 
 class _EmptyFont implements SoundFontDatasource, SoundFontFileDatasource {
   @override
-  Future<({String path, bool made})> keep(String path) async =>
-      (path: path, made: false);
+  Future<KeptSoundFontRecord> keep(String path) async =>
+      KeptSoundFontRecord(path: path, isNewCopy: false);
 
   @override
   Future<List<SynthInstrumentEntity>> open(String path) async => const [];
@@ -146,8 +147,10 @@ class _Font implements SoundFontDatasource, SoundFontFileDatasource {
   }
 
   @override
-  Future<({String path, bool made})> keep(String path) async =>
-      (path: '/app/soundfonts/${path.split('/').last}', made: true);
+  Future<KeptSoundFontRecord> keep(String path) async => KeptSoundFontRecord(
+    path: '/app/soundfonts/${path.split('/').last}',
+    isNewCopy: true,
+  );
 
   @override
   Future<void> discard(String path) async => discarded.add(path);

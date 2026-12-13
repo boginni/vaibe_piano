@@ -60,14 +60,14 @@ comments and prompts:
 - **Accompaniment**: what the app plays *while* you practise: the instruments you
   don't play and, with one hand practised, the other hand
   (`PlayAlongViewStoreState.accompaniment`).
-- **Your parts**: the song's instruments you play (`PlayAlongStoreReadyState.parts`).
+- **Your parts**: the song's instruments you play (`PlayAlongStoreSuccessState.parts`).
 
 ## Commands
 
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-dart analyze                    # the same, plus our own linters (packages/architecture_lints)
+dart analyze                    # the same, plus our own linters (../feature_support_lib)
 flutter test                    # 425 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
@@ -175,23 +175,24 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `PlayAlongStore`).
 - **A state is a screen, not a variant** (the Cubit pattern, without the package).
   Each state is one distinct thing the page shows, paired with its own component:
-  `initial`, `loading`, `empty`, `success`/`ready`, `failure`, plus a domain state
-  only when the page truly looks different. `SoundStore`: `initial` (nothing),
-  `loading` (`SoundLoadingComponent`), `failure` (`SoundFailureComponent`), `ready`
+  `initial`, `loading`, `empty`, `success` or `failure`, and no other
+  (`store_state_names` warns). `SoundStore`: `initial` (nothing),
+  `loading` (`SoundLoadingComponent`), `failure` (`SoundFailureComponent`), `success`
   (the sound menu and controls). Data lives only in the state where it exists
-  (`SoundStoreReadyState.sounds`, `PlayAlongStoreReadyState.song`), so nothing
+  (`SoundStoreSuccessState.sounds`, `PlayAlongStoreSuccessState.song`), so nothing
   is `late` or nullable waiting for a load: "the song is null" can't happen. Never
   split one screen into several states that build the same component with small
   changes (a `running` and a `stopped` metronome, a `listening` song, a
-  sound loading inside the ready sound): that difference is data inside the
-  state (`PlayAlongStoreReadyState.listening`,
-  `SoundStoreReadyState.loadingSound`, a mode enum) or a nested store. Two
+  sound loading inside the sounds shown): that difference is data inside the
+  state (`PlayAlongStoreSuccessState.listening`,
+  `SoundStoreSuccessState.loadingSound`, a mode enum) or a nested store. Two
   states that build the same component are one state.
-- **A store with states always starts in `initial`**
+- **A store with a `StoreState` always starts in `initial`**, one immutable value
+  with `copyWith` too (`HeldNotesStoreState.initial()`)
   (`XStoreState _state = XStoreState.initial();`), the page before the controller
   has acted: an empty form, a blank frame on a page that loads on open
   (`SoundStore`), no song open (`PlayAlongStore`, which closing a song goes back
-  to). Only the controller moves it on (`init()` → `loading` → `ready` / `empty` /
+  to). Only the controller moves it on (`init()` → `loading` → `success` / `empty` /
   `failure`).
 - **Plain fields sit next to the states** (MobX-style observable fields with
   `notifyListeners`, without the package) for what exists whatever the state is: the
@@ -248,6 +249,10 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   never a controller; the page only wires controllers to components. Where a
   section holds a piece that depends on more than its data (a channel's sound
   menu), it takes a widget or a builder for it (`SoundInstrumentCardsComponent.soundMenu`).
+- **Only `build` returns widgets.** When wiring a section to its controllers is too
+  much for the page, or is needed twice, it is a page of its own: a
+  `StatelessWidget` in `pages/` that takes the controller and has no `init`
+  (`SoundChannelControlsPage`, one per settings tab in `ui/shell/pages/settings/`).
 - Keyboard handling maps keys to controller calls; the key-to-note map is data, not
   widget logic.
 - Naming: `XComponent` is a section owned by one page; `XWidget` is a small reusable
@@ -273,7 +278,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   in `shared_preferences` (`AppDependencies._sandboxAuth`).
   `AccountRepository` (`start`: the one signed in, else a new guest;
   `watch`; `signOut`: back to a new guest) over the `AuthAdapter`,
-  `AccountStore` (`initial`, `loading`, `failure`, `ready`) and
+  `AccountStore` (`initial`, `loading`, `failure`, `success`) and
   `AccountController`, started by `ShellController.init` without holding
   it up. It is the settings' Account section, where an inbox and the online
   settings will go: a guest can sign
@@ -305,7 +310,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   there are `SoundStore` and `SoundPresetsStore`, which the splash fills. The
   dialog (`SettingsDialogComponent`) has a list of sections down its left side
   (`SettingsNavigationComponent`, `SettingsTabEnum`) and the one picked beside it, at
-  one size for all; what each shows is put together in `ShellPage`. The computer's
+  one size for all; what each shows is a page of its
+  own (`SettingsInputPage`, in `ui/shell/pages/settings/`), picked by `ShellSettingsPage`. The computer's
   keys play on while it is open. Leaving a section stops what was tried or waited
   for in it (`ShellController.leaveSettingsTab`). The sections:
   **Account**; **General** (theme, language, note naming, effects, and the three
@@ -499,7 +505,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   (`PlayAlongStepEntity.right`/`left`: the top staff of a part is the right hand, the
   others the left; a one-staff part is either hand's). The choice is in
   `PlayAlongViewStore`.
-- Loop: `loopStart`/`loopEnd` in `PlayAlongStoreReadyState` are when its first and last
+- Loop: `loopStart`/`loopEnd` in `PlayAlongStoreSuccessState` are when its first and last
   notes start, set at the note at the cursor. Playing goes back at the next note after
   the last (`until`): the waiting stops there (`PlayAlongRepository.start`'s `until`),
   listening loops too. A tap outside the loop moves the cursor there: from before it,
@@ -508,11 +514,11 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   two notes (`ScoreMarkerEntity`, in the sheet scheme's `onSurface` and `error`).
 - Live practice (`PlayAlongViewStore.mode`, `PracticeModeEnum.live`): the cursor
   waits on the first note, then runs in tempo; a note struck within the
-  precision's `tolerance` (`PrecisionEntity`, 0.1 s unless a level says otherwise)
+  precision's `toleranceSeconds` (`PrecisionEntity`, 0.1 s unless a level says otherwise)
   of its start (in quarter notes at the tempo and speed), or later while it
   lasts, is played; one unplayed once both are over is missed (drawn in the error color in the falling
   notes), any other is wrong (held red on the keyboard), counted in
-  `PlayAlongStoreReadyState.live` (`LiveScoreEntity`, shown in the status bar).
+  `PlayAlongStoreSuccessState.live` (`LiveScoreEntity`, shown in the status bar).
   The rules are `PlayAlongRepository.startLive`, `strike`, `pass` and
   `upcoming` (pure, unit-tested); a loop comes round waiting on its first note
   again, the count starting over. Not kept with the song's place.
@@ -521,9 +527,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   it true.
 - The score (`LiveScoreEntity.score`, 0 to 100, live only): each note struck
   earns full credit within 0.03 s of its start, 80% within the precision's
-  `tolerance` and 40% later, while it lasts (`PrecisionEntity.credit`); the credits over the notes gone by, each wrong note
+  `toleranceSeconds` and 40% later, while it lasts (`PrecisionEntity.credit`); the credits over the notes gone by, each wrong note
   adding half a note to them. How long they are held counts too (below). At the song's end it is shown under the song bar
-  (`ui/scoring`, `ScoringResultComponent`, `PlayAlongStoreReadyState.result`)
+  (`ui/scoring`, `ScoringResultComponent`, `PlayAlongStoreSuccessState.result`)
   and kept when it is the best or the player saves it (`ScoreAttemptRepository`, per song
   path, with `shared_preferences`), which needs a run from the first note to
   the last at full speed (`canSaveResult`). The attempt holds the numbers, not
@@ -752,10 +758,10 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - Typed routes over `go_router` (`custom_go_router` package): `XRouteConfig` and
   `XRoute`, registered in `ui/app/app_routes.dart`. Every screen opens from its URL
   alone; inputs are primitives in path and query params.
-- `get_it`: datasources and repositories are registered in `AppDependencies._init` as
+- `get_it`: datasources and repositories are registered in `AppDependencies._registerAll` as
   `registerFactory<Interface>(() => Impl(i.get(), ...))`. The audio engine and the MIDI
-  reader are process-wide, so register them as lazy singletons and say why in a
-  one-line comment, as music_transcriber does for its server process.
+  reader are process-wide, so register them as lazy singletons and say why in
+  the `///` of `AppDependencies._registerAll`.
 - Only routes use the service locator. Locator-resolved dependencies are positional
   and typed by interface; everything the caller builds (stores, child controllers) is
   `required` named.
@@ -773,7 +779,6 @@ new one:
 | `app_assets` | bundled assets: the levels' songs (`AppAssetsLevels`); no SoundFont, it is chosen at run time |
 | `side_outputs` | a second, third… audio device fed from a SoLoud bus (C, miniaudio, built by `hook/build.dart`) |
 | `metronome` | the clock, count-in and tempo names; no sound, no app |
-| `architecture_lints` | our linters, run by `dart analyze`; not a workspace member, its versions follow the Dart SDK's |
 | `app_design_system` | design-system widgets (not copied yet) |
 
 Shared with the other music apps from `../music_lib` (its own repository and
@@ -795,8 +800,9 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
   music_lib and in every app that depends on it (music_transcriber uses
   `music_synth`, violin_app `pitch_detection`).
 - `error_handler_with_result` (`Result<T>`, the `Failure` hierarchy),
-  `custom_go_router` (typed routes), `feature_file_picker` and
-  `feature_custom_file_picker` come the same way from `../feature_support_lib`;
+  `custom_go_router` (typed routes), `feature_file_picker`,
+  `feature_custom_file_picker` and `architecture_lints` (a path under `plugins:` in
+  `analysis_options.yaml`, not a dependency) come the same way from `../feature_support_lib`;
   change them there.
 - What stays here: the live player (`SoloudKeysDatasource`: voices, sustain,
   effects, latency) and the microphone capture (`record`). `music_synth`'s
@@ -825,8 +831,18 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
 
 - Follow `analysis_options.yaml`: music_transcriber's lints (relative imports, single
   quotes, trailing commas, `prefer_final_locals`, `unawaited_futures`, no `print`).
-- **No `///` doc comments or explanatory comments**, except for something truly
-  non-obvious (an ALSA quirk, a measured latency, a workaround), as `//` comments.
+- **Our linters** (`architecture_lints`, its README lists every rule) are rules, not
+  suggestions. Among them:
+  - No comments, except `// BUG:`, `// TODO:` and `// REFACTOR:` for what is to be
+    discussed with the user, and `///` before a declaration for what no name can
+    say (an ALSA quirk, a measured latency, a workaround).
+  - No records, with no exception: a class with the same fields, its name ending in
+    `Record` (`NoteStartRecord`).
+  - A blank line after every closing `}` that nothing goes on from, and one for every
+    two statements of a longer body, a builder's too. One before the `return` that
+    ends a method or a closure, when anything comes before it.
+  - No arrow `build` methods or builders: `{ return …; }`.
+  - A private method's name has at least two words (`_saveSettings`).
 - Enum types end with `Enum` and live in a file named after them: `SoundFamilyEnum` in
   `sound_family_enum.dart`. Generated code is exempt.
 - Small single-purpose classes; split rather than grow. Prefer `const` constructors and

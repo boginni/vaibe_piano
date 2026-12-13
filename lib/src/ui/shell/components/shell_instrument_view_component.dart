@@ -42,10 +42,12 @@ class ShellInstrumentViewComponent extends StatelessWidget {
     if (parts.isEmpty) {
       return const {};
     }
+
     final colors = context.instrumentColors;
     final index = {
-      for (final (i, instrument) in instruments.indexed) instrument.part: i,
+      for (var i = 0; i < instruments.length; i++) instruments[i].part: i,
     };
+
     return {
       for (final MapEntry(:key, :value) in parts.entries)
         if (index[value] case final i?) key: colors.of(i),
@@ -53,40 +55,43 @@ class ShellInstrumentViewComponent extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([heldNotesStore, songStore, sheetStore]),
-    builder: (context, child) {
-      final song = songStore.state;
-      return InstrumentViewComponent(
-        view: view,
-        pianoStore: pianoStore,
-        violinStore: violinStore,
-        notes: heldNotesStore.state.notes,
-        expectedNotes: switch (song) {
-          PlayAlongStoreReadyState() => song.expectedNotes,
-          _ => const {},
-        },
-        wrongNotes: switch (song) {
-          PlayAlongStoreReadyState() => song.wrongNotes,
-          _ => const {},
-        },
-        fingers: switch (song) {
-          PlayAlongStoreReadyState() when sheetStore.state.fingering =>
-            song.expectedFingers,
-          _ => const {},
-        },
-        noteColors: switch (song) {
-          PlayAlongStoreReadyState(song: final open) => _noteColors(
-            context,
-            open.instruments,
-            heldNotesStore.state.parts,
-          ),
-          _ => const {},
-        },
-        onNoteDown: onNoteDown,
-        onNoteUp: onNoteUp,
-        noteNames: noteNames,
-      );
-    },
-  );
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([heldNotesStore, songStore, sheetStore]),
+      builder: (context, child) {
+        final song = songStore.state;
+
+        return InstrumentViewComponent(
+          view: view,
+          pianoStore: pianoStore,
+          violinStore: violinStore,
+          notes: heldNotesStore.state.notes,
+          expectedNotes: switch (song) {
+            PlayAlongStoreSuccessState() => song.expectedNotes,
+            _ => const {},
+          },
+          wrongNotes: switch (song) {
+            PlayAlongStoreSuccessState() => song.wrongNotes,
+            _ => const {},
+          },
+          fingers: switch (song) {
+            PlayAlongStoreSuccessState() when sheetStore.state.fingering =>
+              song.expectedFingers,
+            _ => const {},
+          },
+          noteColors: switch (song) {
+            PlayAlongStoreSuccessState(song: final openSong) => _noteColors(
+              context,
+              openSong.instruments,
+              heldNotesStore.state.parts,
+            ),
+            _ => const {},
+          },
+          onNoteDown: onNoteDown,
+          onNoteUp: onNoteUp,
+          noteNames: noteNames,
+        );
+      },
+    );
+  }
 }

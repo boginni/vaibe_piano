@@ -9,8 +9,8 @@ import '../stores/loaded_sounds_store.dart';
 import 'soloud_keys_datasource.dart';
 import 'soundfont_datasource.dart';
 
-// A sound is loaded once however many channels play it, and freed when
-// nothing needs it.
+/// A sound is loaded once however many channels play it, and freed when
+/// nothing needs it.
 class LoadedSoundsDatasource {
   const LoadedSoundsDatasource(
     this.keys,
@@ -32,6 +32,7 @@ class LoadedSoundsDatasource {
     if (preset == null && sound != SoundEntity.synthPiano) {
       throw ArgumentError.value(sound.id, 'sound', 'Unknown');
     }
+
     final rendered = preset == null
         ? await synthPiano.keySamples(
             SimpleKeySampler.piano,
@@ -43,6 +44,7 @@ class LoadedSoundsDatasource {
             PianoRange.lowest,
             PianoRange.highest,
           );
+
     return keys.loadSound(
       KeySampleModel.byKey(rendered, lowestKey: PianoRange.lowest),
       letRing: preset?.percussion ?? false,
@@ -56,6 +58,7 @@ class LoadedSoundsDatasource {
     if (store.isInUse(loadKey)) {
       return;
     }
+
     final load = store.loads.remove(loadKey);
     unawaited(load?.then(keys.disposeSound, onError: (_) {}));
   }

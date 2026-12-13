@@ -9,7 +9,7 @@ class LevelProgressEntity {
 
   final LevelEntity level;
 
-  // The best of the attempts saved, null before one is.
+  /// The best of the attempts saved, null before one is.
   final int? best;
   final int attempts;
 

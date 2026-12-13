@@ -1,5 +1,5 @@
-// The controllers a keyboard sends by itself, with a sound button or while a
-// slider moves: never a hot key.
+/// The controllers a keyboard sends by itself, with a sound button or while a
+/// slider moves: never a hot key.
 enum MidiReservedControllerEnum {
   bank(0),
   dataEntry(6),
@@ -19,9 +19,11 @@ enum MidiReservedControllerEnum {
 
   final int number;
 
-  static final Set<int> _numbers = {for (final c in values) c.number};
+  static final Set<int> _numbers = {
+    for (final controller in values) controller.number,
+  };
 
-  // From 120 on, they are orders to the channel.
+  /// From 120 on, they are orders to the channel.
   static bool isReserved(int number) =>
       number >= 120 || _numbers.contains(number);
 }

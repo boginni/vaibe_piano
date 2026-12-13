@@ -16,6 +16,7 @@ class HeldNotesComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sorted = notes.toList()..sort();
+
     return Text(
       sorted.map((n) => NoteName.named(n, noteNames)).join('  '),
       style: context.textTheme.displayMedium?.copyWith(

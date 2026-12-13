@@ -26,14 +26,14 @@ abstract final class FingeringScoreModel {
         bars: score.bars,
         groups: score.groups,
         staves: [
-          for (final (s, staff) in score.staves.indexed)
+          for (var i = 0; i < score.staves.length; i++)
             ScoreStaffEntity(
-              part: staff.part,
-              name: staff.name,
-              abbreviation: staff.abbreviation,
-              clef: staff.clef,
+              part: score.staves[i].part,
+              name: score.staves[i].name,
+              abbreviation: score.staves[i].abbreviation,
+              clef: score.staves[i].clef,
               measures: [
-                for (final bar in staff.measures)
+                for (final bar in score.staves[i].measures)
                   [
                     for (final el in bar)
                       ScoreElementEntity(
@@ -44,8 +44,10 @@ abstract final class FingeringScoreModel {
                         dots: el.dots,
                         rest: el.rest,
                         notes: [
-                          for (final n in el.notes)
-                            n.withFingering(fingers[key(s, el.start, n)]),
+                          for (final note in el.notes)
+                            note.withFingering(
+                              fingers[key(i, el.start, note)],
+                            ),
                         ],
                       ),
                   ],

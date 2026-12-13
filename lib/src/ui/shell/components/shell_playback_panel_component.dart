@@ -32,14 +32,18 @@ class ShellPlaybackPanelComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return ListenableBuilder(
       listenable: Listenable.merge([shellStore, songStore, sheetStore]),
       builder: (context, child) {
         final state = songStore.state;
-        if (state is! PlayAlongStoreReadyState) {
+
+        if (state is! PlayAlongStoreSuccessState) {
           return const SizedBox.shrink();
         }
+
         final song = state.song;
+
         return ShellSidePanelComponent(
           open: shellStore.playbackPanelOpen,
           left: true,

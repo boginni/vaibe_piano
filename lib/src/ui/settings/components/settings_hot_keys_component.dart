@@ -2,16 +2,15 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
-import '../../../domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
-import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
+import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_slot_entity.dart';
 import '../../../domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/midi_shortcut_extensions.dart';
-import '../../midi_shortcuts/components/midi_shortcut_key_component.dart';
 import '../../midi_shortcuts/components/midi_sound_shortcut_component.dart';
 import '../../midi_shortcuts/controllers/midi_shortcuts_store.dart';
 import '../../sound/controllers/sound_store.dart';
 import '../../sound_presets/controllers/sound_presets_store.dart';
+import 'settings_hot_key_component.dart';
 import 'settings_row_component.dart';
 import 'settings_section_component.dart';
 
@@ -37,35 +36,30 @@ class SettingsHotKeysComponent extends StatelessWidget {
   final SoundStore soundStore;
   final SoundPresetsStore presetsStore;
   final List<String> noteNames;
-  final ValueChanged<MidiShortcutSlot> onLearn;
-  final ValueChanged<MidiShortcutSlot> onClear;
+  final ValueChanged<MidiShortcutSlotEntity> onLearn;
+  final ValueChanged<MidiShortcutSlotEntity> onClear;
   final VoidCallback onAddSound;
   final ValueChanged<SoundShortcutEntity> onChangeSound;
   final ValueChanged<int> onRemoveSound;
 
-  // Whether their sounds are loaded ahead.
+  /// Whether their sounds are loaded ahead.
   final bool keepLoaded;
   final ValueChanged<bool> onKeepLoaded;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     final hint = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
+
     return ListenableBuilder(
       listenable: Listenable.merge([shortcutsStore, soundStore, presetsStore]),
       builder: (context, child) {
         final MidiShortcutsStoreState(:shortcuts, :learning) =
             shortcutsStore.state;
-        Widget hotKey(MidiShortcutSlot slot, MidiTriggerEntity? trigger) =>
-            MidiShortcutKeyComponent(
-              trigger: trigger,
-              learning: learning == slot,
-              noteNames: noteNames,
-              onLearn: () => onLearn(slot),
-              onClear: () => onClear(slot),
-            );
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 16,
@@ -88,13 +82,17 @@ class SettingsHotKeysComponent extends StatelessWidget {
                     MidiSoundShortcutComponent(
                       shortcut: sound,
                       sounds: switch (soundStore.state) {
-                        SoundStoreReadyState(:final sounds) => sounds,
+                        SoundStoreSuccessState(:final sounds) => sounds,
                         _ => const [],
                       },
                       presets: presetsStore.presets,
-                      hotKey: hotKey(
-                        (action: null, sound: sound.id),
-                        sound.trigger,
+                      hotKey: SettingsHotKeyComponent(
+                        slot: SoundSlotEntity(sound.id),
+                        trigger: sound.trigger,
+                        learningSlot: learning,
+                        noteNames: noteNames,
+                        onLearn: onLearn,
+                        onClear: onClear,
                       ),
                       onChanged: onChangeSound,
                       onRemove: () => onRemoveSound(sound.id),
@@ -126,9 +124,13 @@ class SettingsHotKeysComponent extends StatelessWidget {
                       child: Row(
                         children: [
                           Expanded(child: Text(action.label(context))),
-                          hotKey(
-                            (action: action, sound: null),
-                            shortcuts.actions[action],
+                          SettingsHotKeyComponent(
+                            slot: ActionSlotEntity(action),
+                            trigger: shortcuts.actions[action],
+                            learningSlot: learning,
+                            noteNames: noteNames,
+                            onLearn: onLearn,
+                            onClear: onClear,
                           ),
                         ],
                       ),

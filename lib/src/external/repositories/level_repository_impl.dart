@@ -17,10 +17,11 @@ class LevelRepositoryImpl implements LevelRepository {
   Future<Result<List<LevelProgressEntity>>> list() async {
     try {
       final attemptsByPath = await attempts.read();
+      final levelJsons = await levels.read();
       return Result.success([
-        for (final (i, json) in (await levels.read()).indexed)
+        for (var i = 0; i < levelJsons.length; i++)
           LevelProgressModel.fromJson(
-            json,
+            levelJsons[i],
             number: i + 1,
             attemptsByPath: attemptsByPath,
           ),

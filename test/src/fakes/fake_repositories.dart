@@ -65,6 +65,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_entity.dart
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/score_instrument_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/microphone_input_repository.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_start_record.dart';
 
 class FakeSoundRepository implements SoundRepository {
   Result<DefaultSoundSettingsEntity> defaultSettings = const Result.success(
@@ -368,8 +369,8 @@ class FakePlayAlongRepository implements PlayAlongRepository {
   @override
   int primaryPitch(
     List<double> pitches, {
-    required Set<int> expected,
-    double? recent,
+    required Set<int> expectedNotes,
+    double? recentPitch,
   }) => 0;
 
   final List<int> played = [];
@@ -407,25 +408,26 @@ class FakePlayAlongRepository implements PlayAlongRepository {
   }
 
   @override
-  double? strike(int note, {required double at, required double window}) {
+  double? strike(int note, {required double quarters, required double window}) {
     played.add(note);
     return null;
   }
 
   @override
-  List<(double, int)> pass(double at, {required double window}) => const [];
+  List<NoteStartRecord> pass(double quarters, {required double window}) =>
+      const [];
 
   @override
   List<double> release(
     int note, {
-    required double at,
+    required double quarters,
     required double window,
   }) => const [];
 
   @override
   List<double> pedal({
     required bool pressed,
-    required double at,
+    required double quarters,
     required double window,
   }) => const [];
 
@@ -778,7 +780,7 @@ class FakeLevelRepository implements LevelRepository {
     title: 'Level song',
     composer: 'Traditional',
     tier: LevelTierEnum.beginner,
-    tolerance: 0.15,
+    toleranceSeconds: 0.15,
     file: 'fixture.musicxml',
   );
 

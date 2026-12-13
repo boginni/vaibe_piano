@@ -19,7 +19,8 @@ class PracticeLevelComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final [one, two, three] = LevelEntity.starScores;
+    final [oneStar, twoStars, threeStars] = LevelEntity.starScores;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
@@ -30,11 +31,11 @@ class PracticeLevelComponent extends StatelessWidget {
           spacing: 8,
           children: [
             StarsWidget(stars: LevelEntity.starsFor(best ?? 0), size: 28),
-            if (best case final best?) Text(l10n.best_x(best)),
+            if (best case final bestScore?) Text(l10n.best_x(bestScore)),
           ],
         ),
         Text(
-          '${l10n.levels_are_played_live_stars_at_x_y_and_z(one, two, three)} '
+          '${l10n.levels_are_played_live_stars_at_x_y_and_z(oneStar, twoStars, threeStars)} '
           '${l10n.the_score_counts_timing_wrong_notes_and_holding}',
           style: context.textTheme.bodySmall?.copyWith(
             color: context.colorScheme.onSurfaceVariant,

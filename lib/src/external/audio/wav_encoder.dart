@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 Uint8List encodeWav(List<double> samples, double gain, int sampleRate) {
   const headerSize = 44;
+
   final dataSize = samples.length * 2;
   final bytes = ByteData(headerSize + dataSize);
 
@@ -12,9 +13,13 @@ Uint8List encodeWav(List<double> samples, double gain, int sampleRate) {
   }
 
   ascii(0, 'RIFF');
+
   bytes.setUint32(4, 36 + dataSize, Endian.little);
+
   ascii(8, 'WAVE');
+
   ascii(12, 'fmt ');
+
   bytes.setUint32(16, 16, Endian.little);
   bytes.setUint16(20, 1, Endian.little);
   bytes.setUint16(22, 1, Endian.little);
@@ -27,7 +32,9 @@ Uint8List encodeWav(List<double> samples, double gain, int sampleRate) {
 
   for (var i = 0; i < samples.length; i++) {
     final value = (samples[i] * gain * 32767).round().clamp(-32768, 32767);
+
     bytes.setInt16(headerSize + i * 2, value, Endian.little);
   }
+
   return bytes.buffer.asUint8List();
 }

@@ -10,31 +10,33 @@ class FingeringsDatasource {
   final SharedPreferencesAsync preferences;
 
   Future<Map<String, String>> read(String path) async {
-    final song = (await _all())[path] as Map<String, dynamic>?;
+    final song = (await _readAll())[path] as Map<String, dynamic>?;
+
     return {...?song?.cast<String, String>()};
   }
 
   Future<void> write(String path, Map<String, String> fingers) async {
-    final all = await _all();
+    final allFingerings = await _readAll();
     if (fingers.isEmpty) {
-      all.remove(path);
+      allFingerings.remove(path);
     } else {
-      all[path] = fingers;
+      allFingerings[path] = fingers;
     }
+
     await preferences.setString(
       PreferenceKeyEnum.fingerings.key,
-      jsonEncode(all),
+      jsonEncode(allFingerings),
     );
   }
 
   Future<Map<String, dynamic>?> readRequest() =>
-      _json(PreferenceKeyEnum.fingeringRequest.key);
+      _readJson(PreferenceKeyEnum.fingeringRequest.key);
 
   Future<void> writeRequest(Map<String, dynamic> request) => preferences
       .setString(PreferenceKeyEnum.fingeringRequest.key, jsonEncode(request));
 
   Future<Map<String, dynamic>?> readRetry() =>
-      _json(PreferenceKeyEnum.fingeringRetry.key);
+      _readJson(PreferenceKeyEnum.fingeringRetry.key);
 
   Future<void> writeRetry(Map<String, dynamic>? retry) => retry == null
       ? preferences.remove(PreferenceKeyEnum.fingeringRetry.key)
@@ -43,13 +45,21 @@ class FingeringsDatasource {
           jsonEncode(retry),
         );
 
-  Future<Map<String, dynamic>?> _json(String key) async {
-    final saved = await preferences.getString(key);
-    return saved == null ? null : jsonDecode(saved) as Map<String, dynamic>;
+  Future<Map<String, dynamic>?> _readJson(String key) async {
+    final savedJson = await preferences.getString(key);
+
+    return savedJson == null
+        ? null
+        : jsonDecode(savedJson) as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> _all() async {
-    final saved = await preferences.getString(PreferenceKeyEnum.fingerings.key);
-    return saved == null ? {} : jsonDecode(saved) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> _readAll() async {
+    final savedJson = await preferences.getString(
+      PreferenceKeyEnum.fingerings.key,
+    );
+
+    return savedJson == null
+        ? {}
+        : jsonDecode(savedJson) as Map<String, dynamic>;
   }
 }

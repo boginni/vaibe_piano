@@ -104,7 +104,7 @@ void main() {
       violin,
       [played(60, 0, 2)],
       grid: 0.25,
-      later: [played(62, 1, 1)],
+      laterNotes: [played(62, 1, 1)],
     );
 
     expect(elements(score).map(describe), ['0.0 quarter 0/4 none']);

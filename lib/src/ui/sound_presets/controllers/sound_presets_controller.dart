@@ -10,21 +10,24 @@ class SoundPresetsController {
   final SoundPresetRepository repository;
   final SoundPresetsStore store;
 
-  Future<void> init() => _list();
+  Future<void> init() => _listPresets();
 
   void startNaming() => store.name.clear();
 
-  // The id of the preset saved, null when it was given no name.
+  /// The id of the preset saved, null when it was given no name.
   Future<String?> save(Map<SoundControlEnum, double> controls) async {
     final name = store.name.text.trim();
     if (name.isEmpty) {
       return null;
     }
+
     final result = await repository.save(name, controls);
     if (result.isFailure) {
       result.failure.throwError();
     }
-    await _list();
+
+    await _listPresets();
+
     return SoundPresetEntity(name: name, controls: controls).id;
   }
 
@@ -33,7 +36,8 @@ class SoundPresetsController {
     if (result.isFailure) {
       result.failure.throwError();
     }
-    await _list();
+
+    await _listPresets();
   }
 
   Future<void> overwrite(
@@ -44,10 +48,12 @@ class SoundPresetsController {
       final builtIn? => await repository.editBuiltIn(builtIn, controls),
       null => await repository.save(preset.name!, controls),
     };
+
     if (result.isFailure) {
       result.failure.throwError();
     }
-    await _list();
+
+    await _listPresets();
   }
 
   Future<void> restore(BuiltInSoundPresetEnum preset) async {
@@ -55,7 +61,8 @@ class SoundPresetsController {
     if (result.isFailure) {
       result.failure.throwError();
     }
-    await _list();
+
+    await _listPresets();
   }
 
   Future<void> used(SoundPresetEntity preset) async {
@@ -63,23 +70,27 @@ class SoundPresetsController {
     if (result.isFailure) {
       result.failure.throwError();
     }
-    await _list();
+
+    await _listPresets();
   }
 
-  Future<void> _list() async {
+  Future<void> _listPresets() async {
     final result = await repository.list();
+
     if (result.isFailure) {
       result.failure.throwError();
     }
-    final recent = await repository.recent();
-    if (recent.isFailure) {
-      recent.failure.throwError();
+
+    final recentResult = await repository.recent();
+    if (recentResult.isFailure) {
+      recentResult.failure.throwError();
     }
+
     final byId = {for (final preset in result.success) preset.id: preset};
     store
       ..presets = result.success
       ..recent = [
-        for (final id in recent.success) ?byId[id],
+        for (final id in recentResult.success) ?byId[id],
       ];
   }
 }

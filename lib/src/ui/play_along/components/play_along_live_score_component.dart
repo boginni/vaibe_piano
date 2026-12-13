@@ -17,23 +17,27 @@ class PlayAlongLiveScoreComponent extends StatelessWidget {
   final PlayAlongViewStore sheetStore;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([songStore, sheetStore]),
-    builder: (context, child) {
-      final state = songStore.state;
-      if (state is! PlayAlongStoreReadyState ||
-          state.listening ||
-          (state.live.judged == 0 && state.live.wrong == 0) ||
-          (state.level == null &&
-              sheetStore.state.mode != PracticeModeEnum.live)) {
-        return const SizedBox.shrink();
-      }
-      final live = state.live;
-      return Text(
-        '${context.l10n.score_x(live.score)} · '
-        '${context.l10n.x_of_y_played_z_wrong(live.inTime, live.judged, live.wrong)}',
-        style: context.textTheme.titleSmall,
-      );
-    },
-  );
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([songStore, sheetStore]),
+      builder: (context, child) {
+        final state = songStore.state;
+        if (state is! PlayAlongStoreSuccessState ||
+            state.listening ||
+            (state.live.judged == 0 && state.live.wrong == 0) ||
+            (state.level == null &&
+                sheetStore.state.mode != PracticeModeEnum.live)) {
+          return const SizedBox.shrink();
+        }
+
+        final live = state.live;
+
+        return Text(
+          '${context.l10n.score_x(live.score)} · '
+          '${context.l10n.x_of_y_played_z_wrong(live.playedNotes, live.judged, live.wrong)}',
+          style: context.textTheme.titleSmall,
+        );
+      },
+    );
+  }
 }

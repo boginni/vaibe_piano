@@ -23,8 +23,8 @@ class _SplashPageState extends State<SplashPage> {
     });
   }
 
-  // A sound that didn't load is told by the shell, where another can be
-  // chosen.
+  /// A sound that didn't load is told by the shell, where another can be
+  /// chosen.
   Future<void> init() async {
     try {
       await widget.controller.init();
@@ -38,12 +38,15 @@ class _SplashPageState extends State<SplashPage> {
   @override
   Widget build(BuildContext context) {
     final store = widget.controller.store;
+
     return Scaffold(
       body: ListenableBuilder(
         listenable: store,
-        builder: (context, child) => switch (store.dayPart) {
-          final dayPart? => SplashGreetingComponent(dayPart: dayPart),
-          null => const SizedBox.shrink(),
+        builder: (context, child) {
+          return switch (store.dayPart) {
+            final dayPart? => SplashGreetingComponent(dayPart: dayPart),
+            null => const SizedBox.shrink(),
+          };
         },
       ),
     );

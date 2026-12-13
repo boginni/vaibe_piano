@@ -8,6 +8,8 @@ import 'merged_staff_bar.dart';
 import 'music_xml_note_model.dart';
 import 'music_xml_part_model.dart';
 import 'note_values.dart';
+import 'measure_span_record.dart';
+import 'part_name_record.dart';
 
 class MusicXmlSongModel extends SongEntity {
   const MusicXmlSongModel({
@@ -24,28 +26,38 @@ class MusicXmlSongModel extends SongEntity {
     if (root.name.local != 'score-partwise') {
       throw FormatException('Not a partwise MusicXML score: ${root.name}');
     }
+
     final names = {
-      for (final p in root.findAllElements('score-part'))
-        p.getAttribute('id'): (
-          p.getElement('part-name')?.innerText.trim() ?? '',
-          p.getElement('part-abbreviation')?.innerText.trim() ?? '',
+      for (final partElement in root.findAllElements('score-part'))
+        partElement.getAttribute('id'): PartNameRecord(
+          name: partElement.getElement('part-name')?.innerText.trim() ?? '',
+          abbreviation:
+              partElement.getElement('part-abbreviation')?.innerText.trim() ??
+              '',
         ),
     };
+
     final programs = {
-      for (final p in root.findAllElements('score-part'))
+      for (final partElement in root.findAllElements('score-part'))
         if (int.tryParse(
-              p.findAllElements('midi-program').firstOrNull?.innerText.trim() ??
+              partElement
+                      .findAllElements('midi-program')
+                      .firstOrNull
+                      ?.innerText
+                      .trim() ??
                   '',
             )
             case final program? when program >= 1 && program <= 128)
-          p.getAttribute('id') ?? '': program - 1,
+          partElement.getAttribute('id') ?? '': program - 1,
     };
+
     final parts = [
-      for (final p in root.findElements('part'))
+      for (final partElement in root.findElements('part'))
         MusicXmlPartModel.fromXml(
-          p,
-          name: names[p.getAttribute('id')]?.$1 ?? '',
-          abbreviation: names[p.getAttribute('id')]?.$2 ?? '',
+          partElement,
+          name: names[partElement.getAttribute('id')]?.name ?? '',
+          abbreviation:
+              names[partElement.getAttribute('id')]?.abbreviation ?? '',
         ),
     ];
     if (parts.isEmpty) {
@@ -53,28 +65,34 @@ class MusicXmlSongModel extends SongEntity {
     }
 
     final barLength = _barLength(parts);
-    final placed = _place(parts.first.measures, barLength);
-    final bars = placed.isEmpty ? 0 : (placed.last.$2 / barLength).round();
+    final measureSpans = _placeMeasures(parts.first.measures, barLength);
+    final bars = measureSpans.isEmpty
+        ? 0
+        : (measureSpans.last.end / barLength).round();
+
     final fifths = parts.map((p) => p.fifths).nonNulls.firstOrNull ?? 0;
     final keyAlters = _keyAlters(fifths);
 
     final staves = <ScoreStaffEntity>[];
+
     final groups = <List<int>>[];
-    for (final (p, part) in parts.indexed) {
-      final byStaff = _notesByStaffAndBar(part, placed, barLength, bars);
+    for (var partIndex = 0; partIndex < parts.length; partIndex++) {
+      final part = parts[partIndex];
+      final byStaff = _notesByStaffAndBar(part, measureSpans, barLength, bars);
+
       final group = <int>[];
-      for (final (s, clef) in part.clefs.indexed) {
+      for (var staffIndex = 0; staffIndex < part.clefs.length; staffIndex++) {
         group.add(staves.length);
         staves.add(
           ScoreStaffEntity(
-            part: part.id.isEmpty ? 'P${p + 1}' : part.id,
+            part: part.id.isEmpty ? 'P${partIndex + 1}' : part.id,
             name: part.name,
             abbreviation: part.abbreviation,
-            clef: clef,
+            clef: part.clefs[staffIndex],
             measures: [
               for (var bar = 0; bar < bars; bar++)
                 MergedStaffBar.elements(
-                  byStaff[s][bar],
+                  byStaff[staffIndex][bar],
                   barStart: (bar * barLength).toDouble(),
                   barLength: barLength.toDouble(),
                   keyAlters: keyAlters,
@@ -83,11 +101,12 @@ class MusicXmlSongModel extends SongEntity {
           ),
         );
       }
+
       groups.add(group);
     }
 
     return MusicXmlSongModel(
-      title: _title(root) ?? _fromFileName(fileName),
+      title: _readTitle(root) ?? _fromFileName(fileName),
       score: ScoreEntity(
         sharps: fifths,
         beatsPerBar: barLength,
@@ -96,78 +115,100 @@ class MusicXmlSongModel extends SongEntity {
         groups: groups,
       ),
       timing: TimingEntity(
-        bpm: _tempo(root),
+        bpm: _readTempo(root),
         beatsPerBar: barLength,
         lead: 0,
         steady: true,
       ),
       programs: {
-        for (final (p, part) in parts.indexed)
-          part.id.isEmpty ? 'P${p + 1}' : part.id: ?programs[part.id],
+        for (var i = 0; i < parts.length; i++)
+          parts[i].id.isEmpty ? 'P${i + 1}' : parts[i].id:
+              ?programs[parts[i].id],
       },
     );
   }
 
   static int _barLength(List<MusicXmlPartModel> parts) {
     final counts = <int, int>{};
+
     final measures = parts.first.measures;
     final full = measures.where((m) => !m.partial);
-    for (final m in full.isEmpty ? measures : full) {
-      final length = math.max(1, (m.length - NoteValues.eps).ceil());
+    for (final measure in full.isEmpty ? measures : full) {
+      final length = math.max(1, (measure.length - NoteValues.eps).ceil());
       counts[length] = (counts[length] ?? 0) + 1;
     }
+
     if (counts.isEmpty) {
       return 4;
     }
+
     return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
   }
 
-  static List<(double, double)> _place(
+  static List<MeasureSpanRecord> _placeMeasures(
     List<MusicXmlMeasureModel> measures,
     int barLength,
   ) {
-    final placed = <(double, double)>[];
-    var at = 0.0;
-    for (final (i, m) in measures.indexed) {
+    final measureSpans = <MeasureSpanRecord>[];
+
+    var barStart = 0.0;
+
+    for (var i = 0; i < measures.length; i++) {
+      final measure = measures[i];
       final room =
-          math.max(1, (m.length / barLength - NoteValues.eps).ceil()) *
+          math.max(1, (measure.length / barLength - NoteValues.eps).ceil()) *
           barLength;
-      final pickup = i == 0 && m.length < room;
-      placed.add((at + (pickup ? room - m.length : 0), at + room));
-      at += room;
+      final pickup = i == 0 && measure.length < room;
+      measureSpans.add(
+        MeasureSpanRecord(
+          start: barStart + (pickup ? room - measure.length : 0),
+          end: barStart + room,
+        ),
+      );
+
+      barStart += room;
     }
-    return placed;
+
+    return measureSpans;
   }
 
   static List<List<List<MusicXmlNoteModel>>> _notesByStaffAndBar(
     MusicXmlPartModel part,
-    List<(double, double)> placed,
+    List<MeasureSpanRecord> measureSpans,
     int barLength,
     int bars,
   ) {
-    final out = [
+    final staffBars = [
       for (final _ in part.clefs)
-        [for (var b = 0; b < bars; b++) <MusicXmlNoteModel>[]],
+        [for (var bar = 0; bar < bars; bar++) <MusicXmlNoteModel>[]],
     ];
-    for (final (i, m) in part.measures.indexed) {
-      final start = placed.elementAtOrNull(i)?.$1;
+
+    for (var i = 0; i < part.measures.length; i++) {
+      final start = measureSpans.elementAtOrNull(i)?.start;
       if (start == null) {
         break;
       }
-      for (final note in m.notes) {
-        final n = note.shifted(by: start);
-        final first = (NoteValues.round(n.onset) / barLength).floor();
-        final last = ((NoteValues.round(n.end) - NoteValues.eps) / barLength)
+
+      for (final note in part.measures[i].notes) {
+        final placedNote = note.shifted(quarters: start);
+        final firstBar = (NoteValues.round(placedNote.onset) / barLength)
             .floor();
-        for (var bar = first; bar <= last && bar < bars; bar++) {
-          final from = (bar * barLength).toDouble();
-          out[n.staff - 1][bar].add(
-            n.clipped(from, from + barLength).shifted(by: -from),
+
+        final lastBar =
+            ((NoteValues.round(placedNote.end) - NoteValues.eps) / barLength)
+                .floor();
+        for (var bar = firstBar; bar <= lastBar && bar < bars; bar++) {
+          final barStart = (bar * barLength).toDouble();
+          staffBars[placedNote.staff - 1][bar].add(
+            placedNote
+                .clipped(barStart, barStart + barLength)
+                .shifted(quarters: -barStart),
           );
         }
       }
     }
-    return out;
+
+    return staffBars;
   }
 
   static Map<int, int> _keyAlters(int fifths) => fifths >= 0
@@ -178,34 +219,37 @@ class MusicXmlSongModel extends SongEntity {
           for (final step in [6, 2, 5, 1, 4, 0, 3].take(-fifths)) step: -1,
         };
 
-  static String? _title(XmlElement root) {
+  static String? _readTitle(XmlElement root) {
     final credits = root.findElements('credit');
     final titled = credits.where(
       (c) => c.getElement('credit-type')?.innerText == 'title',
     );
+
     return [
       root.getElement('work')?.getElement('work-title')?.innerText,
       root.getElement('movement-title')?.innerText,
-      for (final c in [...titled, ...credits])
-        c.getElement('credit-words')?.innerText,
+      for (final credit in [...titled, ...credits])
+        credit.getElement('credit-words')?.innerText,
     ].nonNulls.map((t) => t.trim()).where((t) => t.isNotEmpty).firstOrNull;
   }
 
   static String _fromFileName(String fileName) {
     final dot = fileName.lastIndexOf('.');
+
     return (dot > 0 ? fileName.substring(0, dot) : fileName).replaceAll(
       '_',
       ' ',
     );
   }
 
-  static double _tempo(XmlElement root) {
+  static double _readTempo(XmlElement root) {
     for (final sound in root.findAllElements('sound')) {
       final tempo = double.tryParse(sound.getAttribute('tempo') ?? '');
       if (tempo != null && tempo > 0) {
         return tempo;
       }
     }
+
     for (final mark in root.findAllElements('metronome')) {
       final perMinute = double.tryParse(
         mark.getElement('per-minute')?.innerText ?? '',
@@ -218,11 +262,13 @@ class MusicXmlSongModel extends SongEntity {
         '16th' => 0.25,
         _ => null,
       };
+
       if (perMinute != null && unit != null) {
         final dotted = mark.getElement('beat-unit-dot') != null;
         return perMinute * unit * (dotted ? 1.5 : 1);
       }
     }
+
     return _defaultTempo;
   }
 }

@@ -10,10 +10,13 @@ class MidiShortcutsDatasource {
   final SharedPreferencesAsync preferences;
 
   Future<Map<String, dynamic>> read() async {
-    final saved = await preferences.getString(
+    final savedJson = await preferences.getString(
       PreferenceKeyEnum.midiShortcuts.key,
     );
-    return saved == null ? {} : jsonDecode(saved) as Map<String, dynamic>;
+
+    return savedJson == null
+        ? {}
+        : jsonDecode(savedJson) as Map<String, dynamic>;
   }
 
   Future<void> write(Map<String, dynamic> shortcuts) => preferences.setString(

@@ -8,7 +8,7 @@ class ScoreAttemptModel {
       ScoreAttemptEntity(
         playedAt: DateTime.parse(json['played_at'] as String),
         score: json['score'] as int,
-        inTime: json['in_time'] as int,
+        playedNotes: json['in_time'] as int,
         missed: json['missed'] as int,
         wrong: json['wrong'] as int,
         speed: (json['speed'] as num).toDouble(),
@@ -32,7 +32,7 @@ class ScoreAttemptModel {
   static Map<String, dynamic> toJson(ScoreAttemptEntity attempt) => {
     'played_at': attempt.playedAt.toIso8601String(),
     'score': attempt.score,
-    'in_time': attempt.inTime,
+    'in_time': attempt.playedNotes,
     'missed': attempt.missed,
     'wrong': attempt.wrong,
     'speed': attempt.speed,

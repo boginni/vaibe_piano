@@ -17,14 +17,14 @@ class MusicXmlSongFormat implements SongFormat {
   @override
   SongEntity read(Uint8List bytes, {required String fileName}) =>
       MusicXmlSongModel.fromXml(
-        _isZip(bytes) ? _unzip(bytes) : utf8.decode(bytes),
+        _isZip(bytes) ? _unzipScore(bytes) : utf8.decode(bytes),
         fileName: fileName,
       );
 
   static bool _isZip(Uint8List bytes) =>
       bytes.length > 4 && bytes[0] == 0x50 && bytes[1] == 0x4B;
 
-  static String _unzip(Uint8List bytes) {
+  static String _unzipScore(Uint8List bytes) {
     final archive = ZipDecoder().decodeBytes(bytes);
     final container = XmlDocument.parse(
       utf8.decode(archive.findFile('META-INF/container.xml')!.content),
@@ -33,6 +33,7 @@ class MusicXmlSongFormat implements SongFormat {
         .findAllElements('rootfile')
         .first
         .getAttribute('full-path')!;
+
     return utf8.decode(archive.findFile(path)!.content);
   }
 }

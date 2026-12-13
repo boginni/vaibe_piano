@@ -36,7 +36,10 @@ class SoundPresetsDatasource {
       preferences.setStringList(PreferenceKeyEnum.soundPresetsRecent.key, ids);
 
   Future<Map<String, dynamic>> _readMap(String key) async {
-    final saved = await preferences.getString(key);
-    return saved == null ? {} : jsonDecode(saved) as Map<String, dynamic>;
+    final savedJson = await preferences.getString(key);
+
+    return savedJson == null
+        ? {}
+        : jsonDecode(savedJson) as Map<String, dynamic>;
   }
 }

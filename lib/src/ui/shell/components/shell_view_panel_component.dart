@@ -38,41 +38,44 @@ class ShellViewPanelComponent extends StatelessWidget {
   final ValueChanged<LaneLabelEnum> onLaneLabel;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([shellStore, songStore]),
-    builder: (context, child) {
-      final view = shellStore.view;
-      final hasSong = songStore.state is PlayAlongStoreReadyState;
-      return ShellDropPanelComponent(
-        open: shellStore.viewPanelOpen,
-        children: [
-          ShellViewsComponent(
-            songView: view.songView,
-            instrumentView: view.instrumentView,
-            onSongView: onSongView,
-            onInstrumentView: onInstrumentView,
-            hasSong: hasSong,
-          ),
-          if (!hasSong)
-            ShellFreePlayPickerComponent(
-              view: view.freePlayView,
-              notes: view.blankSheetNotes,
-              dots: view.blankSheetDots,
-              onView: onFreePlayView,
-              onNotes: onBlankSheetNotes,
-              onDots: onBlankSheetDots,
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([shellStore, songStore]),
+      builder: (context, child) {
+        final view = shellStore.view;
+        final hasSong = songStore.state is PlayAlongStoreSuccessState;
+
+        return ShellDropPanelComponent(
+          open: shellStore.viewPanelOpen,
+          children: [
+            ShellViewsComponent(
+              songView: view.songView,
+              instrumentView: view.instrumentView,
+              onSongView: onSongView,
+              onInstrumentView: onInstrumentView,
+              hasSong: hasSong,
             ),
-          ShellLaneLabelPickerComponent(
-            label: view.laneLabel,
-            onSelect: onLaneLabel,
-          ),
-          ShellLayoutPickerComponent(
-            layout: view.layout,
-            onSelect: onLayout,
-            hasSong: hasSong,
-          ),
-        ],
-      );
-    },
-  );
+            if (!hasSong)
+              ShellFreePlayPickerComponent(
+                view: view.freePlayView,
+                notes: view.blankSheetNotes,
+                dots: view.blankSheetDots,
+                onView: onFreePlayView,
+                onNotes: onBlankSheetNotes,
+                onDots: onBlankSheetDots,
+              ),
+            ShellLaneLabelPickerComponent(
+              label: view.laneLabel,
+              onSelect: onLaneLabel,
+            ),
+            ShellLayoutPickerComponent(
+              layout: view.layout,
+              onSelect: onLayout,
+              hasSong: hasSong,
+            ),
+          ],
+        );
+      },
+    );
+  }
 }

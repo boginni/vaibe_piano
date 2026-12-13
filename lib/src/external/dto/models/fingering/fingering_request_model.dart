@@ -131,25 +131,32 @@ class FingeringRequestModel {
   }) {
     final score = song.score;
     final hands = PlayAlongStepModel.staffHands(score);
+
     final lines = <FingeringLineModel>[];
-    final used = <String, int>{};
-    for (final (s, staff) in score.staves.indexed) {
-      final (r, l) = hands[s];
+
+    final handCounts = <String, int>{};
+
+    for (var i = 0; i < score.staves.length; i++) {
+      final staff = score.staves[i];
+
+      final isRightHand = hands[i].right;
       if (!selection.parts.contains(staff.part) ||
           staff.clef == ClefEnum.percussion ||
-          !((r && right) || (l && left))) {
+          !((isRightHand && right) || (hands[i].left && left))) {
         continue;
       }
-      final base = r && right ? 'RH' : 'LH';
-      final count = used[base] = (used[base] ?? 0) + 1;
+
+      final base = isRightHand && right ? 'RH' : 'LH';
+      final count = handCounts[base] = (handCounts[base] ?? 0) + 1;
       final hand = count == 1 ? base : '$base-$count';
-      lines.addAll(_lines(score, s, hand, selection));
+      lines.addAll(_linesOfStaff(score, i, hand, selection));
     }
+
     return FingeringRequestModel(
       path: path,
       title: song.title,
       details:
-          'Key ${_key(score.sharps)}, '
+          'Key ${_keyName(score.sharps)}, '
           '${score.beatsPerBar}/4, q=${song.timing.bpm.round()}.',
       mode: mode,
       explain: explain,
@@ -157,13 +164,13 @@ class FingeringRequestModel {
     );
   }
 
-  static List<FingeringLineModel> _lines(
+  static List<FingeringLineModel> _linesOfStaff(
     ScoreEntity score,
-    int s,
+    int staffIndex,
     String hand,
     SheetSelectionEntity selection,
   ) {
-    final staff = score.staves[s];
+    final staff = score.staves[staffIndex];
     final elements = [
       for (final bar in staff.measures)
         for (final el in bar)
@@ -171,82 +178,99 @@ class FingeringRequestModel {
               el.start < selection.until - _sameTime)
             el,
     ]..sort((a, b) => a.start.compareTo(b.start));
+
     final lines = <FingeringLineModel>[];
+
     var i = 0;
     while (i < elements.length) {
-      if (!_struck(elements[i])) {
+      if (!_isStruck(elements[i])) {
         i++;
         continue;
       }
+
       final start = elements[i].start;
       final nextBeat = (start + _rounding).floor() + 1;
       final group = <ScoreElementEntity>[];
       while (i < elements.length && elements[i].start < nextBeat - _rounding) {
         group.add(elements[i++]);
       }
-      while (!_struck(group.last)) {
+
+      while (!_isStruck(group.last)) {
         group.removeLast();
       }
-      lines.add(_line(score, s, hand, group));
+
+      lines.add(_lineOf(score, staffIndex, hand, group));
     }
+
     return lines;
   }
 
-  static bool _struck(ScoreElementEntity el) =>
+  static bool _isStruck(ScoreElementEntity el) =>
       !el.rest && el.notes.any((n) => !n.tiedFromBefore);
 
-  static FingeringLineModel _line(
+  static FingeringLineModel _lineOf(
     ScoreEntity score,
-    int s,
+    int staffIndex,
     String hand,
     List<ScoreElementEntity> group,
   ) {
     final start = group.first.start;
+
     final each = 1 / group.length;
     final even =
         (start - start.roundToDouble()).abs() < _rounding &&
-        group.every(_struck) &&
+        group.every(_isStruck) &&
         [
-          for (final (i, el) in group.indexed)
-            (el.start - start - i * each).abs() < _rounding &&
-                (el.duration - each).abs() < _rounding,
+          for (var i = 0; i < group.length; i++)
+            (group[i].start - start - i * each).abs() < _rounding &&
+                (group[i].duration - each).abs() < _rounding,
         ].every((fits) => fits);
+
     final words = <String>[];
+
     final items = <FingeringItemModel>[];
-    for (final (i, el) in group.indexed) {
+
+    for (var i = 0; i < group.length; i++) {
+      final el = group[i];
       if (i > 0 && !even) {
         final gap = el.start - group[i - 1].end;
         if (gap > _rounding) {
-          words.add('r(${_fraction(gap)})');
+          words.add('r(${_fractionText(gap)})');
         }
       }
-      final length = even ? '' : '(${_fraction(el.duration)})';
-      if (!_struck(el)) {
+
+      final length = even ? '' : '(${_fractionText(el.duration)})';
+      if (!_isStruck(el)) {
         words.add('r$length');
         continue;
       }
+
       final notes =
           [
-            for (final n in el.notes)
-              if (!n.tiedFromBefore) n,
+            for (final note in el.notes)
+              if (!note.tiedFromBefore) note,
           ]..sort(
             (a, b) => FingeringScoreModel.writtenPitch(
               a,
             ).compareTo(FingeringScoreModel.writtenPitch(b)),
           );
-      words.add('${notes.map(_name).join('+')}$length');
+      words.add('${notes.map(_noteName).join('+')}$length');
       items.add(
         FingeringItemModel(
           keys: [
-            for (final n in notes) FingeringScoreModel.key(s, el.start, n),
+            for (final note in notes)
+              FingeringScoreModel.key(staffIndex, el.start, note),
           ],
-          pitches: [for (final n in notes) FingeringScoreModel.writtenPitch(n)],
+          pitches: [
+            for (final note in notes) FingeringScoreModel.writtenPitch(note),
+          ],
         ),
       );
     }
+
     return FingeringLineModel(
       hand: hand,
-      place: _place(start, score.beatsPerBar),
+      place: _barAndBeat(start, score.beatsPerBar),
       notes: words.join(' '),
       items: items,
     );
@@ -255,41 +279,47 @@ class FingeringRequestModel {
   static int bar(double quarters, int beats) =>
       ((quarters + _rounding) / beats).floor() + 1;
 
-  static String _place(double quarters, int beats) {
-    final b = bar(quarters, beats);
-    return '$b.${_number(quarters - (b - 1) * beats + 1)}';
+  static String _barAndBeat(double quarters, int beats) {
+    final barNumber = bar(quarters, beats);
+
+    return '$barNumber.${_numberText(quarters - (barNumber - 1) * beats + 1)}';
   }
 
-  static String _number(double value) =>
+  static String _numberText(double value) =>
       (value - value.round()).abs() < _rounding / 10
       ? '${value.round()}'
       : '${(value * 1000).round() / 1000}';
 
   static const _denominators = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48];
 
-  static String _fraction(double beats) {
-    for (final d in _denominators) {
-      final n = (beats * d).round();
-      if ((beats - n / d).abs() < _rounding && n > 0) {
-        final g = n.gcd(d);
-        return d ~/ g == 1 ? '${n ~/ g}' : '${n ~/ g}/${d ~/ g}';
+  static String _fractionText(double beats) {
+    for (final denominator in _denominators) {
+      final numerator = (beats * denominator).round();
+      if ((beats - numerator / denominator).abs() < _rounding &&
+          numerator > 0) {
+        final divisor = numerator.gcd(denominator);
+        return denominator ~/ divisor == 1
+            ? '${numerator ~/ divisor}'
+            : '${numerator ~/ divisor}/${denominator ~/ divisor}';
       }
     }
-    return _number(beats);
+
+    return _numberText(beats);
   }
 
-  static String _name(ScoreNoteEntity n) {
-    final accidental = switch (n.alter) {
+  static String _noteName(ScoreNoteEntity note) {
+    final accidental = switch (note.alter) {
       2 => '##',
       1 => '#',
       -1 => 'b',
       -2 => 'bb',
       _ => '',
     };
-    return '${'CDEFGAB'[n.step]}$accidental${n.octave}';
+
+    return '${'CDEFGAB'[note.step]}$accidental${note.octave}';
   }
 
-  static String _key(int sharps) => switch (sharps) {
+  static String _keyName(int sharps) => switch (sharps) {
     0 => 'no sharps or flats',
     1 => '1 sharp',
     -1 => '1 flat',
@@ -301,30 +331,34 @@ class FingeringRequestModel {
     final bars = lines.map(
       (l) => int.parse(l.place.split('.').first),
     );
-    final first = bars.isEmpty ? 1 : bars.reduce((a, b) => a < b ? a : b);
-    final last = bars.isEmpty ? 1 : bars.reduce((a, b) => a > b ? a : b);
-    final out = StringBuffer()
+    final firstBar = bars.isEmpty ? 1 : bars.reduce((a, b) => a < b ? a : b);
+
+    final lastBar = bars.isEmpty ? 1 : bars.reduce((a, b) => a > b ? a : b);
+    final buffer = StringBuffer()
       ..writeln(
         'Piano fingering request. This uses a compact format to save tokens. '
         'Read the rules, then answer in the same compact format.',
       )
       ..writeln()
       ..writeln(
-        'PIECE: $title, bars $first-$last. $details',
+        'PIECE: $title, bars $firstBar-$lastBar. $details',
       )
       ..writeln()
       ..writeln(_inputFormat);
+
     String? hand;
     for (final line in lines) {
       if (line.hand != hand) {
         hand = line.hand;
-        out
+        buffer
           ..writeln()
           ..writeln(hand);
       }
-      out.writeln('${line.place}: ${line.notes}');
+
+      buffer.writeln('${line.place}: ${line.notes}');
     }
-    out
+
+    buffer
       ..writeln()
       ..writeln(_task)
       ..writeln(
@@ -340,7 +374,8 @@ class FingeringRequestModel {
         FingeringRequestModeEnum.normal => _normal,
         FingeringRequestModeEnum.safe => _safe,
       });
-    return out.toString();
+
+    return buffer.toString();
   }
 
   static const _inputFormat = '''

@@ -31,6 +31,7 @@ class PlayAlongFingeringComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -45,12 +46,14 @@ class PlayAlongFingeringComponent extends StatelessWidget {
           menuChildren: [
             MenuItemButton(
               leadingIcon: const Icon(Icons.content_copy),
-              onPressed: () => _ask(context, FingeringRequestModeEnum.normal),
+              onPressed: () =>
+                  _askForFingering(context, FingeringRequestModeEnum.normal),
               child: Text(l10n.copy_a_fingering_request),
             ),
             MenuItemButton(
               leadingIcon: const Icon(Icons.fact_check_outlined),
-              onPressed: () => _ask(context, FingeringRequestModeEnum.safe),
+              onPressed: () =>
+                  _askForFingering(context, FingeringRequestModeEnum.safe),
               child: Text(l10n.copy_a_fingering_request_in_safe_mode),
             ),
             const Divider(),
@@ -61,15 +64,17 @@ class PlayAlongFingeringComponent extends StatelessWidget {
               child: Text(l10n.ask_for_a_short_explanation),
             ),
           ],
-          builder: (context, menu, child) => IconButton(
-            tooltip: l10n.ask_a_chat_for_fingering,
-            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-            icon: const Icon(Icons.forum_outlined),
-          ),
+          builder: (context, menu, child) {
+            return IconButton(
+              tooltip: l10n.ask_a_chat_for_fingering,
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              icon: const Icon(Icons.forum_outlined),
+            );
+          },
         ),
         IconButton(
           tooltip: l10n.paste_fingering,
-          onPressed: () => _paste(context),
+          onPressed: () => _pasteAnswer(context),
           icon: const Icon(Icons.content_paste),
         ),
         if (hasFingering)
@@ -82,20 +87,26 @@ class PlayAlongFingeringComponent extends StatelessWidget {
     );
   }
 
-  Future<void> _ask(BuildContext context, FingeringRequestModeEnum mode) async {
+  Future<void> _askForFingering(
+    BuildContext context,
+    FingeringRequestModeEnum mode,
+  ) async {
     final copied = context.l10n.copied_paste_it_into_the_chat;
     final messenger = ScaffoldMessenger.of(context);
     await onAsk(mode);
     messenger.showSnackBar(SnackBar(content: Text(copied)));
   }
 
-  Future<void> _paste(BuildContext context) async {
+  Future<void> _pasteAnswer(BuildContext context) async {
     final l10n = context.l10n;
+
     final messenger = ScaffoldMessenger.of(context);
+
     final pasted = await onPaste();
     if (pasted == null) {
       return;
     }
+
     final text = switch (pasted) {
       FingeringPasteEntity(asked: false) =>
         l10n.copy_a_fingering_request_for_this_song_first,
@@ -113,6 +124,7 @@ class PlayAlongFingeringComponent extends StatelessWidget {
         pasted.failed,
       ),
     };
+
     messenger.showSnackBar(
       SnackBar(
         content: Text(text),
@@ -136,20 +148,22 @@ class PlayAlongFingeringComponent extends StatelessWidget {
     final l10n = context.l10n;
     final clear = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.clear_fingering),
-        content: Text(l10n.every_finger_of_this_song_is_removed),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.clear),
-          ),
-        ],
-      ),
+      builder: (context) {
+        return AlertDialog(
+          title: Text(l10n.clear_fingering),
+          content: Text(l10n.every_finger_of_this_song_is_removed),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.clear),
+            ),
+          ],
+        );
+      },
     );
     if (clear ?? false) {
       onClear();

@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/live_score_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/precision_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_start_record.dart';
 
 void main() {
   test('given a tolerance '
       'when notes come early or late '
       'then they are worth 100% in time, 80% within it and 40% later', () {
-    const precision = PrecisionEntity(tolerance: 0.1);
+    const precision = PrecisionEntity(toleranceSeconds: 0.1);
 
     expect([0.0, 0.03, -0.03].map(precision.credit), everyElement(1));
     expect([0.04, 0.1, -0.1].map(precision.credit), everyElement(0.8));
@@ -22,9 +23,18 @@ void main() {
     final perfect = start.hit(1).hit(1);
     expect(perfect.score, 100);
     expect(perfect.hit(0.5).hit(0.5).score, 75);
-    expect(perfect.miss({(1, 60), (1, 64)}).score, 50);
+    expect(
+      perfect.miss({
+        const NoteStartRecord(start: 1, note: 60),
+        const NoteStartRecord(start: 1, note: 64),
+      }).score,
+      50,
+    );
     expect(perfect.mistake().mistake().score, 67);
-    expect(start.miss({(1, 60)}).mistake().score, 0);
+    expect(
+      start.miss({const NoteStartRecord(start: 1, note: 60)}).mistake().score,
+      0,
+    );
   });
 
   test('given the example of docs/scoring.md '
@@ -35,7 +45,10 @@ void main() {
       run = run.hit(credit.toDouble());
     }
 
-    expect(run.miss({(9, 60)}).mistake().letGo(1).score, 75);
+    expect(
+      run.miss({const NoteStartRecord(start: 9, note: 60)}).mistake().letGo(1).score,
+      75,
+    );
   });
 
   test('given the speed changed '

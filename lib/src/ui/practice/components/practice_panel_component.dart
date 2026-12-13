@@ -16,12 +16,14 @@ class PracticePanelComponent extends StatelessWidget {
   final Widget song;
 
   @override
-  Widget build(BuildContext context) => ShellSidePanelComponent(
-    open: open,
-    left: false,
-    title: context.l10n.practice,
-    closeTooltip: context.l10n.close_the_practice_panel,
-    onClose: onClose,
-    children: [song],
-  );
+  Widget build(BuildContext context) {
+    return ShellSidePanelComponent(
+      open: open,
+      left: false,
+      title: context.l10n.practice,
+      closeTooltip: context.l10n.close_the_practice_panel,
+      onClose: onClose,
+      children: [song],
+    );
+  }
 }

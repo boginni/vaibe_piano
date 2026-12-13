@@ -64,7 +64,7 @@ void main() {
     await controller.init();
 
     expect(store.dayPart, isNotNull);
-    expect(soundStore.state, isA<SoundStoreReadyState>());
+    expect(soundStore.state, isA<SoundStoreSuccessState>());
     expect(settingsStore.state, isA<SettingsStoreSuccessState>());
   });
 
@@ -98,7 +98,7 @@ void main() {
 
     await controller.init();
 
-    final state = soundStore.state as SoundStoreReadyState;
+    final state = soundStore.state as SoundStoreSuccessState;
     expect(state.sounds, [SoundEntity.synthPiano]);
     expect(state.openSoundFont, isNull);
     expect(localFiles.prepares, 1);

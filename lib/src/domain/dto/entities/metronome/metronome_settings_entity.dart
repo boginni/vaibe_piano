@@ -27,17 +27,17 @@ class MetronomeSettingsEntity {
   final MetronomeTickSoundEnum tickSound;
   final MetronomeRhythmEnum rhythm;
 
-  // Whether the first beat of a bar stands out.
+  /// Whether the first beat of a bar stands out.
   final bool accent;
   final double volume;
 
-  // Whether the song open sets the tempo, and its cursor the clicks.
+  /// Whether the song open sets the tempo, and its cursor the clicks.
   final bool syncWithSong;
 
-  // The beats counted before a song starts.
+  /// The beats counted before a song starts.
   final int countIn;
 
-  // The drum kit's hi-hat plays eighths at least.
+  /// The drum kit's hi-hat plays eighths at least.
   int get ticksPerBeat => tickSound == MetronomeTickSoundEnum.drumKit
       ? math.max(2, rhythm.ticksPerBeat)
       : rhythm.ticksPerBeat;
@@ -48,7 +48,6 @@ class MetronomeSettingsEntity {
     ticksPerBeat: ticksPerBeat,
   );
 
-  // The same at a song's tempo, whatever it is.
   MetronomeSettingsEntity at({required int bpm, required int beatsPerBar}) =>
       MetronomeSettingsEntity(
         bpm: bpm,

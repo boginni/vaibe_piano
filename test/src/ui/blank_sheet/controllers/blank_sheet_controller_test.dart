@@ -43,8 +43,6 @@ void main() {
 
   HeardPitchEntity pitch(double midi) => HeardPitchEntity(
     frequency: 440 * math.pow(2, (midi - 69) / 12).toDouble(),
-    note: midi.round(),
-    cents: 0,
   );
 
   test('given a blank sheet '
@@ -160,7 +158,7 @@ void main() {
 
       final session = exports.exported.single;
       expect(session.notes.single.note, 59);
-      expect(session.heard.single.$2.map((p) => p.note), [59, 71]);
+      expect(session.heard.single.pitches.map((p) => p.note), [59, 71]);
       expect(session.description, contains('120 BPM'));
       expect(store.exported, '/home/exports/session.txt');
     },

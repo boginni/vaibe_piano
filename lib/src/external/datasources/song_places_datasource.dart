@@ -10,19 +10,24 @@ class SongPlacesDatasource {
   final SharedPreferencesAsync preferences;
 
   Future<Map<String, dynamic>?> read(String path) async =>
-      (await _all())[path] as Map<String, dynamic>?;
+      (await _readAll())[path] as Map<String, dynamic>?;
 
   Future<void> write(String path, Map<String, dynamic> place) async {
-    final all = await _all();
-    all[path] = place;
+    final allPlaces = await _readAll();
+    allPlaces[path] = place;
     await preferences.setString(
       PreferenceKeyEnum.songPlaces.key,
-      jsonEncode(all),
+      jsonEncode(allPlaces),
     );
   }
 
-  Future<Map<String, dynamic>> _all() async {
-    final saved = await preferences.getString(PreferenceKeyEnum.songPlaces.key);
-    return saved == null ? {} : jsonDecode(saved) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> _readAll() async {
+    final savedJson = await preferences.getString(
+      PreferenceKeyEnum.songPlaces.key,
+    );
+
+    return savedJson == null
+        ? {}
+        : jsonDecode(savedJson) as Map<String, dynamic>;
   }
 }

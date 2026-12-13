@@ -7,6 +7,7 @@ abstract interface class SongFormat {
     final extension = name.contains('.')
         ? name.split('.').last.toLowerCase()
         : '';
+
     return formats.firstWhere(
       (f) => f.extensions.contains(extension),
       orElse: () => throw UnsupportedError('No song format reads .$extension'),

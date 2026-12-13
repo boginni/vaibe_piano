@@ -6,7 +6,7 @@ import '../dto/entities/metronome/metronome_settings_entity.dart';
 abstract interface class MetronomeRepository {
   Future<Result<MetronomeSettingsEntity>> load();
 
-  // Written a moment later, as a slider changes it many times over.
+  /// Written a moment later, as a slider changes it many times over.
   Future<Result<void>> save(MetronomeSettingsEntity settings);
 
   Future<Result<void>> flush();
@@ -16,8 +16,8 @@ abstract interface class MetronomeRepository {
     required void Function(int beat) onBeat,
   });
 
-  // Counts the settings' beats, then completes when the next is due: false
-  // when it was stopped before.
+  /// Counts the settings' beats, then completes when the next is due: false
+  /// when it was stopped before.
   Future<bool> countIn(
     MetronomeSettingsEntity settings, {
     required void Function(int beat, int left) onBeat,

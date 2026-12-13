@@ -6,7 +6,7 @@ import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 
 class PlayAlongViewStore extends ChangeNotifier
     implements ValueListenable<PlayAlongViewStoreState> {
-  PlayAlongViewStoreState _state = const PlayAlongViewStoreState();
+  PlayAlongViewStoreState _state = const PlayAlongViewStoreState.initial();
 
   PlayAlongViewStoreState get state => _state;
 
@@ -38,6 +38,8 @@ final class PlayAlongViewStoreState {
     this.letterNames = const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
     this.solfegeNames = const ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
   });
+
+  const PlayAlongViewStoreState.initial() : this();
 
   static const baseStaffSpace = 10.0;
 
@@ -78,13 +80,14 @@ final class PlayAlongViewStoreState {
   double get zoom => zooms[zoomIndex];
 
   static int zoomIndexOf(double zoom) {
-    var best = defaultZoomIndex;
-    for (final (i, z) in zooms.indexed) {
-      if ((z - zoom).abs() < (zooms[best] - zoom).abs()) {
-        best = i;
+    var bestIndex = defaultZoomIndex;
+    for (var i = 0; i < zooms.length; i++) {
+      if ((zooms[i] - zoom).abs() < (zooms[bestIndex] - zoom).abs()) {
+        bestIndex = i;
       }
     }
-    return best;
+
+    return bestIndex;
   }
 
   double get staffSpace => baseStaffSpace * zoom;

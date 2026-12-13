@@ -1,10 +1,10 @@
-import '../devices/heard_pitch_entity.dart';
+import 'heard_pitches_record.dart';
 import 'played_note_entity.dart';
 
-// What was played, to look at outside the app: the notes played, every
-// reading of the microphone with all it heard, and, practising a song, the
-// song's notes the player had to play over that time; in quarter notes from
-// the start.
+/// What was played, to look at outside the app: the notes played, every
+/// reading of the microphone with all it heard, and, practising a song, the
+/// song's notes the player had to play over that time; in quarter notes from
+/// the start.
 final class PlayedSessionEntity {
   const PlayedSessionEntity({
     required this.title,
@@ -14,12 +14,12 @@ final class PlayedSessionEntity {
     this.expected = const [],
   });
 
-  // What was played on: the blank sheet, or the song's title.
+  /// What was played on: the blank sheet, or the song's title.
   final String title;
 
-  // A line on how it was played: the instrument shown, the tempo.
+  /// A line on how it was played: the instrument shown, the tempo.
   final String description;
   final List<PlayedNoteEntity> notes;
-  final List<(double, List<HeardPitchEntity>)> heard;
+  final List<HeardPitchesRecord> heard;
   final List<PlayedNoteEntity> expected;
 }

@@ -14,11 +14,13 @@ class SettingsReverbComponent extends StatelessWidget {
   final ValueChanged<bool> onAdded;
 
   @override
-  Widget build(BuildContext context) => SettingsRowComponent(
-    title: context.l10n.reverb_under_the_note,
-    explanation: context
-        .l10n
-        .each_note_keeps_its_full_strength_and_the_reverb_is_added_under_it_off_the_reverb_takes_part_of_its_place,
-    child: Switch(value: added, onChanged: onAdded),
-  );
+  Widget build(BuildContext context) {
+    return SettingsRowComponent(
+      title: context.l10n.reverb_under_the_note,
+      explanation: context
+          .l10n
+          .each_note_keeps_its_full_strength_and_the_reverb_is_added_under_it_off_the_reverb_takes_part_of_its_place,
+      child: Switch(value: added, onChanged: onAdded),
+    );
+  }
 }

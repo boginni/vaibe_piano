@@ -7,7 +7,7 @@ void main() {
   test('given nothing held '
       'when a chord is struck with the pedal and one note let go '
       'then the other note and the pedal stay held', () {
-    final held = const HeldNotesStoreState()
+    final held = const HeldNotesStoreState.initial()
         .after(const NoteOn(60, 1))
         .after(const NoteOn(64, 1))
         .after(const SustainPedal(pressed: true))
@@ -20,7 +20,7 @@ void main() {
   test('given a note held '
       'when it is struck again, or a control moves '
       'then the state is the same one, so nothing redraws', () {
-    final held = const HeldNotesStoreState().after(const NoteOn(60, 1));
+    final held = const HeldNotesStoreState.initial().after(const NoteOn(60, 1));
 
     expect(held.after(const NoteOn(60, 0.5)), same(held));
     expect(
@@ -33,7 +33,7 @@ void main() {
   test('given a note the song holds '
       'when the player plays it too, then lets go '
       'then it is the player one, and goes with no part left', () {
-    final song = const HeldNotesStoreState().after(
+    final song = const HeldNotesStoreState.initial().after(
       const NoteOn(60, 1),
       part: 'P1',
     );

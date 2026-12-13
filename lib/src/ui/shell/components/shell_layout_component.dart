@@ -27,9 +27,11 @@ class ShellLayoutComponent extends StatelessWidget {
       ScreenLayoutEnum.songAndInstrument || ScreenLayoutEnum.song => song,
       ScreenLayoutEnum.instrument => Center(child: status),
     };
+
     if (layout == ScreenLayoutEnum.song) {
       return main;
     }
+
     return sideways
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,

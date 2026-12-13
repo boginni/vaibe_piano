@@ -10,8 +10,8 @@ import '../datasources/soloud_engine_datasource.dart';
 import '../datasources/soloud_routes_datasource.dart';
 import '../dto/models/audio_output_model.dart';
 
-// The engine plays on the player's own output, the quickest way out: what
-// else has another device is sent there from the engine.
+/// The engine plays on the player's own output, the quickest way out: what
+/// else has another device is sent there from the engine.
 class AudioOutputRepositoryImpl implements AudioOutputRepository {
   const AudioOutputRepositoryImpl(this.engine, this.routes, this.choice);
 
@@ -46,6 +46,7 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
       for (final target in AudioOutputTargetEnum.values) {
         await choice.write(outputs.own[target]?.name, target.name);
       }
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(AudioOutputsUnavailableFailure(e, s));
@@ -64,36 +65,48 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
     }
   }
 
+  /// What can't be sent to its own device is heard with the rest, on the
+  /// engine's.
   @override
   Future<Result<void>> use(AudioOutputsEntity outputs) async {
-    var used = outputs;
+    var usedOutputs = outputs;
+
     var engineOutput = outputs.of(AudioOutputTargetEnum.mySound);
+
     Failure? engineFailure;
-    final previous = engine.output;
+
+    final previousOutput = engine.output;
     try {
-      if (engineOutput?.name != previous?.name) {
+      if (engineOutput?.name != previousOutput?.name) {
         await engine.changeOutput(
           engineOutput == null ? null : engine.findOutput(engineOutput.name),
         );
       }
     } catch (e, s) {
       AudioOutputEntity? fallback;
-      if (previous != null) {
+      if (previousOutput != null) {
         try {
-          await engine.changeOutput(previous);
-          fallback = AudioOutputEntity(id: previous.id, name: previous.name);
+          await engine.changeOutput(previousOutput);
+
+          fallback = AudioOutputEntity(
+            id: previousOutput.id,
+            name: previousOutput.name,
+          );
         } catch (_) {}
       }
+
       if (fallback == null) {
         await engine.changeOutput(null);
       }
-      used = AudioOutputsEntity(everything: fallback);
+
+      usedOutputs = AudioOutputsEntity(everything: fallback);
       engineFailure = AudioOutputFailure(
         output: engineOutput,
-        inUse: used,
+        inUse: usedOutputs,
         error: e,
         stackTrace: s,
       );
+
       engineOutput = fallback;
     }
 
@@ -102,7 +115,8 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
       if (target == AudioOutputTargetEnum.mySound) {
         continue;
       }
-      final output = used.of(target);
+
+      final output = usedOutputs.of(target);
       try {
         final device = output == engineOutput
             ? null
@@ -110,11 +124,10 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
         final isEngineDevice = device == engineOutput?.name;
         await routes.send(target, isEngineDevice ? null : device);
       } catch (e, s) {
-        // It is heard with the rest, on the engine's device.
-        used = used.choosing(target, engineOutput);
+        usedOutputs = usedOutputs.choosing(target, engineOutput);
         routeFailure = AudioOutputFailure(
           output: output,
-          inUse: used,
+          inUse: usedOutputs,
           error: e,
           stackTrace: s,
         );
@@ -122,6 +135,7 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
     }
 
     final failure = engineFailure ?? routeFailure;
+
     return failure == null ? const Result.success() : Result.failure(failure);
   }
 }

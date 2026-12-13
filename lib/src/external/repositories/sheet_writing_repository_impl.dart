@@ -27,6 +27,7 @@ class SheetWritingRepositoryImpl implements SheetWritingRepository {
       InstrumentViewEnum.violin => [staff(ClefEnum.treble)],
       InstrumentViewEnum.viola => [staff(ClefEnum.alto)],
     };
+
     return ScoreEntity(
       sharps: 0,
       beatsPerBar: beatsPerBar,
@@ -54,45 +55,51 @@ class SheetWritingRepositoryImpl implements SheetWritingRepository {
     ScoreEntity score,
     List<PlayedNoteEntity> chord, {
     required double grid,
-    List<PlayedNoteEntity> later = const [],
+    List<PlayedNoteEntity> laterNotes = const [],
   }) {
     if (chord.isEmpty) {
       return score;
     }
-    double round(double q) => (q / grid).round() * grid;
+
+    double round(double quarters) => (quarters / grid).round() * grid;
+
     final start = round(chord.map((n) => n.start).reduce(math.min));
     final end = math.max(
       start + grid,
       round(chord.map((n) => n.end).reduce(math.max)),
     );
+
     final byStaff = <int, List<int>>{};
-    for (final played in chord) {
+    for (final playedNote in chord) {
       final notes = byStaff.putIfAbsent(
-        WrittenChordModel.staffOf(score, played.note),
+        WrittenChordModel.staffOf(score, playedNote.note),
         () => [],
       );
-      if (!notes.contains(played.note)) {
-        notes.add(played.note);
+      if (!notes.contains(playedNote.note)) {
+        notes.add(playedNote.note);
       }
     }
-    var written = score;
+
+    var writtenScore = score;
     for (final MapEntry(key: staff, value: notes) in byStaff.entries) {
-      var until = end;
-      for (final next in later) {
-        final at = round(next.start);
-        if (at > start + WrittenChordModel.sameTime &&
-            WrittenChordModel.staffOf(score, next.note) == staff) {
-          until = math.min(until, at);
+      var notesEnd = end;
+      for (final laterNote in laterNotes) {
+        final laterStart = round(laterNote.start);
+        if (laterStart > start + WrittenChordModel.sameTime &&
+            WrittenChordModel.staffOf(score, laterNote.note) == staff) {
+          notesEnd = math.min(notesEnd, laterStart);
         }
       }
-      written = WrittenChordModel.writeChord(
-        written,
+
+      writtenScore = WrittenChordModel.writeChord(
+        writtenScore,
         staff,
         notes..sort(),
         start,
-        until,
+        notesEnd,
       );
     }
-    return written;
+
+    return writtenScore;
   }
 }

@@ -13,12 +13,14 @@ class SettingsSectionComponent extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 8,
-    children: [
-      Text(title, style: context.textTheme.labelLarge),
-      child,
-    ],
-  );
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text(title, style: context.textTheme.labelLarge),
+        child,
+      ],
+    );
+  }
 }

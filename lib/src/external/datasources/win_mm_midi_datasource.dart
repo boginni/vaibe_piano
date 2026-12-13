@@ -36,7 +36,9 @@ class WinMmMidiDatasource implements MidiDatasource {
   @override
   Stream<MidiEvent> events(String deviceId) {
     NativeCallable<MIDIINPROC>? callback;
+
     var handle = 0;
+
     late final StreamController<MidiEvent> controller;
 
     void open() {
@@ -54,12 +56,14 @@ class WinMmMidiDatasource implements MidiDatasource {
           }
         }
       });
-      final opened = calloc<IntPtr>();
+
+      final openedHandle = calloc<IntPtr>();
+
       try {
         final index = int.parse(deviceId.split(':').first);
-        _check(
+        _checkResult(
           midiInOpen(
-            opened,
+            openedHandle,
             index,
             listener.nativeFunction.address,
             0,
@@ -67,13 +71,15 @@ class WinMmMidiDatasource implements MidiDatasource {
           ),
           'midiInOpen',
         );
-        handle = opened.value;
-        _check(midiInStart(handle), 'midiInStart');
+
+        handle = openedHandle.value;
+
+        _checkResult(midiInStart(handle), 'midiInStart');
       } catch (e, s) {
         controller.addError(e, s);
         unawaited(controller.close());
       } finally {
-        calloc.free(opened);
+        calloc.free(openedHandle);
       }
     }
 
@@ -84,15 +90,17 @@ class WinMmMidiDatasource implements MidiDatasource {
         midiInClose(handle);
         handle = 0;
       }
+
       callback?.close();
       callback = null;
     }
 
     controller = StreamController<MidiEvent>(onListen: open, onCancel: close);
+
     return controller.stream;
   }
 
-  static void _check(int result, String call) {
+  static void _checkResult(int result, String call) {
     if (result != MMSYSERR_NOERROR) {
       throw WinMmException(call, result);
     }

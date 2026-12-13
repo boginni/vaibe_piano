@@ -30,11 +30,11 @@ class ViolinLayout {
 
   final Size size;
 
+  /// At the violin's scale whatever is drawn, so a larger instrument looks
+  /// larger.
   double get _scale => math.max(
     0,
     math.min(
-      // At the violin's scale whatever is drawn, so a larger instrument
-      // looks larger.
       (size.height - nut - margin) /
           BowedStringsEntity.violin.boardLength *
           zoom,
@@ -50,6 +50,7 @@ class ViolinLayout {
 
   double boardHalfWidth(double y) {
     final along = (_millimetresDown(y) / _boardLength).clamp(0.0, 1.0);
+
     return (_boardAtNut + (_boardAtEnd - _boardAtNut) * along) / 2 * _scale;
   }
 
@@ -57,6 +58,7 @@ class ViolinLayout {
     final along = (_millimetresDown(y ?? nut) / _scaleLength).clamp(0.0, 1.0);
     final spread =
         (_spreadAtNut + (_spreadAtBridge - _spreadAtNut) * along) * _scale;
+
     return _centerX + spread * (string / 3 - 0.5);
   }
 
@@ -64,6 +66,7 @@ class ViolinLayout {
     if (tape == 0) {
       return nut - 12;
     }
+
     return nut + _scaleLength * (1 - math.pow(2, -tape / 12)) * _scale;
   }
 
@@ -71,20 +74,24 @@ class ViolinLayout {
     if (!(Offset.zero & size).contains(position)) {
       return null;
     }
-    var tape = 0;
-    for (var t = 1; t < ViolinPosition.tapes.length; t++) {
-      if ((position.dy - tapeY(t)).abs() < (position.dy - tapeY(tape)).abs()) {
-        tape = t;
+
+    var nearestTape = 0;
+    for (var tape = 1; tape < ViolinPosition.tapes.length; tape++) {
+      if ((position.dy - tapeY(tape)).abs() <
+          (position.dy - tapeY(nearestTape)).abs()) {
+        nearestTape = tape;
       }
     }
-    final y = math.max(nut, tapeY(tape));
-    var string = 0;
-    for (var s = 1; s < 4; s++) {
-      if ((position.dx - stringX(s, y: y)).abs() <
-          (position.dx - stringX(string, y: y)).abs()) {
-        string = s;
+
+    final y = math.max(nut, tapeY(nearestTape));
+    var nearestString = 0;
+    for (var string = 1; string < 4; string++) {
+      if ((position.dx - stringX(string, y: y)).abs() <
+          (position.dx - stringX(nearestString, y: y)).abs()) {
+        nearestString = string;
       }
     }
-    return strings.openStrings[string] + tape;
+
+    return strings.openStrings[nearestString] + nearestTape;
   }
 }

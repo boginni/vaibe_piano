@@ -23,6 +23,7 @@ class PlayAlongRecentComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Drawer(
       child: SafeArea(
         child: Column(
@@ -40,6 +41,7 @@ class PlayAlongRecentComponent extends StatelessWidget {
               child: FilledButton.tonalIcon(
                 onPressed: () {
                   Navigator.of(context).pop();
+
                   onOpenFile();
                 },
                 icon: const Icon(Icons.folder_open_outlined),
@@ -72,6 +74,7 @@ class PlayAlongRecentComponent extends StatelessWidget {
                       ),
                       onTap: () {
                         Navigator.of(context).pop();
+
                         onOpen(song.path);
                       },
                       trailing: IconButton(

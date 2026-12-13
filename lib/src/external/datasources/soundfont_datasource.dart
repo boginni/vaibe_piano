@@ -14,10 +14,12 @@ class SoundFontDatasource {
     if (path == store.path && store.sampler != null) {
       return store.instruments;
     }
+
     final sampler = SoundFontKeySampler(
       loadSoundFont: () async =>
           ByteData.sublistView(await File(path).readAsBytes()),
     );
+
     final List<SynthInstrumentEntity> instruments;
     try {
       instruments = await sampler.instruments();
@@ -25,11 +27,13 @@ class SoundFontDatasource {
       await sampler.dispose();
       rethrow;
     }
+
     await store.sampler?.dispose();
     store
       ..sampler = sampler
       ..instruments = instruments
       ..path = path;
+
     return instruments;
   }
 
@@ -42,6 +46,7 @@ class SoundFontDatasource {
     if (sampler == null) {
       throw StateError('The SoundFont is not open');
     }
+
     return sampler.keySamples(instrument, lowest: lowest, highest: highest);
   }
 }

@@ -8,6 +8,8 @@ import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl
 
 import '../../fixtures/song_fixture.dart';
 
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_start_record.dart';
+
 void main() {
   late PlayAlongRepositoryImpl repository;
   late List<double?> reached;
@@ -245,14 +247,22 @@ void main() {
       );
       expect(first?.quarters, 0);
 
-      expect(repository.strike(60, at: 0.1, window: 0.4), closeTo(0.1, 1e-9));
-      expect(repository.strike(60, at: 0.1, window: 0.4), isNull);
-      expect(repository.strike(62, at: 0.1, window: 0.4), isNull);
+      expect(
+        repository.strike(60, quarters: 0.1, window: 0.4),
+        closeTo(0.1, 1e-9),
+      );
+      expect(repository.strike(60, quarters: 0.1, window: 0.4), isNull);
+      expect(repository.strike(62, quarters: 0.1, window: 0.4), isNull);
 
       expect(repository.pass(1.5, window: 0.4), isEmpty);
       expect(repository.upcoming()?.quarters, 2);
-      expect(repository.pass(2.3, window: 0.4), [(1.0, 62)]);
-      expect(repository.pass(4.1, window: 0.4), contains((0.0, 48)));
+      expect(repository.pass(2.3, window: 0.4), [
+        const NoteStartRecord(start: 1, note: 62),
+      ]);
+      expect(
+        repository.pass(4.1, window: 0.4),
+        contains(const NoteStartRecord(start: 0, note: 48)),
+      );
     },
   );
 
@@ -270,9 +280,12 @@ void main() {
       repository.pass(1.5, window: 0.2);
       expect(repository.upcoming()?.quarters, 2);
 
-      expect(repository.strike(48, at: 1.5, window: 0.2), 1.5);
-      expect(repository.strike(48, at: 1.6, window: 0.2), isNull);
-      expect(repository.pass(4.5, window: 0.2), isNot(contains((0.0, 48))));
+      expect(repository.strike(48, quarters: 1.5, window: 0.2), 1.5);
+      expect(repository.strike(48, quarters: 1.6, window: 0.2), isNull);
+      expect(
+        repository.pass(4.5, window: 0.2),
+        isNot(contains(const NoteStartRecord(start: 0, note: 48))),
+      );
     },
   );
 
@@ -334,20 +347,25 @@ void main() {
     test('when it is struck just before the second '
         'then it is the second, and the first can no longer be played', () {
       expect(
-        repository.strike(69, at: 0.9, window: 0.2),
+        repository.strike(69, quarters: 0.9, window: 0.2),
         closeTo(-0.1, 1e-9),
       );
-      expect(repository.pass(1.3, window: 0.2), [(0.0, 69)]);
+      expect(repository.pass(1.3, window: 0.2), [
+        const NoteStartRecord(start: 0, note: 69),
+      ]);
     });
 
     test('when it is struck later than the second lasts '
         'then it is neither', () {
-      expect(repository.strike(69, at: 2.3, window: 0.2), isNull);
+      expect(repository.strike(69, quarters: 2.3, window: 0.2), isNull);
     });
 
     test('when the note is shorter than its window '
         'then it still counts after its end', () {
-      expect(repository.strike(69, at: 2.3, window: 1.5), closeTo(1.3, 1e-9));
+      expect(
+        repository.strike(69, quarters: 2.3, window: 1.5),
+        closeTo(1.3, 1e-9),
+      );
     });
   });
 
@@ -362,35 +380,35 @@ void main() {
           hands: PlayAlongHandsEnum.both,
           from: 0,
         )
-        ..strike(48, at: 0, window: 0.2);
+        ..strike(48, quarters: 0, window: 0.2);
     });
 
     test('when it is let go half a beat early, or later '
         'then nothing of it is missing', () {
-      expect(repository.release(48, at: 3.5, window: 0.2), isEmpty);
+      expect(repository.release(48, quarters: 3.5, window: 0.2), isEmpty);
     });
 
     test('when it is let go half way to there '
         'then half of it is missing, once', () {
-      expect(repository.release(48, at: 1.75, window: 0.2), [
+      expect(repository.release(48, quarters: 1.75, window: 0.2), [
         closeTo(0.5, 1e-9),
       ]);
-      expect(repository.release(48, at: 1.75, window: 0.2), isEmpty);
+      expect(repository.release(48, quarters: 1.75, window: 0.2), isEmpty);
     });
 
     test('when its key is let go with the pedal down '
         'then it lasts until the pedal comes up', () {
-      repository.pedal(pressed: true, at: 0, window: 0.2);
+      repository.pedal(pressed: true, quarters: 0, window: 0.2);
 
-      expect(repository.release(48, at: 0.1, window: 0.2), isEmpty);
-      expect(repository.pedal(pressed: false, at: 1.75, window: 0.2), [
+      expect(repository.release(48, quarters: 0.1, window: 0.2), isEmpty);
+      expect(repository.pedal(pressed: false, quarters: 1.75, window: 0.2), [
         closeTo(0.5, 1e-9),
       ]);
     });
 
     test('when a note it has none of is let go '
         'then nothing is missing', () {
-      expect(repository.release(61, at: 0, window: 0.2), isEmpty);
+      expect(repository.release(61, quarters: 0, window: 0.2), isEmpty);
     });
   });
 
@@ -400,7 +418,11 @@ void main() {
     test('when a note is expected '
         'then the primary is the one nearest it, even if weaker', () {
       expect(
-        repository.primaryPitch([81, 61.2], expected: {60}, recent: null),
+        repository.primaryPitch(
+          [81, 61.2],
+          expectedNotes: {60},
+          recentPitch: null,
+        ),
         1,
       );
     });
@@ -408,7 +430,11 @@ void main() {
     test('when nothing is expected '
         'then the primary is the one nearest what was played lately', () {
       expect(
-        repository.primaryPitch([81, 62.1], expected: const {}, recent: 62),
+        repository.primaryPitch(
+          [81, 62.1],
+          expectedNotes: const {},
+          recentPitch: 62,
+        ),
         1,
       );
     });
@@ -416,7 +442,11 @@ void main() {
     test('when nothing is expected nor was played '
         'then the primary is the strongest', () {
       expect(
-        repository.primaryPitch([81, 62], expected: const {}, recent: null),
+        repository.primaryPitch(
+          [81, 62],
+          expectedNotes: const {},
+          recentPitch: null,
+        ),
         0,
       );
     });
@@ -424,7 +454,11 @@ void main() {
     test('when two are as near '
         'then the primary is the stronger', () {
       expect(
-        repository.primaryPitch([61, 59], expected: {60}, recent: null),
+        repository.primaryPitch(
+          [61, 59],
+          expectedNotes: {60},
+          recentPitch: null,
+        ),
         0,
       );
     });

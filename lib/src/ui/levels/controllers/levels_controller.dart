@@ -9,6 +9,7 @@ class LevelsController {
 
   Future<void> init() {
     store.state = LevelsStoreState.loading();
+
     return refresh();
   }
 
@@ -18,6 +19,7 @@ class LevelsController {
       store.state = LevelsStoreState.failure(result.failure);
       result.failure.throwError();
     }
-    store.state = LevelsStoreState.ready(result.success);
+
+    store.state = LevelsStoreState.success(result.success);
   }
 }

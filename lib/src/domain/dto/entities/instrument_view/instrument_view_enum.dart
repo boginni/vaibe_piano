@@ -5,7 +5,7 @@ enum InstrumentViewEnum {
   violin,
   viola;
 
-  // The fingerboard drawn for a bowed instrument; null for the piano.
+  /// The fingerboard drawn for a bowed instrument; null for the piano.
   BowedStringsEntity? get strings => switch (this) {
     piano => null,
     violin => BowedStringsEntity.violin,

@@ -30,7 +30,9 @@ class FingeringAnswerModel {
   ) {
     final lines = answer.split('\n');
     final header = lines.lastIndexWhere(_header.hasMatch);
+
     final answers = <String, List<String>>{};
+
     for (final line in header < 0 ? lines : lines.sublist(header + 1)) {
       final match = _line.firstMatch(line);
       if (match != null) {
@@ -39,43 +41,51 @@ class FingeringAnswerModel {
         );
       }
     }
+
     final fingers = <String, String>{};
+
     final failed = <FingeringLineModel>[];
-    var found = 0;
+
+    var foundCount = 0;
     for (final line in request.lines) {
-      final given = answers[line.answerKey];
-      if (given != null) {
-        found++;
+      final givenAnswers = answers[line.answerKey];
+      if (givenAnswers != null) {
+        foundCount++;
       }
-      final read = given == null || given.length != 1
+
+      final read = givenAnswers == null || givenAnswers.length != 1
           ? null
-          : _read(given.single, line, request.mode);
+          : _readLine(givenAnswers.single, line, request.mode);
       if (read == null) {
         failed.add(line);
       } else {
         fingers.addAll(read);
       }
     }
+
     return FingeringAnswerModel(
       fingers: fingers,
-      found: found,
+      found: foundCount,
       failed: failed,
     );
   }
 
-  static Map<String, String>? _read(
-    String given,
+  static Map<String, String>? _readLine(
+    String givenAnswer,
     FingeringLineModel line,
     FingeringRequestModeEnum mode,
   ) {
-    final words = given.trim().isEmpty
+    final words = givenAnswer.trim().isEmpty
         ? const <String>[]
-        : given.trim().split(RegExp(r'\s+'));
+        : givenAnswer.trim().split(RegExp(r'\s+'));
     if (words.length != line.items.length) {
       return null;
     }
-    final found = <String, String>{};
-    for (final (i, item) in line.items.indexed) {
+
+    final fingersByNote = <String, String>{};
+    for (var i = 0; i < line.items.length; i++) {
+      final item = line.items[i];
+
       final word = words[i];
       final String fingers;
       switch (mode) {
@@ -86,33 +96,40 @@ class FingeringAnswerModel {
           if (parts.length != 2) {
             return null;
           }
-          final pitches = parts[0].split('+').map(_pitch).toList();
+
+          final pitches = parts[0].split('+').map(_readPitch).toList();
           if (pitches.length != item.pitches.length) {
             return null;
           }
-          for (final (k, pitch) in pitches.indexed) {
-            if (pitch != item.pitches[k]) {
+
+          for (var i = 0; i < pitches.length; i++) {
+            if (pitches[i] != item.pitches[i]) {
               return null;
             }
           }
+
           fingers = parts[1];
       }
+
       final each = fingers.split('+');
       if (each.length != item.keys.length || !each.every(_finger.hasMatch)) {
         return null;
       }
-      for (final (k, key) in item.keys.indexed) {
-        found[key] = each[k];
+
+      for (var i = 0; i < item.keys.length; i++) {
+        fingersByNote[item.keys[i]] = each[i];
       }
     }
-    return found;
+
+    return fingersByNote;
   }
 
-  static int? _pitch(String name) {
+  static int? _readPitch(String name) {
     final match = _note.firstMatch(name.trim());
     if (match == null) {
       return null;
     }
+
     final alter = switch (match[2]) {
       '##' || 'x' => 2,
       '#' || '♯' => 1,
@@ -120,6 +137,7 @@ class FingeringAnswerModel {
       'bb' => -2,
       _ => 0,
     };
+
     return (int.parse(match[3]!) + 1) * 12 +
         const [0, 2, 4, 5, 7, 9, 11]['CDEFGAB'.indexOf(match[1]!)] +
         alter;

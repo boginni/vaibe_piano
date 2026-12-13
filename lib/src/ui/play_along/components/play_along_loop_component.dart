@@ -27,20 +27,24 @@ class PlayAlongLoopComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     final start = loopStart;
+
     final end = loopEnd;
-    final first = start == null ? 1 : (start / beatsPerBar).floor() + 1;
-    final label = switch ((start, end)) {
-      (_, final double end) when (end / beatsPerBar).floor() + 1 == first =>
-        l10n.bar_x(first),
-      (_, final double end) => l10n.bars_x_y(
-        first,
-        (end / beatsPerBar).floor() + 1,
-      ),
-      (double(), null) => l10n.from_bar_x(first),
-      (null, null) => l10n.loop,
-    };
+
+    final firstBar = start == null ? 1 : (start / beatsPerBar).floor() + 1;
+    final lastBar = end == null ? null : (end / beatsPerBar).floor() + 1;
+    final String label;
+    if (lastBar != null) {
+      label = lastBar == firstBar
+          ? l10n.bar_x(firstBar)
+          : l10n.bars_x_y(firstBar, lastBar);
+    } else {
+      label = start == null ? l10n.loop : l10n.from_bar_x(firstBar);
+    }
+
     final set = start != null || end != null;
+
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(
@@ -91,12 +95,14 @@ class PlayAlongLoopComponent extends StatelessWidget {
                   }),
                 ),
             ],
-            builder: (context, menu, child) => IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: set ? l10n.export_the_loop : l10n.export_the_song,
-              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-              icon: const Icon(Icons.ios_share, size: 18),
-            ),
+            builder: (context, menu, child) {
+              return IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: set ? l10n.export_the_loop : l10n.export_the_song,
+                onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                icon: const Icon(Icons.ios_share, size: 18),
+              );
+            },
           ),
           if (set)
             IconButton(

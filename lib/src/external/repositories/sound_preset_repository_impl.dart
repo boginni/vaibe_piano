@@ -23,12 +23,14 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
   @override
   Future<Result<List<SoundPresetEntity>>> list() async {
     try {
-      final saved = await datasource.read();
-      final edited = await datasource.readBuiltIn();
-      final names = saved.keys.toList()..sort();
+      final savedPresets = await datasource.read();
+
+      final editedPresets = await datasource.readBuiltIn();
+
+      final names = savedPresets.keys.toList()..sort();
       return Result.success([
         for (final preset in await builtInPresets.read())
-          if (edited[preset.builtIn!.name]
+          if (editedPresets[preset.builtIn!.name]
               case final Map<String, dynamic> controls)
             SoundPresetEntity(
               builtIn: preset.builtIn,
@@ -40,7 +42,7 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
         for (final name in names)
           SoundPresetEntity(
             name: name,
-            controls: SoundPresetControlsModel.fromJson(saved[name]),
+            controls: SoundPresetControlsModel.fromJson(savedPresets[name]),
           ),
       ]);
     } catch (e, s) {
@@ -58,6 +60,7 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
         ...await datasource.read(),
         name: SoundPresetControlsModel.toJson(controls),
       });
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(SoundPresetFailure(e, s));
@@ -84,6 +87,7 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
         ...await datasource.readBuiltIn(),
         preset.name: SoundPresetControlsModel.toJson(controls),
       });
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(SoundPresetFailure(e, s));
@@ -114,10 +118,10 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
   @override
   Future<Result<void>> used(SoundPresetEntity preset) async {
     try {
-      final recent = await datasource.readRecent();
+      final recentIds = await datasource.readRecent();
       await datasource.writeRecent([
         preset.id,
-        ...recent.where((id) => id != preset.id).take(recentLimit - 1),
+        ...recentIds.where((id) => id != preset.id).take(recentLimit - 1),
       ]);
       return const Result.success();
     } catch (e, s) {

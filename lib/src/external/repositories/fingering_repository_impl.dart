@@ -50,7 +50,9 @@ class FingeringRepositoryImpl implements FingeringRepository {
         explain: explain,
       );
       await clipboard.copy(request.write());
+
       await fingerings.writeRequest(request.toJson());
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(FingeringFailure(e, s));
@@ -63,10 +65,11 @@ class FingeringRepositoryImpl implements FingeringRepository {
     SongEntity song,
   ) async {
     try {
-      final saved = await fingerings.readRequest();
-      final request = saved == null
+      final savedRequest = await fingerings.readRequest();
+      final request = savedRequest == null
           ? null
-          : FingeringRequestModel.fromJson(saved);
+          : FingeringRequestModel.fromJson(savedRequest);
+
       if (request == null || request.path != path) {
         return Result.success(
           FingeringPasteEntity(
@@ -79,22 +82,26 @@ class FingeringRepositoryImpl implements FingeringRepository {
           ),
         );
       }
+
       final answer = FingeringAnswerModel.check(
         await clipboard.read() ?? '',
         request,
       );
-      final kept = {...await fingerings.read(path), ...answer.fingers};
+
+      final keptFingers = {...await fingerings.read(path), ...answer.fingers};
       if (answer.fingers.isNotEmpty) {
-        await fingerings.write(path, kept);
+        await fingerings.write(path, keptFingers);
       }
+
       final canRetry =
           !request.isRetry && answer.found > 0 && answer.failed.isNotEmpty;
       await fingerings.writeRetry(
         canRetry ? request.retry(answer.failed).toJson() : null,
       );
+
       return Result.success(
         FingeringPasteEntity(
-          song: FingeringScoreModel.applyToSong(song, kept),
+          song: FingeringScoreModel.applyToSong(song, keptFingers),
           asked: true,
           found: answer.found,
           notes: answer.notes,
@@ -110,13 +117,16 @@ class FingeringRepositoryImpl implements FingeringRepository {
   @override
   Future<Result<void>> retry() async {
     try {
-      final saved = await fingerings.readRetry();
-      if (saved != null) {
-        final request = FingeringRequestModel.fromJson(saved);
+      final savedRetry = await fingerings.readRetry();
+      if (savedRetry != null) {
+        final request = FingeringRequestModel.fromJson(savedRetry);
+
         await clipboard.copy(request.write());
+
         await fingerings.writeRequest(request.toJson());
         await fingerings.writeRetry(null);
       }
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(FingeringFailure(e, s));

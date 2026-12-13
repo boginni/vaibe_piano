@@ -26,6 +26,7 @@ class ShellSidePanelComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final border = BorderSide(color: context.colorScheme.outlineVariant);
+
     return AnimatedSize(
       duration: const Duration(milliseconds: 200),
       alignment: left ? Alignment.centerRight : Alignment.centerLeft,

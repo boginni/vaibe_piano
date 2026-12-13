@@ -13,6 +13,7 @@ class AudioOutputController {
 
   Future<void> refresh() async {
     final result = await repository.listOutputs();
+
     store.listed = true;
 
     if (result.isFailure) {
@@ -24,46 +25,50 @@ class AudioOutputController {
     store.failure = null;
   }
 
-  // What was chosen before, as far as its devices are there. The rest stays
-  // kept, for when they are plugged in again.
+  /// What was chosen before, as far as its devices are there. The rest stays
+  /// kept, for when they are plugged in again.
   Future<void> restore() async {
     final result = await repository.kept();
     if (result.isFailure) {
       store.failure = result.failure;
       result.failure.throwError();
     }
-    final kept = result.success;
+
+    final keptOutputs = result.success;
+
     AudioOutputEntity? listed(AudioOutputEntity? output) =>
         store.outputs.where((o) => o == output).firstOrNull;
+
     final there = AudioOutputsEntity(
-      everything: listed(kept.everything),
+      everything: listed(keptOutputs.everything),
       own: {
-        for (final MapEntry(:key, :value) in kept.own.entries)
+        for (final MapEntry(:key, :value) in keptOutputs.own.entries)
           key: ?listed(value),
       },
     );
     if (there != store.chosen) {
-      await _use(there);
+      await _useOutputs(there);
     }
   }
 
-  // For one target, or for everything with null.
+  /// For one target, or for everything with null.
   Future<void> select(
     AudioOutputEntity? output, {
     AudioOutputTargetEnum? target,
   }) async {
-    await _use(store.chosen.choosing(target, output));
-    final kept = await repository.keep(store.chosen);
-    if (kept.isFailure) {
-      store.failure = kept.failure;
-      kept.failure.throwError();
+    await _useOutputs(store.chosen.choosing(target, output));
+    final keepResult = await repository.keep(store.chosen);
+    if (keepResult.isFailure) {
+      store.failure = keepResult.failure;
+      keepResult.failure.throwError();
     }
   }
 
-  Future<void> _use(AudioOutputsEntity outputs) async {
+  Future<void> _useOutputs(AudioOutputsEntity outputs) async {
     store
       ..chosen = outputs
       ..failure = null;
+
     final result = await repository.use(outputs);
     if (result.isFailure) {
       final failure = result.failure;
@@ -72,6 +77,7 @@ class AudioOutputController {
             ? failure.inUse
             : const AudioOutputsEntity()
         ..failure = failure;
+
       failure.throwError();
     }
   }

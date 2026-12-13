@@ -35,7 +35,6 @@ class PlayAlongTransportComponent extends StatelessWidget {
   final bool finished;
   final bool listening;
 
-  // The beats left before it starts.
   final int? countingIn;
 
   final LevelEntity? level;
@@ -53,6 +52,7 @@ class PlayAlongTransportComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Row(
       children: [
         Expanded(
@@ -85,9 +85,9 @@ class PlayAlongTransportComponent extends StatelessWidget {
                   child: FilledButton.tonalIcon(
                     onPressed: onListen,
                     icon: switch (countingIn) {
-                      final left? => SizedBox.square(
+                      final beatsLeft? => SizedBox.square(
                         dimension: 18,
-                        child: Center(child: Text('$left')),
+                        child: Center(child: Text('$beatsLeft')),
                       ),
                       null => Icon(
                         listening ? Icons.stop : Icons.headphones,

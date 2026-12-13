@@ -16,8 +16,8 @@ class RecentSongsDatasource {
       jsonDecode(entry) as Map<String, dynamic>,
   ];
 
-  // Whether the latest song was still open when the app last quit; null
-  // before this was kept, read as open.
+  /// Whether the latest song was still open when the app last quit; null
+  /// before this was kept, read as open.
   Future<bool?> readOpen() =>
       preferences.getBool(PreferenceKeyEnum.songOpen.key);
 
@@ -26,6 +26,6 @@ class RecentSongsDatasource {
 
   Future<void> write(List<Map<String, dynamic>> songs) =>
       preferences.setStringList(PreferenceKeyEnum.recentSongs.key, [
-        for (final s in songs) jsonEncode(s),
+        for (final song in songs) jsonEncode(song),
       ]);
 }

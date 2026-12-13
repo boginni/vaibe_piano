@@ -16,6 +16,7 @@ import '../../play_along/controllers/play_along_view_store.dart';
 import '../../sound/controllers/sound_store.dart';
 import '../controllers/held_notes_store.dart';
 import '../../play_along/components/play_along_live_score_component.dart';
+import 'sound_status_record.dart';
 
 class ShellStatusBarComponent extends StatelessWidget {
   const ShellStatusBarComponent({
@@ -50,6 +51,7 @@ class ShellStatusBarComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(
@@ -57,78 +59,89 @@ class ShellStatusBarComponent extends StatelessWidget {
           Expanded(
             child: ListenableBuilder(
               listenable: midiInputStore,
-              builder: (context, child) => MidiInputComponent(
-                status: midiInputStore.status,
-                failure: midiInputStore.failure,
-                onConnect: onConnect,
-                onDisconnect: onDisconnect,
-              ),
+              builder: (context, child) {
+                return MidiInputComponent(
+                  status: midiInputStore.status,
+                  failure: midiInputStore.failure,
+                  onConnect: onConnect,
+                  onDisconnect: onDisconnect,
+                );
+              },
             ),
           ),
           ValueListenableBuilder(
             valueListenable: heldNotesStore,
-            builder: (context, held, child) => Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 12,
-              children: [
-                Text(
-                  (held.notes.toList()..sort())
-                      .map((n) => NoteName.named(n, noteNames))
-                      .join(' '),
-                  style: context.textTheme.titleSmall?.copyWith(
-                    color: context.colorScheme.primary,
+            builder: (context, held, child) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                children: [
+                  Text(
+                    (held.notes.toList()..sort())
+                        .map((n) => NoteName.named(n, noteNames))
+                        .join(' '),
+                    style: context.textTheme.titleSmall?.copyWith(
+                      color: context.colorScheme.primary,
+                    ),
                   ),
-                ),
-                if (held.pedalDown) const SustainPedalWidget(pressed: true),
-                PlayAlongLiveScoreComponent(
-                  songStore: songStore,
-                  sheetStore: sheetStore,
-                ),
-                ListenableBuilder(
-                  listenable: microphoneInputStore,
-                  builder: (context, child) => microphoneInputStore.listening
-                      ? Tooltip(
-                          message: l10n.listening_to_the_microphone,
-                          child: Icon(
-                            Icons.mic,
-                            size: 18,
-                            color: context.colorScheme.primary,
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
+                  if (held.pedalDown) const SustainPedalWidget(pressed: true),
+                  PlayAlongLiveScoreComponent(
+                    songStore: songStore,
+                    sheetStore: sheetStore,
+                  ),
+                  ListenableBuilder(
+                    listenable: microphoneInputStore,
+                    builder: (context, child) {
+                      return microphoneInputStore.listening
+                          ? Tooltip(
+                              message: l10n.listening_to_the_microphone,
+                              child: Icon(
+                                Icons.mic,
+                                size: 18,
+                                color: context.colorScheme.primary,
+                              ),
+                            )
+                          : const SizedBox.shrink();
+                    },
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(width: 12),
           ListenableBuilder(
             listenable: Listenable.merge([soundStore, audioOutputStore]),
             builder: (context, child) {
-              final (name, loading) = switch (soundStore.state) {
-                SoundStoreReadyState(:final player) => switch (player) {
-                  SoundChannelState(:final loadingSound?) => (
-                    l10n.loading_x(loadingSound.label(context)),
-                    true,
+              final status = switch (soundStore.state) {
+                SoundStoreSuccessState(:final player) => switch (player) {
+                  SoundChannelState(:final loadingSound?) => SoundStatusRecord(
+                    name: l10n.loading_x(loadingSound.label(context)),
+                    isLoading: true,
                   ),
-                  SoundChannelState(:final sound) => (
-                    sound.label(context),
-                    false,
+                  SoundChannelState(:final sound) => SoundStatusRecord(
+                    name: sound.label(context),
+                    isLoading: false,
                   ),
                 },
-                SoundStoreLoadingState() => (l10n.loading_sounds, true),
-                _ => ('–', false),
+                SoundStoreLoadingState() => SoundStatusRecord(
+                  name: l10n.loading_sounds,
+                  isLoading: true,
+                ),
+                _ => const SoundStatusRecord(name: '–', isLoading: false),
               };
+
               final output =
                   audioOutputStore.chosen
                       .of(AudioOutputTargetEnum.mySound)
                       ?.name ??
                   l10n.system_default;
+
               return Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextButton.icon(
                     onPressed: onOpenSound,
-                    icon: loading
+                    icon: status.isLoading
                         ? const SizedBox.square(
                             dimension: 18,
                             child: Padding(
@@ -137,7 +150,7 @@ class ShellStatusBarComponent extends StatelessWidget {
                             ),
                           )
                         : const Icon(Icons.piano, size: 18),
-                    label: Text(name),
+                    label: Text(status.name),
                   ),
                   TextButton.icon(
                     onPressed: onOpenSettings,

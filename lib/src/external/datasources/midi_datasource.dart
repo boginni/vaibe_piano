@@ -17,7 +17,7 @@ abstract interface class MidiDatasource {
 
   Stream<MidiEvent> events(String deviceId);
 
-  // A tick each time a device may have come or gone, or null where devices
-  // can only be polled.
+  /// A tick each time a device may have come or gone, or null where devices
+  /// can only be polled.
   Stream<void>? deviceChanges();
 }

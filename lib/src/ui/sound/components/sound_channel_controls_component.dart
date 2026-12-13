@@ -46,54 +46,58 @@ class SoundChannelControlsComponent extends StatelessWidget {
   final ValueChanged<String> onDeletePreset;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([soundStore, presetsStore]),
-    builder: (context, child) {
-      final state = soundStore.state;
-      final ready = state is SoundStoreReadyState
-          ? state.channels[channel]
-          : null;
-      final enabled = this.enabled && ready != null;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          Row(
-            spacing: 12,
-            children: [
-              SoundPresetsComponent(
-                presets: presetsStore.value,
-                recent: presetsStore.recent,
-                nameField: presetsStore.name,
-                enabled: enabled,
-                onApply: onApplyPreset,
-                onOverwrite: onOverwritePreset,
-                onRestore: onRestorePreset,
-                onStartNaming: onStartNaming,
-                onSave: onSavePreset,
-                onDelete: onDeletePreset,
-              ),
-              Expanded(
-                child: SoundPresetBaseComponent(
-                  soundStore: soundStore,
-                  presetsStore: presetsStore,
-                  channel: channel,
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([soundStore, presetsStore]),
+      builder: (context, child) {
+        final state = soundStore.state;
+
+        final ready = state is SoundStoreSuccessState
+            ? state.channels[channel]
+            : null;
+        final enabled = this.enabled && ready != null;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Row(
+              spacing: 12,
+              children: [
+                SoundPresetsComponent(
+                  presets: presetsStore.value,
+                  recent: presetsStore.recent,
+                  nameField: presetsStore.name,
+                  enabled: enabled,
+                  onApply: onApplyPreset,
+                  onOverwrite: onOverwritePreset,
+                  onRestore: onRestorePreset,
+                  onStartNaming: onStartNaming,
+                  onSave: onSavePreset,
+                  onDelete: onDeletePreset,
                 ),
-              ),
-              SoundPreviewButtonComponent(
-                onStartPreview: onStartPreview,
-                onStopPreview: onStopPreview,
-              ),
-            ],
-          ),
-          SoundControlsComponent(
-            controls: ready?.controls ?? const {},
-            pitchBend: ready?.pitchBend ?? 0,
-            onControl: enabled ? onControl : null,
-            onPitchBend: enabled ? onPitchBend : null,
-          ),
-        ],
-      );
-    },
-  );
+                Expanded(
+                  child: SoundPresetBaseComponent(
+                    soundStore: soundStore,
+                    presetsStore: presetsStore,
+                    channel: channel,
+                  ),
+                ),
+                SoundPreviewButtonComponent(
+                  onStartPreview: onStartPreview,
+                  onStopPreview: onStopPreview,
+                ),
+              ],
+            ),
+            SoundControlsComponent(
+              controls: ready?.controls ?? const {},
+              pitchBend: ready?.pitchBend ?? 0,
+              onControl: enabled ? onControl : null,
+              onPitchBend: enabled ? onPitchBend : null,
+            ),
+          ],
+        );
+      },
+    );
+  }
 }

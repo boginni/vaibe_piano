@@ -21,22 +21,24 @@ class SoundChoiceRepositoryImpl implements SoundChoiceRepository {
   @override
   Future<Result<SoundChoiceEntity?>> read() async {
     try {
-      final saved = await datasource.read();
-      if (saved == null) {
+      final savedChoice = await datasource.read();
+
+      if (savedChoice == null) {
         return const Result.success(null);
       }
-      final controls = saved['controls'] as Map<String, dynamic>;
+
+      final controls = savedChoice['controls'] as Map<String, dynamic>;
       return Result.success(
         SoundChoiceEntity(
-          soundId: saved['sound_id'] as String,
-          soundName: saved['sound_name'] as String,
+          soundId: savedChoice['sound_id'] as String,
+          soundName: savedChoice['sound_name'] as String,
           controls: {
             for (final control in SoundControlEnum.values)
               control: (controls[control.name] as num? ?? control.initial)
                   .toDouble(),
           },
-          preset: saved['preset'] as String?,
-          matching: saved['matching'] as bool? ?? false,
+          preset: savedChoice['preset'] as String?,
+          matching: savedChoice['matching'] as bool? ?? false,
         ),
       );
     } catch (e, s) {
@@ -48,6 +50,7 @@ class SoundChoiceRepositoryImpl implements SoundChoiceRepository {
   Future<Result<void>> save(SoundChoiceEntity choice) async {
     store.unsaved = choice;
     await Future<void>.delayed(settle);
+
     return identical(store.unsaved, choice) ? flush() : const Result.success();
   }
 
@@ -57,7 +60,9 @@ class SoundChoiceRepositoryImpl implements SoundChoiceRepository {
     if (choice == null) {
       return const Result.success();
     }
+
     store.unsaved = null;
+
     try {
       await datasource.write({
         'sound_id': choice.soundId,
@@ -69,6 +74,7 @@ class SoundChoiceRepositoryImpl implements SoundChoiceRepository {
         'preset': choice.preset,
         'matching': choice.matching,
       });
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(SoundChoiceFailure(e, s));

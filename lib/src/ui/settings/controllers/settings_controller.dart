@@ -16,56 +16,64 @@ class SettingsController {
     _ => const SettingsEntity(),
   };
 
-  // The splash loads them before the shell asks again: loading them twice
-  // would flash the default theme.
+  /// The splash loads them before the shell asks again: loading them twice
+  /// would flash the default theme.
   Future<void> init() async {
     if (store.state is SettingsStoreSuccessState) {
       return;
     }
+
     store.state = SettingsStoreState.loading();
+
     final result = await repository.load();
     if (result.isFailure) {
       store.state = SettingsStoreState.failure(result.failure);
       result.failure.throwError();
     }
+
     store.state = SettingsStoreState.success(result.success);
   }
 
   Future<void> setNaming(NoteNamingEnum naming) =>
-      _save(settings.copyWith(naming: naming));
+      _saveSettings(settings.copyWith(naming: naming));
 
   Future<void> setMicrophone(bool listening) =>
-      _save(settings.copyWith(microphone: listening));
+      _saveSettings(settings.copyWith(microphone: listening));
 
   Future<void> setThemeMode(ThemeModeEnum mode) =>
-      _save(settings.copyWith(themeMode: mode));
+      _saveSettings(settings.copyWith(themeMode: mode));
 
   Future<void> setLanguage(LanguageEnum language) =>
-      _save(settings.copyWith(language: language));
+      _saveSettings(settings.copyWith(language: language));
 
   Future<void> setReverbAdded(bool added) =>
-      _save(settings.copyWith(reverbAdded: added));
+      _saveSettings(settings.copyWith(reverbAdded: added));
 
-  Future<void> setEffects(bool on) => _save(settings.copyWith(effects: on));
+  Future<void> setEffects(bool on) =>
+      _saveSettings(settings.copyWith(effects: on));
 
   Future<void> setComputerKeyboard(bool on) =>
-      _save(settings.copyWith(computerKeyboard: on));
+      _saveSettings(settings.copyWith(computerKeyboard: on));
 
-  Future<void> setOnePanel(bool on) => _save(settings.copyWith(onePanel: on));
+  Future<void> setOnePanel(bool on) =>
+      _saveSettings(settings.copyWith(onePanel: on));
 
-  Future<void> setFastStart(bool on) => _save(settings.copyWith(fastStart: on));
+  Future<void> setFastStart(bool on) =>
+      _saveSettings(settings.copyWith(fastStart: on));
 
-  Future<void> setKeepOpen(bool on) => _save(settings.copyWith(keepOpen: on));
+  Future<void> setKeepOpen(bool on) =>
+      _saveSettings(settings.copyWith(keepOpen: on));
 
   Future<void> setKeepSoundsLoaded(bool on) =>
-      _save(settings.copyWith(keepSoundsLoaded: on));
+      _saveSettings(settings.copyWith(keepSoundsLoaded: on));
 
-  Future<void> _save(SettingsEntity changed) async {
-    final saved = await repository.save(changed);
-    if (saved.isFailure) {
-      store.state = SettingsStoreState.failure(saved.failure);
-      saved.failure.throwError();
+  Future<void> _saveSettings(SettingsEntity changedSettings) async {
+    final saveResult = await repository.save(changedSettings);
+    if (saveResult.isFailure) {
+      store.state = SettingsStoreState.failure(saveResult.failure);
+      saveResult.failure.throwError();
     }
-    store.state = SettingsStoreState.success(changed);
+
+    store.state = SettingsStoreState.success(changedSettings);
   }
 }

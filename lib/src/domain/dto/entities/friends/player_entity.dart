@@ -1,4 +1,4 @@
-// What other players may see of an account. Never the email.
+/// What other players may see of an account. Never the email.
 class PlayerEntity {
   const PlayerEntity({required this.id, required this.name});
 

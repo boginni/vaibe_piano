@@ -7,6 +7,7 @@ import '../../app/extensions/failure_extensions.dart';
 import '../../sound/controllers/sound_store.dart';
 import 'settings_section_component.dart';
 
+/// The place of the progress bar is always kept, so that nothing moves.
 class SettingsSoundFontsComponent extends StatelessWidget {
   const SettingsSoundFontsComponent({
     super.key,
@@ -22,17 +23,21 @@ class SettingsSoundFontsComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     final hint = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
+
     return SettingsSectionComponent(
       title: l10n.soundfont_files,
       child: ListenableBuilder(
         listenable: store,
         builder: (context, child) {
           final state = store.state;
-          final ready = state is SoundStoreReadyState ? state : null;
+
+          final ready = state is SoundStoreSuccessState ? state : null;
           final failure = ready?.failure;
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -41,7 +46,7 @@ class SettingsSoundFontsComponent extends StatelessWidget {
                 style: hint,
               ),
               const SizedBox(height: 8),
-              // Always there, so that nothing moves.
+
               SizedBox(
                 height: 4,
                 child: store.openingSoundFont

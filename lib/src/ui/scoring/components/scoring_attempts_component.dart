@@ -18,13 +18,16 @@ class ScoringAttemptsComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     final hint = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
     if (attempts.isEmpty) {
       return Text(l10n.the_attempts_you_save_show_up_here, style: hint);
     }
+
     final dates = MaterialLocalizations.of(context);
+
     return Column(
       children: [
         for (final attempt in attempts)
@@ -42,7 +45,7 @@ class ScoringAttemptsComponent extends StatelessWidget {
               '${dates.formatShortDate(attempt.playedAt)} '
               '${dates.formatTimeOfDay(TimeOfDay.fromDateTime(attempt.playedAt))}',
             ),
-            subtitle: Text(_details(context, attempt)),
+            subtitle: Text(_attemptDetails(context, attempt)),
             trailing: IconButton(
               tooltip: l10n.delete_this_attempt,
               icon: const Icon(Icons.close, size: 18),
@@ -53,11 +56,15 @@ class ScoringAttemptsComponent extends StatelessWidget {
     );
   }
 
-  static String _details(BuildContext context, ScoreAttemptEntity attempt) {
+  static String _attemptDetails(
+    BuildContext context,
+    ScoreAttemptEntity attempt,
+  ) {
     final l10n = context.l10n;
+
     return [
       l10n.x_played_y_missed_z_wrong(
-        attempt.inTime,
+        attempt.playedNotes,
         attempt.missed,
         attempt.wrong,
       ),

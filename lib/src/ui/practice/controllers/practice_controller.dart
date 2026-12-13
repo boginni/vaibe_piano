@@ -40,7 +40,7 @@ class PracticeController {
 
   SynthChannelEntity? get _instrumentToMatch {
     final state = playAlongController.store.state;
-    if (state is PlayAlongStoreReadyState && soundController.store.matching) {
+    if (state is PlayAlongStoreSuccessState && soundController.store.matching) {
       final firstPlayed = state.song.instruments
           .where((instrument) => state.parts.contains(instrument.part))
           .firstOrNull;
@@ -48,6 +48,7 @@ class PracticeController {
           ? null
           : SynthChannelEntity.part(firstPlayed.part);
     }
+
     return null;
   }
 }

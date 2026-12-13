@@ -35,6 +35,7 @@ class PlayAlongSheetComponent extends StatelessWidget {
       fontFamily: context.textTheme.bodyMedium?.fontFamily,
       followTheme: true,
     );
+
     return ColoredBox(
       color: colors.paper,
       child: SingleChildScrollView(

@@ -10,17 +10,19 @@ class StarsWidget extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (var i = 0; i < LevelEntity.starScores.length; i++)
-        Icon(
-          i < stars ? Icons.star_rounded : Icons.star_outline_rounded,
-          size: size,
-          color: i < stars
-              ? context.colorScheme.primary
-              : context.colorScheme.outlineVariant,
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < LevelEntity.starScores.length; i++)
+          Icon(
+            i < stars ? Icons.star_rounded : Icons.star_outline_rounded,
+            size: size,
+            color: i < stars
+                ? context.colorScheme.primary
+                : context.colorScheme.outlineVariant,
+          ),
+      ],
+    );
+  }
 }

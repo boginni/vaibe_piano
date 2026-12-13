@@ -39,5 +39,7 @@ class _PlayAlongClockComponentState extends State<PlayAlongClockComponent>
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    return widget.child;
+  }
 }

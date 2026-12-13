@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'play_along_hands_enum.dart';
 
 class SongPlaceEntity {
@@ -41,7 +39,8 @@ class SongPlaceEntity {
       other.quarters == quarters &&
       other.loopStart == loopStart &&
       other.loopEnd == loopEnd &&
-      setEquals(other.parts, parts) &&
+      other.parts.length == parts.length &&
+      other.parts.containsAll(parts) &&
       other.hands == hands &&
       other.speed == speed &&
       other.noteNames == noteNames &&

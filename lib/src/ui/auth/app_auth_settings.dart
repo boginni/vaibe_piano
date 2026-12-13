@@ -11,16 +11,17 @@ abstract final class AppAuthSettings {
     navigator: AppAuthNavigator(),
   );
 
-  // For a page that waits on an email: the sandbox sends none, so it is
-  // shown on the page itself.
+  /// For a page that waits on an email: the sandbox sends none, so it is
+  /// shown on the page itself.
   static AuthViewSettings withEmail(
     SandboxInboxController inbox,
     SandboxMessageKindEnum kind,
   ) => AuthViewSettings(
     textsOf: AppAuthTexts.of,
     navigator: const AppAuthNavigator(),
-    headerBuilder: (context) =>
-        AppSandboxMessageComponent(store: inbox.store, kind: kind),
+    headerBuilder: (context) {
+      return AppSandboxMessageComponent(store: inbox.store, kind: kind);
+    },
   );
 
   static const destinationResolver = AuthDestinationResolver(

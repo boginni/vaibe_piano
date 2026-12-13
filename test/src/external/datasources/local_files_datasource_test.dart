@@ -79,7 +79,10 @@ void main() {
       original.deleteSync();
 
       expect(first.path, '${(await files.soundFonts()).path}/Grand.sf2');
-      expect((first.made, again.made, itself.made), (true, false, false));
+      expect(
+        (first.isNewCopy, again.isNewCopy, itself.isNewCopy),
+        (true, false, false),
+      );
       expect({first.path, again.path, itself.path}, hasLength(1));
       expect(File(first.path).readAsStringSync(), 'sound');
       expect((await files.soundFonts()).listSync(), hasLength(1));

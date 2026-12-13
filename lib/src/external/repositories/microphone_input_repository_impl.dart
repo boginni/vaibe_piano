@@ -47,6 +47,7 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
     required void Function(Failure failure) onFailure,
   }) async {
     await stopWatching();
+
     try {
       if (!await microphone.hasPermission()) {
         return Result.failure(
@@ -57,18 +58,21 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
           ),
         );
       }
+
       final stream = await microphone.start(
         id: device?.id,
         label: device?.name,
       );
+
       noteListener.start(onEvent: onEvent, onPitch: onPitch);
       store.subscription = stream.listen(
         noteListener.hear,
-        onError: (Object e, StackTrace s) {
+        onError: (Object error, StackTrace stackTrace) {
           unawaited(stopWatching());
-          onFailure(MicrophoneFailure(e, s));
+          onFailure(MicrophoneFailure(error, stackTrace));
         },
       );
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(MicrophoneFailure(e, s));
@@ -79,10 +83,13 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
   Future<void> stopWatching() async {
     final subscription = store.subscription;
     store.subscription = null;
+
     if (subscription == null) {
       return;
     }
+
     await subscription.cancel();
+
     noteListener.stop();
     await microphone.stop();
   }

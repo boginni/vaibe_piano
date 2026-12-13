@@ -30,6 +30,7 @@ class MidiSoundShortcutComponent extends StatelessWidget {
     final l10n = context.l10n;
     final sound = shortcut.among(sounds);
     final preset = presets.where((p) => p.id == shortcut.preset).firstOrNull;
+
     return Card.outlined(
       margin: EdgeInsets.zero,
       child: Padding(

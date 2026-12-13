@@ -32,9 +32,11 @@ class MidiShortcutKeyComponent extends StatelessWidget {
         onPressed: onLearn,
       );
     }
+
     if (trigger == null) {
       return ActionChip(label: Text(l10n.set), onPressed: onLearn);
     }
+
     return InputChip(
       label: Text(trigger.label(context, noteNames)),
       tooltip: l10n.tap_to_change_it,

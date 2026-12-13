@@ -28,23 +28,29 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
     required void Function(Failure failure) onFailure,
   }) {
     stopWatching();
+
     store
       ..onStatus = onStatus
       ..onEvent = onEvent
       ..onFailure = onFailure;
+
     deviceScan.start(
-      onDevices: (found) {
-        var changed = !listEquals(found, store.devices);
-        store.devices = found;
-        final connected = store.connected;
-        if (connected != null && !found.contains(connected)) {
+      onDevices: (foundDevices) {
+        var changed = !listEquals(foundDevices, store.devices);
+
+        store.devices = foundDevices;
+
+        final connectedDevice = store.connected;
+        if (connectedDevice != null &&
+            !foundDevices.contains(connectedDevice)) {
           store.dropConnection();
           changed = true;
         }
+
         if (store.connected == null &&
             store.shouldConnectByItself &&
-            found.isNotEmpty) {
-          connect(found.first);
+            foundDevices.isNotEmpty) {
+          connect(foundDevices.first);
         } else if (changed) {
           store.tellStatus();
         }
@@ -63,12 +69,12 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
           .events(device.id)
           .listen(
             (event) => store.onEvent?.call(event),
-            onError: (Object e, StackTrace s) {
+            onError: (Object error, StackTrace stackTrace) {
               store
                 ..shouldConnectByItself = false
                 ..dropConnection()
                 ..tellStatus()
-                ..onFailure?.call(MidiDeviceFailure(device, e, s));
+                ..onFailure?.call(MidiDeviceFailure(device, error, stackTrace));
             },
             onDone: () => store
               ..dropConnection()

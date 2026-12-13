@@ -179,4 +179,4 @@ and as fast or faster, has the same score or more.
 | Pressing, missing, holding | `PlayAlongRepositoryImpl` |
 | The score, what holding and wrong notes cost | `LiveScoreEntity` |
 | Stars | `LevelEntity` |
-| What is saved | `ScoreAttemptEntity.isBestOf`, `PlayAlongStoreReadyState.canSaveResult` |
+| What is saved | `ScoreAttemptEntity.isBestOf`, `PlayAlongStoreSuccessState.canSaveResult` |

@@ -36,61 +36,66 @@ class SettingsPitchDetectionComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return SettingsSectionComponent(
       title: l10n.pitch_detection,
       child: ListenableBuilder(
         listenable: store,
-        builder: (context, child) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            SettingsRowComponent(
-              title: l10n.microphone,
-              explanation: l10n
-                  .the_microphone_finds_the_notes_of_any_instrument_by_their_pitch,
-              child: MicrophoneInputComponent(
-                store: store,
-                onOpen: onOpenMicrophones,
-                onSelect: onSelectMicrophone,
-              ),
-            ),
-            if (store.listening)
-              ListenableBuilder(
-                listenable: tunerStore,
-                builder: (context, child) => MicrophoneTunerComponent(
-                  pitches: tunerStore.pitches,
-                  noteNames: noteNames,
+        builder: (context, child) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              SettingsRowComponent(
+                title: l10n.microphone,
+                explanation: l10n
+                    .the_microphone_finds_the_notes_of_any_instrument_by_their_pitch,
+                child: MicrophoneInputComponent(
+                  store: store,
+                  onOpen: onOpenMicrophones,
+                  onSelect: onSelectMicrophone,
                 ),
               ),
-            Text(l10n.presets, style: context.textTheme.labelLarge),
-            Text(
-              l10n.pick_what_the_microphone_hears_each_preset_sets_the_fine_tuning,
-              style: context.textTheme.bodySmall?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            MicrophonePitchPresetsComponent(
-              settings: store.pitchSettings,
-              onChanged: onSettings,
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: onToggleFineTuning,
-                icon: Icon(
-                  store.pitchSettingsOpen ? Icons.expand_less : Icons.tune,
-                  size: 18,
+              if (store.listening)
+                ListenableBuilder(
+                  listenable: tunerStore,
+                  builder: (context, child) {
+                    return MicrophoneTunerComponent(
+                      pitches: tunerStore.pitches,
+                      noteNames: noteNames,
+                    );
+                  },
                 ),
-                label: Text(l10n.fine_tuning),
+              Text(l10n.presets, style: context.textTheme.labelLarge),
+              Text(
+                l10n.pick_what_the_microphone_hears_each_preset_sets_the_fine_tuning,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            if (store.pitchSettingsOpen)
-              MicrophonePitchSettingsComponent(
+              MicrophonePitchPresetsComponent(
                 settings: store.pitchSettings,
                 onChanged: onSettings,
               ),
-          ],
-        ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: onToggleFineTuning,
+                  icon: Icon(
+                    store.pitchSettingsOpen ? Icons.expand_less : Icons.tune,
+                    size: 18,
+                  ),
+                  label: Text(l10n.fine_tuning),
+                ),
+              ),
+              if (store.pitchSettingsOpen)
+                MicrophonePitchSettingsComponent(
+                  settings: store.pitchSettings,
+                  onChanged: onSettings,
+                ),
+            ],
+          );
+        },
       ),
     );
   }

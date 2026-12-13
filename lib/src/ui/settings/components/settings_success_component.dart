@@ -37,6 +37,7 @@ class SettingsSuccessComponent extends StatelessWidget {
     final hint = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
@@ -73,14 +74,9 @@ class SettingsSuccessComponent extends StatelessWidget {
               value: LanguageEnum.system,
               label: Text(l10n.as_the_system),
             ),
-            const ButtonSegment(
-              value: LanguageEnum.english,
-              label: Text('English'),
-            ),
-            const ButtonSegment(
-              value: LanguageEnum.portuguese,
-              label: Text('Português'),
-            ),
+            for (final language in LanguageEnum.values)
+              if (language.nativeName case final nativeName?)
+                ButtonSegment(value: language, label: Text(nativeName)),
           ],
           selected: {settings.language},
           onSelectionChanged: (s) => onLanguage(s.first),

@@ -6,7 +6,7 @@ abstract final class MetronomeSettingsModel {
   static MetronomeSettingsEntity fromJson(Map<String, dynamic> json) =>
       const MetronomeSettingsEntity().copyWith(
         bpm: json['bpm'] as int?,
-        beatsPerBar: _among(
+        beatsPerBar: _optionOrNull(
           json['beats_per_bar'],
           MetronomeSettingsEntity.beatsPerBarOptions,
         ),
@@ -16,13 +16,13 @@ abstract final class MetronomeSettingsModel {
         accent: json['accent'] as bool?,
         volume: (json['volume'] as num?)?.toDouble(),
         syncWithSong: json['sync_with_song'] as bool?,
-        countIn: _among(
+        countIn: _optionOrNull(
           json['count_in'],
           MetronomeSettingsEntity.countInOptions,
         ),
       );
 
-  static int? _among(Object? value, List<int> options) =>
+  static int? _optionOrNull(Object? value, List<int> options) =>
       value is int && options.contains(value) ? value : null;
 
   static Map<String, dynamic> toJson(MetronomeSettingsEntity settings) => {

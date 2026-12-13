@@ -19,6 +19,7 @@ class PlayAlongStore extends ChangeNotifier
     if (identical(value, _state)) {
       return;
     }
+
     _state = value;
     notifyListeners();
   }
@@ -37,13 +38,13 @@ sealed class PlayAlongStoreState {
   factory PlayAlongStoreState.failure(Failure failure) =
       PlayAlongStoreFailureState;
 
-  factory PlayAlongStoreState.ready({
+  factory PlayAlongStoreState.success({
     required String path,
     required SongEntity song,
     required Set<String> parts,
     required List<PlayAlongNoteEntity> notes,
     LevelEntity? level,
-  }) => PlayAlongStoreReadyState(
+  }) => PlayAlongStoreSuccessState(
     path: path,
     song: song,
     parts: parts,
@@ -73,8 +74,8 @@ class PlayAlongStoreFailureState extends PlayAlongStoreState {
   final Failure failure;
 }
 
-class PlayAlongStoreReadyState extends PlayAlongStoreState {
-  const PlayAlongStoreReadyState({
+class PlayAlongStoreSuccessState extends PlayAlongStoreState {
+  const PlayAlongStoreSuccessState({
     required this.path,
     required this.song,
     required this.parts,
@@ -117,15 +118,16 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
 
   final LiveScoreEntity live;
 
-  // The level being played, null for a song of the player's own.
+  /// The level being played, null for a song of the player's own.
   final LevelEntity? level;
 
-  // How the last live run went, until the next one starts.
+  /// How the last live run went, until the next one starts.
   final ScoreAttemptEntity? result;
 
-  // A level counts only played whole and at its own speed.
+  /// A level counts only played whole and at its own speed.
   bool get canSaveResult {
     final result = this.result;
+
     return result != null &&
         (level == null || (result.whole && result.speed >= 1));
   }
@@ -135,15 +137,17 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
   double get from => loopStart ?? 0;
 
   double get until {
-    final last = loopEnd;
-    if (last == null) {
+    final lastNoteStart = loopEnd;
+    if (lastNoteStart == null) {
       return end;
     }
-    for (final n in notes) {
-      if (n.start > last + _sameTime) {
-        return n.start;
+
+    for (final note in notes) {
+      if (note.start > lastNoteStart + _sameTime) {
+        return note.start;
       }
     }
+
     return end;
   }
 
@@ -162,7 +166,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     ),
   );
 
-  PlayAlongStoreReadyState copyWith({
+  PlayAlongStoreSuccessState copyWith({
     SongEntity? song,
     Set<String>? parts,
     List<PlayAlongNoteEntity>? notes,
@@ -176,7 +180,7 @@ class PlayAlongStoreReadyState extends PlayAlongStoreState {
     LiveScoreEntity? live,
     Object? result = _unchanged,
   }) {
-    return PlayAlongStoreReadyState(
+    return PlayAlongStoreSuccessState(
       path: path,
       song: song ?? this.song,
       parts: parts ?? this.parts,

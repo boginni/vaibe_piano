@@ -9,12 +9,12 @@ class PianoKeyLayout {
   static const double _blackHeightRatio = 0.63;
 
   static final List<int> _whiteNotes = [
-    for (var n = PianoRange.lowest; n <= PianoRange.highest; n++)
-      if (!PianoRange.isBlack(n)) n,
+    for (var note = PianoRange.lowest; note <= PianoRange.highest; note++)
+      if (!PianoRange.isBlack(note)) note,
   ];
   static final List<int> blackNotes = [
-    for (var n = PianoRange.lowest; n <= PianoRange.highest; n++)
-      if (PianoRange.isBlack(n)) n,
+    for (var note = PianoRange.lowest; note <= PianoRange.highest; note++)
+      if (PianoRange.isBlack(note)) note,
   ];
   static final int _whiteCount = _whiteNotes.length;
 
@@ -26,12 +26,15 @@ class PianoKeyLayout {
 
   Rect whiteRect(int note) {
     final index = _whiteNotes.indexOf(note);
+
     return Rect.fromLTWH(index * whiteWidth, 0, whiteWidth, size.height);
   }
 
   Rect blackRect(int note) {
     final boundary = (_whiteNotes.indexOf(note - 1) + 1) * whiteWidth;
+
     final width = whiteWidth * _blackWidthRatio;
+
     return Rect.fromLTWH(
       boundary - width / 2,
       0,
@@ -45,12 +48,15 @@ class PianoKeyLayout {
 
   int? noteAt(Offset position) {
     if (!(Offset.zero & size).contains(position)) return null;
+
     for (final note in blackNotes) {
       if (blackRect(note).contains(position)) {
         return note;
       }
     }
+
     final index = (position.dx / whiteWidth).floor();
+
     return _whiteNotes[index.clamp(0, _whiteCount - 1)];
   }
 }

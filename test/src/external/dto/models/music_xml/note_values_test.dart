@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/external/dto/models/music_xml/note_values.dart';
+import 'package:vaibe_piano/src/external/dto/models/note_value_record.dart';
 
 void main() {
   test(
@@ -7,7 +8,9 @@ void main() {
     'when it is split '
     'then it stays one note',
     () {
-      expect(NoteValues.split(1.5), [(1.5, 'quarter', 1)]);
+      expect(NoteValues.split(1.5), [
+        const NoteValueRecord(quarters: 1.5, type: 'quarter', dots: 1),
+      ]);
     },
   );
 
@@ -16,7 +19,10 @@ void main() {
     'when it is split '
     'then it becomes notes to tie, longest first',
     () {
-      expect(NoteValues.split(2.5), [(2.0, 'half', 0), (0.5, 'eighth', 0)]);
+      expect(NoteValues.split(2.5), [
+        const NoteValueRecord(quarters: 2.0, type: 'half', dots: 0),
+        const NoteValueRecord(quarters: 0.5, type: 'eighth', dots: 0),
+      ]);
     },
   );
 
@@ -25,7 +31,9 @@ void main() {
     'when it is split '
     'then it is drawn as one eighth',
     () {
-      expect(NoteValues.split(1 / 3), [(1 / 3, 'eighth', 0)]);
+      expect(NoteValues.split(1 / 3), [
+        const NoteValueRecord(quarters: 1 / 3, type: 'eighth', dots: 0),
+      ]);
     },
   );
 

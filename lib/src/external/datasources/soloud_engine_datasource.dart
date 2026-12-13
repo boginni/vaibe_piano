@@ -21,6 +21,7 @@ class SoloudEngineDatasource {
     } on Exception {
       await _soloud.init(bufferSize: 512);
     }
+
     _soloud.setMaxActiveVoiceCount(96);
     _soloud.setGlobalVolume(globalVolume);
   }

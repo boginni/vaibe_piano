@@ -1,6 +1,6 @@
 import 'player_entity.dart';
 
-// A friend's latest practice, as much of it as friends are shown.
+/// A friend's latest practice, as much of it as friends are shown.
 class FriendPracticeEntity {
   const FriendPracticeEntity({
     required this.player,

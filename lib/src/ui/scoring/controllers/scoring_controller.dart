@@ -10,29 +10,32 @@ class ScoringController {
   final ScoreAttemptRepository repository;
   final ScoringStore store;
 
-  // Shows the scores of the song open, or of none.
+  /// Shows the scores of the song open, or of none.
   Future<void> open(String? path) async {
     store.attempts = const [];
+
     if (path == null) {
       store.failure = null;
+
       return;
     }
+
     final result = await repository.list(path);
-    _check(result);
+    _checkResult(result);
     store.attempts = result.success;
   }
 
   Future<void> save(String path, ScoreAttemptEntity attempt) async {
-    _check(await repository.save(path, attempt));
+    _checkResult(await repository.save(path, attempt));
     await open(path);
   }
 
   Future<void> delete(String path, ScoreAttemptEntity attempt) async {
-    _check(await repository.delete(path, attempt));
+    _checkResult(await repository.delete(path, attempt));
     await open(path);
   }
 
-  void _check(Result<Object?> result) {
+  void _checkResult(Result<Object?> result) {
     store.failure = result.isFailure ? result.failure : null;
     if (result.isFailure) {
       result.failure.throwError();

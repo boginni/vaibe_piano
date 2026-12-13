@@ -11,7 +11,7 @@ void main() {
   }) => ScoreAttemptEntity(
     playedAt: DateTime(2026),
     score: score,
-    inTime: score,
+    playedNotes: score,
     missed: 0,
     wrong: 0,
     speed: speed,

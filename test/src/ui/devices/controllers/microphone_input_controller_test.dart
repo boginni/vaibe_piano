@@ -47,8 +47,12 @@ void main() {
     await controller.start(onEvent: (_) {});
 
     repository.onPitch!(const [
-      HeardPitchEntity(frequency: 442, note: 69, cents: 7.9),
-      HeardPitchEntity(frequency: 262, note: 60, cents: 2),
+      HeardPitchEntity(
+        frequency: 442,
+      ),
+      HeardPitchEntity(
+        frequency: 262,
+      ),
     ]);
     expect(tuner.pitch?.note, 69);
 
@@ -63,8 +67,12 @@ void main() {
     await controller.start(onEvent: (_) {}, onPitch: heard.add);
 
     repository.onPitch!(const [
-      HeardPitchEntity(frequency: 442, note: 69, cents: 7.9),
-      HeardPitchEntity(frequency: 262, note: 60, cents: 2),
+      HeardPitchEntity(
+        frequency: 442,
+      ),
+      HeardPitchEntity(
+        frequency: 262,
+      ),
     ]);
     repository.onPitch!(const []);
 
@@ -80,8 +88,12 @@ void main() {
     );
 
     repository.onPitch!(const [
-      HeardPitchEntity(frequency: 442, note: 69, cents: 7.9),
-      HeardPitchEntity(frequency: 262, note: 60, cents: 2),
+      HeardPitchEntity(
+        frequency: 442,
+      ),
+      HeardPitchEntity(
+        frequency: 262,
+      ),
     ]);
 
     expect(tuner.pitch?.note, 60);
@@ -122,7 +134,9 @@ void main() {
     () async {
       await controller.start(onEvent: (_) {});
       repository.onPitch!(const [
-        HeardPitchEntity(frequency: 442, note: 69, cents: 7.9),
+        HeardPitchEntity(
+          frequency: 442,
+        ),
       ]);
 
       controller.showKeys({60, 64});

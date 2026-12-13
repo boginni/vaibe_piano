@@ -36,6 +36,9 @@ import 'play_along_store.dart';
 import 'play_along_trace_store.dart';
 import 'play_along_session_store.dart';
 import 'play_along_view_store.dart';
+import '../../../domain/dto/entities/blank_sheet/heard_pitches_record.dart';
+import 'note_span_record.dart';
+import 'part_note_record.dart';
 
 class PlayAlongController {
   const PlayAlongController(
@@ -70,7 +73,7 @@ class PlayAlongController {
   final PlayAlongTraceStore traces;
   final PlayAlongSessionStore session;
 
-  // How hard the app strikes what it plays, from 0 to 1.
+  /// How hard the app strikes what it plays, from 0 to 1.
   final double playbackVelocity;
   final int recentPitchesKept;
 
@@ -82,16 +85,19 @@ class PlayAlongController {
       (s) => s.copyWith(letterNames: letterNames, solfegeNames: solfegeNames),
     );
     await _showRecent();
-    final last = recentStore.songs.firstOrNull;
-    if (last == null || store.state is! PlayAlongStoreInitialState) {
+
+    final lastSong = recentStore.songs.firstOrNull;
+    if (lastSong == null || store.state is! PlayAlongStoreInitialState) {
       return;
     }
-    final open = await songRepository.wasOpen();
-    if (open.isFailure) {
-      open.failure.throwError();
+
+    final wasOpenResult = await songRepository.wasOpen();
+    if (wasOpenResult.isFailure) {
+      wasOpenResult.failure.throwError();
     }
-    if (open.success) {
-      await load(last.path);
+
+    if (wasOpenResult.success) {
+      await load(lastSong.path);
     }
   }
 
@@ -99,15 +105,16 @@ class PlayAlongController {
 
   void setFingering(bool on) => _updateView((s) => s.copyWith(fingering: on));
 
-  void showHands(Set<PlayAlongHandsEnum> shown) {
-    if (shown.isEmpty) {
+  void showHands(Set<PlayAlongHandsEnum> shownHands) {
+    if (shownHands.isEmpty) {
       return;
     }
+
     _updateView(
       (s) => s.copyWith(
         hiddenHands: {PlayAlongHandsEnum.right, PlayAlongHandsEnum.left}
             .difference(
-              shown,
+              shownHands,
             ),
       ),
     );
@@ -127,9 +134,10 @@ class PlayAlongController {
 
   Future<void> askFingering(FingeringRequestModeEnum mode) async {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     final hands = viewStore.state.hands;
     final result = await fingeringRepository.request(
       state.path,
@@ -144,6 +152,7 @@ class PlayAlongController {
       mode: mode,
       explain: viewStore.state.fingeringExplanation,
     );
+
     if (result.isFailure) {
       result.failure.throwError();
     }
@@ -163,13 +172,13 @@ class PlayAlongController {
     _updateView((s) => s.copyWith(speed: speed));
     cursor.update(speed: speed);
     final state = store.state;
-    if (state is PlayAlongStoreReadyState) {
+    if (state is PlayAlongStoreSuccessState) {
       store.state = state.copyWith(live: state.live.at(speed));
     }
   }
 
   int? get bpm => switch (store.state) {
-    PlayAlongStoreReadyState(:final song) => song.timing.bpmAt(
+    PlayAlongStoreSuccessState(:final song) => song.timing.bpmAt(
       viewStore.state.speed,
     ),
     _ => null,
@@ -184,12 +193,14 @@ class PlayAlongController {
   );
 
   Future<void> open({required String label}) async {
-    final picked = await songRepository.pick(label: label);
-    if (picked.isFailure) {
-      store.state = PlayAlongStoreState.failure(picked.failure);
-      picked.failure.throwError();
+    final pickResult = await songRepository.pick(label: label);
+    if (pickResult.isFailure) {
+      store.state = PlayAlongStoreState.failure(pickResult.failure);
+
+      pickResult.failure.throwError();
     }
-    final path = picked.success;
+
+    final path = pickResult.success;
     if (path != null) {
       await load(path);
     }
@@ -200,17 +211,21 @@ class PlayAlongController {
     if (result.isFailure) {
       result.failure.throwError();
     }
+
     await _showRecent();
   }
 
   Future<void> load(String path) =>
-      _open(path, () => songRepository.load(path));
+      _openSong(path, () => songRepository.load(path));
 
-  // A level is played live, both hands at its own speed, from the start.
-  Future<void> openLevel(LevelEntity level) =>
-      _open(level.path, () => songRepository.loadLevel(level), level: level);
+  /// A level is played live, both hands at its own speed, from the start.
+  Future<void> openLevel(LevelEntity level) => _openSong(
+    level.path,
+    () => songRepository.loadLevel(level),
+    level: level,
+  );
 
-  Future<void> _open(
+  Future<void> _openSong(
     String path,
     Future<Result<SongEntity>> Function() read, {
     LevelEntity? level,
@@ -220,18 +235,25 @@ class PlayAlongController {
     store.state = PlayAlongStoreState.loading();
 
     final result = await read();
+
     await _showRecent();
     if (result.isFailure) {
       store.state = PlayAlongStoreState.failure(result.failure);
       result.failure.throwError();
     }
 
-    final fingered = await fingeringRepository.apply(path, result.success);
-    final song = fingered.isFailure ? result.success : fingered.success;
-    final placed = level == null
+    final fingeringResult = await fingeringRepository.apply(
+      path,
+      result.success,
+    );
+    final song = fingeringResult.isFailure
+        ? result.success
+        : fingeringResult.success;
+    final placeResult = level == null
         ? await songPlaceRepository.read(path)
         : const Result<SongPlaceEntity?>.success(null);
-    final place = placed.isFailure ? null : placed.success;
+    final place = placeResult.isFailure ? null : placeResult.success;
+
     if (level != null) {
       viewStore.state = viewStore.state.copyWith(
         hands: PlayAlongHandsEnum.both,
@@ -239,6 +261,7 @@ class PlayAlongController {
         hiddenHands: const {},
       );
     }
+
     if (place != null) {
       viewStore.state = viewStore.state.copyWith(
         hands: place.hands,
@@ -254,18 +277,22 @@ class PlayAlongController {
         },
       );
     }
+
     scoreView.load(
       song.score,
       song.timing,
       options: _scoreOptions(viewStore.state, song.score),
     );
-    final kept = {...?place?.parts}
+
+    final keptParts = {...?place?.parts}
       ..retainAll(song.parts.where(song.isPitched));
-    final parts = kept.isEmpty ? _yours(song) : kept;
+    final parts = keptParts.isEmpty ? _yourParts(song) : keptParts;
+
     session
       ..clear()
       ..paused = false;
-    final ready = PlayAlongStoreState.ready(
+
+    final ready = PlayAlongStoreState.success(
       path: path,
       song: song,
       parts: parts,
@@ -274,7 +301,7 @@ class PlayAlongController {
         parts: {for (final i in song.instruments) i.part},
       ),
       level: level,
-    ) as PlayAlongStoreReadyState;
+    ) as PlayAlongStoreSuccessState;
     store.state = place == null
         ? ready
         : ready.copyWith(
@@ -282,114 +309,130 @@ class PlayAlongController {
             loopEnd: place.loopEnd,
             savedPlace: place,
           );
-    final at = place?.quarters ?? 0;
-    startFrom(at < ready.end ? at : 0);
-    if (fingered.isFailure) {
-      fingered.failure.throwError();
+
+    final savedQuarters = place?.quarters ?? 0;
+    startFrom(savedQuarters < ready.end ? savedQuarters : 0);
+    if (fingeringResult.isFailure) {
+      fingeringResult.failure.throwError();
     }
-    if (placed.isFailure) {
-      placed.failure.throwError();
+
+    if (placeResult.isFailure) {
+      placeResult.failure.throwError();
     }
   }
 
   Future<void> keepPlace() async {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState || state.level != null) {
+
+    if (state is! PlayAlongStoreSuccessState || state.level != null) {
       return;
     }
-    final place = _place(state);
+
+    final place = _currentPlace(state);
     store.state = state.copyWith(savedPlace: place);
+
     final result = await songPlaceRepository.save(state.path, place);
     if (result.isFailure) {
       result.failure.throwError();
     }
   }
 
-  SongPlaceEntity _place(PlayAlongStoreReadyState state) => SongPlaceEntity(
-    quarters: state.listening
-        ? cursor.quarters
-        : state.step?.quarters ?? state.from,
-    loopStart: state.loopStart,
-    loopEnd: state.loopEnd,
-    parts: state.parts,
-    hands: viewStore.state.hands,
-    speed: viewStore.state.speed,
-    noteNames: viewStore.state.noteNames,
-    zoom: viewStore.state.zoom,
-    horizontal: viewStore.state.horizontal,
-    follow: viewStore.state.follow,
-    trace: viewStore.state.trace,
-    rightHandHidden: viewStore.state.hiddenHands.contains(
-      PlayAlongHandsEnum.right,
-    ),
-    leftHandHidden: viewStore.state.hiddenHands.contains(
-      PlayAlongHandsEnum.left,
-    ),
-  );
+  SongPlaceEntity _currentPlace(PlayAlongStoreSuccessState state) =>
+      SongPlaceEntity(
+        quarters: state.listening
+            ? cursor.quarters
+            : state.step?.quarters ?? state.from,
+        loopStart: state.loopStart,
+        loopEnd: state.loopEnd,
+        parts: state.parts,
+        hands: viewStore.state.hands,
+        speed: viewStore.state.speed,
+        noteNames: viewStore.state.noteNames,
+        zoom: viewStore.state.zoom,
+        horizontal: viewStore.state.horizontal,
+        follow: viewStore.state.follow,
+        trace: viewStore.state.trace,
+        rightHandHidden: viewStore.state.hiddenHands.contains(
+          PlayAlongHandsEnum.right,
+        ),
+        leftHandHidden: viewStore.state.hiddenHands.contains(
+          PlayAlongHandsEnum.left,
+        ),
+      );
 
-  void _keepWhenMoved(PlayAlongStoreReadyState state) {
+  void _keepWhenMoved(PlayAlongStoreSuccessState state) {
     if (state.level != null) {
       return;
     }
-    final saved = state.savedPlace;
-    final place = _place(state);
+
+    final savedPlace = state.savedPlace;
+
+    final place = _currentPlace(state);
     final beats = state.song.score.beatsPerBar;
     int bar(double quarters) => (quarters / beats + 1e-6).floor();
-    if (saved != null &&
-        saved.loopStart == place.loopStart &&
-        saved.loopEnd == place.loopEnd &&
-        saved.parts.length == place.parts.length &&
-        saved.parts.containsAll(place.parts) &&
-        saved.hands == place.hands &&
-        saved.speed == place.speed &&
-        saved.noteNames == place.noteNames &&
-        saved.zoom == place.zoom &&
-        saved.horizontal == place.horizontal &&
-        saved.follow == place.follow &&
-        saved.trace == place.trace &&
-        saved.rightHandHidden == place.rightHandHidden &&
-        saved.leftHandHidden == place.leftHandHidden &&
-        bar(saved.quarters) == bar(place.quarters)) {
+    if (savedPlace != null &&
+        savedPlace.loopStart == place.loopStart &&
+        savedPlace.loopEnd == place.loopEnd &&
+        savedPlace.parts.length == place.parts.length &&
+        savedPlace.parts.containsAll(place.parts) &&
+        savedPlace.hands == place.hands &&
+        savedPlace.speed == place.speed &&
+        savedPlace.noteNames == place.noteNames &&
+        savedPlace.zoom == place.zoom &&
+        savedPlace.horizontal == place.horizontal &&
+        savedPlace.follow == place.follow &&
+        savedPlace.trace == place.trace &&
+        savedPlace.rightHandHidden == place.rightHandHidden &&
+        savedPlace.leftHandHidden == place.leftHandHidden &&
+        bar(savedPlace.quarters) == bar(place.quarters)) {
       return;
     }
+
     unawaited(keepPlace());
   }
 
   Future<FingeringPasteEntity?> pasteFingering() async {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return null;
     }
+
     final result = await fingeringRepository.paste(state.path, state.song);
     if (result.isFailure) {
       result.failure.throwError();
     }
+
     _showSong(result.success.song);
+
     return result.success;
   }
 
   Future<void> clearFingering() async {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     final result = await fingeringRepository.clear(state.path, state.song);
     if (result.isFailure) {
       result.failure.throwError();
     }
+
     _showSong(result.success);
   }
 
   void _showSong(SongEntity song) {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     scoreView.load(
       song.score,
       song.timing,
       options: _scoreOptions(viewStore.state, song.score),
     );
+
     store.state = state.copyWith(song: song);
     if (!state.listening) {
       startFrom(state.step?.quarters ?? cursor.quarters);
@@ -398,46 +441,52 @@ class PlayAlongController {
 
   void startFrom(double quarters) {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     _clearTraces();
     if (state.listening) {
       cursor.update(
         quarters: quarters,
-        until: _stop(state, quarters),
+        until: _stopQuarters(state, quarters),
         playing: true,
       );
+
       return;
     }
+
     if (_live) {
-      final first = playAlongRepository.startLive(
+      final firstStep = playAlongRepository.startLive(
         state.song,
         parts: state.parts,
         hands: viewStore.state.hands,
         from: quarters,
-        until: _stop(state, quarters),
+        until: _stopQuarters(state, quarters),
       );
-      final at = first?.quarters ?? quarters;
+      final startQuarters = firstStep?.quarters ?? quarters;
       store.state = state.copyWith(
-        step: first,
+        step: firstStep,
         wrongNotes: const {},
         live: LiveScoreEntity(
-          from: at,
-          whole: state.loopEnd == null && _startsSong(state, at),
+          from: startQuarters,
+          whole: state.loopEnd == null && _startsSong(state, startQuarters),
           speed: viewStore.state.speed,
         ),
         result: null,
       );
+
       cursor.update(
         timing: state.song.timing,
-        quarters: at,
-        until: at,
+        quarters: startQuarters,
+        until: startQuarters,
         playing: true,
         speed: viewStore.state.speed,
       );
+
       return;
     }
+
     store.state = state.copyWith(step: null, result: null);
     cursor.update(
       timing: state.song.timing,
@@ -451,69 +500,79 @@ class PlayAlongController {
       parts: state.parts,
       hands: viewStore.state.hands,
       from: quarters,
-      until: _stop(state, quarters),
-      onStep: _reach,
+      until: _stopQuarters(state, quarters),
+      onStep: _reachStep,
     );
   }
 
   void startOver() {
     final state = store.state;
-    if (state is PlayAlongStoreReadyState) {
+    if (state is PlayAlongStoreSuccessState) {
       startFrom(state.from);
     }
   }
 
-  // To a bar's start: back to this one's, or the one's before when there.
+  /// To a bar's start: back to this one's, or the one's before when there.
   void moveByBar({required bool forward}) {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     final beats = state.song.score.beatsPerBar;
-    final at = state.listening
+
+    final quarters = state.listening
         ? cursor.quarters
         : state.step?.quarters ?? cursor.quarters;
+
     final bar = forward
-        ? ((at + 1e-6) / beats).floor() + 1
-        : ((at - 1e-6) / beats).ceil() - 1;
-    final to = math.max(0, bar) * beats.toDouble();
-    if (to < state.end) {
-      startFrom(to);
+        ? ((quarters + 1e-6) / beats).floor() + 1
+        : ((quarters - 1e-6) / beats).ceil() - 1;
+    final barStart = math.max(0, bar) * beats.toDouble();
+    if (barStart < state.end) {
+      startFrom(barStart);
     }
   }
 
   void setLoopStart() {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     final start = _noteAt(state);
+
     final end = state.loopEnd;
     store.state = state.copyWith(
       loopStart: start,
       loopEnd: end != null && end >= start ? end : null,
     );
+
     startFrom(start);
   }
 
   void setLoopEnd() {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     final note = _noteAt(state);
+
     final start = state.from;
     store.state = note < start
         ? state.copyWith(loopStart: note, loopEnd: start)
         : state.copyWith(loopStart: start, loopEnd: note);
+
     startOver();
   }
 
   Future<void> exportLoop(SelectionExportEnum export) async {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     final result = await selectionExportRepository.copy(
       state.song,
       SheetSelectionEntity(
@@ -530,9 +589,10 @@ class PlayAlongController {
 
   void clearLoop() {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     store.state = state.copyWith(loopStart: null, loopEnd: null);
     startFrom(state.step?.quarters ?? cursor.quarters);
   }
@@ -540,30 +600,33 @@ class PlayAlongController {
   void setAccompaniment(bool on) =>
       _updateView((s) => s.copyWith(accompaniment: on));
 
-  void seek(Duration at) {
+  void seek(Duration time) {
     final timing = cursor.timing;
     if (timing != null) {
-      startFrom(math.max(0, timing.quartersAt(at.inMicroseconds / 1e6)));
+      startFrom(math.max(0, timing.quartersAt(time.inMicroseconds / 1e6)));
     }
   }
 
   void togglePart(String part) {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     final parts = {...state.parts};
     if (!parts.remove(part)) {
       parts.add(part);
     }
+
     store.state = state.copyWith(parts: parts);
+
     startFrom(state.step?.quarters ?? cursor.quarters);
   }
 
   void setHands(PlayAlongHandsEnum hands) {
     _updateView((s) => s.copyWith(hands: hands));
     final state = store.state;
-    if (state is PlayAlongStoreReadyState && !state.listening) {
+    if (state is PlayAlongStoreSuccessState && !state.listening) {
       startFrom(state.step?.quarters ?? cursor.quarters);
     }
   }
@@ -572,17 +635,20 @@ class PlayAlongController {
     if (session.paused) {
       return;
     }
+
     final state = store.state;
-    if (state is PlayAlongStoreReadyState && !state.listening) {
+    if (state is PlayAlongStoreSuccessState && !state.listening) {
       session
         ..struck[note] = cursor.quarters
         ..started = true;
     }
-    if (_live && state is PlayAlongStoreReadyState && !state.listening) {
-      return _strike(state, note);
+
+    if (_live && state is PlayAlongStoreSuccessState && !state.listening) {
+      return _strikeNote(state, note);
     }
+
     if (viewStore.state.restartOnMistakes &&
-        state is PlayAlongStoreReadyState &&
+        state is PlayAlongStoreSuccessState &&
         !state.listening &&
         state.step != null &&
         !state.step!.notes.contains(note) &&
@@ -590,125 +656,150 @@ class PlayAlongController {
       store.state = state.copyWith(wrongNotes: {...state.wrongNotes, note});
       return;
     }
+
     playAlongRepository.notePlayed(note);
   }
 
-  // The pedal holds the notes whose keys are let go.
   void pedal({required bool pressed}) => _scoreUnheld(
     playAlongRepository.pedal(
       pressed: pressed,
-      at: _releasedAt,
-      window: _window(),
+      quarters: _releasedAt,
+      window: _toleranceQuarters(),
     ),
   );
 
-  // Letting go while paused is no fault.
+  /// Letting go while paused is no fault.
   double get _releasedAt => session.paused ? double.infinity : cursor.quarters;
 
   void _scoreUnheld(List<double> unheld) {
     final state = store.state;
     if (unheld.isEmpty ||
-        state is! PlayAlongStoreReadyState ||
+        state is! PlayAlongStoreSuccessState ||
         state.result != null) {
       return;
     }
+
     store.state = state.copyWith(
-      live: unheld.fold(state.live, (live, missing) => live!.letGo(missing)),
+      live: unheld.fold(
+        state.live,
+        (live, missingShare) => live!.letGo(missingShare),
+      ),
     );
   }
 
-  // Whether the song went back, for a mistake, to be tried again.
+  /// Whether the song went back, for a mistake, to be tried again.
   bool noteReleased(int note) {
     if (session.struck.remove(note) case final start?) {
+      // BUG: a loop that comes round while the note is held leaves its end
+      // before its start in the export.
       session.played.add(
         PlayedNoteEntity(note: note, start: start, end: cursor.quarters),
       );
     }
+
     if (_live) {
       _scoreUnheld(
-        playAlongRepository.release(note, at: _releasedAt, window: _window()),
+        playAlongRepository.release(
+          note,
+          quarters: _releasedAt,
+          window: _toleranceQuarters(),
+        ),
       );
     }
+
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState ||
+    if (state is! PlayAlongStoreSuccessState ||
         !state.wrongNotes.contains(note)) {
       return false;
     }
-    final wrong = {...state.wrongNotes}..remove(note);
-    store.state = state.copyWith(wrongNotes: wrong);
-    if (wrong.isNotEmpty || _live) {
+
+    final wrongNotes = {...state.wrongNotes}..remove(note);
+    store.state = state.copyWith(wrongNotes: wrongNotes);
+    if (wrongNotes.isNotEmpty || _live) {
       return false;
     }
-    _restart();
+
+    _restartAtMistake();
+
     return true;
   }
 
-  static double _midi(HeardPitchEntity pitch) =>
-      69 + 12 * math.log(pitch.frequency / 440) / math.ln2;
-
-  // The one of the pitches heard together that is being played: the
-  // nearest to the note the sheet expects or to the median of the latest.
+  /// The one of the pitches heard together that is being played: the
+  /// nearest to the note the sheet expects or to the median of the latest.
   HeardPitchEntity primary(List<HeardPitchEntity> pitches) {
     if (pitches.length < 2) {
       return pitches.single;
     }
+
     final state = store.state;
-    final recent = [...traces.recent]..sort();
+
+    final recentPitches = [...traces.recent]..sort();
     final index = playAlongRepository.primaryPitch(
-      [for (final pitch in pitches) _midi(pitch)],
-      expected: state is PlayAlongStoreReadyState && !state.listening
+      [for (final pitch in pitches) pitch.exactNote],
+      expectedNotes: state is PlayAlongStoreSuccessState && !state.listening
           ? state.step?.notes ?? const {}
           : const {},
-      recent: recent.isEmpty ? null : recent[recent.length ~/ 2],
+      recentPitch: recentPitches.isEmpty
+          ? null
+          : recentPitches[recentPitches.length ~/ 2],
     );
+
     return pitches[index];
   }
 
-  // What the microphone hears: kept for the primary, and drawn.
   void heard(List<HeardPitchEntity> pitches) {
     if (pitches.isEmpty || session.paused) {
       return;
     }
-    if (store.state case PlayAlongStoreReadyState(listening: false)) {
+
+    if (store.state case PlayAlongStoreSuccessState(listening: false)) {
       session
-        ..heard.add((cursor.quarters, pitches))
+        ..heard.add(
+          HeardPitchesRecord(quarters: cursor.quarters, pitches: pitches),
+        )
         ..started = true;
     }
-    traces.recent.add(_midi(primary(pitches)));
+
+    traces.recent.add(primary(pitches).exactNote);
     if (traces.recent.length > recentPitchesKept) {
       traces.recent.removeAt(0);
     }
+
     sounding(pitches);
   }
 
-  // The pitches sounding now, from whatever input: each drawn as it is, a
-  // dot where the cursor is, at its pitch.
   void sounding(List<HeardPitchEntity> pitches) {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState ||
-        !_tracing(state) ||
+    if (state is! PlayAlongStoreSuccessState ||
+        !_isTracing(state) ||
         session.paused) {
       return;
     }
-    final at = cursor.quarters;
-    if (traces.last case final last? when at < last) {
+
+    final quarters = cursor.quarters;
+    if (traces.last case final lastQuarters? when quarters < lastQuarters) {
       traces.done.addAll(_dotsOf(state));
+
       traces.dots.clear();
     }
-    traces.last = at;
+
+    traces.last = quarters;
     for (final pitch in pitches) {
-      final midi = _midi(pitch);
-      final note = midi.round();
-      traces.dots.putIfAbsent(note, () => []).add((at, (midi - note) * 100));
+      traces.dots
+          .putIfAbsent(pitch.note, () => [])
+          .add(
+            ScoreTracePointRecord(quarters: quarters, cents: pitch.cents),
+          );
     }
+
     traces.sheet.traces = [...traces.done, ..._dotsOf(state)];
   }
 
-  bool _tracing(PlayAlongStoreReadyState state) =>
+  bool _isTracing(PlayAlongStoreSuccessState state) =>
       viewStore.state.trace && !state.listening;
 
-  // A trace per note, so each goes on the staff that note is written on.
-  List<ScoreTraceEntity> _dotsOf(PlayAlongStoreReadyState state) => [
+  /// A trace per note, so each goes on the staff that note is written on.
+  List<ScoreTraceEntity> _dotsOf(PlayAlongStoreSuccessState state) => [
     for (final MapEntry(:key, :value) in traces.dots.entries)
       ScoreTraceEntity(
         note: key,
@@ -719,21 +810,25 @@ class PlayAlongController {
       ),
   ];
 
-  // What was played since the song opened, with the song's notes of the
-  // player's parts over that time.
+  /// What was played since the song opened, with the song's notes of the
+  /// player's parts over that time.
   Future<void> exportSession() async {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     final times = [
-      for (final n in session.played) ...[n.start, n.end],
-      for (final (at, _) in session.heard) at,
+      for (final note in session.played) ...[note.start, note.end],
+      for (final reading in session.heard) reading.quarters,
     ];
-    final from = times.isEmpty ? 0.0 : times.reduce(math.min);
-    final to = times.isEmpty ? 0.0 : times.reduce(math.max);
+    final firstQuarters = times.isEmpty ? 0.0 : times.reduce(math.min);
+
+    final lastQuarters = times.isEmpty ? 0.0 : times.reduce(math.max);
     final timing = state.song.timing;
+
     session.failure = null;
+
     final result = await sessionExportRepository.export(
       PlayedSessionEntity(
         title: state.song.title,
@@ -743,9 +838,15 @@ class PlayAlongController {
         notes: [...session.played],
         heard: [...session.heard],
         expected: [
-          for (final n in state.notes)
-            if (state.parts.contains(n.part) && n.end > from && n.start <= to)
-              PlayedNoteEntity(note: n.note, start: n.start, end: n.end),
+          for (final note in state.notes)
+            if (state.parts.contains(note.part) &&
+                note.end > firstQuarters &&
+                note.start <= lastQuarters)
+              PlayedNoteEntity(
+                note: note.note,
+                start: note.start,
+                end: note.end,
+              ),
         ],
       ),
     );
@@ -753,6 +854,7 @@ class PlayAlongController {
       session.failure = result.failure;
       result.failure.throwError();
     }
+
     session.exported = result.success;
   }
 
@@ -767,7 +869,9 @@ class PlayAlongController {
 
   void _clearTraces() {
     traces.dots.clear();
+
     traces.done.clear();
+
     traces.last = null;
     traces.recent.clear();
     if (traces.sheet.traces.isNotEmpty) {
@@ -779,9 +883,10 @@ class PlayAlongController {
     if (mode == viewStore.state.mode) {
       return;
     }
+
     _updateView((s) => s.copyWith(mode: mode));
     final state = store.state;
-    if (state is PlayAlongStoreReadyState && !state.listening) {
+    if (state is PlayAlongStoreSuccessState && !state.listening) {
       startFrom(state.step?.quarters ?? cursor.quarters);
     }
   }
@@ -790,73 +895,85 @@ class PlayAlongController {
       viewStore.state.mode == PracticeModeEnum.live || _level != null;
 
   LevelEntity? get _level => switch (store.state) {
-    PlayAlongStoreReadyState(:final level) => level,
+    PlayAlongStoreSuccessState(:final level) => level,
     _ => null,
   };
 
   PrecisionEntity get _precision => switch (_level) {
-    final level? => PrecisionEntity(tolerance: level.tolerance),
+    final level? => PrecisionEntity(toleranceSeconds: level.toleranceSeconds),
     null => const PrecisionEntity(),
   };
 
-  // Quarter notes a second, as fast as the cursor runs.
+  /// Quarter notes a second, as fast as the cursor runs.
   double get _pace => (cursor.timing?.bpm ?? 0) / 60 * cursor.speed;
 
-  double _window() => _precision.tolerance * _pace;
+  double _toleranceQuarters() => _precision.toleranceSeconds * _pace;
 
-  bool _startsSong(PlayAlongStoreReadyState state, double at) {
+  bool _startsSong(PlayAlongStoreSuccessState state, double quarters) {
     final hands = viewStore.state.hands;
+
     return !state.notes.any(
       (n) =>
-          n.start < at - 1e-6 &&
+          n.start < quarters - 1e-6 &&
           state.parts.contains(n.part) &&
           (hands != PlayAlongHandsEnum.right || n.right) &&
           (hands != PlayAlongHandsEnum.left || n.left),
     );
   }
 
-  // The run is over: what was left unplayed is missed, and it is scored.
-  ScoreAttemptEntity? _finish() {
+  /// The run is over: what was left unplayed is missed, and it is scored.
+  ScoreAttemptEntity? _finishRun() {
     _judgePassed(double.infinity);
+
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState || state.live.judged == 0) {
+    if (state is! PlayAlongStoreSuccessState || state.live.judged == 0) {
       return null;
     }
+
     final live = state.live;
+
     final beats = state.song.score.beatsPerBar;
+
     return ScoreAttemptEntity(
       playedAt: DateTime.now(),
       score: live.score,
-      inTime: live.inTime,
+      playedNotes: live.playedNotes,
       missed: live.missed.length,
       wrong: live.wrong,
       speed: live.speed,
       letGoEarly: live.letGoEarly,
       hands: viewStore.state.hands,
       firstBar: (live.from / beats + 1e-6).floor() + 1,
-      lastBar: math.max(1, (_stop(state, live.from) / beats - 1e-6).ceil()),
+      lastBar: math.max(
+        1,
+        (_stopQuarters(state, live.from) / beats - 1e-6).ceil(),
+      ),
       whole: live.whole,
     );
   }
 
   void dismissResult() {
     final state = store.state;
-    if (state is PlayAlongStoreReadyState) {
+    if (state is PlayAlongStoreSuccessState) {
       store.state = state.copyWith(result: null);
     }
   }
 
-  void _strike(PlayAlongStoreReadyState state, int note) {
+  /// Before the first note nothing counts, right or wrong.
+  void _strikeNote(PlayAlongStoreSuccessState state, int note) {
     final off = playAlongRepository.strike(
       note,
-      at: cursor.quarters,
-      window: _window(),
+      quarters: cursor.quarters,
+      window: _toleranceQuarters(),
     );
+
     final played = off != null;
+
     final running = cursor.moving;
     if (played && !running) {
-      cursor.update(until: _stop(state, cursor.quarters));
+      cursor.update(until: _stopQuarters(state, cursor.quarters));
     }
+
     final pace = _pace;
     store.state = state.copyWith(
       live: played
@@ -865,83 +982,97 @@ class PlayAlongController {
           ? state.live.mistake()
           : null,
       result: played ? null : state.result,
-      // Before the first note nothing counts, right or wrong.
       wrongNotes: played || !running ? null : {...state.wrongNotes, note},
       step: playAlongRepository.upcoming(),
     );
   }
 
-  void _judgePassed(double at) {
-    final missed = playAlongRepository.pass(at, window: _window());
+  void _judgePassed(double quarters) {
+    final missed = playAlongRepository.pass(
+      quarters,
+      window: _toleranceQuarters(),
+    );
+
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
-    final next = playAlongRepository.upcoming();
-    if (missed.isEmpty && identical(next, state.step)) {
+
+    final nextStep = playAlongRepository.upcoming();
+    if (missed.isEmpty && identical(nextStep, state.step)) {
       return;
     }
+
     store.state = state.copyWith(
       live: state.live.miss(missed),
-      step: next,
+      step: nextStep,
     );
   }
 
   void setRestartOnMistakes(bool on) {
     _updateView((s) => s.copyWith(restartOnMistakes: on));
     final state = store.state;
-    if (!on && state is PlayAlongStoreReadyState) {
+    if (!on && state is PlayAlongStoreSuccessState) {
       store.state = state.copyWith(wrongNotes: const {});
     }
   }
 
-  void _restart() {
+  void _restartAtMistake() {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
+
     if (state.loopStart != null || state.loopEnd != null) {
       startFrom(state.from);
+
       return;
     }
+
     final beats = state.song.score.beatsPerBar;
-    final at = state.step?.quarters ?? cursor.quarters;
-    startFrom(((at + 1e-6) / beats).floor() * beats.toDouble());
+    final quarters = state.step?.quarters ?? cursor.quarters;
+    startFrom(((quarters + 1e-6) / beats).floor() * beats.toDouble());
   }
 
   void listen() {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState || state.listening) {
+    if (state is! PlayAlongStoreSuccessState || state.listening) {
       return;
     }
+
     playAlongRepository.stop();
+
     store.state = state.copyWith(listening: true, step: null);
-    cursor.update(until: _stop(state, cursor.quarters), playing: true);
+    cursor.update(until: _stopQuarters(state, cursor.quarters), playing: true);
   }
 
   List<SongEventEntity> stopListening() {
-    final released = _releaseHeard();
+    final releaseEvents = _releaseHeard();
+
     final state = store.state;
-    if (state is PlayAlongStoreReadyState && state.listening) {
+    if (state is PlayAlongStoreSuccessState && state.listening) {
       store.state = state.copyWith(listening: false);
       startFrom(cursor.quarters);
     }
-    return released;
+
+    return releaseEvents;
   }
 
-  // Pausing stops playback and holds the cursor; nothing played reaches the
-  // song until it goes on. What sounds is let go.
+  /// Pausing stops playback and holds the cursor; nothing played reaches the
+  /// song until it goes on. What sounds is let go.
   List<SongEventEntity> togglePause() {
     if (session.paused) {
       session.paused = false;
+
       return const [];
     }
+
     final events = stopListening();
     session.paused = true;
+
     return events;
   }
 
-  // Clears what was drawn and logged while practising.
   void clearPlayed() {
     _clearTraces();
     session.clear();
@@ -950,75 +1081,94 @@ class PlayAlongController {
   List<SongEventEntity> toggleListening() {
     session.paused = false;
     final state = store.state;
-    if (state is PlayAlongStoreReadyState && state.listening) {
+    if (state is PlayAlongStoreSuccessState && state.listening) {
       return stopListening();
     }
+
     listen();
+
     return const [];
   }
 
-  List<SongEventEntity> advance(Duration by) {
+  List<SongEventEntity> advance(Duration elapsed) {
     final timing = cursor.timing;
     final state = store.state;
-    if (timing == null || state is! PlayAlongStoreReadyState) {
+    if (timing == null || state is! PlayAlongStoreSuccessState) {
       return const [];
     }
+
     _keepWhenMoved(state);
     if (session.paused) {
       final events = <SongEventEntity>[];
       _letGo(events, cursor.quarters, all: true);
+
       return events;
     }
-    final heard = _heard(state);
+
+    final isHeard = _playedByApp(state);
     final events = <SongEventEntity>[];
-    _letGo(events, cursor.quarters, all: heard == null);
+    _letGo(events, cursor.quarters, all: isHeard == null);
     if (!cursor.moving) {
       return events;
     }
 
-    final from = cursor.quarters;
-    final to = math.min(
+    final startQuarters = cursor.quarters;
+    final endQuarters = math.min(
       cursor.until,
-      from + by.inMicroseconds / 1e6 * timing.bpm / 60 * cursor.speed,
+      startQuarters +
+          elapsed.inMicroseconds / 1e6 * timing.bpm / 60 * cursor.speed,
     );
-    _letGo(events, to);
-    if (heard != null) {
-      for (final n in state.notes) {
-        if (n.start >= to) {
+    _letGo(events, endQuarters);
+    if (isHeard != null) {
+      for (final note in state.notes) {
+        if (note.start >= endQuarters) {
           break;
         }
-        if (n.start < from || !heard(n)) {
+
+        if (note.start < startQuarters || !isHeard(note)) {
           continue;
         }
-        final key = (n.part, n.note);
+
+        final key = PartNoteRecord(part: note.part, note: note.note);
         if (cursor.heard.containsKey(key)) {
-          events.add(SongEventEntity(n.part, NoteOff(n.note)));
+          events.add(SongEventEntity(note.part, NoteOff(note.note)));
         }
-        events.add(SongEventEntity(n.part, NoteOn(n.note, playbackVelocity)));
-        cursor.heard[key] = (n.start, n.end);
+
+        events.add(
+          SongEventEntity(note.part, NoteOn(note.note, playbackVelocity)),
+        );
+
+        cursor.heard[key] = NoteSpanRecord(start: note.start, end: note.end);
       }
     }
-    cursor.update(quarters: to);
+
+    cursor.update(quarters: endQuarters);
     if (_live && !state.listening) {
-      _judgePassed(to);
+      _judgePassed(endQuarters);
     }
-    if (to < _stop(state, from)) {
+
+    if (endQuarters < _stopQuarters(state, startQuarters)) {
       return events;
     }
-    final result = _live && !state.listening ? _finish() : null;
+
+    final result = _live && !state.listening ? _finishRun() : null;
+
     if (state.listening) {
       events.addAll(_releaseHeard());
       if (state.loopEnd == null) {
         store.state = state.copyWith(listening: false);
       }
+
       startFrom(state.from);
     } else if (state.loopEnd != null && (_live || state.step == null)) {
       startFrom(state.from);
     }
-    if (store.state case final PlayAlongStoreReadyState ready
+
+    if (store.state case final PlayAlongStoreSuccessState ready
         when result != null) {
       store.state = ready.copyWith(result: result);
     }
+
     return events;
   }
 
@@ -1027,42 +1177,49 @@ class PlayAlongController {
     double quarters, {
     bool all = false,
   }) => cursor.heard.removeWhere((key, span) {
-    final over = all || quarters >= span.$2 || quarters < span.$1;
+    final over = all || quarters >= span.end || quarters < span.start;
     if (over) {
-      events.add(SongEventEntity(key.$1, NoteOff(key.$2)));
+      events.add(SongEventEntity(key.part, NoteOff(key.note)));
     }
+
     return over;
   });
 
-  bool Function(PlayAlongNoteEntity note)? _heard(
-    PlayAlongStoreReadyState state,
+  bool Function(PlayAlongNoteEntity note)? _playedByApp(
+    PlayAlongStoreSuccessState state,
   ) {
     if (state.listening) {
       return (_) => true;
     }
+
     if (!viewStore.state.accompaniment) {
       return null;
     }
+
     final yours = state.parts;
-    final Set<String> others = {
+    final Set<String> otherParts = {
       for (final instrument in state.song.instruments)
         if (!yours.contains(instrument.part)) instrument.part,
     };
-    bool otherHand(PlayAlongNoteEntity n) => switch (viewStore.state.hands) {
-      PlayAlongHandsEnum.right => n.left && !n.right,
-      PlayAlongHandsEnum.left => n.right && !n.left,
+
+    bool otherHand(PlayAlongNoteEntity note) => switch (viewStore.state.hands) {
+      PlayAlongHandsEnum.right => note.left && !note.right,
+      PlayAlongHandsEnum.left => note.right && !note.left,
       PlayAlongHandsEnum.both || PlayAlongHandsEnum.either => false,
     };
+
     return (n) =>
-        others.contains(n.part) || (yours.contains(n.part) && otherHand(n));
+        otherParts.contains(n.part) || (yours.contains(n.part) && otherHand(n));
   }
 
   void close() {
     stop();
+
     _clearTraces();
     session
       ..clear()
       ..paused = false;
+
     store.state = PlayAlongStoreState.initial();
     unawaited(_forgetOpen());
   }
@@ -1079,6 +1236,7 @@ class PlayAlongController {
     if (result.isFailure) {
       result.failure.throwError();
     }
+
     recentStore.songs = result.success;
   }
 
@@ -1089,29 +1247,36 @@ class PlayAlongController {
   }
 
   List<SongEventEntity> _releaseHeard() {
-    final released = [
-      for (final (part, note) in cursor.heard.keys)
-        SongEventEntity(part, NoteOff(note)),
+    final releaseEvents = [
+      for (final heardNote in cursor.heard.keys)
+        SongEventEntity(heardNote.part, NoteOff(heardNote.note)),
     ];
     cursor.heard.clear();
-    return released;
+
+    return releaseEvents;
   }
 
-  static double _stop(PlayAlongStoreReadyState state, double quarters) =>
+  static double _stopQuarters(
+    PlayAlongStoreSuccessState state,
+    double quarters,
+  ) =>
       state.loopEnd != null && quarters < state.until ? state.until : state.end;
 
-  double _noteAt(PlayAlongStoreReadyState state) {
+  double _noteAt(PlayAlongStoreSuccessState state) {
     if (state.step case final step? when !state.listening) {
       return step.quarters;
     }
-    var at = 0.0;
-    for (final n in state.notes) {
-      if (n.start > cursor.quarters + 1e-6) {
+
+    var noteStart = 0.0;
+    for (final note in state.notes) {
+      if (note.start > cursor.quarters + 1e-6) {
         break;
       }
-      at = n.start;
+
+      noteStart = note.start;
     }
-    return at;
+
+    return noteStart;
   }
 
   void _updateView(
@@ -1122,7 +1287,7 @@ class PlayAlongController {
     scoreView.setOptions(
       _scoreOptions(
         viewStore.state,
-        state is PlayAlongStoreReadyState ? state.song.score : null,
+        state is PlayAlongStoreSuccessState ? state.song.score : null,
       ),
     );
   }
@@ -1136,23 +1301,31 @@ class PlayAlongController {
     staffSpace: view.staffSpace,
     horizontal: view.horizontal,
     follow: view.follow,
-    hiddenStaves: score == null ? const {} : _staves(score, view.hiddenHands),
+    hiddenStaves: score == null
+        ? const {}
+        : _hiddenStaves(score, view.hiddenHands),
   );
 
-  static Set<int> _staves(ScoreEntity score, Set<PlayAlongHandsEnum> hands) {
+  static Set<int> _hiddenStaves(
+    ScoreEntity score,
+    Set<PlayAlongHandsEnum> hands,
+  ) {
     if (hands.isEmpty) {
       return const {};
     }
+
     final count = <String, int>{};
     for (final staff in score.staves) {
       count[staff.part] = (count[staff.part] ?? 0) + 1;
     }
+
     final seen = <String>{};
+
     return {
-      for (final (i, staff) in score.staves.indexed)
-        if (count[staff.part]! > 1 &&
+      for (var i = 0; i < score.staves.length; i++)
+        if (count[score.staves[i].part]! > 1 &&
             hands.contains(
-              seen.add(staff.part)
+              seen.add(score.staves[i].part)
                   ? PlayAlongHandsEnum.right
                   : PlayAlongHandsEnum.left,
             ))
@@ -1160,7 +1333,7 @@ class PlayAlongController {
     };
   }
 
-  static Set<String> _yours(SongEntity song) {
+  static Set<String> _yourParts(SongEntity song) {
     final pitched = song.parts.where(song.isPitched);
     final pianos = pitched
         .where(
@@ -1169,25 +1342,29 @@ class PlayAlongController {
               song.partName(part).toLowerCase().contains('piano'),
         )
         .toSet();
+
     return pianos.isNotEmpty ? pianos : pitched.take(1).toSet();
   }
 
-  void _reach(PlayAlongStepEntity? step) {
+  void _reachStep(PlayAlongStepEntity? step) {
     final state = store.state;
-    if (state is! PlayAlongStoreReadyState) {
+    if (state is! PlayAlongStoreSuccessState) {
       return;
     }
-    final played = state.step;
-    final quarters = played != null && cursor.quarters < played.quarters
-        ? played.quarters
+
+    final playedStep = state.step;
+    final quarters = playedStep != null && cursor.quarters < playedStep.quarters
+        ? playedStep.quarters
         : cursor.quarters;
+
     cursor.update(
       quarters: quarters,
-      until: step?.quarters ?? _stop(state, quarters),
+      until: step?.quarters ?? _stopQuarters(state, quarters),
     );
+
     store.state = state.copyWith(
       step: step,
-      justPlayed: played?.notes ?? const {},
+      justPlayed: playedStep?.notes ?? const {},
     );
   }
 }

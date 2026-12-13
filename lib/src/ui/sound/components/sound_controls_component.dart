@@ -1,9 +1,8 @@
-import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
-import '../../app/extensions/context_extensions.dart';
-import '../../app/extensions/sound_control_extensions.dart';
+import 'sound_control_row_component.dart';
+import 'sound_pitch_bend_component.dart';
 
 class SoundControlsComponent extends StatelessWidget {
   const SoundControlsComponent({
@@ -20,24 +19,20 @@ class SoundControlsComponent extends StatelessWidget {
   final void Function(SoundControlEnum control, double value)? onControl;
   final ValueChanged<double>? onPitchBend;
 
+  double _valueOf(SoundControlEnum control) =>
+      controls[control] ?? control.initial;
+
   @override
   Widget build(BuildContext context) {
-    final onControl = this.onControl;
-    final onPitchBend = this.onPitchBend;
-    Widget row(SoundControlEnum control) => _ControlRow(
-      label: control.label(context, controls[control] ?? control.initial),
-      explanation: control.explanation(context),
-      value: controls[control] ?? control.initial,
-      max: control.max,
-      onChanged: onControl == null
-          ? null
-          : (value) => onControl(control, value),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 4,
       children: [
-        row(SoundControlEnum.volume),
+        SoundControlRowComponent(
+          control: SoundControlEnum.volume,
+          value: _valueOf(SoundControlEnum.volume),
+          onControl: onControl,
+        ),
         const Divider(),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,100 +44,19 @@ class SoundControlsComponent extends StatelessWidget {
                 spacing: 4,
                 children: [
                   for (final control in SoundControlEnum.values)
-                    if (control != SoundControlEnum.volume) row(control),
+                    if (control != SoundControlEnum.volume)
+                      SoundControlRowComponent(
+                        control: control,
+                        value: _valueOf(control),
+                        onControl: onControl,
+                      ),
                 ],
               ),
             ),
-            _PitchBend(value: pitchBend, onChanged: onPitchBend),
+            SoundPitchBendComponent(value: pitchBend, onChanged: onPitchBend),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _ControlRow extends StatelessWidget {
-  const _ControlRow({
-    required this.label,
-    required this.explanation,
-    required this.value,
-    required this.max,
-    required this.onChanged,
-  });
-
-  final String label;
-  final String explanation;
-  final double value;
-  final double max;
-  final ValueChanged<double>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: context.textTheme.labelLarge),
-        Text(
-          explanation,
-          style: context.textTheme.bodySmall?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        SliderTheme(
-          data: const SliderThemeData(
-            padding: EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          ),
-          child: Slider(
-            max: max,
-            value: value.clamp(0, max),
-            onChanged: onChanged,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PitchBend extends StatelessWidget {
-  const _PitchBend({required this.value, required this.onChanged});
-
-  final double value;
-  final ValueChanged<double>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final onChanged = this.onChanged;
-    return SizedBox(
-      width: 96,
-      child: Column(
-        spacing: 4,
-        children: [
-          Text(
-            context.l10n.pitch_bend,
-            style: context.textTheme.labelLarge,
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(
-            height: 300,
-            child: RotatedBox(
-              quarterTurns: 3,
-              child: Slider(
-                min: -1,
-                value: value.clamp(-1, 1),
-                onChanged: onChanged,
-                onChangeEnd: onChanged == null ? null : (_) => onChanged(0),
-              ),
-            ),
-          ),
-          Text(
-            context.l10n.bends_every_note_springs_back_when_let_go,
-            style: context.textTheme.bodySmall?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
     );
   }
 }

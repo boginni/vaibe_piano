@@ -9,7 +9,7 @@ import '../../../../domain/dto/entities/play_along/song_entity.dart';
 import '../play_along_note_model.dart';
 import 'song_format.dart';
 
-// Lets a song be heard from its file, without opening it as a score.
+/// Lets a song be heard from its file, without opening it as a score.
 class SongFormatReader implements SongReader {
   const SongFormatReader(this.readFile, this.formats);
 
@@ -24,13 +24,14 @@ class SongFormatReader implements SongReader {
     final format = _formatOf(media)!;
     final bytes = await readFile(media.path);
     final name = media.name;
-    return synth.openSong(await _read(format, bytes, name));
+
+    return synth.openSong(await _readNotes(format, bytes, name));
   }
 
   SongFormat? _formatOf(MediaEntity media) =>
       formats.where((f) => f.extensions.contains(media.extension)).firstOrNull;
 
-  static Future<SynthSongEntity> _read(
+  static Future<SynthSongEntity> _readNotes(
     SongFormat format,
     Uint8List bytes,
     String name,
@@ -42,6 +43,7 @@ class SongFormatReader implements SongReader {
         if (song.isPitched(part))
           part: PlayAlongNoteModel.fromScore(song.score, parts: {part}),
     };
+
     final starts = [
       for (final part in notes.values)
         for (final note in part) note.start,
@@ -49,6 +51,7 @@ class SongFormatReader implements SongReader {
     final lead = starts.isEmpty
         ? 0.0
         : song.timing.secondsAt(starts.reduce(math.min));
+
     return SynthSongEntity(
       tracks: [
         for (final MapEntry(key: part, value: notes) in notes.entries)

@@ -17,6 +17,7 @@ class SongFileDatasource {
       types: [FileTypeGroupEntity(label: label, extensions: extensions)],
       initialDirectory: initialDirectory,
     );
+
     return file?.path;
   }
 

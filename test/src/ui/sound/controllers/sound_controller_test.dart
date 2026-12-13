@@ -70,7 +70,7 @@ void main() {
     await controller.openLastUsedSoundFont();
   }
 
-  SoundStoreReadyState ready() => store.state as SoundStoreReadyState;
+  SoundStoreSuccessState ready() => store.state as SoundStoreSuccessState;
 
   test(
     'given the audio starts '

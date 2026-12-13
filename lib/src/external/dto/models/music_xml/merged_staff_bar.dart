@@ -2,6 +2,8 @@ import 'package:sheet_music/sheet_music.dart';
 
 import 'music_xml_note_model.dart';
 import 'note_values.dart';
+import '../note_value_record.dart';
+import '../spelled_pitch_record.dart';
 
 abstract final class MergedStaffBar {
   static const _eps = NoteValues.eps;
@@ -15,92 +17,109 @@ abstract final class MergedStaffBar {
     if (notes.isEmpty) {
       return const [];
     }
+
     final times = {
-      for (final t in [
+      for (final time in [
         0.0,
         barLength,
-        for (final n in notes) ...[n.onset, n.end],
+        for (final note in notes) ...[note.onset, note.end],
       ])
-        NoteValues.round(t),
+        NoteValues.round(time),
     }.where((t) => t >= 0 && t <= barLength).toList()..sort();
 
-    final out = <ScoreElementEntity>[];
+    final elements = <ScoreElementEntity>[];
+
     final alters = <int, int>{};
     double? restFrom;
 
-    void rest(double from, double to) {
-      var at = from;
-      for (final (length, type, dots) in NoteValues.split(to - from)) {
-        out.add(_element(barStart, at, length, type, dots, const []));
-        at += length;
+    void rest(double restStart, double restEnd) {
+      var offset = restStart;
+      for (final value in NoteValues.split(restEnd - restStart)) {
+        elements.add(_writtenElement(barStart, offset, value, const []));
+        offset += value.quarters;
       }
     }
 
     for (var i = 0; i + 1 < times.length; i++) {
-      final a = times[i];
-      final b = times[i + 1];
-      final sounding = _sounding(notes, a);
+      final pieceStart = times[i];
+      final pieceEnd = times[i + 1];
+      final sounding = _soundingAt(notes, pieceStart);
       if (sounding.isEmpty) {
-        restFrom ??= a;
+        restFrom ??= pieceStart;
         continue;
       }
+
       if (restFrom != null) {
-        rest(restFrom, a);
+        rest(restFrom, pieceStart);
         restFrom = null;
       }
 
-      final whole = sounding
+      final unsplitNote = sounding
           .where(
             (n) =>
-                (n.onset - a).abs() < _eps &&
-                (n.end - b).abs() < _eps &&
+                (n.onset - pieceStart).abs() < _eps &&
+                (n.end - pieceEnd).abs() < _eps &&
                 n.type != null,
           )
           .firstOrNull;
-      final pieces = whole != null
-          ? [(b - a, whole.type!, whole.dots)]
-          : NoteValues.split(b - a);
+      final pieces = unsplitNote != null
+          ? [
+              NoteValueRecord(
+                quarters: pieceEnd - pieceStart,
+                type: unsplitNote.type!,
+                dots: unsplitNote.dots,
+              ),
+            ]
+          : NoteValues.split(pieceEnd - pieceStart);
 
-      var at = a;
-      for (final (k, (length, type, dots)) in pieces.indexed) {
-        final last = k == pieces.length - 1;
-        out.add(
-          _element(barStart, at, length, type, dots, [
-            for (final n in sounding)
-              _note(
-                n,
-                a: a,
-                b: b,
-                first: k == 0,
+      var offset = pieceStart;
+      for (var i = 0; i < pieces.length; i++) {
+        final last = i == pieces.length - 1;
+        elements.add(
+          _writtenElement(barStart, offset, pieces[i], [
+            for (final note in sounding)
+              _writtenNote(
+                note,
+                pieceStart: pieceStart,
+                pieceEnd: pieceEnd,
+                first: i == 0,
                 last: last,
                 alters: alters,
                 keyAlters: keyAlters,
               ),
           ]),
         );
-        at += length;
+
+        offset += pieces[i].quarters;
       }
     }
+
     if (restFrom != null) {
       rest(restFrom, barLength);
     }
-    return out;
+
+    return elements;
   }
 
-  static List<MusicXmlNoteModel> _sounding(
+  static List<MusicXmlNoteModel> _soundingAt(
     List<MusicXmlNoteModel> notes,
-    double at,
+    double time,
   ) {
-    final byPitch = <(int, int), MusicXmlNoteModel>{};
-    for (final n in notes) {
-      if (n.onset <= at + _eps && n.end > at + _eps) {
-        final key = (n.diatonic, n.alter);
-        final kept = byPitch[key];
-        if (kept == null || (n.onset - at).abs() < _eps) {
-          byPitch[key] = n;
+    final byPitch = <SpelledPitchRecord, MusicXmlNoteModel>{};
+    for (final note in notes) {
+      if (note.onset <= time + _eps && note.end > time + _eps) {
+        final key = SpelledPitchRecord(
+          diatonic: note.diatonic,
+          alter: note.alter,
+        );
+
+        final keptNote = byPitch[key];
+        if (keptNote == null || (note.onset - time).abs() < _eps) {
+          byPitch[key] = note;
         }
       }
     }
+
     return byPitch.values.toList()..sort(
       (x, y) => x.diatonic != y.diatonic
           ? x.diatonic.compareTo(y.diatonic)
@@ -108,32 +127,34 @@ abstract final class MergedStaffBar {
     );
   }
 
-  static ScoreNoteEntity _note(
-    MusicXmlNoteModel n, {
-    required double a,
-    required double b,
+  static ScoreNoteEntity _writtenNote(
+    MusicXmlNoteModel note, {
+    required double pieceStart,
+    required double pieceEnd,
     required bool first,
     required bool last,
     required Map<int, int> alters,
     required Map<int, int> keyAlters,
   }) {
-    final startsHere = first && (n.onset - a).abs() < _eps;
-    final before = !startsHere || n.tieStop;
-    final after = !last || n.end > b + _eps || n.tieStart;
+    final startsHere = first && (note.onset - pieceStart).abs() < _eps;
+    final before = !startsHere || note.tieStop;
+
+    final after = !last || note.end > pieceEnd + _eps || note.tieStart;
 
     var accidental = '';
     if (startsHere) {
-      final current = alters[n.diatonic] ?? keyAlters[n.step] ?? 0;
-      if (!n.tieStop && current != n.alter) {
-        accidental = _sign(n.alter);
+      final currentAlter = alters[note.diatonic] ?? keyAlters[note.step] ?? 0;
+      if (!note.tieStop && currentAlter != note.alter) {
+        accidental = _accidentalSign(note.alter);
       }
-      alters[n.diatonic] = n.alter;
+
+      alters[note.diatonic] = note.alter;
     }
 
     return ScoreNoteEntity(
-      step: n.step,
-      octave: n.octave,
-      alter: n.alter,
+      step: note.step,
+      octave: note.octave,
+      alter: note.alter,
       accidental: accidental,
       tie: before && after
           ? TieEnum.continued
@@ -142,11 +163,11 @@ abstract final class MergedStaffBar {
           : after
           ? TieEnum.start
           : TieEnum.none,
-      cross: n.cross,
+      cross: note.cross,
     );
   }
 
-  static String _sign(int alter) => switch (alter) {
+  static String _accidentalSign(int alter) => switch (alter) {
     2 => '##',
     1 => '#',
     -1 => 'b',
@@ -154,19 +175,17 @@ abstract final class MergedStaffBar {
     _ => 'n',
   };
 
-  static ScoreElementEntity _element(
+  static ScoreElementEntity _writtenElement(
     double barStart,
     double offset,
-    double length,
-    String type,
-    int dots,
+    NoteValueRecord value,
     List<ScoreNoteEntity> notes,
   ) => ScoreElementEntity(
     start: barStart + offset,
     offset: offset,
-    duration: length,
-    type: type,
-    dots: dots,
+    duration: value.quarters,
+    type: value.type,
+    dots: value.dots,
     rest: notes.isEmpty,
     notes: notes,
   );

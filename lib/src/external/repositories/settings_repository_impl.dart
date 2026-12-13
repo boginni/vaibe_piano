@@ -16,29 +16,33 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<Result<SettingsEntity>> load() async {
     try {
-      final saved = await datasource.read();
+      final savedSettings = await datasource.read();
       const defaults = SettingsEntity();
       return Result.success(
         SettingsEntity(
           naming:
-              NoteNamingEnum.values.asNameMap()[saved['naming']] ??
+              NoteNamingEnum.values.asNameMap()[savedSettings['naming']] ??
               defaults.naming,
-          microphone: saved['microphone'] as bool? ?? defaults.microphone,
-          reverbAdded: saved['reverb_added'] as bool? ?? defaults.reverbAdded,
+          microphone:
+              savedSettings['microphone'] as bool? ?? defaults.microphone,
+          reverbAdded:
+              savedSettings['reverb_added'] as bool? ?? defaults.reverbAdded,
           themeMode:
-              ThemeModeEnum.values.asNameMap()[saved['theme_mode']] ??
+              ThemeModeEnum.values.asNameMap()[savedSettings['theme_mode']] ??
               defaults.themeMode,
           language:
-              LanguageEnum.values.asNameMap()[saved['language']] ??
+              LanguageEnum.values.asNameMap()[savedSettings['language']] ??
               defaults.language,
-          effects: saved['effects'] as bool? ?? defaults.effects,
+          effects: savedSettings['effects'] as bool? ?? defaults.effects,
           computerKeyboard:
-              saved['computer_keyboard'] as bool? ?? defaults.computerKeyboard,
-          onePanel: saved['one_panel'] as bool? ?? defaults.onePanel,
-          fastStart: saved['fast_start'] as bool? ?? defaults.fastStart,
-          keepOpen: saved['keep_open'] as bool? ?? defaults.keepOpen,
+              savedSettings['computer_keyboard'] as bool? ??
+              defaults.computerKeyboard,
+          onePanel: savedSettings['one_panel'] as bool? ?? defaults.onePanel,
+          fastStart: savedSettings['fast_start'] as bool? ?? defaults.fastStart,
+          keepOpen: savedSettings['keep_open'] as bool? ?? defaults.keepOpen,
           keepSoundsLoaded:
-              saved['keep_sounds_loaded'] as bool? ?? defaults.keepSoundsLoaded,
+              savedSettings['keep_sounds_loaded'] as bool? ??
+              defaults.keepSoundsLoaded,
         ),
       );
     } catch (e, s) {
@@ -62,6 +66,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
         'keep_open': settings.keepOpen,
         'keep_sounds_loaded': settings.keepSoundsLoaded,
       });
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(SettingsFailure(e, s));

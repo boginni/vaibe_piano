@@ -28,9 +28,11 @@ class SettingsInstrumentsComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     final hint = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
+
     return SettingsSectionComponent(
       title: l10n.my_sound,
       child: Column(
@@ -46,15 +48,18 @@ class SettingsInstrumentsComponent extends StatelessWidget {
             ]),
             builder: (context, child) {
               final song = songStore.state;
+
               final matched = soundStore.matched?.part;
               final custom =
-                  !soundStore.matching || song is! PlayAlongStoreReadyState;
+                  !soundStore.matching || song is! PlayAlongStoreSuccessState;
+
               final name = switch (song) {
-                PlayAlongStoreReadyState(song: final open)
+                PlayAlongStoreSuccessState(song: final openSong)
                     when matched != null =>
-                  open.partName(matched),
+                  openSong.partName(matched),
                 _ => null,
               };
+
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -63,7 +68,7 @@ class SettingsInstrumentsComponent extends StatelessWidget {
                       l10n.the_notes_the_microphone_hears_do_not_sound,
                       style: hint,
                     ),
-                  if (song is PlayAlongStoreReadyState) ...[
+                  if (song is PlayAlongStoreSuccessState) ...[
                     SegmentedButton<bool>(
                       showSelectedIcon: false,
                       segments: [

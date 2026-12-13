@@ -18,13 +18,15 @@ class SplashController {
   final SettingsController settingsController;
   final SoundController soundController;
 
-  // A sound that loads at once would make the greeting a flash.
+  /// A sound that loads at once would make the greeting a flash.
   final Duration shortest;
 
+  /// What is saved is read only once it is where it stays.
   Future<void> init() async {
     store.dayPart = DayPartEnum.at(DateTime.now());
-    // What is saved is read only once it is where it stays.
-    final prepared = await localFilesRepository.prepare();
+
+    final prepareResult = await localFilesRepository.prepare();
+
     try {
       await settingsController.init();
     } finally {
@@ -32,8 +34,9 @@ class SplashController {
           ? soundController.init()
           : _startWithLastUsedSoundFont());
     }
-    if (prepared.isFailure) {
-      prepared.failure.throwError();
+
+    if (prepareResult.isFailure) {
+      prepareResult.failure.throwError();
     }
   }
 

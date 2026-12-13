@@ -19,33 +19,35 @@ class ScreenViewRepositoryImpl implements ScreenViewRepository {
   @override
   Future<Result<ScreenViewEntity>> load() async {
     try {
-      final saved = await datasource.read();
+      final savedView = await datasource.read();
       const defaults = ScreenViewEntity();
       return Result.success(
         ScreenViewEntity(
           layout:
-              ScreenLayoutEnum.values.asNameMap()[saved['layout']] ??
+              ScreenLayoutEnum.values.asNameMap()[savedView['layout']] ??
               defaults.layout,
           songView:
-              SongViewEnum.values.asNameMap()[saved['songView']] ??
+              SongViewEnum.values.asNameMap()[savedView['songView']] ??
               defaults.songView,
           instrumentView:
-              InstrumentViewEnum.values.asNameMap()[saved['instrumentView']] ??
+              InstrumentViewEnum.values
+                  .asNameMap()[savedView['instrumentView']] ??
               defaults.instrumentView,
           sheetWidth:
-              SheetWidthEnum.values.asNameMap()[saved['sheetWidth']] ??
+              SheetWidthEnum.values.asNameMap()[savedView['sheetWidth']] ??
               defaults.sheetWidth,
           practicePanelOpen:
-              saved['practicePanelOpen'] as bool? ?? defaults.practicePanelOpen,
+              savedView['practicePanelOpen'] as bool? ??
+              defaults.practicePanelOpen,
           freePlayView:
-              FreePlayViewEnum.values.asNameMap()[saved['freePlayView']] ??
+              FreePlayViewEnum.values.asNameMap()[savedView['freePlayView']] ??
               defaults.freePlayView,
           blankSheetNotes:
-              saved['blankSheetNotes'] as bool? ?? defaults.blankSheetNotes,
+              savedView['blankSheetNotes'] as bool? ?? defaults.blankSheetNotes,
           blankSheetDots:
-              saved['blankSheetDots'] as bool? ?? defaults.blankSheetDots,
+              savedView['blankSheetDots'] as bool? ?? defaults.blankSheetDots,
           laneLabel:
-              LaneLabelEnum.values.asNameMap()[saved['laneLabel']] ??
+              LaneLabelEnum.values.asNameMap()[savedView['laneLabel']] ??
               defaults.laneLabel,
         ),
       );
@@ -68,6 +70,7 @@ class ScreenViewRepositoryImpl implements ScreenViewRepository {
         'blankSheetDots': view.blankSheetDots,
         'laneLabel': view.laneLabel.name,
       });
+
       return const Result.success();
     } catch (e, s) {
       return Result.failure(ScreenViewFailure(e, s));

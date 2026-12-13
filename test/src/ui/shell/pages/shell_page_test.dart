@@ -289,7 +289,7 @@ void main() {
         .controller
         .soundController
         .store;
-    final ready = store.state as SoundStoreReadyState;
+    final ready = store.state as SoundStoreSuccessState;
     final channel = ready.channel(SynthChannelEntity.input);
 
     store.state = ready.withChannel(

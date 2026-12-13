@@ -25,7 +25,7 @@ class MidiInputComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final connected = status.connected;
+    final connectedDevice = status.connected;
     final failure = this.failure;
 
     return Row(
@@ -33,7 +33,7 @@ class MidiInputComponent extends StatelessWidget {
         Icon(
           Icons.circle,
           size: 10,
-          color: connected != null
+          color: connectedDevice != null
               ? context.colorScheme.primary
               : context.colorScheme.outline,
         ),
@@ -49,7 +49,7 @@ class MidiInputComponent extends StatelessWidget {
           )
         else
           DropdownButton<MidiDeviceEntity?>(
-            value: connected,
+            value: connectedDevice,
             underline: const SizedBox.shrink(),
             focusColor: Colors.transparent,
             items: [

@@ -9,16 +9,17 @@ class ScoreAttemptsDatasource {
 
   final SharedPreferencesAsync preferences;
 
-  // Every song's attempts, by its path.
+  /// Every song's attempts, by its path.
   Future<Map<String, List<Map<String, dynamic>>>> read() async {
-    final saved = await preferences.getString(
+    final savedJson = await preferences.getString(
       PreferenceKeyEnum.scoreAttempts.key,
     );
-    return saved == null
+
+    return savedJson == null
         ? {}
         : {
             for (final MapEntry(:key, :value)
-                in (jsonDecode(saved) as Map<String, dynamic>).entries)
+                in (jsonDecode(savedJson) as Map<String, dynamic>).entries)
               key: (value as List).cast<Map<String, dynamic>>(),
           };
   }

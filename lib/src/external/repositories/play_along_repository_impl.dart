@@ -9,13 +9,14 @@ import '../dto/models/held_note_model.dart';
 import '../dto/models/play_along_note_model.dart';
 import '../dto/models/play_along_step_model.dart';
 import '../stores/play_along_progress_store.dart';
+import '../../domain/dto/entities/play_along/note_start_record.dart';
 
 class PlayAlongRepositoryImpl implements PlayAlongRepository {
   const PlayAlongRepositoryImpl({required this.store, this.allowedLift = 0.5});
 
   final PlayAlongProgressStore store;
 
-  // How early a note may be let go, in quarter notes, and still count as held.
+  /// How early a note may be let go, in quarter notes, and still count as held.
   final double allowedLift;
 
   @override
@@ -37,11 +38,14 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       ],
       hands,
     );
+
     store.hands = hands;
+
     store.waitedStep = store.steps.indexWhere((step) => step.quarters >= from);
     if (store.waitedStep < 0) {
       store.waitedStep = store.steps.length;
     }
+
     store.struckNotes.clear();
     store.onStep = onStep;
     onStep(store.steps.elementAtOrNull(store.waitedStep));
@@ -53,7 +57,9 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     if (step == null || !step.notes.contains(note)) {
       return;
     }
+
     store.struckNotes.add(note);
+
     final done = switch (store.hands) {
       PlayAlongHandsEnum.both => store.struckNotes.length == step.notes.length,
       PlayAlongHandsEnum.either => [step.right, step.left].any(
@@ -62,9 +68,11 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       PlayAlongHandsEnum.right ||
       PlayAlongHandsEnum.left => store.struckNotes.length == step.notes.length,
     };
+
     if (!done) {
       return;
     }
+
     store.waitedStep++;
     store.struckNotes.clear();
     store.onStep?.call(store.steps.elementAtOrNull(store.waitedStep));
@@ -86,8 +94,11 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       until: until,
       onStep: (_) {},
     );
+
     store.onStep = null;
+
     store.judgedNotes.clear();
+
     store.heldNotes.clear();
     store.notesHeldByPedal.clear();
     store.firstUnjudgedStep = store.waitedStep;
@@ -96,59 +107,69 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       notesOf(song, parts: parts),
       hands,
     );
+
     return store.steps.elementAtOrNull(store.waitedStep);
   }
 
   @override
-  double? strike(int note, {required double at, required double window}) {
+  double? strike(int note, {required double quarters, required double window}) {
     double? start;
     for (var i = store.firstUnjudgedStep; i < store.steps.length; i++) {
       final step = store.steps[i];
-      if (step.quarters > at + window) {
+      if (step.quarters > quarters + window) {
         break;
       }
-      final key = (step.quarters, note);
+
+      final key = NoteStartRecord(start: step.quarters, note: note);
       if (!step.notes.contains(note) || store.judgedNotes.contains(key)) {
         continue;
       }
-      if (step.quarters >= at - window) {
+
+      if (step.quarters >= quarters - window) {
         start = step.quarters;
+
         break;
       }
-      if (at < store.endOf(key)) {
+
+      if (quarters < store.endOf(key)) {
         start = step.quarters;
       }
     }
+
     if (start == null) {
       return null;
     }
-    final struck = (start, note);
-    store.judgedNotes.add(struck);
+
+    final struckKey = NoteStartRecord(start: start, note: note);
+    store.judgedNotes.add(struckKey);
     store.notesHeldByPedal.remove(note);
     store.heldNotes[note] = HeldNoteModel(
       start: start,
-      end: store.endOf(struck),
+      end: store.endOf(struckKey),
     );
-    return at - start;
+
+    return quarters - start;
   }
 
   @override
   List<double> release(
     int note, {
-    required double at,
+    required double quarters,
     required double window,
   }) {
     if (store.isPedalDown) {
       if (store.heldNotes.containsKey(note)) {
         store.notesHeldByPedal.add(note);
       }
+
       return const [];
     }
+
     return [
       ?store.heldNotes
           .remove(note)
           ?.shareLetGoEarly(
-            at: at,
+            quarters: quarters,
             window: window,
             allowedLift: allowedLift,
           ),
@@ -158,21 +179,23 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   @override
   List<double> pedal({
     required bool pressed,
-    required double at,
+    required double quarters,
     required double window,
   }) {
     store.isPedalDown = pressed;
     if (pressed) {
       return const [];
     }
-    final released = [...store.notesHeldByPedal];
+
+    final releasedNotes = [...store.notesHeldByPedal];
     store.notesHeldByPedal.clear();
+
     return [
-      for (final note in released)
+      for (final note in releasedNotes)
         ?store.heldNotes
             .remove(note)
             ?.shareLetGoEarly(
-              at: at,
+              quarters: quarters,
               window: window,
               allowedLift: allowedLift,
             ),
@@ -180,16 +203,18 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   }
 
   @override
-  List<(double, int)> pass(double at, {required double window}) {
-    final missed = <(double, int)>[];
+  List<NoteStartRecord> pass(double quarters, {required double window}) {
+    final missed = <NoteStartRecord>[];
+
     while (store.firstDueStep < store.steps.length &&
-        store.steps[store.firstDueStep].quarters + window < at) {
+        store.steps[store.firstDueStep].quarters + window < quarters) {
       store.firstDueStep++;
     }
+
     for (var i = store.firstUnjudgedStep; i < store.firstDueStep; i++) {
       for (final note in store.steps[i].notes) {
-        final key = (store.steps[i].quarters, note);
-        if (store.endOf(key) < at && store.judgedNotes.add(key)) {
+        final key = NoteStartRecord(start: store.steps[i].quarters, note: note);
+        if (store.endOf(key) < quarters && store.judgedNotes.add(key)) {
           missed.add(key);
         }
       }
@@ -198,32 +223,40 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
         store.isJudged(store.steps[store.firstUnjudgedStep])) {
       store.firstUnjudgedStep++;
     }
+
     return missed;
   }
 
   @override
   int primaryPitch(
     List<double> pitches, {
-    required Set<int> expected,
-    double? recent,
+    required Set<int> expectedNotes,
+    double? recentPitch,
   }) {
-    final targets = [for (final note in expected) note.toDouble(), ?recent];
+    final targets = [
+      for (final note in expectedNotes) note.toDouble(),
+      ?recentPitch,
+    ];
     if (targets.isEmpty || pitches.length < 2) {
       return 0;
     }
-    var best = 0;
-    var nearest = double.infinity;
-    for (final (i, pitch) in pitches.indexed) {
+
+    var bestIndex = 0;
+
+    var nearestDistance = double.infinity;
+    for (var i = 0; i < pitches.length; i++) {
       var distance = double.infinity;
       for (final target in targets) {
-        distance = math.min(distance, (pitch - target).abs());
+        distance = math.min(distance, (pitches[i] - target).abs());
       }
-      if (distance < nearest) {
-        best = i;
-        nearest = distance;
+
+      if (distance < nearestDistance) {
+        bestIndex = i;
+        nearestDistance = distance;
       }
     }
-    return best;
+
+    return bestIndex;
   }
 
   @override
@@ -233,14 +266,18 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
         return store.steps[i];
       }
     }
+
     return null;
   }
 
   @override
   void stop() {
     store.steps = const [];
+
     store.waitedStep = 0;
+
     store.struckNotes.clear();
+
     store.onStep = null;
     store.judgedNotes.clear();
     store.firstUnjudgedStep = 0;

@@ -26,36 +26,22 @@ class SettingsMetronomeComponent extends StatelessWidget {
 
   final MetronomeSettingsEntity settings;
 
-  // Whether a song sets its tempo and its bars.
+  /// Whether a song sets its tempo and its bars.
   final bool following;
   final ValueChanged<int> onBeatsPerBar;
   final ValueChanged<MetronomeTickSoundEnum> onTickSound;
   final ValueChanged<MetronomeRhythmEnum> onRhythm;
   final ValueChanged<bool> onAccent;
 
-  // The sound or the rhythm being heard, null for none.
+  /// The sound or the rhythm being heard, null for none.
   final Enum? previewing;
   final ValueChanged<MetronomeTickSoundEnum> onPreviewSound;
   final ValueChanged<MetronomeRhythmEnum> onPreviewRhythm;
 
-  static Widget _menu<T>(
-    T value,
-    Map<T, String> options,
-    ValueChanged<T>? onChanged,
-  ) => DropdownButton<T>(
-    value: value,
-    underline: const SizedBox.shrink(),
-    focusColor: Colors.transparent,
-    items: [
-      for (final MapEntry(:key, value: label) in options.entries)
-        DropdownMenuItem(value: key, child: Text(label)),
-    ],
-    onChanged: onChanged == null ? null : (choice) => onChanged(choice as T),
-  );
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
@@ -63,13 +49,19 @@ class SettingsMetronomeComponent extends StatelessWidget {
         SettingsRowComponent(
           title: l10n.beats_per_bar,
           explanation: l10n.while_synced_the_song_sets_the_beats_of_the_bar,
-          child: _menu(settings.beatsPerBar, {
-            for (final beats in {
-              ...MetronomeSettingsEntity.beatsPerBarOptions,
-              settings.beatsPerBar,
-            })
-              beats: '$beats',
-          }, following ? null : onBeatsPerBar),
+          child: DropdownButton<int>(
+            value: settings.beatsPerBar,
+            underline: const SizedBox.shrink(),
+            focusColor: Colors.transparent,
+            items: [
+              for (final beats in {
+                ...MetronomeSettingsEntity.beatsPerBarOptions,
+                settings.beatsPerBar,
+              })
+                DropdownMenuItem(value: beats, child: Text('$beats')),
+            ],
+            onChanged: following ? null : (beats) => onBeatsPerBar(beats!),
+          ),
         ),
         SettingsRowComponent(
           title: l10n.accent_the_first_beat,

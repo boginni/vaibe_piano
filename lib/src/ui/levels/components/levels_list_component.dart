@@ -24,10 +24,12 @@ class LevelsListComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return ListView.builder(
       itemCount: levels.length,
       itemBuilder: (context, i) {
         final LevelProgressEntity(:level, :best, :stars) = levels[i];
+
         return Column(
           children: [
             ListTile(
