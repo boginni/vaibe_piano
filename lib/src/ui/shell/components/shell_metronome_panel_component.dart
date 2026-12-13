@@ -13,6 +13,7 @@ class ShellMetronomePanelComponent extends StatelessWidget {
     required this.onBpmChanged,
     required this.onVolumeChanged,
     required this.onSync,
+    required this.onClicksPerSongBeat,
     required this.onCountIn,
     required this.onOpenSettings,
   });
@@ -23,6 +24,7 @@ class ShellMetronomePanelComponent extends StatelessWidget {
   final ValueChanged<int> onBpmChanged;
   final ValueChanged<double> onVolumeChanged;
   final ValueChanged<bool> onSync;
+  final ValueChanged<int> onClicksPerSongBeat;
   final ValueChanged<int> onCountIn;
   final VoidCallback onOpenSettings;
 
@@ -51,6 +53,7 @@ class ShellMetronomePanelComponent extends StatelessWidget {
                         onBpmChanged: onBpmChanged,
                         onVolumeChanged: onVolumeChanged,
                         onSync: onSync,
+                        onClicksPerSongBeat: onClicksPerSongBeat,
                         onCountIn: onCountIn,
                         onOpenSettings: onOpenSettings,
                       );

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/metronome/metronome_settings_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import 'metronome_beats_component.dart';
+import 'metronome_clicks_per_beat_component.dart';
 import 'metronome_count_in_component.dart';
 import 'metronome_tempo_component.dart';
 
@@ -19,6 +20,7 @@ class MetronomeComponent extends StatelessWidget {
     required this.onBpmChanged,
     required this.onVolumeChanged,
     required this.onSync,
+    required this.onClicksPerSongBeat,
     required this.onCountIn,
     required this.onOpenSettings,
   });
@@ -35,6 +37,7 @@ class MetronomeComponent extends StatelessWidget {
   final ValueChanged<int> onBpmChanged;
   final ValueChanged<double> onVolumeChanged;
   final ValueChanged<bool> onSync;
+  final ValueChanged<int> onClicksPerSongBeat;
   final ValueChanged<int> onCountIn;
   final VoidCallback onOpenSettings;
 
@@ -70,6 +73,11 @@ class MetronomeComponent extends StatelessWidget {
                 Switch(value: settings.syncWithSong, onChanged: onSync),
                 Text(l10n.sync_with_the_music),
               ],
+            ),
+            MetronomeClicksPerBeatComponent(
+              clicksPerSongBeat: settings.clicksPerSongBeat,
+              enabled: settings.syncWithSong,
+              onClicksPerSongBeat: onClicksPerSongBeat,
             ),
             MetronomeCountInComponent(
               countIn: settings.countIn,

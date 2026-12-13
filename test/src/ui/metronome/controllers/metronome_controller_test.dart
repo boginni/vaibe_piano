@@ -42,6 +42,42 @@ void main() {
     expect(store.settings.rhythm, MetronomeRhythmEnum.beats);
   });
 
+  test('given a song in 3/4 at 60 and four clicks for each of its beats '
+      'when the music goes through a bar, synced '
+      'then each sixteenth is a beat, and the bar starts where it did', () {
+    controller
+      ..setSong(bpm: 60, beatsPerBar: 3)
+      ..setSync(true)
+      ..setClicksPerSongBeat(4);
+
+    expect((store.heard.bpm, store.heard.beatsPerBar), (240, 12));
+    expect((store.inSongBeats.bpm, store.inSongBeats.beatsPerBar), (60, 3));
+
+    for (var i = 0; i < 31; i++) {
+      controller.musicMoved(i / 10, (i + 1) / 10);
+    }
+
+    expect(repository.beats, [for (var i = 0; i < 12; i++) i, 0]);
+  });
+
+  test('given four clicks for each beat of a song '
+      'when the sync is off, or the song is counted in '
+      'then they are not used', () {
+    controller
+      ..setClicksPerSongBeat(4)
+      ..setBpm(90)
+      ..setCountIn(2)
+      ..setSong(bpm: 60, beatsPerBar: 3);
+
+    expect((store.heard.bpm, store.heard.beatsPerBar), (90, 4));
+
+    controller
+      ..setSync(true)
+      ..countIn();
+
+    expect((repository.counted?.bpm, repository.counted?.beatsPerBar), (60, 3));
+  });
+
   test('given the metronome running '
       'when a sound is previewed to its end '
       'then it goes on with its own', () {

@@ -91,6 +91,7 @@ class ShellPanelsPage extends StatelessWidget {
           onBpmChanged: metronome.setBpm,
           onVolumeChanged: metronome.setVolume,
           onSync: metronome.setSync,
+          onClicksPerSongBeat: metronome.setClicksPerSongBeat,
           onCountIn: metronome.setCountIn,
           onOpenSettings: () => onOpenSettings(SettingsTabEnum.metronome),
         ),

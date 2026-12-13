@@ -11,6 +11,7 @@ class MetronomeSettingsModel extends MetronomeSettingsEntity {
     super.accent,
     super.volume,
     super.syncWithSong,
+    super.clicksPerSongBeat,
     super.countIn,
   });
 
@@ -38,6 +39,12 @@ class MetronomeSettingsModel extends MetronomeSettingsEntity {
       accent: json['accent'] as bool? ?? defaults.accent,
       volume: volume.toDouble().clamp(0.0, 1.0),
       syncWithSong: json['sync_with_song'] as bool? ?? defaults.syncWithSong,
+      clicksPerSongBeat:
+          _optionOrNull(
+            json['clicks_per_song_beat'],
+            MetronomeSettingsEntity.clicksPerSongBeatOptions,
+          ) ??
+          defaults.clicksPerSongBeat,
       countIn:
           _optionOrNull(
             json['count_in'],
@@ -58,6 +65,7 @@ class MetronomeSettingsModel extends MetronomeSettingsEntity {
     'accent': settings.accent,
     'volume': settings.volume,
     'sync_with_song': settings.syncWithSong,
+    'clicks_per_song_beat': settings.clicksPerSongBeat,
     'count_in': settings.countIn,
   };
 }

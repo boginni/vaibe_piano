@@ -14,12 +14,14 @@ class MetronomeSettingsEntity {
     this.accent = true,
     this.volume = 0.8,
     this.syncWithSong = false,
+    this.clicksPerSongBeat = 1,
     this.countIn = 0,
   });
 
   static const int minBpm = 30;
   static const int maxBpm = 240;
   static const List<int> beatsPerBarOptions = [2, 3, 4, 5, 6, 7];
+  static const List<int> clicksPerSongBeatOptions = [1, 2, 4, 8];
   static const List<int> countInOptions = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
   final int bpm;
@@ -33,6 +35,9 @@ class MetronomeSettingsEntity {
 
   /// Whether the song open sets the tempo, and its cursor the clicks.
   final bool syncWithSong;
+
+  /// While it follows a song: at 4, each sixteenth note has a beat of its own.
+  final int clicksPerSongBeat;
 
   /// The beats counted before a song starts.
   final int countIn;
@@ -57,8 +62,15 @@ class MetronomeSettingsEntity {
         accent: accent,
         volume: volume,
         syncWithSong: syncWithSong,
+        clicksPerSongBeat: clicksPerSongBeat,
         countIn: countIn,
       );
+
+  /// Each click a full beat, the bar as long as it was.
+  MetronomeSettingsEntity get withClicksAsBeats => at(
+    bpm: bpm * clicksPerSongBeat,
+    beatsPerBar: beatsPerBar * clicksPerSongBeat,
+  );
 
   MetronomeSettingsEntity copyWith({
     int? bpm,
@@ -68,6 +80,7 @@ class MetronomeSettingsEntity {
     bool? accent,
     double? volume,
     bool? syncWithSong,
+    int? clicksPerSongBeat,
     int? countIn,
   }) {
     return MetronomeSettingsEntity(
@@ -78,6 +91,7 @@ class MetronomeSettingsEntity {
       accent: accent ?? this.accent,
       volume: (volume ?? this.volume).clamp(0.0, 1.0),
       syncWithSong: syncWithSong ?? this.syncWithSong,
+      clicksPerSongBeat: clicksPerSongBeat ?? this.clicksPerSongBeat,
       countIn: countIn ?? this.countIn,
     );
   }

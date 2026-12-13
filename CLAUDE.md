@@ -68,7 +68,7 @@ comments and prompts:
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
 dart analyze                    # the same, plus our own linters (../feature_support_lib)
-flutter test                    # 427 tests, all passing today
+flutter test                    # 429 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -710,6 +710,10 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   takes the song's tempo and beats and starts and stops with it, the manual
   controls disabled and their values kept for when it is off; the clicks come from
   the cursor (`musicMoved`), so they follow its speed and stop while it waits.
+  While synced, each beat of the song can have 1, 2, 4 or 8 clicks
+  (`MetronomeSettingsEntity.clicksPerSongBeat`, "2×" to "8×"), each a full beat
+  (unlike a rhythm, which is quieter between beats); the bar's accent stays where it was
+  and the count-in keeps the song's beats.
   Stopping the metronome while synced turns the sync off. The count-in is a stop before
   each try: `ShellController` runs it for `toggleListening`, `startOver` and when a
   mistake sends the song back (not when a loop comes round);

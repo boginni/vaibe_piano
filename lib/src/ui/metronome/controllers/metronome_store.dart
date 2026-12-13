@@ -62,8 +62,13 @@ class MetronomeStore extends ChangeNotifier {
 
   bool get on => _running || following;
 
-  /// As heard: at the song's tempo while it follows one.
-  MetronomeSettingsEntity get heard => following ? atSong : _settings;
+  /// As heard: at the song's tempo, times the clicks chosen per beat, while it
+  /// follows one.
+  MetronomeSettingsEntity get heard =>
+      following ? atSong.withClicksAsBeats : _settings;
+
+  /// As [heard], but in the song's own beats while it follows one.
+  MetronomeSettingsEntity get inSongBeats => following ? atSong : _settings;
 
   MetronomeSettingsEntity get atSong => switch (_song) {
     final song? => _settings.at(

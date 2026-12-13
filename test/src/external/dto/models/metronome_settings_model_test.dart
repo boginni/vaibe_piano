@@ -17,6 +17,7 @@ void main() {
         accent: false,
         volume: 0.5,
         syncWithSong: true,
+        clicksPerSongBeat: 4,
         countIn: 2,
       ),
     );
@@ -41,12 +42,14 @@ void main() {
       'bpm': 900,
       'beats_per_bar': 99,
       'volume': 3,
+      'clicks_per_song_beat': 3,
       'count_in': -1,
     });
 
     expect(settings.bpm, MetronomeSettingsEntity.maxBpm);
     expect(settings.beatsPerBar, defaults.beatsPerBar);
     expect(settings.volume, 1);
+    expect(settings.clicksPerSongBeat, defaults.clicksPerSongBeat);
     expect(settings.countIn, defaults.countIn);
   });
 }

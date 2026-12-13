@@ -19,7 +19,7 @@ class SettingsMetronomePage extends StatelessWidget {
       listenable: metronome.store,
       builder: (context, child) {
         return SettingsMetronomeComponent(
-          settings: metronome.store.heard,
+          settings: metronome.store.inSongBeats,
           following: metronome.store.following,
           onBeatsPerBar: metronome.setBeatsPerBar,
           onTickSound: metronome.setTickSound,

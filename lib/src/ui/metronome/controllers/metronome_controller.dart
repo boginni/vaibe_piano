@@ -172,13 +172,14 @@ class MetronomeController {
     }
 
     final settings = store.heard;
+    final clicksPerQuarter = settings.clicksPerSongBeat;
 
     int? beat;
 
     for (final tick in MetronomeTick.between(
       settings.tempo,
-      from: startQuarters,
-      to: endQuarters,
+      from: startQuarters * clicksPerQuarter,
+      to: endQuarters * clicksPerQuarter,
     )) {
       repository.playTick(settings, tick);
 
@@ -208,6 +209,14 @@ class MetronomeController {
 
   void setVolume(double volume) =>
       _updateSettings(store.settings.copyWith(volume: volume));
+
+  void setClicksPerSongBeat(int clicks) {
+    _keepSettings(store.settings.copyWith(clicksPerSongBeat: clicks));
+
+    if (store.following) {
+      store.currentBeat = null;
+    }
+  }
 
   void setCountIn(int beats) =>
       _keepSettings(store.settings.copyWith(countIn: beats));
