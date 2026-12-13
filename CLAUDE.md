@@ -343,7 +343,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - **Note naming is global**: letters (C D E) or do re mi, a setting
   (`SettingsEntity.naming`, `ShellController.setNaming`). It applies to every note
   shown: the keys, the violin's strings, the notes held, the tuner, the MIDI shortcut's key and the
-  sheet's names (`PlayAlongController.setNaming`, set from the global one,
+  sheet's names (`PlayAlongViewController.setNaming`, set from the global one,
   never kept per song). A component that shows a note takes `noteNames`, the
   seven natural names, and names it with `NoteNameEntity.named`; never hard-code
   `NoteNameEntity.letter` in the UI. Text written for a chat assistant (the export,
@@ -354,6 +354,15 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   the instrument you play). Never name the screen, the layout or the
   coordinator "practice". The saved layout keeps its old preferences key
   (`'practice_view'`) so what players saved is still found.
+- Both big controllers hand parts of their work to child controllers, one job
+  each. `ShellController`: `ShellLayoutController` (the view and its panels),
+  `ShellSongController` (opening, playing, counting in), `ShellFreePlayController`
+  (the blank sheet), `ShellHotKeysController` and `ShellPerformanceController`
+  (what sounds lights up). `PlayAlongController`: `PlayAlongRunController` (where
+  it is, loops), `PlayAlongPlaybackController`, `PlayAlongScoringController`,
+  `PlayAlongViewController`, `PlayAlongTraceController`, `PlayAlongSessionController`
+  and `PlayAlongFingeringController`. Tests build them with
+  `shellControllerFixture` and `playAlongControllerFixture`.
 - Features: `shell` (the screen, its layout and the notes held), `settings`, `practice` (the practice panel), `sound` (the
   SoundFont or synth sound, its controls; `SoundController`), `input` (the computer
   keyboard map, the pedal and held-notes display), `instrument_view` (what is drawn
@@ -493,9 +502,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `PlayAlongViewStore`, as music_transcriber's `SheetViewStore` does; each song
   keeps its own (see "Where practice was left").
 - Playback (listening in the code): the song plays every instrument from the cursor, each on its own
-  channel (`ShellController._performAll`), so they sound and light up like the
+  channel (`ShellPerformanceController.performAll`), so they sound and light up like the
   player's notes.
-  `PlayAlongController.advance` returns the notes to play each frame, and every way out
+  `PlayAlongPlaybackController.advance` returns the notes to play each frame, and every way out
   of listening (stop, close, opening another song) goes through `ShellController`, so
   that what sounds is let go (the no-stuck-notes rule).
 - Hands are picked as left and right, not exclusive (both: all notes waited on),
@@ -587,26 +596,26 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   (`PlayAlongViewStore.trace`, "Draw what I play" in the sheet panel, kept with
   the song's place), whatever the input: every source gives the pitches
   sounding as `HeardPitchEntity`s, and the drawing sees only those
-  (`PlayAlongController.sounding`). The microphone gives every pitch of each
+  (`PlayAlongTraceController.sounding`). The microphone gives every pitch of each
   window (`heard`); MIDI, the computer keyboard and the mouse, the notes held
   on a key (`KeysHeldStore`, the shell's), at their exact pitch each frame
-  (`ShellController.advancePlayAlong`). Each pitch is drawn raw, a soft dot where the cursor is, at its exact pitch
+  (`ShellSongController.advance`). Each pitch is drawn raw, a soft dot where the cursor is, at its exact pitch
   (`ScoreTracePlacementEnum.pitch`), nothing joining them; a trace per nearest
   note, so each goes on the staff that note is written on (`sheet_music`'s
   `ScoreTraceEntity.dots`). They are kept in `PlayAlongTraceStore` (its `sheet`,
   a `ScoreTraceStore` the sheet repaints from alone, like the cursor) and
   cleared when practice starts again.
   Of the pitches heard together, the tuner shows the primary
-  (`PlayAlongController.primary`, the rule `PlayAlongRepository.primaryPitch`):
+  (`PlayAlongTraceController.primary`, the rule `PlayAlongRepository.primaryPitch`):
   the one nearest the step's notes or the median of the latest primaries, else
   the strongest; the detection reports every note, the play-along picks.
 - What you play over a song is logged too (`PlayAlongSessionStore`: the
   notes and every microphone reading, at the cursor, while not in
   playback; cleared when the song opens or closes) and exported the same
   way, from the same buttons over the song's sheet
-  (`PlayAlongController.exportSession`), with the song's notes of your
+  (`PlayAlongSessionController.exportSession`), with the song's notes of your
   parts over that time. There, pause (`togglePause`, through
-  `ShellController.togglePlayAlongPause` so what sounds is let go) stops
+  `ShellSongController.togglePause` so what sounds is let go) stops
   playback and holds the cursor, the song taking nothing played until it
   goes on; clear (`clearPlayed`) wipes the dots and the log.
 - Accompaniment: with `accompaniment` on (`PlayAlongViewStore`), `advance` plays
@@ -739,7 +748,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   the place when a song opens). Opening a song goes on from there, and the play-along
   opens the latest recent song when it starts, unless it was closed by hand
   (`SongRepository.closed`, `wasOpen`). It is kept from
-  `PlayAlongController.advance` (a frame, never the notes' path) when practice moves
+  `PlayAlongPlaybackController.advance` (a frame, never the notes' path) when practice moves
   to another bar or anything else kept changes, and exactly by `keepPlace` before the
   song closes, another opens or the app quits.
 - Song files: one `SongFormat` strategy per file type
@@ -765,7 +774,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - Only routes use the service locator. Locator-resolved dependencies are positional
   and typed by interface; everything the caller builds (stores, child controllers) is
   `required` named.
-- Configuration is compile time only (`Environment`, `--dart-define-from-file=.env`);
+- Configuration is compile time only (`EnvironmentSettings`, `--dart-define-from-file=.env`);
   keys go in `.env` and `example.env`.
 
 ### Workspace packages
@@ -787,7 +796,7 @@ CLAUDE.md), as a path dependency:
 | Package | Holds |
 | --- | --- |
 | `sheet_music` | the score model, its engraving and `ScoreView` |
-| `music_synth` | instruments as samples per key (`KeySampler`: SoundFont, synth piano), `HeldNoteRecorder`, General MIDI names, the instrument cards |
+| `music_synth` | instruments as samples per key (`KeySampler`: SoundFont, synth piano), `HeldNoteReader`, General MIDI names, the instrument cards |
 | `media_playback_components` | the preview player (`MediaPlayerController`, its engines) and its widgets |
 | `media_file_picker` | the previews in the file dialog (`MediaFilePickerPlugin`) |
 | `pitch_detection` | the pitch of PCM16 audio, its name and MIDI number, notes from it (`PitchNoteTracker`) |

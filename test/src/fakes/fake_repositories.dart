@@ -167,7 +167,7 @@ class FakeSoundRepository implements SoundRepository {
   void dropChannel(SynthChannelEntity channel) => dropped.add(channel);
 
   @override
-  Future<void> stop() async {}
+  Result<void> stop() => const Result.success();
 }
 
 class FakeSynthRepository implements SynthRepository {
@@ -289,13 +289,13 @@ class FakeMetronomeRepository implements MetronomeRepository {
   MetronomeSettingsEntity? counted;
 
   @override
-  Future<bool> countIn(
+  Future<Result<bool>> countIn(
     MetronomeSettingsEntity settings, {
     required void Function(int beat, int left) onBeat,
-  }) {
+  }) async {
     counted = settings;
     onBeat(0, settings.countIn);
-    return (counting = Completer<bool>()).future;
+    return Result.success(await (counting = Completer<bool>()).future);
   }
 
   @override
@@ -664,9 +664,11 @@ class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
   }
 
   @override
-  Future<void> stopWatching() async {
+  Future<Result<void>> stopWatching() async {
     stops++;
     onEvent = null;
+
+    return const Result.success();
   }
 
   PitchSettingsEntity? used;

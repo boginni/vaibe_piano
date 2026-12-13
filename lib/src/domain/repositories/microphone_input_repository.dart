@@ -17,7 +17,7 @@ abstract interface class MicrophoneInputRepository {
     required void Function(Failure failure) onFailure,
   });
 
-  Future<void> stopWatching();
+  Future<Result<void>> stopWatching();
 
   void usePitchSettings(PitchSettingsEntity settings);
 

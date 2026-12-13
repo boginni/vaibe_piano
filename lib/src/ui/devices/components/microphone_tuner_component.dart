@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/note_name_entity.dart';
 import 'microphone_tuner_meter_painter.dart';
-import 'microphone_tuner_shares_painter.dart';
+import 'microphone_tuner_shares_component.dart';
 
 class MicrophoneTunerComponent extends StatelessWidget {
   const MicrophoneTunerComponent({
@@ -113,28 +113,16 @@ class MicrophoneTunerComponent extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: text.bodyMedium?.copyWith(color: color),
               ),
-            SizedBox(
-              height: compact ? 16 : 22,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: MicrophoneTunerSharesPainter(
-                  pitches: pitches,
-                  names: [
-                    for (final pitch in pitches)
-                      NoteNameEntity(pitch.note).named(noteNames),
-                  ],
-                  first: color,
-                  others: scheme.secondaryContainer,
-                  onOthers: scheme.onSecondaryContainer,
-                  onFirst: cents == null
-                      ? scheme.surface
-                      : cents.abs() <= inTune
-                      ? scheme.onPrimary
-                      : scheme.onError,
-                  track: scheme.outlineVariant,
-                  label: compact ? text.labelSmall : text.labelMedium,
-                ),
-              ),
+            MicrophoneTunerSharesComponent(
+              pitches: pitches,
+              noteNames: noteNames,
+              color: color,
+              onColor: cents == null
+                  ? scheme.surface
+                  : cents.abs() <= inTune
+                  ? scheme.onPrimary
+                  : scheme.onError,
+              compact: compact,
             ),
           ],
         ),

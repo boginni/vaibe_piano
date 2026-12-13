@@ -23,7 +23,7 @@ class BlankSheetClockComponent extends StatefulWidget {
 class _BlankSheetClockComponentState extends State<BlankSheetClockComponent>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
-  Duration _last = Duration.zero;
+  final _last = ValueNotifier(Duration.zero);
 
   @override
   void initState() {
@@ -40,7 +40,7 @@ class _BlankSheetClockComponentState extends State<BlankSheetClockComponent>
 
   void _followRunning() {
     if (widget.running && !_ticker.isActive) {
-      _last = Duration.zero;
+      _last.value = Duration.zero;
       _ticker.start();
     } else if (!widget.running && _ticker.isActive) {
       _ticker.stop();
@@ -48,13 +48,14 @@ class _BlankSheetClockComponentState extends State<BlankSheetClockComponent>
   }
 
   void _onTick(Duration elapsed) {
-    widget.onAdvance(elapsed - _last);
-    _last = elapsed;
+    widget.onAdvance(elapsed - _last.value);
+    _last.value = elapsed;
   }
 
   @override
   void dispose() {
     _ticker.dispose();
+    _last.dispose();
     super.dispose();
   }
 

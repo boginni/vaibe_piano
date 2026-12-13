@@ -1,5 +1,7 @@
 import 'dart:ui' show AppExitResponse;
 
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +31,11 @@ class _Sound extends FakeSoundRepository {
   bool stopped = false;
 
   @override
-  Future<void> stop() async => stopped = true;
+  Result<void> stop() {
+    stopped = true;
+
+    return const Result.success();
+  }
 }
 
 void main() {

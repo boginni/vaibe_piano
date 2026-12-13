@@ -60,7 +60,7 @@ final class LiveScoreEntity {
   LiveScoreEntity letGo(double unheld) =>
       _copyWith(letGoEarly: letGoEarly + 1, unheld: this.unheld + unheld);
 
-  LiveScoreEntity mistake() => _copyWith(wrong: wrong + 1);
+  LiveScoreEntity mistake() => _copyWith(wrongNotes: wrong + 1);
 
   LiveScoreEntity at(double speed) =>
       judged == 0 || speed < this.speed ? _copyWith(speed: speed) : this;
@@ -68,7 +68,7 @@ final class LiveScoreEntity {
   LiveScoreEntity _copyWith({
     int? playedNotes,
     Set<NoteStartRecord>? missed,
-    int? wrong,
+    int? wrongNotes,
     double? credit,
     double? speed,
     int? letGoEarly,
@@ -76,7 +76,7 @@ final class LiveScoreEntity {
   }) => LiveScoreEntity(
     playedNotes: playedNotes ?? this.playedNotes,
     missed: missed ?? this.missed,
-    wrong: wrong ?? this.wrong,
+    wrong: wrongNotes ?? wrong,
     credit: credit ?? this.credit,
     from: from,
     whole: whole,

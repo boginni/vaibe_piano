@@ -228,8 +228,14 @@ class SoundRepositoryImpl implements SoundRepository {
   }
 
   @override
-  Future<void> stop() async {
-    keys.close();
-    engine.dispose();
+  Result<void> stop() {
+    try {
+      keys.close();
+      engine.dispose();
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(AudioEngineFailure(e, s));
+    }
   }
 }

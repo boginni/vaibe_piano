@@ -43,14 +43,27 @@ import '../scoring/controllers/scoring_controller.dart';
 import '../scoring/controllers/scoring_store.dart';
 import '../instrument_view/piano/controllers/piano_store.dart';
 import '../instrument_view/violin/controllers/violin_store.dart';
+import '../play_along/controllers/play_along_fingering_controller.dart';
+import '../play_along/controllers/play_along_playback_controller.dart';
+import '../play_along/controllers/play_along_run_controller.dart';
+import '../play_along/controllers/play_along_scoring_controller.dart';
+import '../play_along/controllers/play_along_session_controller.dart';
+import '../play_along/controllers/play_along_trace_controller.dart';
+import '../play_along/controllers/play_along_view_controller.dart';
 import '../settings/controllers/settings_controller.dart';
 import '../settings/controllers/settings_store.dart';
+import '../sound/controllers/sound_choice_controller.dart';
 import '../sound_presets/controllers/sound_presets_controller.dart';
 import '../sound_presets/controllers/sound_presets_store.dart';
 import 'controllers/held_notes_store.dart';
 import 'controllers/keys_held_store.dart';
 import 'controllers/note_trail_store.dart';
 import 'controllers/shell_controller.dart';
+import 'controllers/shell_free_play_controller.dart';
+import 'controllers/shell_hot_keys_controller.dart';
+import 'controllers/shell_layout_controller.dart';
+import 'controllers/shell_performance_controller.dart';
+import 'controllers/shell_song_controller.dart';
 import 'controllers/shell_store.dart';
 import 'pages/shell_page.dart';
 
@@ -119,16 +132,55 @@ class ShellRoute extends AppRoute {
   late final soundController = SoundController(
     AppDependencies.get(),
     AppDependencies.get(),
-    AppDependencies.get(),
     store: soundStore,
     soundPresetsController: SoundPresetsController(
       AppDependencies.get(),
       store: soundPresetsStore,
     ),
+    soundChoiceController: SoundChoiceController(
+      AppDependencies.get(),
+      store: soundStore,
+    ),
+  );
+
+  late final playAlongViewController = PlayAlongViewController(
+    store: playAlongStore,
+    viewStore: playAlongViewStore,
+    scoreView: ScoreViewController(
+      store: scoreViewStore,
+      playback: scorePlaybackStore,
+    ),
+  );
+
+  late final playAlongTraceController = PlayAlongTraceController(
+    AppDependencies.get(),
+    store: playAlongStore,
+    cursor: playAlongCursorStore,
+    viewStore: playAlongViewStore,
+    traces: playAlongTraceStore,
+    session: playAlongSessionStore,
+    viewController: playAlongViewController,
+  );
+
+  late final playAlongScoringController = PlayAlongScoringController(
+    AppDependencies.get(),
+    store: playAlongStore,
+    cursor: playAlongCursorStore,
+    viewStore: playAlongViewStore,
+    session: playAlongSessionStore,
+  );
+
+  late final playAlongRunController = PlayAlongRunController(
+    AppDependencies.get(),
+    store: playAlongStore,
+    cursor: playAlongCursorStore,
+    viewStore: playAlongViewStore,
+    viewController: playAlongViewController,
+    traceController: playAlongTraceController,
+    scoringController: playAlongScoringController,
   );
 
   late final playAlongController = PlayAlongController(
-    AppDependencies.get(),
     AppDependencies.get(),
     AppDependencies.get(),
     AppDependencies.get(),
@@ -138,12 +190,149 @@ class ShellRoute extends AppRoute {
     cursor: playAlongCursorStore,
     viewStore: playAlongViewStore,
     recentStore: playAlongRecentStore,
-    traces: playAlongTraceStore,
     session: playAlongSessionStore,
-    scoreView: ScoreViewController(
-      store: scoreViewStore,
-      playback: scorePlaybackStore,
+    viewController: playAlongViewController,
+    traceController: playAlongTraceController,
+    scoringController: playAlongScoringController,
+    runController: playAlongRunController,
+    playbackController: PlayAlongPlaybackController(
+      AppDependencies.get(),
+      store: playAlongStore,
+      cursor: playAlongCursorStore,
+      viewStore: playAlongViewStore,
+      session: playAlongSessionStore,
+      scoringController: playAlongScoringController,
+      runController: playAlongRunController,
     ),
+    sessionController: PlayAlongSessionController(
+      AppDependencies.get(),
+      store: playAlongStore,
+      viewStore: playAlongViewStore,
+      session: playAlongSessionStore,
+      traceController: playAlongTraceController,
+    ),
+    fingeringController: PlayAlongFingeringController(
+      AppDependencies.get(),
+      store: playAlongStore,
+      cursor: playAlongCursorStore,
+      viewStore: playAlongViewStore,
+      viewController: playAlongViewController,
+      runController: playAlongRunController,
+    ),
+  );
+
+  late final midiInputController = MidiInputController(
+    AppDependencies.get(),
+    store: midiInputStore,
+  );
+
+  late final microphoneInputController = MicrophoneInputController(
+    AppDependencies.get(),
+    store: microphoneInputStore,
+    tunerStore: microphoneTunerStore,
+  );
+
+  late final audioOutputController = AudioOutputController(
+    AppDependencies.get(),
+    store: audioOutputStore,
+  );
+
+  late final metronomeController = MetronomeController(
+    AppDependencies.get(),
+    store: metronomeStore,
+  );
+
+  late final midiShortcutsController = MidiShortcutsController(
+    AppDependencies.get(),
+    store: midiShortcutsStore,
+  );
+
+  late final practiceController = PracticeController(
+    soundController: soundController,
+    playAlongController: playAlongController,
+  );
+
+  late final accountController = AccountController(
+    AppDependencies.get(),
+    store: accountStore,
+  );
+
+  late final levelsController = LevelsController(
+    AppDependencies.get(),
+    store: levelsStore,
+  );
+
+  late final scoringController = ScoringController(
+    AppDependencies.get(),
+    store: scoringStore,
+  );
+
+  late final settingsController = SettingsController(
+    AppDependencies.get(),
+    store: settingsStore,
+  );
+
+  late final noteEffectsController = NoteEffectsController(
+    FragmentProgram.fromAsset,
+    store: noteEffectsStore,
+  );
+
+  late final localFilesController = LocalFilesController(
+    AppDependencies.get(),
+    store: localFilesStore,
+  );
+
+  late final aboutController = AboutController(
+    AppDependencies.get(),
+    store: aboutStore,
+  );
+
+  late final layoutController = ShellLayoutController(
+    AppDependencies.get(),
+    store: store,
+    settingsController: settingsController,
+  );
+
+  late final performanceController = ShellPerformanceController(
+    heldNotesStore: heldNotesStore,
+    keysHeldStore: keysHeldStore,
+    noteTrailStore: noteTrailStore,
+    soundController: soundController,
+    playAlongController: playAlongController,
+    blankSheetController: blankSheetController,
+    noteEffectsController: noteEffectsController,
+    microphoneInputController: microphoneInputController,
+  );
+
+  late final freePlayController = ShellFreePlayController(
+    store: store,
+    keysHeldStore: keysHeldStore,
+    layoutController: layoutController,
+    performanceController: performanceController,
+    blankSheetController: blankSheetController,
+    metronomeController: metronomeController,
+    playAlongController: playAlongController,
+  );
+
+  late final songController = ShellSongController(
+    store: store,
+    keysHeldStore: keysHeldStore,
+    performanceController: performanceController,
+    playAlongController: playAlongController,
+    practiceController: practiceController,
+    soundController: soundController,
+    metronomeController: metronomeController,
+    scoringController: scoringController,
+    levelsController: levelsController,
+  );
+
+  late final hotKeysController = ShellHotKeysController(
+    midiShortcutsController: midiShortcutsController,
+    soundController: soundController,
+    settingsController: settingsController,
+    metronomeController: metronomeController,
+    playAlongController: playAlongController,
+    songController: songController,
   );
 
   @override
@@ -155,7 +344,6 @@ class ShellRoute extends AppRoute {
   Widget toScreen({Object? extra}) {
     return ShellPage(
       controller: ShellController(
-        AppDependencies.get(),
         store: store,
         heldNotesStore: heldNotesStore,
         keysHeldStore: keysHeldStore,
@@ -163,62 +351,27 @@ class ShellRoute extends AppRoute {
         pianoStore: pianoStore,
         violinStore: violinStore,
         soundController: soundController,
-        midiInputController: MidiInputController(
-          AppDependencies.get(),
-          store: midiInputStore,
-        ),
-        microphoneInputController: MicrophoneInputController(
-          AppDependencies.get(),
-          store: microphoneInputStore,
-          tunerStore: microphoneTunerStore,
-        ),
-        audioOutputController: AudioOutputController(
-          AppDependencies.get(),
-          store: audioOutputStore,
-        ),
-        metronomeController: MetronomeController(
-          AppDependencies.get(),
-          store: metronomeStore,
-        ),
-        midiShortcutsController: MidiShortcutsController(
-          AppDependencies.get(),
-          store: midiShortcutsStore,
-        ),
+        midiInputController: midiInputController,
+        microphoneInputController: microphoneInputController,
+        audioOutputController: audioOutputController,
+        metronomeController: metronomeController,
+        midiShortcutsController: midiShortcutsController,
         playAlongController: playAlongController,
-        practiceController: PracticeController(
-          soundController: soundController,
-          playAlongController: playAlongController,
-        ),
-        accountController: AccountController(
-          AppDependencies.get(),
-          store: accountStore,
-        ),
-        levelsController: LevelsController(
-          AppDependencies.get(),
-          store: levelsStore,
-        ),
-        scoringController: ScoringController(
-          AppDependencies.get(),
-          store: scoringStore,
-        ),
-        settingsController: SettingsController(
-          AppDependencies.get(),
-          store: settingsStore,
-        ),
+        practiceController: practiceController,
+        accountController: accountController,
+        levelsController: levelsController,
+        scoringController: scoringController,
+        settingsController: settingsController,
         blankSheetController: blankSheetController,
-        noteEffectsController: NoteEffectsController(
-          FragmentProgram.fromAsset,
-          store: noteEffectsStore,
-        ),
-        localFilesController: LocalFilesController(
-          AppDependencies.get(),
-          store: localFilesStore,
-        ),
-        aboutController: AboutController(
-          AppDependencies.get(),
-          store: aboutStore,
-        ),
+        noteEffectsController: noteEffectsController,
+        localFilesController: localFilesController,
+        aboutController: aboutController,
         previewPlayer: AppDependencies.get(),
+        layoutController: layoutController,
+        performanceController: performanceController,
+        freePlayController: freePlayController,
+        songController: songController,
+        hotKeysController: hotKeysController,
       ),
     );
   }

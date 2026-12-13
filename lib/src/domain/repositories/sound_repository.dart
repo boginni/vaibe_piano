@@ -32,5 +32,5 @@ abstract interface class SoundRepository {
 
   void dropChannel(SynthChannelEntity channel);
 
-  Future<void> stop();
+  Result<void> stop();
 }

@@ -30,14 +30,13 @@ class SongRepositoryImpl implements SongRepository {
 
   @override
   Future<Result<String?>> pick({required String label}) async {
-    String? lastFolder;
-
-    try {
-      lastFolder = RecentSongModel.listFromJson(await recentSongs.read())
-          .map((song) => song.folder)
-          .where(files.folderExists)
-          .firstOrNull;
-    } catch (_) {}
+    final recentResult = await recent();
+    final lastFolder = recentResult.isFailure
+        ? null
+        : recentResult.success
+              .map((song) => song.folder)
+              .where(files.folderExists)
+              .firstOrNull;
 
     try {
       return Result.success(
@@ -57,11 +56,15 @@ class SongRepositoryImpl implements SongRepository {
     final name = path.split(RegExp(r'[/\\]')).last;
     final SongEntity song;
 
-    try {
-      if (!files.exists(path)) {
-        await forget(path);
-      }
+    if (!files.exists(path)) {
+      final forgetResult = await forget(path);
 
+      if (forgetResult.isFailure) {
+        return Result.failure(forgetResult.failure);
+      }
+    }
+
+    try {
       song = SongFormat.ofFile(
         name,
         formats,

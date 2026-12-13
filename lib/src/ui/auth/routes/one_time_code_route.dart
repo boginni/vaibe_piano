@@ -39,7 +39,7 @@ class OneTimeCodeRoute extends AppRoute {
       controller: OneTimeCodeController(
         AppDependencies.get(),
         store: store,
-        destinationResolver: AppDependencies.get(),
+        destinationSettings: AppDependencies.get(),
       ),
       settings: AppAuthSettings.withEmail(
         AppDependencies.get(),

@@ -10,10 +10,11 @@ void main() {
   late AccountRepositoryImpl repository;
 
   setUp(() {
-    auth = SandboxAuthAdapter.create(
-      InMemoryAuthSessionStorage(),
-      SandboxAuthBackend(
-        SandboxAccountsDatasource(InMemoryAuthSessionStorage()),
+    auth = createSandboxAuthAdapter(
+      InMemoryAuthSessionDatasource(),
+      SandboxAuthDatasource(
+        SandboxAccountsDatasource(InMemoryAuthSessionDatasource()),
+        store: SandboxAuthStore(),
         onMessageSent: (_) {},
       ),
     );

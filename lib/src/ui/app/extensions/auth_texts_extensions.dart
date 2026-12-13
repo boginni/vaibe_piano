@@ -95,7 +95,7 @@ extension AuthTextsExtensions on BuildContext {
           l10n.password_cannot_be_empty,
         AuthFieldErrorEnum.passwordTooShort =>
           l10n.password_must_have_at_least_x_characters(
-            const AuthFieldsValidator().minimumPasswordLength,
+            const AuthFieldsFormat().minimumPasswordLength,
           ),
         AuthFieldErrorEnum.passwordsDoNotMatch => l10n.passwords_do_not_match,
         AuthFieldErrorEnum.codeCannotBeEmpty => l10n.code_cannot_be_empty,

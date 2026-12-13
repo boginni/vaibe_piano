@@ -47,7 +47,6 @@ import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_sto
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_store.dart';
 import 'package:sheet_music/sheet_music.dart';
-import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_controller.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_session_store.dart';
@@ -67,7 +66,6 @@ import 'package:vaibe_piano/src/ui/about/controllers/about_controller.dart';
 import 'package:vaibe_piano/src/ui/about/controllers/about_store.dart';
 import 'package:vaibe_piano/src/ui/local_files/controllers/local_files_controller.dart';
 import 'package:vaibe_piano/src/ui/local_files/controllers/local_files_store.dart';
-import 'package:vaibe_piano/src/ui/shell/controllers/shell_controller.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_store.dart';
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_controller.dart';
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_store.dart';
@@ -80,9 +78,12 @@ import 'package:vaibe_piano/src/ui/shell/pages/shell_page.dart';
 import 'package:vaibe_piano/src/ui/practice/controllers/practice_controller.dart';
 
 import 'package:vaibe_piano/src/ui/play_along/components/play_along_sheet_component.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_choice_controller.dart';
 
 import '../../../fakes/fake_repositories.dart';
 import '../../../fakes/fake_media_engine.dart';
+import '../../../fixtures/play_along_controller_fixture.dart';
+import '../../../fixtures/shell_controller_fixture.dart';
 import '../../../fixtures/song_fixture.dart';
 
 void main() {
@@ -112,17 +113,21 @@ void main() {
     views = FakeScreenViewRepository();
     settingsRepository = FakeSettingsRepository()
       ..loaded = Result.success(SettingsEntity(naming: naming));
+    final soundStore = SoundStore();
     final sound = SoundController(
       FakeSoundRepository(),
       synth,
-      choices = FakeSoundChoiceRepository(),
-      store: SoundStore(),
+      store: soundStore,
       soundPresetsController: SoundPresetsController(
         FakeSoundPresetRepository(),
         store: SoundPresetsStore(),
       ),
+      soundChoiceController: SoundChoiceController(
+        choices = FakeSoundChoiceRepository(),
+        store: soundStore,
+      ),
     );
-    final playAlong = PlayAlongController(
+    final playAlong = playAlongControllerFixture(
       songs,
       PlayAlongRepositoryImpl(store: PlayAlongProgressStore()),
       FakeSelectionExportRepository(),
@@ -149,7 +154,7 @@ void main() {
         localizationsDelegates: AppL10n.localizationsDelegates,
         supportedLocales: AppL10n.supportedLocales,
         home: ShellPage(
-          controller: ShellController(
+          controller: shellControllerFixture(
             views,
             store: ShellStore(),
             heldNotesStore: HeldNotesStore(),

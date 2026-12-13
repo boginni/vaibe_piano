@@ -53,20 +53,26 @@ class MetronomeController {
   }
 
   /// Counts the beats chosen, at the music's tempo, and completes when it is
-  /// time to start: at once when none are. False when stopped on the way. A metronome running
-  /// before goes on after it, from the same beat.
+  /// time to start: at once when none are. False when stopped on the way. A
+  /// metronome running before goes on after it, from the same beat.
   Future<bool> countIn() async {
     if (store.settings.countIn == 0) {
       return true;
     }
 
     store.previewing = null;
-    final started = await repository.countIn(
+    final countResult = await repository.countIn(
       store.atSong,
       onBeat: (beat, beatsLeft) => store
         ..countingIn = beatsLeft
         ..currentBeat = beat,
     );
+
+    if (countResult.isFailure) {
+      countResult.failure.throwError();
+    }
+
+    final started = countResult.success;
 
     if (started) {
       store

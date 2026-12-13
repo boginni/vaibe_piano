@@ -152,6 +152,10 @@ class PlayAlongStoreSuccessState extends PlayAlongStoreState {
     return end;
   }
 
+  /// Where the music stops from there: at the loop's end, or the song's.
+  double stopAfter(double quarters) =>
+      loopEnd != null && quarters < until ? until : end;
+
   static const _sameTime = 1e-6;
 
   bool get finished => !listening && step == null;

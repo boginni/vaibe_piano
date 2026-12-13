@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+
 import 'package:music_synth/music_synth.dart';
 
 import '../stores/preview_synth_store.dart';
@@ -34,12 +36,18 @@ class PreviewSynthDatasource {
           ByteData.sublistView(await File(path).readAsBytes()),
     );
 
+    final readResult = await _tryReading(soundFont);
+
+    return readResult.isFailure ? const SimpleSongSynth() : soundFont;
+  }
+
+  Future<Result<void>> _tryReading(SoundFontSynth soundFont) async {
     try {
       await soundFont.instruments();
 
-      return soundFont;
-    } catch (_) {
-      return const SimpleSongSynth();
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failureFromCatch(e, s);
     }
   }
 }

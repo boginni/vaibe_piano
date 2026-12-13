@@ -1,9 +1,11 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
-import 'package:metronome/metronome.dart';
 
 import '../../../domain/dto/entities/metronome/metronome_settings_entity.dart';
 import '../../app/extensions/context_extensions.dart';
+import 'metronome_beats_component.dart';
+import 'metronome_count_in_component.dart';
+import 'metronome_tempo_component.dart';
 
 class MetronomeComponent extends StatelessWidget {
   const MetronomeComponent({
@@ -42,9 +44,6 @@ class MetronomeComponent extends StatelessWidget {
 
     final colorScheme = context.colorScheme;
 
-    const min = MetronomeSettingsEntity.minBpm;
-    const max = MetronomeSettingsEntity.maxBpm;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -59,53 +58,10 @@ class MetronomeComponent extends StatelessWidget {
               icon: Icon(on ? Icons.stop : Icons.play_arrow),
               onPressed: onRunningToggled,
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: l10n.slower,
-                  icon: const Icon(Icons.remove),
-                  onPressed: following
-                      ? null
-                      : () => onBpmChanged(settings.bpm - 1),
-                ),
-                SizedBox(
-                  width: 92,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.x_bpm(settings.bpm),
-                        style: context.textTheme.titleMedium,
-                      ),
-                      Text(
-                        TempoNameEnum.of(settings.bpm).label,
-                        style: context.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: l10n.faster,
-                  icon: const Icon(Icons.add),
-                  onPressed: following
-                      ? null
-                      : () => onBpmChanged(settings.bpm + 1),
-                ),
-                SizedBox(
-                  width: 200,
-                  child: Slider(
-                    min: min.toDouble(),
-                    max: max.toDouble(),
-                    value: settings.bpm.clamp(min, max).toDouble(),
-                    onChanged: following
-                        ? null
-                        : (value) => onBpmChanged(value.round()),
-                  ),
-                ),
-              ],
+            MetronomeTempoComponent(
+              bpm: settings.bpm,
+              following: following,
+              onBpmChanged: onBpmChanged,
             ),
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -115,42 +71,9 @@ class MetronomeComponent extends StatelessWidget {
                 Text(l10n.sync_with_the_music),
               ],
             ),
-            Tooltip(
-              message:
-                  l10n.count_in_before_playback_starting_over_and_each_new_try,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 8,
-                children: [
-                  Icon(
-                    Icons.timer_outlined,
-                    size: 20,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  DropdownButton<int>(
-                    value: settings.countIn,
-                    underline: const SizedBox.shrink(),
-                    focusColor: Colors.transparent,
-                    items: [
-                      for (final beats
-                          in MetronomeSettingsEntity.countInOptions)
-                        DropdownMenuItem(
-                          value: beats,
-                          child: Text(
-                            beats == 0
-                                ? l10n.no_count_in
-                                : l10n.x_beats_before_the_start(beats),
-                          ),
-                        ),
-                    ],
-                    onChanged: (beats) {
-                      if (beats != null) {
-                        onCountIn(beats);
-                      }
-                    },
-                  ),
-                ],
-              ),
+            MetronomeCountInComponent(
+              countIn: settings.countIn,
+              onCountIn: onCountIn,
             ),
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -169,21 +92,9 @@ class MetronomeComponent extends StatelessWidget {
                 ),
               ],
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < settings.beatsPerBar; i++)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: Icon(
-                      Icons.circle,
-                      size: i == 0 ? 14 : 10,
-                      color: i == currentBeat
-                          ? colorScheme.primary
-                          : colorScheme.outlineVariant,
-                    ),
-                  ),
-              ],
+            MetronomeBeatsComponent(
+              beatsPerBar: settings.beatsPerBar,
+              currentBeat: currentBeat,
             ),
             IconButton(
               tooltip: l10n.more_metronome_settings,

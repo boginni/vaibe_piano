@@ -29,11 +29,11 @@ class SettingsHotKeysPage extends StatelessWidget {
         ),
         onLearn: shortcuts.learn,
         onClear: shortcuts.clear,
-        onAddSound: controller.addSoundShortcut,
-        onChangeSound: controller.changeSoundShortcut,
-        onRemoveSound: controller.removeSoundShortcut,
+        onAddSound: controller.hotKeysController.addSoundShortcut,
+        onChangeSound: controller.hotKeysController.changeSoundShortcut,
+        onRemoveSound: controller.hotKeysController.removeSoundShortcut,
         keepLoaded: settings.keepSoundsLoaded,
-        onKeepLoaded: controller.setKeepSoundsLoaded,
+        onKeepLoaded: controller.hotKeysController.setKeepSoundsLoaded,
       ),
     );
   }

@@ -28,6 +28,7 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_stor
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 
 import '../../../fakes/fake_repositories.dart';
+import '../../../fixtures/play_along_controller_fixture.dart';
 import '../../../fixtures/song_fixture.dart';
 
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_event_entity.dart';
@@ -56,7 +57,7 @@ void main() {
     view = PlayAlongViewStore();
     recent = PlayAlongRecentStore();
     sheet = ScoreViewStore();
-    controller = PlayAlongController(
+    controller = playAlongControllerFixture(
       songs,
       PlayAlongRepositoryImpl(store: PlayAlongProgressStore()),
       exports = FakeSelectionExportRepository(),
@@ -152,7 +153,7 @@ void main() {
     () async {
       await controller.load('/songs/sheet.json');
 
-      controller.seek(const Duration(seconds: 1));
+      controller.runController.seek(const Duration(seconds: 1));
 
       expect(cursor.quarters, 2);
       expect(ready().expectedNotes, {64, 67});
@@ -166,7 +167,7 @@ void main() {
     () async {
       await controller.load('/songs/sheet.json');
 
-      controller.togglePart('piano');
+      controller.runController.togglePart('piano');
 
       expect(ready().parts, isEmpty);
       expect(ready().finished, isTrue);
@@ -219,10 +220,10 @@ void main() {
       await controller.load('/songs/sheet.json');
       expect(sheet.options.noteNames, isNull);
 
-      controller.setNoteNames(true);
+      controller.viewController.setNoteNames(true);
       expect(sheet.options.noteNames?.first, 'C');
 
-      controller.setNaming(NoteNamingEnum.solfege);
+      controller.viewController.setNaming(NoteNamingEnum.solfege);
       expect(sheet.options.noteNames?.first, 'Dó');
     },
   );
@@ -232,7 +233,7 @@ void main() {
     'when another song loads '
     'then its sheet writes them too',
     () async {
-      controller.setNoteNames(true);
+      controller.viewController.setNoteNames(true);
 
       await controller.load('/songs/sheet.json');
 
@@ -249,16 +250,16 @@ void main() {
       await controller.load('/songs/sheet.json');
       expect(sheet.options.staffSpace, 10);
 
-      controller.zoomIn();
+      controller.viewController.zoomIn();
       expect(sheet.options.staffSpace, 12.5);
 
       for (var i = 0; i < 20; i++) {
-        controller.zoomOut();
+        controller.viewController.zoomOut();
       }
       expect(sheet.options.staffSpace, 6);
       expect(view.state.canZoomOut, isFalse);
 
-      controller.resetZoom();
+      controller.viewController.resetZoom();
       expect(sheet.options.staffSpace, 10);
     },
   );
@@ -269,15 +270,15 @@ void main() {
     'then it is laid out sideways, then down the page, at the same zoom',
     () async {
       await controller.load('/songs/sheet.json');
-      controller.zoomIn();
+      controller.viewController.zoomIn();
       expect(sheet.options.horizontal, isFalse);
 
-      controller.setHorizontal(true);
+      controller.viewController.setHorizontal(true);
       expect(sheet.options.horizontal, isTrue);
       expect(view.state.horizontal, isTrue);
       expect(sheet.options.staffSpace, 12.5);
 
-      controller.setHorizontal(false);
+      controller.viewController.setHorizontal(false);
       expect(sheet.options.horizontal, isFalse);
     },
   );
@@ -290,7 +291,7 @@ void main() {
       await controller.load('/songs/sheet.json');
       expect(sheet.options.follow, isTrue);
 
-      controller.setFollow(false);
+      controller.viewController.setFollow(false);
 
       expect(sheet.options.follow, isFalse);
       expect(view.state.follow, isFalse);
@@ -305,16 +306,19 @@ void main() {
     () async {
       await controller.load('/songs/sheet.json');
 
-      controller.showHands({PlayAlongHandsEnum.right});
+      controller.viewController.showHands({PlayAlongHandsEnum.right});
       expect(sheet.options.hiddenStaves, {1});
 
-      controller.showHands({PlayAlongHandsEnum.left});
+      controller.viewController.showHands({PlayAlongHandsEnum.left});
       expect(sheet.options.hiddenStaves, {0});
 
-      controller.showHands({PlayAlongHandsEnum.right, PlayAlongHandsEnum.left});
+      controller.viewController.showHands({
+        PlayAlongHandsEnum.right,
+        PlayAlongHandsEnum.left,
+      });
       expect(sheet.options.hiddenStaves, isEmpty);
 
-      controller.showHands({});
+      controller.viewController.showHands({});
       expect(view.state.hiddenHands, isEmpty);
     },
   );
@@ -345,7 +349,7 @@ void main() {
     'then each note plays as the cursor reaches it and stops at its end',
     () async {
       await controller.load('/songs/sheet.json');
-      controller.listen();
+      controller.playbackController.listen();
 
       expect(ready().expectedNotes, isEmpty);
       expect(sounds(controller.advance(const Duration(milliseconds: 250))), {
@@ -374,10 +378,14 @@ void main() {
     'then they are let go and the song waits from the cursor',
     () async {
       await controller.load('/songs/sheet.json');
-      controller.listen();
+      controller.playbackController.listen();
       run(1250);
 
-      expect(sounds(controller.stopListening()), {'-48', '-64', '-67'});
+      expect(sounds(controller.playbackController.stopListening()), {
+        '-48',
+        '-64',
+        '-67',
+      });
       expect(ready().listening, isFalse);
       expect(ready().expectedNotes, {43});
     },
@@ -389,10 +397,10 @@ void main() {
     'then what sounds is let go and it plays on from there',
     () async {
       await controller.load('/songs/sheet.json');
-      controller.listen();
+      controller.playbackController.listen();
       run(1250);
 
-      controller.seek(Duration.zero);
+      controller.runController.seek(Duration.zero);
 
       final events = controller.advance(const Duration(milliseconds: 100));
       expect(sounds(events), {'-64', '-67', '+60', '-48', '+48'});
@@ -412,9 +420,8 @@ void main() {
     'then every note is let go and it waits on the first step again',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
-        ..listen()
-        ..advance(const Duration(milliseconds: 2500));
+      controller.playbackController.listen();
+      controller.advance(const Duration(milliseconds: 2500));
 
       expect(sounds(controller.advance(const Duration(seconds: 2))), {
         '-60',
@@ -435,15 +442,14 @@ void main() {
     'then the cursor goes half as fast, and the speed carries to the sheet',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
-        ..setSpeed(0.5)
-        ..listen();
+      controller.runController.setSpeed(0.5);
+      controller.playbackController.listen();
 
       run(1000);
 
       expect(cursor.quarters, closeTo(1, 1e-6));
       expect(cursor.speed, 0.5);
-      expect(controller.bpm, 60);
+      expect(controller.runController.bpm, 60);
     },
   );
 
@@ -493,9 +499,8 @@ void main() {
     () async {
       await controller.load('/songs/sheet.json');
 
-      controller
-        ..setHands(PlayAlongHandsEnum.either)
-        ..notePlayed(60);
+      controller.runController.setHands(PlayAlongHandsEnum.either);
+      controller.notePlayed(60);
 
       expect(ready().expectedNotes, {62});
 
@@ -510,10 +515,11 @@ void main() {
     'then the cursor runs on to the end and waits on it again',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..seek(const Duration(seconds: 2))
         ..setLoopStart()
         ..setLoopEnd();
+
       expect(
         (ready().loopStart, ready().loopEnd, ready().until),
         (4.0, 4.0, 8.0),
@@ -534,11 +540,12 @@ void main() {
     'then it goes back to the second without waiting on the fourth',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..seek(const Duration(milliseconds: 500))
         ..setLoopStart()
         ..seek(const Duration(seconds: 1))
         ..setLoopEnd();
+
       expect(
         (ready().loopStart, ready().loopEnd, ready().until),
         (1.0, 2.0, 4.0),
@@ -561,14 +568,15 @@ void main() {
     'then the two swap',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..seek(const Duration(seconds: 1))
         ..setLoopStart()
         ..seek(Duration.zero)
         ..setLoopEnd();
+
       expect((ready().loopStart, ready().loopEnd), (0.0, 2.0));
 
-      controller.clearLoop();
+      controller.runController.clearLoop();
       expect((ready().loopStart, ready().loopEnd), (null, null));
     },
   );
@@ -579,7 +587,7 @@ void main() {
     'then the cursor goes there, and back to the loop at its end',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..seek(const Duration(milliseconds: 500))
         ..setLoopStart()
         ..seek(const Duration(seconds: 1))
@@ -605,7 +613,7 @@ void main() {
     'then the song plays to its end, then back to the loop',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..seek(const Duration(milliseconds: 500))
         ..setLoopStart()
         ..seek(const Duration(seconds: 1))
@@ -629,10 +637,10 @@ void main() {
     'then it lets go and plays it again',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..seek(const Duration(seconds: 1))
-        ..setLoopEnd()
-        ..listen();
+        ..setLoopEnd();
+      controller.playbackController.listen();
 
       run(1990);
       final events = controller.advance(const Duration(milliseconds: 20));
@@ -697,7 +705,7 @@ void main() {
         ),
       );
       await controller.load('/songs/sheet.json');
-      controller.setAccompaniment(true);
+      controller.viewController.setAccompaniment(true);
       expect(ready().parts, {'piano'});
       controller.advance(const Duration(milliseconds: 10));
 
@@ -717,9 +725,9 @@ void main() {
     'then the song plays the left hand, and lets go when turned off',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
-        ..setHands(PlayAlongHandsEnum.right)
-        ..setAccompaniment(true);
+      controller.runController.setHands(PlayAlongHandsEnum.right);
+      controller.viewController.setAccompaniment(true);
+
       expect(controller.advance(const Duration(milliseconds: 10)), isEmpty);
 
       controller.notePlayed(60);
@@ -728,7 +736,7 @@ void main() {
         '+48',
       });
 
-      controller.setAccompaniment(false);
+      controller.viewController.setAccompaniment(false);
       expect(sounds(controller.advance(const Duration(milliseconds: 10))), {
         '-48',
       });
@@ -741,7 +749,7 @@ void main() {
     'then your parts from its first note to the one after its last go out',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..seek(const Duration(milliseconds: 500))
         ..setLoopStart()
         ..seek(const Duration(seconds: 1))
@@ -762,11 +770,12 @@ void main() {
     'then nothing moves while it is held, then it goes back to the bar',
     () async {
       await controller.load('/songs/sheet.json');
+      controller.runController.setRestartOnMistakes(true);
       controller
-        ..setRestartOnMistakes(true)
         ..notePlayed(60)
         ..notePlayed(48)
         ..notePlayed(62);
+
       run(2000);
       expect(ready().expectedNotes, {64, 67});
 
@@ -788,14 +797,16 @@ void main() {
     'then it goes back to the loop when the last of them is let go',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..setRestartOnMistakes(true)
         ..seek(const Duration(milliseconds: 500))
-        ..setLoopStart()
+        ..setLoopStart();
+      controller
         ..notePlayed(62)
         ..notePlayed(65)
         ..notePlayed(66)
         ..noteReleased(65);
+
       expect(ready().wrongNotes, {66});
       expect(ready().expectedNotes, {64, 67});
 
@@ -826,10 +837,11 @@ void main() {
     'then it is no mistake',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..setRestartOnMistakes(true)
-        ..setHands(PlayAlongHandsEnum.either)
-        ..notePlayed(60);
+        ..setHands(PlayAlongHandsEnum.either);
+      controller.notePlayed(60);
+
       expect(ready().expectedNotes, {62});
 
       controller
@@ -847,8 +859,8 @@ void main() {
     'then it is no mistake, but a note from neither step is',
     () async {
       await controller.load('/songs/sheet.json');
+      controller.runController.setRestartOnMistakes(true);
       controller
-        ..setRestartOnMistakes(true)
         ..notePlayed(60)
         ..notePlayed(48)
         ..notePlayed(60)
@@ -884,7 +896,7 @@ void main() {
         )
         ..notes = 2;
 
-      final pasted = await controller.pasteFingering();
+      final pasted = await controller.fingeringController.pasteFingering();
 
       expect(pasted!.notes, 2);
       expect(ready().hasFingering, isTrue);
@@ -902,12 +914,14 @@ void main() {
     'then the request covers the loop, your parts and the left hand only',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..seek(const Duration(milliseconds: 500))
         ..setLoopStart()
         ..setHands(PlayAlongHandsEnum.left);
 
-      await controller.askFingering(FingeringRequestModeEnum.safe);
+      await controller.fingeringController.askFingering(
+        FingeringRequestModeEnum.safe,
+      );
 
       final (selection, right, left, mode) = fingerings.requests.single;
       expect(selection.from, 1);
@@ -963,9 +977,10 @@ void main() {
     () async {
       await controller.load('/songs/sheet.json');
 
-      controller
+      controller.viewController
         ..setHorizontal(true)
         ..showHands({PlayAlongHandsEnum.left});
+
       await controller.keepPlace();
 
       final kept = places.places['/songs/sheet.json']!;
@@ -991,23 +1006,23 @@ void main() {
         ..advance(const Duration(milliseconds: 16));
       expect(places.saves, first);
 
-      controller
-        ..setLoopStart()
-        ..advance(const Duration(milliseconds: 16));
+      controller.runController.setLoopStart();
+      controller.advance(const Duration(milliseconds: 16));
+
       expect(places.saves, first + 1);
 
       controller
         ..notePlayed(62)
         ..advance(const Duration(milliseconds: 16));
       expect(places.saves, first + 1);
-      controller
-        ..setSpeed(0.75)
-        ..advance(const Duration(milliseconds: 16));
+      controller.runController.setSpeed(0.75);
+      controller.advance(const Duration(milliseconds: 16));
+
       expect(places.saves, first + 2);
       expect(places.places['/songs/sheet.json']!.speed, 0.75);
-      controller
-        ..zoomIn()
-        ..advance(const Duration(milliseconds: 16));
+      controller.viewController.zoomIn();
+      controller.advance(const Duration(milliseconds: 16));
+
       expect(places.saves, first + 3);
       expect(places.places['/songs/sheet.json']!.zoom, 1.25);
       await controller.load('/songs/sheet.json');
@@ -1068,7 +1083,7 @@ void main() {
     'then the cursor waits for the first, runs in tempo, and the next is missed',
     () async {
       await controller.load('/songs/sheet.json');
-      controller.setPracticeMode(PracticeModeEnum.live);
+      controller.runController.setPracticeMode(PracticeModeEnum.live);
       expect(cursor.moving, isFalse);
 
       controller
@@ -1095,8 +1110,8 @@ void main() {
     'then none is wrong: nothing counts before it starts',
     () async {
       await controller.load('/songs/sheet.json');
+      controller.runController.setPracticeMode(PracticeModeEnum.live);
       controller
-        ..setPracticeMode(PracticeModeEnum.live)
         ..notePlayed(61)
         ..notePlayed(65);
 
@@ -1114,12 +1129,12 @@ void main() {
 
     setUp(() async {
       await controller.load('/songs/sheet.json');
-      controller.setPracticeMode(PracticeModeEnum.live);
+      controller.runController.setPracticeMode(PracticeModeEnum.live);
     });
 
     test('when the microphone hears a pitch a little sharp '
         'then a dot is drawn where the cursor is, at its cents', () {
-      controller.heard([pitchAt(60.3)]);
+      controller.traceController.heard([pitchAt(60.3)]);
 
       expect(drawn().single.note, 60);
       expect(drawn().single.dots, isTrue);
@@ -1129,11 +1144,12 @@ void main() {
 
     test('when it hears two pitches at once, then one as the cursor moves '
         'then each is a dot, by the note nearest it', () {
+      controller.traceController.heard([pitchAt(62.1), pitchAt(69)]);
       controller
-        ..heard([pitchAt(62.1), pitchAt(69)])
         ..notePlayed(60)
         ..advance(const Duration(milliseconds: 250));
-      controller.heard([pitchAt(61.8)]);
+
+      controller.traceController.heard([pitchAt(61.8)]);
 
       final byNote = {for (final t in drawn()) t.note: t.points};
       expect(byNote.keys, unorderedEquals([62, 69]));
@@ -1153,7 +1169,7 @@ void main() {
 
     test('when pitches sounding come from any input '
         'then they are drawn as those heard are', () {
-      controller.sounding([pitchAt(64)]);
+      controller.traceController.sounding([pitchAt(64)]);
 
       expect(drawn().single.note, 64);
       expect(drawn().single.points.single.cents, 0);
@@ -1165,7 +1181,7 @@ void main() {
       final expected =
           (store.state as PlayAlongStoreSuccessState).step!.notes.first;
 
-      final primary = controller.primary([
+      final primary = controller.traceController.primary([
         pitchAt(expected + 21.0),
         pitchAt(expected + 1.0),
       ]);
@@ -1174,15 +1190,14 @@ void main() {
     });
 
     test('when practice starts over then the dots are cleared', () {
-      controller
-        ..heard([pitchAt(60)])
-        ..startOver();
+      controller.traceController.heard([pitchAt(60)]);
+      controller.runController.startOver();
 
       expect(drawn(), isEmpty);
     });
 
     test('when drawing is turned off then pitches heard draw nothing', () {
-      controller
+      controller.traceController
         ..setTrace(false)
         ..heard([pitchAt(60)]);
 
@@ -1196,17 +1211,17 @@ void main() {
     "then it holds the notes, the readings and the song's notes over that time",
     () async {
       await controller.load('/songs/sheet.json');
+      controller.notePlayed(60);
+      controller.traceController.heard(const [
+        HeardPitchEntity(
+          frequency: 261.6,
+        ),
+      ]);
       controller
-        ..notePlayed(60)
-        ..heard(const [
-          HeardPitchEntity(
-            frequency: 261.6,
-          ),
-        ])
         ..advance(const Duration(milliseconds: 250))
         ..noteReleased(60);
 
-      await controller.exportSession();
+      await controller.sessionController.exportSession();
 
       final session = sessions.exported.single;
       expect(session.title, songFixture().title);
@@ -1240,7 +1255,7 @@ void main() {
     () async {
       await controller.load('/songs/sheet.json');
 
-      controller.togglePause();
+      controller.playbackController.togglePause();
       controller
         ..notePlayed(60)
         ..notePlayed(48)
@@ -1259,9 +1274,10 @@ void main() {
     'then the song moves on',
     () async {
       await controller.load('/songs/sheet.json');
+      controller.playbackController
+        ..togglePause()
+        ..togglePause();
       controller
-        ..togglePause()
-        ..togglePause()
         ..notePlayed(60)
         ..notePlayed(48);
 
@@ -1276,7 +1292,7 @@ void main() {
     'then the playback stops',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.playbackController
         ..listen()
         ..togglePause();
 
@@ -1290,14 +1306,13 @@ void main() {
     'then the log and the dots are gone',
     () async {
       await controller.load('/songs/sheet.json');
-      controller
-        ..notePlayed(60)
-        ..heard(const [
-          HeardPitchEntity(
-            frequency: 261.6,
-          ),
-        ])
-        ..clearPlayed();
+      controller.notePlayed(60);
+      controller.traceController.heard(const [
+        HeardPitchEntity(
+          frequency: 261.6,
+        ),
+      ]);
+      controller.sessionController.clear();
 
       expect(controller.session.started, isFalse);
       expect(controller.session.heard, isEmpty);
@@ -1332,7 +1347,7 @@ void main() {
     test('when every note is played in time to the end '
         'then it ends with 100, over the whole song', () async {
       await controller.load('/songs/sheet.json');
-      controller.setPracticeMode(PracticeModeEnum.live);
+      controller.runController.setPracticeMode(PracticeModeEnum.live);
 
       playWhole();
 
@@ -1347,10 +1362,11 @@ void main() {
     test('when a note is struck late, while it lasts '
         'then it is no mistake, and is worth less', () async {
       await controller.load('/songs/sheet.json');
+      controller.runController.setPracticeMode(PracticeModeEnum.live);
       controller
-        ..setPracticeMode(PracticeModeEnum.live)
         ..notePlayed(60)
         ..notePlayed(48);
+
       run(const Duration(milliseconds: 750));
       controller.notePlayed(62);
 
@@ -1363,11 +1379,12 @@ void main() {
     test('when keys are tried before the first note, then it stops there '
         'then those are not mistakes, and all the rest is missed', () async {
       await controller.load('/songs/sheet.json');
+      controller.runController.setPracticeMode(PracticeModeEnum.live);
       controller
-        ..setPracticeMode(PracticeModeEnum.live)
         ..notePlayed(61)
         ..notePlayed(60)
         ..notePlayed(48);
+
       run(const Duration(seconds: 6));
 
       expect(result().wrong, 0);
@@ -1379,10 +1396,10 @@ void main() {
     test('when the next run starts '
         'then the last result goes', () async {
       await controller.load('/songs/sheet.json');
-      controller.setPracticeMode(PracticeModeEnum.live);
+      controller.runController.setPracticeMode(PracticeModeEnum.live);
       playWhole();
 
-      controller.startOver();
+      controller.runController.startOver();
 
       expect(ready().result, isNull);
       expect(ready().live.judged, 0);
@@ -1392,12 +1409,13 @@ void main() {
         'then its result stays until the next first note, and is not the '
         'whole song', () async {
       await controller.load('/songs/sheet.json');
-      controller.setPracticeMode(PracticeModeEnum.live);
-      controller
+      controller.runController.setPracticeMode(PracticeModeEnum.live);
+      controller.runController
         ..seek(const Duration(milliseconds: 500))
         ..setLoopStart()
-        ..setLoopEnd()
-        ..notePlayed(62);
+        ..setLoopEnd();
+      controller.notePlayed(62);
+
       run(const Duration(milliseconds: 600));
 
       expect(result().score, 100);
@@ -1412,7 +1430,7 @@ void main() {
         'then it is live, at full speed and with both hands, and no place '
         'is kept', () async {
       await controller.load('/songs/sheet.json');
-      controller
+      controller.runController
         ..setSpeed(0.5)
         ..setHands(PlayAlongHandsEnum.left);
 
@@ -1431,9 +1449,9 @@ void main() {
     test('when a level is started from its middle '
         'then its score can not be saved', () async {
       await controller.openLevel(FakeLevelRepository.level);
-      controller
-        ..seek(const Duration(milliseconds: 500))
-        ..notePlayed(62);
+      controller.runController.seek(const Duration(milliseconds: 500));
+      controller.notePlayed(62);
+
       run(const Duration(seconds: 5));
 
       expect(result().whole, isFalse);
@@ -1446,9 +1464,9 @@ void main() {
       // A bar lasts 2 s, and so does each note.
       Future<void> playHolding(Duration held, {bool pedal = false}) async {
         await controller.load('/songs/sheet.json');
-        controller
-          ..setPracticeMode(PracticeModeEnum.live)
-          ..pedal(pressed: pedal);
+        controller.runController.setPracticeMode(PracticeModeEnum.live);
+        controller.scoringController.pedal(pressed: pedal);
+
         for (var bar = 0; bar < 6; bar++) {
           controller.notePlayed(60);
           run(held);
@@ -1490,14 +1508,15 @@ void main() {
           'then the cursor is at the bar after, then at the start', () async {
         await controller.load('/songs/sheet.json');
 
-        controller.moveByBar(forward: true);
+        controller.runController.moveByBar(forward: true);
         expect(cursor.quarters, 4);
-        controller.moveByBar(forward: true);
+        controller.runController.moveByBar(forward: true);
         expect(cursor.quarters, 8);
-        controller
+        controller.runController
           ..moveByBar(forward: false)
           ..moveByBar(forward: false)
           ..moveByBar(forward: false);
+
         expect(cursor.quarters, 0);
       });
     });

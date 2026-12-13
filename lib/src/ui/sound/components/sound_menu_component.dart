@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/dto/entities/sound/sound_font_entity.dart';
-import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import '../../app/widgets/menu_check_icon_widget.dart';
 import 'records/sound_group_record.dart';
+import 'sound_menu_button_component.dart';
 
 class SoundMenuComponent extends StatelessWidget {
   const SoundMenuComponent({
@@ -112,40 +112,12 @@ class SoundMenuComponent extends StatelessWidget {
           ),
       ],
       builder: (context, menu, _) {
-        return InkWell(
-          borderRadius: BorderRadius.circular(4),
+        return SoundMenuButtonComponent(
+          label: current?.label(context) ?? unset ?? context.l10n.sound,
+          loading: loading,
           onTap: onSelect != null
               ? () => menu.isOpen ? menu.close() : menu.open()
               : null,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                if (loading)
-                  const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  Icon(
-                    Icons.piano,
-                    size: 18,
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 220),
-                  child: Text(
-                    current?.label(context) ?? unset ?? context.l10n.sound,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.bodyMedium,
-                  ),
-                ),
-                const Icon(Icons.arrow_drop_down),
-              ],
-            ),
-          ),
         );
       },
     );

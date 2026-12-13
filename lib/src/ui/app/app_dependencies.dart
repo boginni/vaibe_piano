@@ -397,7 +397,7 @@ class AppDependencies {
     );
 
     i.registerFactory(
-      () => const AuthDestinationResolver(requiresVerifiedEmail: true),
+      () => const AuthDestinationSettings(requiresVerifiedEmail: true),
     );
     i.registerLazySingleton<AuthAdapter>(() => _sandboxAuth(i));
     i.registerFactory<AccountRepository>(
@@ -408,15 +408,16 @@ class AppDependencies {
   /// An offline auth server inside the app, until a real one exists. The
   /// session is kept in memory, so the app always starts as a guest; the
   /// accounts made are kept, to sign in to again.
-  static AuthAdapter _sandboxAuth(GetIt i) => SandboxAuthAdapter.create(
-    InMemoryAuthSessionStorage(),
-    SandboxAuthBackend(
+  static AuthAdapter _sandboxAuth(GetIt i) => createSandboxAuthAdapter(
+    InMemoryAuthSessionDatasource(),
+    SandboxAuthDatasource(
       SandboxAccountsDatasource(
-        PreferencesAuthSessionStorage(
+        PreferencesAuthSessionDatasource(
           SharedPreferencesAsync(),
           storageKey: 'sandbox_auth_accounts',
         ),
       ),
+      store: SandboxAuthStore(),
       onMessageSent: i.get<SandboxInboxController>().receive,
       responseDelay: const Duration(milliseconds: 500),
     ),

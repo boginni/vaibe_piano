@@ -12,6 +12,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/sound/default_sound_settings
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
 import 'package:vaibe_piano/src/external/datasources/built_in_sound_presets_datasource.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_choice_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
@@ -56,11 +57,14 @@ void main() {
     controller = SoundController(
       sound,
       synth,
-      choices = FakeSoundChoiceRepository(),
       store: store,
       soundPresetsController: SoundPresetsController(
         FakeSoundPresetRepository(),
         store: SoundPresetsStore(),
+      ),
+      soundChoiceController: SoundChoiceController(
+        choices = FakeSoundChoiceRepository(),
+        store: store,
       ),
     );
   });

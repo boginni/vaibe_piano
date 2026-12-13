@@ -57,6 +57,18 @@ class SoundStore extends ChangeNotifier
     notifyListeners();
   }
 
+  void updateChannel(
+    SynthChannelEntity channel,
+    SoundChannelState Function(SoundChannelState current) update,
+  ) {
+    final successState = this.successState;
+    final channelState = successState?.channels[channel];
+
+    if (successState != null && channelState != null) {
+      state = successState.withChannel(channel, update(channelState));
+    }
+  }
+
   @override
   SoundStoreState get value => _state;
 }

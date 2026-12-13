@@ -15,7 +15,7 @@ class PracticeController {
   final PlayAlongController playAlongController;
 
   void togglePart(String part) {
-    playAlongController.togglePart(part);
+    playAlongController.runController.togglePart(part);
     unawaited(matchPlayerToInstrument());
   }
 

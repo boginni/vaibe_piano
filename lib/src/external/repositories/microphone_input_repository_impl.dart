@@ -46,7 +46,11 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
     required void Function(List<HeardPitchEntity> pitches) onPitch,
     required void Function(Failure failure) onFailure,
   }) async {
-    await stopWatching();
+    final stopResult = await stopWatching();
+
+    if (stopResult.isFailure) {
+      return stopResult;
+    }
 
     try {
       if (!await microphone.hasPermission()) {
@@ -67,8 +71,13 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
       noteListener.start(onEvent: onEvent, onPitch: onPitch);
       store.subscription = stream.listen(
         noteListener.hear,
-        onError: (Object error, StackTrace stackTrace) {
-          unawaited(stopWatching());
+        onError: (Object error, StackTrace stackTrace) async {
+          final stopResult = await stopWatching();
+
+          if (stopResult.isFailure) {
+            onFailure(stopResult.failure);
+          }
+
           onFailure(MicrophoneFailure(error, stackTrace));
         },
       );
@@ -80,19 +89,25 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
   }
 
   @override
-  Future<void> stopWatching() async {
+  Future<Result<void>> stopWatching() async {
     final subscription = store.subscription;
 
     store.subscription = null;
 
     if (subscription == null) {
-      return;
+      return const Result.success();
     }
 
-    await subscription.cancel();
+    try {
+      await subscription.cancel();
 
-    noteListener.stop();
-    await microphone.stop();
+      noteListener.stop();
+      await microphone.stop();
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(MicrophoneFailure(e, s));
+    }
   }
 
   @override

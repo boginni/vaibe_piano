@@ -7,6 +7,7 @@ import '../../metronome/controllers/metronome_store.dart';
 import '../../play_along/components/play_along_transport_component.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../controllers/shell_store.dart';
+import 'shell_panel_buttons_component.dart';
 
 class ShellSongBarComponent extends StatelessWidget {
   const ShellSongBarComponent({
@@ -126,42 +127,15 @@ class ShellSongBarComponent extends StatelessWidget {
                   ),
                 },
               ),
-              IconButton(
-                tooltip: l10n.view,
-                isSelected: shellStore.viewPanelOpen,
-                onPressed: onToggleViewPanel,
-                icon: const Icon(Icons.visibility_outlined),
-                selectedIcon: const Icon(Icons.visibility),
-              ),
-              if (hasSong)
-                IconButton(
-                  tooltip: l10n.sheet,
-                  isSelected: shellStore.sheetPanelOpen,
-                  onPressed: onToggleSheetPanel,
-                  icon: const Icon(Icons.article_outlined),
-                  selectedIcon: const Icon(Icons.article),
-                ),
-              IconButton(
-                tooltip: l10n.metronome,
-                isSelected: shellStore.metronomeOpen,
-                onPressed: onToggleMetronome,
-                icon: Badge(
-                  isLabelVisible: metronomeStore.on,
-                  smallSize: 8,
-                  child: const Icon(Icons.av_timer),
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.settings,
-                onPressed: onOpenSettings,
-                icon: const Icon(Icons.settings_outlined),
-              ),
-              IconButton(
-                tooltip: l10n.practice,
-                isSelected: shellStore.practicePanelOpen,
-                onPressed: onTogglePracticePanel,
-                icon: const Icon(Icons.piano_outlined),
-                selectedIcon: const Icon(Icons.piano),
+              ShellPanelButtonsComponent(
+                shellStore: shellStore,
+                hasSong: hasSong,
+                metronomeOn: metronomeStore.on,
+                onToggleViewPanel: onToggleViewPanel,
+                onToggleSheetPanel: onToggleSheetPanel,
+                onToggleMetronome: onToggleMetronome,
+                onOpenSettings: onOpenSettings,
+                onTogglePracticePanel: onTogglePracticePanel,
               ),
             ],
           );

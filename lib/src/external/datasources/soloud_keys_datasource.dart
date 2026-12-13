@@ -62,7 +62,7 @@ class SoloudKeysChannel {
 
     final filters = bus.filters;
 
-    filters.biquadFilter.activate();
+    filters.biquadResonantFilter.activate();
 
     filters.flangerFilter.activate();
 
@@ -199,10 +199,10 @@ class SoloudKeysChannel {
   }
 
   void setCutoff(double frequency) =>
-      _bus?.filters.biquadFilter.frequency().value = frequency;
+      _bus?.filters.biquadResonantFilter.frequency().value = frequency;
 
   void setResonance(double resonance) =>
-      _bus?.filters.biquadFilter.resonance().value = resonance;
+      _bus?.filters.biquadResonantFilter.resonance().value = resonance;
 
   void setChorusMix(double wet) =>
       _bus?.filters.flangerFilter.wet().value = wet;

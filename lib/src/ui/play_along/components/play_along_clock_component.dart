@@ -19,7 +19,7 @@ class PlayAlongClockComponent extends StatefulWidget {
 class _PlayAlongClockComponentState extends State<PlayAlongClockComponent>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
-  Duration _last = Duration.zero;
+  final _last = ValueNotifier(Duration.zero);
 
   @override
   void initState() {
@@ -28,13 +28,14 @@ class _PlayAlongClockComponentState extends State<PlayAlongClockComponent>
   }
 
   void _onTick(Duration elapsed) {
-    widget.onAdvance(elapsed - _last);
-    _last = elapsed;
+    widget.onAdvance(elapsed - _last.value);
+    _last.value = elapsed;
   }
 
   @override
   void dispose() {
     _ticker.dispose();
+    _last.dispose();
     super.dispose();
   }
 

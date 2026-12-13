@@ -89,23 +89,29 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
   }
 
   @override
-  Future<bool> countIn(
+  Future<Result<bool>> countIn(
     MetronomeSettingsEntity settings, {
     required void Function(int beat, int left) onBeat,
-  }) {
+  }) async {
     final plainBeats = settings.copyWith(rhythm: MetronomeRhythmEnum.beats);
 
     store.playing = plainBeats;
 
-    return metronome.countIn(
-      settings.tempo,
-      beats: settings.countIn,
-      onTick: (tick) {
-        playTick(store.playing, tick);
+    try {
+      return Result.success(
+        await metronome.countIn(
+          settings.tempo,
+          beats: settings.countIn,
+          onTick: (tick) {
+            playTick(store.playing, tick);
 
-        onBeat(tick.beat, tick.left!);
-      },
-    );
+            onBeat(tick.beat, tick.left!);
+          },
+        ),
+      );
+    } catch (e, s) {
+      return Result.failure(MetronomeFailure(e, s));
+    }
   }
 
   @override

@@ -18,7 +18,7 @@ abstract interface class MetronomeRepository {
 
   /// Counts the settings' beats, then completes when the next is due: false
   /// when it was stopped before.
-  Future<bool> countIn(
+  Future<Result<bool>> countIn(
     MetronomeSettingsEntity settings, {
     required void Function(int beat, int left) onBeat,
   });

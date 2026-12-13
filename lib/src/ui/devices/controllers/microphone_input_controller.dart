@@ -141,8 +141,13 @@ class MicrophoneInputController {
     }
 
     store.listening = false;
-    await repository.stopWatching();
+    final stopResult = await repository.stopWatching();
+
     tunerStore.heard = const [];
+
+    if (stopResult.isFailure) {
+      stopResult.failure.throwError();
+    }
   }
 
   /// The notes held on a key, shown on the tuner beside what is heard.

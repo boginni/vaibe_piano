@@ -23,6 +23,11 @@ class AppController {
     metronomeRepository.stop();
     midiInputRepository.stopWatching();
     synthRepository.releaseAll();
-    await soundRepository.stop();
+
+    final stopResult = soundRepository.stop();
+
+    if (stopResult.isFailure) {
+      stopResult.failure.throwError();
+    }
   }
 }

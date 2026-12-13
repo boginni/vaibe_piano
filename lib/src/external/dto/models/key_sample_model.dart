@@ -7,7 +7,7 @@ class KeySampleModel extends KeySampleRecord {
   const KeySampleModel(super.wav, {super.loopStart, super.release});
 
   factory KeySampleModel.fromSample(KeySampleEntity sample) => KeySampleModel(
-    encodeWav(sample.samples, 1, PcmFormat.sampleRate),
+    encodeWav(sample.samples, 1, pcmSampleRate),
     loopStart: sample.loopStart,
     release: _fadeOf(sample.release),
   );

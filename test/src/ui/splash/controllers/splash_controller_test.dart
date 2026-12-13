@@ -7,6 +7,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/splash/day_part_enum.dart';
 import 'package:vaibe_piano/src/domain/failures/audio_engine_failure.dart';
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_controller.dart';
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_store.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_choice_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
@@ -38,11 +39,14 @@ void main() {
       soundController: SoundController(
         sounds,
         FakeSynthRepository(),
-        FakeSoundChoiceRepository(),
         store: soundStore = SoundStore(),
         soundPresetsController: SoundPresetsController(
           FakeSoundPresetRepository(),
           store: SoundPresetsStore(),
+        ),
+        soundChoiceController: SoundChoiceController(
+          FakeSoundChoiceRepository(),
+          store: soundStore,
         ),
       ),
     );

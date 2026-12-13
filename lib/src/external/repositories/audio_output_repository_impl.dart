@@ -87,22 +87,13 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
         );
       }
     } catch (e, s) {
-      AudioOutputEntity? fallback;
-
-      if (previousOutput != null) {
-        try {
-          await engine.changeOutput(previousOutput);
-
-          fallback = AudioOutputEntity(
-            id: previousOutput.id,
-            name: previousOutput.name,
-          );
-        } catch (_) {}
-      }
-
-      if (fallback == null) {
-        await engine.changeOutput(null);
-      }
+      final outputInUse = await engine.goBackTo(previousOutput);
+      final fallback = outputInUse == null
+          ? null
+          : AudioOutputEntity(
+              id: outputInUse.id,
+              name: outputInUse.name,
+            );
 
       usedOutputs = AudioOutputsEntity(everything: fallback);
       engineFailure = AudioOutputFailure(

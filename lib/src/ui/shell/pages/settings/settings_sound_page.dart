@@ -28,9 +28,10 @@ class SettingsSoundPage extends StatelessWidget {
       children: [
         SettingsSoundFontsComponent(
           store: sound.store,
-          onUse: controller.openSoundFont,
-          onChoose: () =>
-              controller.pickAndOpenSoundFont(label: context.l10n.soundfonts),
+          onUse: controller.hotKeysController.openSoundFont,
+          onChoose: () => controller.hotKeysController.pickAndOpenSoundFont(
+            label: context.l10n.soundfonts,
+          ),
         ),
         const Divider(),
         ListenableBuilder(

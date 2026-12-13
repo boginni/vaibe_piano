@@ -1,0 +1,324 @@
+import 'dart:math' as math;
+
+import '../../../domain/dto/entities/play_along/live_score_entity.dart';
+import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
+import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
+import '../../../domain/dto/entities/play_along/play_along_step_entity.dart';
+import '../../../domain/repositories/play_along_repository.dart';
+import 'play_along_cursor_store.dart';
+import 'play_along_store.dart';
+import 'play_along_view_store.dart';
+import 'play_along_scoring_controller.dart';
+import 'play_along_trace_controller.dart';
+import 'play_along_view_controller.dart';
+
+class PlayAlongRunController {
+  const PlayAlongRunController(
+    this.playAlongRepository, {
+    required this.store,
+    required this.cursor,
+    required this.viewStore,
+    required this.viewController,
+    required this.traceController,
+    required this.scoringController,
+  });
+
+  final PlayAlongRepository playAlongRepository;
+  final PlayAlongStore store;
+  final PlayAlongCursorStore cursor;
+  final PlayAlongViewStore viewStore;
+  final PlayAlongViewController viewController;
+  final PlayAlongTraceController traceController;
+  final PlayAlongScoringController scoringController;
+
+  void startFrom(double quarters) {
+    final state = store.state;
+
+    if (state is! PlayAlongStoreSuccessState) {
+      return;
+    }
+
+    traceController.clear();
+
+    if (state.listening) {
+      cursor.update(
+        quarters: quarters,
+        until: state.stopAfter(quarters),
+        playing: true,
+      );
+
+      return;
+    }
+
+    if (scoringController.isLive) {
+      final firstStep = playAlongRepository.startLive(
+        state.song,
+        parts: state.parts,
+        hands: viewStore.state.hands,
+        from: quarters,
+        until: state.stopAfter(quarters),
+      );
+      final startQuarters = firstStep?.quarters ?? quarters;
+
+      store.state = state.copyWith(
+        step: firstStep,
+        wrongNotes: const {},
+        live: LiveScoreEntity(
+          from: startQuarters,
+          whole:
+              state.loopEnd == null &&
+              scoringController.startsSong(state, startQuarters),
+          speed: viewStore.state.speed,
+        ),
+        result: null,
+      );
+
+      cursor.update(
+        timing: state.song.timing,
+        quarters: startQuarters,
+        until: startQuarters,
+        playing: true,
+        speed: viewStore.state.speed,
+      );
+
+      return;
+    }
+
+    store.state = state.copyWith(step: null, result: null);
+    cursor.update(
+      timing: state.song.timing,
+      quarters: quarters,
+      until: quarters,
+      playing: true,
+      speed: viewStore.state.speed,
+    );
+    playAlongRepository.start(
+      state.song,
+      parts: state.parts,
+      hands: viewStore.state.hands,
+      from: quarters,
+      until: state.stopAfter(quarters),
+      onStep: _reachStep,
+    );
+  }
+
+  void startOver() {
+    final state = store.state;
+
+    if (state is PlayAlongStoreSuccessState) {
+      startFrom(state.from);
+    }
+  }
+
+  /// To a bar's start: back to this one's, or the one's before when there.
+  void moveByBar({required bool forward}) {
+    final state = store.state;
+
+    if (state is! PlayAlongStoreSuccessState) {
+      return;
+    }
+
+    final beats = state.song.score.beatsPerBar;
+
+    final quarters = state.listening
+        ? cursor.quarters
+        : state.step?.quarters ?? cursor.quarters;
+
+    final bar = forward
+        ? ((quarters + 1e-6) / beats).floor() + 1
+        : ((quarters - 1e-6) / beats).ceil() - 1;
+    final barStart = math.max(0, bar) * beats.toDouble();
+
+    if (barStart < state.end) {
+      startFrom(barStart);
+    }
+  }
+
+  void seek(Duration time) {
+    final timing = cursor.timing;
+
+    if (timing != null) {
+      startFrom(math.max(0, timing.quartersAt(time.inMicroseconds / 1e6)));
+    }
+  }
+
+  int? get bpm => switch (store.state) {
+    PlayAlongStoreSuccessState(:final song) => song.timing.bpmAt(
+      viewStore.state.speed,
+    ),
+    _ => null,
+  };
+
+  void setSpeed(double speed) {
+    viewController.update((s) => s.copyWith(speed: speed));
+    cursor.update(speed: speed);
+    final state = store.state;
+
+    if (state is PlayAlongStoreSuccessState) {
+      store.state = state.copyWith(live: state.live.at(speed));
+    }
+  }
+
+  void setLoopStart() {
+    final state = store.state;
+
+    if (state is! PlayAlongStoreSuccessState) {
+      return;
+    }
+
+    final start = _noteAt(state);
+
+    final end = state.loopEnd;
+
+    store.state = state.copyWith(
+      loopStart: start,
+      loopEnd: end != null && end >= start ? end : null,
+    );
+
+    startFrom(start);
+  }
+
+  void setLoopEnd() {
+    final state = store.state;
+
+    if (state is! PlayAlongStoreSuccessState) {
+      return;
+    }
+
+    final note = _noteAt(state);
+
+    final start = state.from;
+
+    store.state = note < start
+        ? state.copyWith(loopStart: note, loopEnd: start)
+        : state.copyWith(loopStart: start, loopEnd: note);
+
+    startOver();
+  }
+
+  void clearLoop() {
+    final state = store.state;
+
+    if (state is! PlayAlongStoreSuccessState) {
+      return;
+    }
+
+    store.state = state.copyWith(loopStart: null, loopEnd: null);
+    startFrom(state.step?.quarters ?? cursor.quarters);
+  }
+
+  double _noteAt(PlayAlongStoreSuccessState state) {
+    if (state.step case final step? when !state.listening) {
+      return step.quarters;
+    }
+
+    var noteStart = 0.0;
+
+    for (final note in state.notes) {
+      if (note.start > cursor.quarters + 1e-6) {
+        break;
+      }
+
+      noteStart = note.start;
+    }
+
+    return noteStart;
+  }
+
+  void togglePart(String part) {
+    final state = store.state;
+
+    if (state is! PlayAlongStoreSuccessState) {
+      return;
+    }
+
+    final parts = {...state.parts};
+
+    if (!parts.remove(part)) {
+      parts.add(part);
+    }
+
+    store.state = state.copyWith(parts: parts);
+
+    startFrom(state.step?.quarters ?? cursor.quarters);
+  }
+
+  void setHands(PlayAlongHandsEnum hands) {
+    viewController.update((s) => s.copyWith(hands: hands));
+    final state = store.state;
+
+    if (state is PlayAlongStoreSuccessState && !state.listening) {
+      startFrom(state.step?.quarters ?? cursor.quarters);
+    }
+  }
+
+  void setPracticeMode(PracticeModeEnum mode) {
+    if (mode == viewStore.state.mode) {
+      return;
+    }
+
+    viewController.update((s) => s.copyWith(mode: mode));
+    final state = store.state;
+
+    if (state is PlayAlongStoreSuccessState && !state.listening) {
+      startFrom(state.step?.quarters ?? cursor.quarters);
+    }
+  }
+
+  void setRestartOnMistakes(bool on) {
+    viewController.update((s) => s.copyWith(restartOnMistakes: on));
+    final state = store.state;
+
+    if (!on && state is PlayAlongStoreSuccessState) {
+      store.state = state.copyWith(wrongNotes: const {});
+    }
+  }
+
+  void restartAtMistake() {
+    final state = store.state;
+
+    if (state is! PlayAlongStoreSuccessState) {
+      return;
+    }
+
+    if (state.loopStart != null || state.loopEnd != null) {
+      startFrom(state.from);
+
+      return;
+    }
+
+    final beats = state.song.score.beatsPerBar;
+    final quarters = state.step?.quarters ?? cursor.quarters;
+
+    startFrom(((quarters + 1e-6) / beats).floor() * beats.toDouble());
+  }
+
+  void _reachStep(PlayAlongStepEntity? step) {
+    final state = store.state;
+
+    if (state is! PlayAlongStoreSuccessState) {
+      return;
+    }
+
+    final playedStep = state.step;
+    final quarters = playedStep != null && cursor.quarters < playedStep.quarters
+        ? playedStep.quarters
+        : cursor.quarters;
+
+    cursor.update(
+      quarters: quarters,
+      until: step?.quarters ?? state.stopAfter(quarters),
+    );
+
+    store.state = state.copyWith(
+      step: step,
+      justPlayed: playedStep?.notes ?? const {},
+    );
+  }
+
+  void stop() {
+    playAlongRepository.stop();
+    cursor.heard.clear();
+    cursor.update(playing: false);
+  }
+}
