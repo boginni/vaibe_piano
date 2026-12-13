@@ -20,7 +20,7 @@ import '../datasources/sound_font_file_datasource.dart';
 import '../datasources/soundfont_datasource.dart';
 import '../dto/models/sound_font_sounds_model.dart';
 import '../stores/loaded_sounds_store.dart';
-import '../dto/models/kept_sound_font_record.dart';
+import '../dto/models/records/kept_sound_font_record.dart';
 
 class SoundRepositoryImpl implements SoundRepository {
   const SoundRepositoryImpl(
@@ -157,6 +157,7 @@ class SoundRepositoryImpl implements SoundRepository {
 
       store.playingByChannel[channel] = loadKey;
       keys.channel(channel.id, target: channel.output).useSound(loadedSound);
+
       if (previousKey != null && previousKey != loadKey) {
         loadedSounds.freeAfterFadeIfUnused(previousKey);
       }
@@ -220,6 +221,7 @@ class SoundRepositoryImpl implements SoundRepository {
     final playingKey = store.playingByChannel.remove(channel);
 
     keys.channel(channel.id, target: channel.output).clearSound();
+
     if (playingKey != null) {
       loadedSounds.freeAfterFadeIfUnused(playingKey);
     }

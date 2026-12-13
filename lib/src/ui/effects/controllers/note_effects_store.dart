@@ -13,7 +13,7 @@ class NoteEffectsStore extends ChangeNotifier {
   static const fade = 1.2;
 
   final Stopwatch clock = Stopwatch();
-  final List<NoteEffectEntry> effects = [];
+  final List<NoteEffectItemStore> effects = [];
   Map<NoteEffectEnum, FragmentShader> _shaders = const {};
   bool _enabled = true;
 
@@ -47,8 +47,8 @@ class NoteEffectsStore extends ChangeNotifier {
   }
 }
 
-class NoteEffectEntry {
-  NoteEffectEntry({
+class NoteEffectItemStore {
+  NoteEffectItemStore({
     required this.effect,
     required this.note,
     required this.part,

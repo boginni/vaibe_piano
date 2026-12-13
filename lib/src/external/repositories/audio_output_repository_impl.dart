@@ -26,12 +26,13 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
 
       return Result.success(
         AudioOutputsEntity(
-          everything: AudioOutputModel.fromSavedName(everything),
+          everything: everything == null
+              ? null
+              : AudioOutputModel.fromSavedName(everything),
           own: {
             for (final target in AudioOutputTargetEnum.values)
-              target: ?AudioOutputModel.fromSavedName(
-                await choice.read(target.name),
-              ),
+              if (await choice.read(target.name) case final savedName?)
+                target: AudioOutputModel.fromSavedName(savedName),
           },
         ),
       );
@@ -44,6 +45,7 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
   Future<Result<void>> keep(AudioOutputsEntity outputs) async {
     try {
       await choice.write(outputs.everything?.name);
+
       for (final target in AudioOutputTargetEnum.values) {
         await choice.write(outputs.own[target]?.name, target.name);
       }

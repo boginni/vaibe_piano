@@ -36,9 +36,9 @@ import 'play_along_store.dart';
 import 'play_along_trace_store.dart';
 import 'play_along_session_store.dart';
 import 'play_along_view_store.dart';
-import '../../../domain/dto/entities/blank_sheet/heard_pitches_record.dart';
-import 'note_span_record.dart';
-import 'part_note_record.dart';
+import '../../../domain/dto/entities/blank_sheet/records/heard_pitches_record.dart';
+import 'records/note_span_record.dart';
+import 'records/part_note_record.dart';
 
 class PlayAlongController {
   const PlayAlongController(
@@ -245,6 +245,7 @@ class PlayAlongController {
     final result = await read();
 
     await _showRecent();
+
     if (result.isFailure) {
       store.state = PlayAlongStoreState.failure(result.failure);
       result.failure.throwError();
@@ -322,6 +323,7 @@ class PlayAlongController {
     final savedQuarters = place?.quarters ?? 0;
 
     startFrom(savedQuarters < ready.end ? savedQuarters : 0);
+
     if (fingeringResult.isFailure) {
       fingeringResult.failure.throwError();
     }
@@ -383,6 +385,7 @@ class PlayAlongController {
     final beats = state.song.score.beatsPerBar;
 
     int bar(double quarters) => (quarters / beats + 1e-6).floor();
+
     if (savedPlace != null &&
         savedPlace.loopStart == place.loopStart &&
         savedPlace.loopEnd == place.loopEnd &&
@@ -452,6 +455,7 @@ class PlayAlongController {
     );
 
     store.state = state.copyWith(song: song);
+
     if (!state.listening) {
       startFrom(state.step?.quarters ?? cursor.quarters);
     }
@@ -465,6 +469,7 @@ class PlayAlongController {
     }
 
     _clearTraces();
+
     if (state.listening) {
       cursor.update(
         quarters: quarters,
@@ -753,6 +758,7 @@ class PlayAlongController {
     final wrongNotes = {...state.wrongNotes}..remove(note);
 
     store.state = state.copyWith(wrongNotes: wrongNotes);
+
     if (wrongNotes.isNotEmpty || _live) {
       return false;
     }
@@ -799,6 +805,7 @@ class PlayAlongController {
     }
 
     traces.recent.add(primary(pitches).exactNote);
+
     if (traces.recent.length > recentPitchesKept) {
       traces.recent.removeAt(0);
     }
@@ -824,6 +831,7 @@ class PlayAlongController {
     }
 
     traces.last = quarters;
+
     for (final pitch in pitches) {
       traces.dots
           .putIfAbsent(pitch.note, () => [])
@@ -917,6 +925,7 @@ class PlayAlongController {
 
     traces.last = null;
     traces.recent.clear();
+
     if (traces.sheet.traces.isNotEmpty) {
       traces.sheet.traces = const [];
     }
@@ -1156,6 +1165,7 @@ class PlayAlongController {
     }
 
     _keepWhenMoved(state);
+
     if (session.paused) {
       final events = <SongEventEntity>[];
 
@@ -1168,6 +1178,7 @@ class PlayAlongController {
     final events = <SongEventEntity>[];
 
     _letGo(events, cursor.quarters, all: isHeard == null);
+
     if (!cursor.moving) {
       return events;
     }
@@ -1180,6 +1191,7 @@ class PlayAlongController {
     );
 
     _letGo(events, endQuarters);
+
     if (isHeard != null) {
       for (final note in state.notes) {
         if (note.start >= endQuarters) {
@@ -1193,11 +1205,11 @@ class PlayAlongController {
         final key = PartNoteRecord(part: note.part, note: note.note);
 
         if (cursor.heard.containsKey(key)) {
-          events.add(SongEventEntity(note.part, NoteOff(note.note)));
+          events.add(SongEventEntity(note.part, NoteOffEvent(note.note)));
         }
 
         events.add(
-          SongEventEntity(note.part, NoteOn(note.note, playbackVelocity)),
+          SongEventEntity(note.part, NoteOnEvent(note.note, playbackVelocity)),
         );
 
         cursor.heard[key] = NoteSpanRecord(start: note.start, end: note.end);
@@ -1205,6 +1217,7 @@ class PlayAlongController {
     }
 
     cursor.update(quarters: endQuarters);
+
     if (_live && !state.listening) {
       _judgePassed(endQuarters);
     }
@@ -1217,6 +1230,7 @@ class PlayAlongController {
 
     if (state.listening) {
       events.addAll(_releaseHeard());
+
       if (state.loopEnd == null) {
         store.state = state.copyWith(listening: false);
       }
@@ -1242,7 +1256,7 @@ class PlayAlongController {
     final over = all || quarters >= span.end || quarters < span.start;
 
     if (over) {
-      events.add(SongEventEntity(key.part, NoteOff(key.note)));
+      events.add(SongEventEntity(key.part, NoteOffEvent(key.note)));
     }
 
     return over;
@@ -1314,7 +1328,7 @@ class PlayAlongController {
   List<SongEventEntity> _releaseHeard() {
     final releaseEvents = [
       for (final heardNote in cursor.heard.keys)
-        SongEventEntity(heardNote.part, NoteOff(heardNote.note)),
+        SongEventEntity(heardNote.part, NoteOffEvent(heardNote.note)),
     ];
 
     cursor.heard.clear();

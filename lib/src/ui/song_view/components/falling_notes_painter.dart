@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'falling_notes_widget.dart';
-import 'note_lane_record.dart';
+import 'records/note_lane_record.dart';
 
 class FallingNotesPainter extends CustomPainter {
   FallingNotesPainter(

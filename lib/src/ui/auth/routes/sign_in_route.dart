@@ -38,9 +38,9 @@ class SignInRoute extends AppRoute {
       controller: SignInController(
         AppDependencies.get(),
         store: store,
-        destinationResolver: AppAuthSettings.destinationResolver,
+        destinationResolver: AppDependencies.get(),
       ),
-      settings: AppAuthSettings.view,
+      settings: AppAuthSettings(),
     );
   }
 }

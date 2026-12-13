@@ -107,10 +107,10 @@ void main() {
     );
 
     await controller.init();
-    controller.performAsPlayer(const NoteOn(60, 1));
+    controller.performAsPlayer(const NoteOnEvent(60, 1));
 
     expect(ready().player.sound, organ);
-    expect(synth.performedBy(song), [const NoteOn(60, 1)]);
+    expect(synth.performedBy(song), [const NoteOnEvent(60, 1)]);
   });
 
   test('given a SoundFont whose default is not its first sound '
@@ -263,7 +263,7 @@ void main() {
     );
     await startWithLastUsedSoundFont();
     await controller.setUpSongInstruments(const [violin]);
-    controller.perform(input, const NoteOn(60, 1));
+    controller.perform(input, const NoteOnEvent(60, 1));
     synth.released.clear();
 
     await controller.selectSound(input, organ);
@@ -280,24 +280,24 @@ void main() {
       'then it lets go and plays no note, then plays again', () async {
     await startWithLastUsedSoundFont();
     await controller.setUpSongInstruments(const [violin]);
-    controller.perform(song, const NoteOn(60, 1));
+    controller.perform(song, const NoteOnEvent(60, 1));
     synth.released.clear();
 
     controller.setMuted(song, muted: true);
     synth.performedOn.clear();
     controller
-      ..perform(song, const NoteOn(62, 1))
-      ..perform(song, const NoteOff(60));
+      ..perform(song, const NoteOnEvent(62, 1))
+      ..perform(song, const NoteOffEvent(60));
 
     expect(synth.released, [song]);
-    expect(synth.performedOn, [(song, const NoteOff(60))]);
+    expect(synth.performedOn, [(song, const NoteOffEvent(60))]);
     expect(ready().channel(song).muted, isTrue);
 
     controller
       ..setMuted(song, muted: false)
-      ..perform(song, const NoteOn(64, 1));
+      ..perform(song, const NoteOnEvent(64, 1));
 
-    expect(synth.performedOn.last, (song, const NoteOn(64, 1)));
+    expect(synth.performedOn.last, (song, const NoteOnEvent(64, 1)));
   });
 
   test('given a muted instrument of the song '
@@ -311,14 +311,14 @@ void main() {
     controller.startPreview(song);
     expect(synth.performedOn.map((e) => e.$1).toSet(), {song});
     expect(
-      synth.performedOn.map((e) => (e.$2 as NoteOn).note),
+      synth.performedOn.map((e) => (e.$2 as NoteOnEvent).note),
       [60, 64, 67, 72],
     );
 
     synth.performedOn.clear();
     controller.stopPreview(song);
     expect(
-      synth.performedOn.map((e) => (e.$2 as NoteOff).note),
+      synth.performedOn.map((e) => (e.$2 as NoteOffEvent).note),
       [60, 64, 67, 72],
     );
   });
@@ -326,7 +326,7 @@ void main() {
   test('given the sound is still loading '
       'when a note is performed '
       'then nothing plays', () {
-    controller.perform(input, const NoteOn(60, 1));
+    controller.perform(input, const NoteOnEvent(60, 1));
 
     expect(synth.performed, isEmpty);
   });
@@ -351,7 +351,7 @@ void main() {
       });
       expect(controller.controls(song)[SoundControlEnum.reverb], 0.3);
       expect(
-        synth.performedBy(song).whereType<ControlChange>(),
+        synth.performedBy(song).whereType<ControlChangeEvent>(),
         hasLength(1),
       );
     },
@@ -468,7 +468,7 @@ void main() {
       expect(
         synth
             .performedBy(input)
-            .whereType<ControlChange>()
+            .whereType<ControlChangeEvent>()
             .where(
               (c) => c.control == SoundControlEnum.reverb && c.value == 1.5,
             ),

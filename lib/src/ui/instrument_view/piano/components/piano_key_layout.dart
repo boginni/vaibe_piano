@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../domain/dto/entities/instrument_view/piano_range.dart';
+import '../../../../domain/dto/entities/instrument_view/piano_key_entity.dart';
 
 class PianoKeyLayout {
   PianoKeyLayout(this.size);
@@ -9,12 +9,20 @@ class PianoKeyLayout {
   static const double _blackHeightRatio = 0.63;
 
   static final List<int> _whiteNotes = [
-    for (var note = PianoRange.lowest; note <= PianoRange.highest; note++)
-      if (!PianoRange.isBlack(note)) note,
+    for (
+      var note = PianoKeyEntity.lowest;
+      note <= PianoKeyEntity.highest;
+      note++
+    )
+      if (!PianoKeyEntity(note).isBlack) note,
   ];
   static final List<int> blackNotes = [
-    for (var note = PianoRange.lowest; note <= PianoRange.highest; note++)
-      if (PianoRange.isBlack(note)) note,
+    for (
+      var note = PianoKeyEntity.lowest;
+      note <= PianoKeyEntity.highest;
+      note++
+    )
+      if (PianoKeyEntity(note).isBlack) note,
   ];
   static final int _whiteCount = _whiteNotes.length;
 
@@ -44,7 +52,7 @@ class PianoKeyLayout {
   }
 
   Rect keyRect(int note) =>
-      PianoRange.isBlack(note) ? blackRect(note) : whiteRect(note);
+      PianoKeyEntity(note).isBlack ? blackRect(note) : whiteRect(note);
 
   int? noteAt(Offset position) {
     if (!(Offset.zero & size).contains(position)) return null;

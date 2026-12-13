@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'note_start_record.dart';
+import 'records/note_start_record.dart';
 
 final class LiveScoreEntity {
   const LiveScoreEntity({

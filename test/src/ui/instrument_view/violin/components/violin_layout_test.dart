@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/violin_position.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/violin_position_entity.dart';
 import 'package:vaibe_piano/src/ui/instrument_view/violin/components/violin_layout.dart';
 
 void main() {
@@ -30,7 +30,7 @@ void main() {
     const layout = ViolinLayout(Size(180, 800));
 
     for (var note = 55; note <= 84; note++) {
-      final position = ViolinPosition.of(note)!;
+      final position = ViolinPositionEntity.of(note)!;
       final y = math.max(layout.nut, layout.tapeY(position.tape));
       final at = Offset(layout.stringX(position.string, y: y), y);
       expect(layout.noteAt(at), note, reason: '$position');

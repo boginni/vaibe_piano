@@ -4,8 +4,8 @@ import 'package:sheet_music/sheet_music.dart';
 import 'package:xml/xml.dart';
 
 import 'music_xml_note_model.dart';
-import 'note_values.dart';
-import 'staff_clef_record.dart';
+import 'note_length_model.dart';
+import 'records/staff_clef_record.dart';
 
 class MusicXmlMeasureModel {
   const MusicXmlMeasureModel({
@@ -85,7 +85,7 @@ class MusicXmlPartModel {
             final beatType = signature?.getElement('beat-type')?.innerText;
 
             if (beats != null && beatType != null) {
-              time = NoteValues.quartersOfTime(beats, beatType);
+              time = NoteLengthModel.ofTimeSignature(beats, beatType).quarters;
             }
 
             for (final clef in el.findElements('clef')) {

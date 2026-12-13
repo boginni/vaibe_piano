@@ -1,20 +1,24 @@
 import 'package:music_synth/music_synth.dart';
 
 import '../../audio/wav_encoder.dart';
-import '../../datasources/soloud_keys_datasource.dart';
+import '../../datasources/records/key_sample_record.dart';
 
-abstract final class KeySampleModel {
-  static Map<int, KeySample> byKey(
+class KeySampleModel extends KeySampleRecord {
+  const KeySampleModel(super.wav, {super.loopStart, super.release});
+
+  factory KeySampleModel.fromSample(KeySampleEntity sample) => KeySampleModel(
+    encodeWav(sample.samples, 1, PcmFormat.sampleRate),
+    loopStart: sample.loopStart,
+    release: _fadeOf(sample.release),
+  );
+
+  static Map<int, KeySampleModel> byKey(
     List<KeySampleEntity?> rendered, {
     required int lowestKey,
   }) => {
     for (var i = 0; i < rendered.length; i++)
       if (rendered[i] case final sample?)
-        lowestKey + i: KeySample(
-          encodeWav(sample.samples, 1, PcmFormat.sampleRate),
-          loopStart: sample.loopStart,
-          release: _fadeOf(sample.release),
-        ),
+        lowestKey + i: KeySampleModel.fromSample(sample),
   };
 
   /// The SoundFont's release is an exponential fall of 80 dB, a 20 dB fall

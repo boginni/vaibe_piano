@@ -221,15 +221,15 @@ final class SoundChannelState {
   SoundEntity get current => loadingSound ?? sound;
 
   SoundChannelState after(MidiEvent event) => switch (event) {
-    NoteOn() ||
-    NoteOff() ||
-    SustainPedal() ||
-    ControllerChange() ||
-    ProgramChange() => this,
-    ControlChange(:final control, :final value) => copyWith(
+    NoteOnEvent() ||
+    NoteOffEvent() ||
+    SustainPedalEvent() ||
+    ControllerChangeEvent() ||
+    ProgramChangeEvent() => this,
+    ControlChangeEvent(:final control, :final value) => copyWith(
       controls: {...controls, control: value},
     ),
-    PitchBend(:final amount) => copyWith(pitchBend: amount),
+    PitchBendEvent(:final amount) => copyWith(pitchBend: amount),
   };
 
   SoundChannelState released() =>

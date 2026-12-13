@@ -1,8 +1,23 @@
 import 'dart:math' as math;
 
-import '../note_value_record.dart';
+import '../records/note_value_record.dart';
 
-abstract final class NoteValues {
+class NoteLengthModel {
+  const NoteLengthModel(this.quarters);
+
+  factory NoteLengthModel.ofTimeSignature(String beats, String beatType) {
+    final beatCount = beats
+        .split('+')
+        .map((beat) => int.tryParse(beat.trim()) ?? 0)
+        .fold<int>(0, (total, beat) => total + beat);
+
+    return NoteLengthModel(
+      beatCount * 4 / math.max(1, int.tryParse(beatType) ?? 4),
+    );
+  }
+
+  final double quarters;
+
   static const eps = 1e-6;
 
   static const _values = [
@@ -21,10 +36,10 @@ abstract final class NoteValues {
     NoteValueRecord(quarters: 0.0625, type: '64th', dots: 0),
   ];
 
-  static List<NoteValueRecord> split(double length) {
+  List<NoteValueRecord> split() {
     final pieces = <NoteValueRecord>[];
 
-    var remainingLength = length;
+    var remainingLength = quarters;
 
     while (remainingLength > eps) {
       final value = _values
@@ -41,28 +56,20 @@ abstract final class NoteValues {
 
     if (remainingLength > eps || pieces.isEmpty) {
       return [
-        NoteValueRecord(quarters: length, type: plainAtLeast(length), dots: 0),
+        NoteValueRecord(quarters: quarters, type: _plainType, dots: 0),
       ];
     }
 
     return pieces;
   }
 
-  static String plainAtLeast(double length) => _values
+  String get _plainType => _values
       .lastWhere(
-        (v) => v.dots == 0 && v.quarters >= length - eps,
+        (v) => v.dots == 0 && v.quarters >= quarters - eps,
         orElse: () => _values[1],
       )
       .type;
 
-  static double round(double quarters) =>
-      (quarters / eps).roundToDouble() * eps;
-
-  static double quartersOfTime(String beats, String beatType) =>
-      beats
-          .split('+')
-          .map((b) => int.tryParse(b.trim()) ?? 0)
-          .fold<int>(0, (a, b) => a + b) *
-      4 /
-      math.max(1, int.tryParse(beatType) ?? 4);
+  /// Rounded so that moments reached by different sums are the same.
+  double get rounded => (quarters / eps).roundToDouble() * eps;
 }

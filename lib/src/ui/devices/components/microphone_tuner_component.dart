@@ -2,7 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
-import '../../../domain/dto/entities/note_name.dart';
+import '../../../domain/dto/entities/note_name_entity.dart';
 import 'microphone_tuner_meter_painter.dart';
 import 'microphone_tuner_shares_painter.dart';
 
@@ -60,7 +60,7 @@ class MicrophoneTunerComponent extends StatelessWidget {
           spacing: compact ? 4 : 8,
           children: [
             Text(
-              pitch == null ? '–' : NoteName.named(pitch.note, noteNames),
+              pitch == null ? '–' : NoteNameEntity(pitch.note).named(noteNames),
               maxLines: 1,
               style: (compact ? text.headlineMedium : text.displayLarge)
                   ?.copyWith(
@@ -121,7 +121,7 @@ class MicrophoneTunerComponent extends StatelessWidget {
                   pitches: pitches,
                   names: [
                     for (final pitch in pitches)
-                      NoteName.named(pitch.note, noteNames),
+                      NoteNameEntity(pitch.note).named(noteNames),
                   ],
                   first: color,
                   others: scheme.secondaryContainer,

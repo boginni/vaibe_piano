@@ -10,7 +10,7 @@ class LoadedSoundsStore {
   /// Two SoundFonts give their sounds the same ids.
   int soundFontsOpened = 0;
 
-  final Map<String, Future<LoadedSound>> loads = {};
+  final Map<String, Future<LoadedSoundModel>> loads = {};
   final Map<SynthChannelEntity, String> playingByChannel = {};
   final Map<String, int> waitingCount = {};
   Set<String> preloaded = const {};

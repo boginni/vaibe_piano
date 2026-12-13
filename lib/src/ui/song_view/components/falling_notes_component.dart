@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/instrument_view/piano_range.dart';
-import '../../../domain/dto/entities/note_name.dart';
+import '../../../domain/dto/entities/instrument_view/piano_key_entity.dart';
+import '../../../domain/dto/entities/note_name_entity.dart';
 import '../../../domain/dto/entities/play_along/play_along_note_entity.dart';
 import '../../../domain/dto/entities/song_view/lane_label_enum.dart';
 import '../../../domain/dto/entities/instrument_view/bowed_strings_entity.dart';
-import '../../../domain/dto/entities/instrument_view/violin_position.dart';
+import '../../../domain/dto/entities/instrument_view/violin_position_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../instrument_view/piano/components/piano_key_layout.dart';
 import '../../play_along/controllers/play_along_cursor_store.dart';
 import '../../play_along/controllers/play_along_store.dart';
-import 'falling_note_span.dart';
+import 'records/falling_note_record.dart';
 import 'falling_notes_widget.dart';
 import '../../shell/controllers/note_trail_store.dart';
-import '../../../domain/dto/entities/play_along/note_start_record.dart';
-import 'note_lane_record.dart';
+import '../../../domain/dto/entities/play_along/records/note_start_record.dart';
+import 'records/note_lane_record.dart';
 
 class FallingNotesComponent extends StatelessWidget {
   const FallingNotesComponent({
@@ -68,7 +68,7 @@ class FallingNotesComponent extends StatelessWidget {
         now: () => trail.now,
         notes: () => [
           for (final entry in trail.notes)
-            FallingNoteSpan(
+            FallingNoteRecord(
               note: entry.note,
               start: entry.start,
               end: entry.end,
@@ -114,7 +114,7 @@ class FallingNotesComponent extends StatelessWidget {
         return [
           for (final note in song.notes)
             if (note.end > now && note.start < now + _aheadHere)
-              FallingNoteSpan(
+              FallingNoteRecord(
                 note: note.note,
                 start: note.start,
                 end: note.end,
@@ -132,8 +132,8 @@ class FallingNotesComponent extends StatelessWidget {
   }
 
   String? _noteLabel(int note) => switch (label) {
-    LaneLabelEnum.note => NoteName.named(note, noteNames),
-    LaneLabelEnum.finger when violin => ViolinPosition.of(
+    LaneLabelEnum.note => NoteNameEntity(note).named(noteNames),
+    LaneLabelEnum.finger when violin => ViolinPositionEntity.of(
       note,
       strings: strings!,
     )?.label,
@@ -141,7 +141,7 @@ class FallingNotesComponent extends StatelessWidget {
   };
 
   static NoteLaneRecord? _pianoLane(int note, double width) {
-    if (!PianoRange.contains(note)) {
+    if (!PianoKeyEntity(note).isOnPiano) {
       return null;
     }
 
@@ -160,7 +160,7 @@ class FallingNotesComponent extends StatelessWidget {
   }
 
   NoteLaneRecord? _violinLane(int note, double width) {
-    final position = ViolinPosition.of(note, strings: strings!);
+    final position = ViolinPositionEntity.of(note, strings: strings!);
 
     if (position == null) {
       return null;

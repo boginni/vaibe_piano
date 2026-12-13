@@ -2,7 +2,7 @@ import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/blank_sheet/played_note_entity.dart';
-import '../../../domain/dto/entities/blank_sheet/heard_pitches_record.dart';
+import '../../../domain/dto/entities/blank_sheet/records/heard_pitches_record.dart';
 
 class PlayAlongSessionStore extends ChangeNotifier {
   bool _paused = false;

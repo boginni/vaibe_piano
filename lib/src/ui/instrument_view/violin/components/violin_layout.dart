@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../domain/dto/entities/instrument_view/bowed_strings_entity.dart';
-import '../../../../domain/dto/entities/instrument_view/violin_position.dart';
+import '../../../../domain/dto/entities/instrument_view/violin_position_entity.dart';
 
 class ViolinLayout {
   const ViolinLayout(
@@ -77,7 +77,7 @@ class ViolinLayout {
 
     var nearestTape = 0;
 
-    for (var tape = 1; tape < ViolinPosition.tapes.length; tape++) {
+    for (var tape = 1; tape < ViolinPositionEntity.tapes.length; tape++) {
       if ((position.dy - tapeY(tape)).abs() <
           (position.dy - tapeY(nearestTape)).abs()) {
         nearestTape = tape;

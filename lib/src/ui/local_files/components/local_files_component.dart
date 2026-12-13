@@ -5,7 +5,7 @@ import '../../../domain/dto/entities/local_files/local_folder_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/failure_extensions.dart';
 import '../controllers/local_files_store.dart';
-import 'local_folder_texts_record.dart';
+import 'records/local_folder_texts_record.dart';
 
 class LocalFilesComponent extends StatelessWidget {
   const LocalFilesComponent({

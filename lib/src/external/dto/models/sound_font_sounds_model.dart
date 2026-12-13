@@ -17,7 +17,7 @@ final class SoundFontSoundsModel {
   factory SoundFontSoundsModel.fromInstruments(
     List<SynthInstrumentEntity> instruments,
   ) {
-    final isGeneralMidi = SoundFontPresetsModel.isGeneralMidi(instruments);
+    final isGeneralMidi = SoundFontPresetsModel(instruments).isGeneralMidi;
 
     final sortedIndexes = [for (var i = 0; i < instruments.length; i++) i]
       ..sort((index, otherIndex) {

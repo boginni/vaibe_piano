@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../domain/dto/entities/note_name.dart';
+import '../../../../domain/dto/entities/note_name_entity.dart';
 import 'piano_key_layout.dart';
 
 class PianoKeyboardPainter extends CustomPainter {
@@ -59,6 +59,7 @@ class PianoKeyboardPainter extends CustomPainter {
       );
 
       canvas.drawRRect(shape, outline);
+
       if (note % 12 == 0) {
         _paintOctaveLabel(canvas, rect, note);
       }
@@ -119,7 +120,7 @@ class PianoKeyboardPainter extends CustomPainter {
   void _paintOctaveLabel(Canvas canvas, Rect key, int note) {
     final label = TextPainter(
       text: TextSpan(
-        text: NoteName.named(note, noteNames),
+        text: NoteNameEntity(note).named(noteNames),
         style: TextStyle(
           color: const Color(0xFF8A8A92),
           fontSize: (key.width * 0.42).clamp(7.0, 12.0),

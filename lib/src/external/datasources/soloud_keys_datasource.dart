@@ -1,26 +1,17 @@
+import 'records/key_sample_record.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../../domain/dto/entities/devices/audio_output_target_enum.dart';
 import '../stores/soloud_keys_store.dart';
 import 'soloud_routes_datasource.dart';
-import '../dto/models/reverb_mix_record.dart';
+import '../dto/models/records/reverb_mix_record.dart';
 
-class KeySample {
-  const KeySample(this.wav, {this.loopStart, this.release});
-
-  final Uint8List wav;
-
-  final int? loopStart;
-
-  final Duration? release;
-}
-
-class LoadedSound {
-  LoadedSound._(
+class LoadedSoundModel {
+  LoadedSoundModel._(
     this._sources,
     this._loops,
     this._releases, {
@@ -51,7 +42,7 @@ class SoloudKeysChannel {
   final String name;
   final AudioOutputTargetEnum target;
 
-  LoadedSound? _sound;
+  LoadedSoundModel? _sound;
   final Map<int, SoundHandle> _voices = {};
 
   Bus? _bus;
@@ -95,10 +86,11 @@ class SoloudKeysChannel {
     _sound = null;
   }
 
-  void useSound(LoadedSound sound) {
+  void useSound(LoadedSoundModel sound) {
     final previousSound = _sound;
 
     _sound = sound;
+
     if (previousSound != null) {
       releaseAll();
     }
@@ -279,6 +271,7 @@ class SoloudKeysChannel {
     final speed = _playSpeed;
 
     _voices.removeWhere((_, handle) => !_soloud.getIsValidVoiceHandle(handle));
+
     for (final handle in _voices.values) {
       _soloud.setRelativePlaySpeed(handle, speed);
     }
@@ -309,6 +302,7 @@ class SoloudKeysDatasource {
 
   void open() {
     store.isOpen = true;
+
     for (final channel in store.channels.values) {
       channel._openBus();
     }
@@ -330,8 +324,8 @@ class SoloudKeysDatasource {
     return channel;
   }
 
-  Future<LoadedSound> loadSound(
-    Map<int, KeySample> samples, {
+  Future<LoadedSoundModel> loadSound(
+    Map<int, KeySampleRecord> samples, {
     bool letRing = false,
   }) async {
     final load = store.loadCount++;
@@ -344,6 +338,7 @@ class SoloudKeysDatasource {
     try {
       for (final MapEntry(:key, :value) in samples.entries) {
         sources[key] = await _soloud.loadMem('key_${load}_$key.wav', value.wav);
+
         if (value.loopStart case final loopStart?) {
           loops[key] = loopStart;
         }
@@ -360,10 +355,10 @@ class SoloudKeysDatasource {
       rethrow;
     }
 
-    return LoadedSound._(sources, loops, releases, letRing: letRing);
+    return LoadedSoundModel._(sources, loops, releases, letRing: letRing);
   }
 
-  Future<void> disposeSound(LoadedSound sound) async {
+  Future<void> disposeSound(LoadedSoundModel sound) async {
     for (final source in sound._sources.values) {
       await _soloud.disposeSource(source);
     }

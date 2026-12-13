@@ -2,7 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/devices/midi_device_entity.dart';
-import '../../../domain/dto/entities/note_name.dart';
+import '../../../domain/dto/entities/note_name_entity.dart';
 import '../../../domain/dto/entities/devices/audio_output_target_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
@@ -16,7 +16,7 @@ import '../../play_along/controllers/play_along_view_store.dart';
 import '../../sound/controllers/sound_store.dart';
 import '../controllers/held_notes_store.dart';
 import '../../play_along/components/play_along_live_score_component.dart';
-import 'sound_status_record.dart';
+import 'records/sound_status_record.dart';
 
 class ShellStatusBarComponent extends StatelessWidget {
   const ShellStatusBarComponent({
@@ -78,7 +78,7 @@ class ShellStatusBarComponent extends StatelessWidget {
                 children: [
                   Text(
                     (held.notes.toList()..sort())
-                        .map((n) => NoteName.named(n, noteNames))
+                        .map((n) => NoteNameEntity(n).named(noteNames))
                         .join(' '),
                     style: context.textTheme.titleSmall?.copyWith(
                       color: context.colorScheme.primary,

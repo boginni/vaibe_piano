@@ -96,13 +96,12 @@ class SheetWritingRepositoryImpl implements SheetWritingRepository {
         }
       }
 
-      writtenScore = WrittenChordModel.writeChord(
-        writtenScore,
-        staff,
-        notes..sort(),
-        start,
-        notesEnd,
-      );
+      writtenScore = WrittenChordModel(
+        staff: staff,
+        notes: notes..sort(),
+        start: start,
+        end: notesEnd,
+      ).writeOn(writtenScore);
     }
 
     return writtenScore;

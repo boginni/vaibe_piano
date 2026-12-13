@@ -65,6 +65,7 @@ class MidiDeviceScanDatasource {
 
   void _startPolling() {
     store.changes = null;
+
     if (store.onDevices == null) {
       return;
     }
@@ -84,6 +85,7 @@ class MidiDeviceScanDatasource {
       store.didLastScanFail = true;
 
       store.onDevices?.call(const []);
+
       if (isNewError) {
         store.onError?.call(e, s);
       }

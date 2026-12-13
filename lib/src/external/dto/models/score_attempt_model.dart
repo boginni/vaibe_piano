@@ -1,11 +1,23 @@
 import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../../../domain/dto/entities/scoring/score_attempt_entity.dart';
 
-class ScoreAttemptModel {
-  const ScoreAttemptModel._();
+class ScoreAttemptModel extends ScoreAttemptEntity {
+  const ScoreAttemptModel({
+    required super.playedAt,
+    required super.score,
+    required super.playedNotes,
+    required super.missed,
+    required super.wrong,
+    required super.speed,
+    required super.hands,
+    required super.firstBar,
+    required super.lastBar,
+    required super.whole,
+    super.letGoEarly,
+  });
 
-  static ScoreAttemptEntity fromJson(Map<String, dynamic> json) =>
-      ScoreAttemptEntity(
+  factory ScoreAttemptModel.fromJson(Map<String, dynamic> json) =>
+      ScoreAttemptModel(
         playedAt: DateTime.parse(json['played_at'] as String),
         score: json['score'] as int,
         playedNotes: json['in_time'] as int,
@@ -26,7 +38,7 @@ class ScoreAttemptModel {
     String path,
   ) => [
     for (final json in attemptsByPath[path] ?? const <Map<String, dynamic>>[])
-      fromJson(json),
+      ScoreAttemptModel.fromJson(json),
   ];
 
   static Map<String, dynamic> toJson(ScoreAttemptEntity attempt) => {

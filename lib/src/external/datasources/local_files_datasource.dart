@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import '../dto/models/kept_sound_font_record.dart';
+import '../dto/models/records/kept_sound_font_record.dart';
 
 class LocalFilesDatasource {
   const LocalFilesDatasource(

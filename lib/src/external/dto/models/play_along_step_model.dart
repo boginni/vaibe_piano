@@ -2,7 +2,7 @@ import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../../../domain/dto/entities/play_along/play_along_step_entity.dart';
-import 'staff_hands_record.dart';
+import 'records/staff_hands_record.dart';
 
 class PlayAlongStepModel extends PlayAlongStepEntity {
   const PlayAlongStepModel({

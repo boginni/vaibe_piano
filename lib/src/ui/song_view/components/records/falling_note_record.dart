@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class FallingNoteSpan {
-  const FallingNoteSpan({
+class FallingNoteRecord {
+  const FallingNoteRecord({
     required this.note,
     required this.start,
     required this.end,

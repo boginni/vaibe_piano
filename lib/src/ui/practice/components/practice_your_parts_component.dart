@@ -11,7 +11,7 @@ import '../../play_along/controllers/play_along_view_store.dart';
 import '../../sound/controllers/sound_store.dart';
 import 'practice_instrument_list_component.dart';
 import '../../shell/components/shell_panel_section_component.dart';
-import 'practice_instrument_record.dart';
+import 'records/practice_instrument_record.dart';
 
 class PracticeYourPartsComponent extends StatelessWidget {
   const PracticeYourPartsComponent({

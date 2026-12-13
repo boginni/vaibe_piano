@@ -31,7 +31,7 @@ import '../../../fakes/fake_repositories.dart';
 import '../../../fixtures/song_fixture.dart';
 
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_event_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_start_record.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/records/note_start_record.dart';
 
 const _frame = Duration(milliseconds: 10);
 
@@ -326,15 +326,15 @@ void main() {
   }
 
   int? note(SongEventEntity e) => switch (e.event) {
-    NoteOn(:final note) || NoteOff(:final note) => note,
+    NoteOnEvent(:final note) || NoteOffEvent(:final note) => note,
     _ => null,
   };
 
   Set<String> sounds(List<SongEventEntity> events) => {
     for (final SongEventEntity(event: e) in events)
       switch (e) {
-        NoteOn(:final note) => '+$note',
-        NoteOff(:final note) => '-$note',
+        NoteOnEvent(:final note) => '+$note',
+        NoteOffEvent(:final note) => '-$note',
         _ => '?',
       },
   };
@@ -397,9 +397,9 @@ void main() {
       final events = controller.advance(const Duration(milliseconds: 100));
       expect(sounds(events), {'-64', '-67', '+60', '-48', '+48'});
       expect(
-        events.indexWhere((e) => e.event is NoteOff && note(e) == 48),
+        events.indexWhere((e) => e.event is NoteOffEvent && note(e) == 48),
         lessThan(
-          events.indexWhere((e) => e.event is NoteOn && note(e) == 48),
+          events.indexWhere((e) => e.event is NoteOnEvent && note(e) == 48),
         ),
       );
       expect(ready().listening, isTrue);
@@ -869,7 +869,7 @@ void main() {
         ..pasted = SongEntity(
           title: song.title,
           timing: song.timing,
-          score: FingeringScoreModel.apply(song.score, {
+          score: FingeringScoreModel(song.score, {
             FingeringScoreModel.key(
               0,
               0,
@@ -880,7 +880,7 @@ void main() {
               0,
               song.score.staves[1].measures[0][0].notes.single,
             ): '5',
-          }),
+          }).toScore(),
         )
         ..notes = 2;
 

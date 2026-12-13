@@ -74,6 +74,7 @@ class SoloudRoutesDatasource {
     )..setVolume(1);
 
     (store.buses[target] ??= []).add(routed);
+
     if (store.devices.containsKey(target)) {
       routed._sendTo(target.index);
     }

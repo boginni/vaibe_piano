@@ -4,7 +4,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dar
 import 'package:vaibe_piano/src/external/dto/models/midi_event_model.dart';
 
 void main() {
-  MidiEvent? parse(String line) => MidiEventModel.fromAseqdumpLine(line);
+  MidiEvent? parse(String line) => MidiEventModel.fromAseqdumpLine(line).event;
 
   test('given note on and note off lines '
       'when parsed '
@@ -13,7 +13,7 @@ void main() {
         parse(
               ' 40:0   Note on                 0, note 36, velocity 127',
             )!
-            as NoteOn;
+            as NoteOnEvent;
     expect(on.note, 36);
     expect(on.velocity, 1.0);
 
@@ -21,7 +21,7 @@ void main() {
         parse(
               ' 40:0   Note off                0, note 36, velocity 101',
             )!
-            as NoteOff;
+            as NoteOffEvent;
     expect(off.note, 36);
   });
 
@@ -32,33 +32,33 @@ void main() {
       ' 40:0   Note on                 0, note 64, velocity 0',
     );
 
-    expect(event, isA<NoteOff>());
+    expect(event, isA<NoteOffEvent>());
   });
 
   test('given controller lines '
       'when parsed '
       'then 64 is the sustain pedal and unknown ones keep their number', () {
-    SustainPedal pedal(int value) =>
+    SustainPedalEvent pedal(int value) =>
         parse(' 40:0   Control change          0, controller 64, value $value')!
-            as SustainPedal;
+            as SustainPedalEvent;
 
     expect(pedal(127).pressed, isTrue);
     expect(pedal(0).pressed, isFalse);
     final button =
         parse(' 40:0   Control change          0, controller 88, value 123')!
-            as ControllerChange;
+            as ControllerChangeEvent;
     expect((button.number, button.value), (88, 123));
   });
 
   test('given the sound knobs '
       'when parsed '
       'then each maps to its control', () {
-    ControlChange knob(int controller, int value) =>
+    ControlChangeEvent knob(int controller, int value) =>
         parse(
               ' 40:0   Control change          0, controller $controller, '
               'value $value',
             )!
-            as ControlChange;
+            as ControlChangeEvent;
 
     const controllers = {
       74: SoundControlEnum.cutoff,
@@ -81,8 +81,9 @@ void main() {
   test('given the pitch wheel at its ends '
       'when parsed '
       'then it spans -1 to 1', () {
-    PitchBend bend(int value) =>
-        parse(' 40:0   Pitch bend              0, value $value')! as PitchBend;
+    PitchBendEvent bend(int value) =>
+        parse(' 40:0   Pitch bend              0, value $value')!
+            as PitchBendEvent;
 
     expect(bend(0).amount, 0.0);
     expect(bend(8191).amount, 1.0);
@@ -93,7 +94,7 @@ void main() {
       'when parsed '
       'then it is its program', () {
     final event = parse(' 40:0   Program change          0, program 5');
-    expect((event! as ProgramChange).program, 5);
+    expect((event! as ProgramChangeEvent).program, 5);
   });
 
   test('given headers and other messages '
@@ -114,22 +115,23 @@ void main() {
     'then they map as aseqdump lines do',
     () {
       MidiEvent? read(int status, int data1, [int data2 = 0]) =>
-          MidiEventModel.fromShortMessage(status | data1 << 8 | data2 << 16);
+          MidiEventModel.fromShortMessage(status | data1 << 8 | data2 << 16)
+              .event;
       T event<T>(int status, int data1, [int data2 = 0]) =>
           read(status, data1, data2)! as T;
 
-      expect(event<NoteOn>(0x90, 60, 127).velocity, 1.0);
-      expect(event<NoteOn>(0x93, 60, 64).note, 60);
-      expect(read(0x90, 60), isA<NoteOff>());
-      expect(event<NoteOff>(0x80, 62, 40).note, 62);
-      expect(event<SustainPedal>(0xB0, 64, 127).pressed, isTrue);
-      expect(event<SustainPedal>(0xB0, 64, 10).pressed, isFalse);
-      expect(event<ControlChange>(0xB0, 91, 127).value, 2.0);
-      expect(event<PitchBend>(0xE0, 0, 0).amount, -1.0);
-      expect(event<PitchBend>(0xE0, 0, 64).amount, 0.0);
-      expect(event<PitchBend>(0xE0, 127, 127).amount, 1.0);
-      expect(event<ProgramChange>(0xC0, 5).program, 5);
-      expect(event<ControllerChange>(0xB0, 67, 127).number, 67);
+      expect(event<NoteOnEvent>(0x90, 60, 127).velocity, 1.0);
+      expect(event<NoteOnEvent>(0x93, 60, 64).note, 60);
+      expect(read(0x90, 60), isA<NoteOffEvent>());
+      expect(event<NoteOffEvent>(0x80, 62, 40).note, 62);
+      expect(event<SustainPedalEvent>(0xB0, 64, 127).pressed, isTrue);
+      expect(event<SustainPedalEvent>(0xB0, 64, 10).pressed, isFalse);
+      expect(event<ControlChangeEvent>(0xB0, 91, 127).value, 2.0);
+      expect(event<PitchBendEvent>(0xE0, 0, 0).amount, -1.0);
+      expect(event<PitchBendEvent>(0xE0, 0, 64).amount, 0.0);
+      expect(event<PitchBendEvent>(0xE0, 127, 127).amount, 1.0);
+      expect(event<ProgramChangeEvent>(0xC0, 5).program, 5);
+      expect(event<ControllerChangeEvent>(0xB0, 67, 127).number, 67);
       expect(read(0xF8, 0), isNull);
     },
   );

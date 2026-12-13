@@ -42,8 +42,8 @@ void main() {
 
   Future<void> listen() => repository.watch(
     onEvent: (event) => events.add(switch (event) {
-      NoteOn(:final note) => '+$note',
-      NoteOff(:final note) => '-$note',
+      NoteOnEvent(:final note) => '+$note',
+      NoteOffEvent(:final note) => '-$note',
       _ => '$event',
     }),
     onPitch: heard.add,

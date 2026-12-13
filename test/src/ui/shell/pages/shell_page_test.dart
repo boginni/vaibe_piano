@@ -378,14 +378,14 @@ void main() {
     );
     await tester.pump();
 
-    expect((synth.performed.single as NoteOn).note, 60);
+    expect((synth.performed.single as NoteOnEvent).note, 60);
     expect(find.text('C4'), findsNWidgets(2));
 
     await tester.sendKeyUpEvent(
       LogicalKeyboardKey.keyA,
       physicalKey: PhysicalKeyboardKey.keyA,
     );
-    expect(synth.performed.last, isA<NoteOff>());
+    expect(synth.performed.last, isA<NoteOffEvent>());
   });
 
   testWidgets('given a sound ready '
@@ -675,7 +675,7 @@ void main() {
     expect(find.text('Velocity 0%'), findsOneWidget);
     expect(find.text('Reverb 100%'), findsOneWidget);
     expect(
-      synth.performed.whereType<ControlChange>().map((c) => c.control),
+      synth.performed.whereType<ControlChangeEvent>().map((c) => c.control),
       containsAll(SoundControlEnum.values),
     );
   });
@@ -736,13 +736,13 @@ void main() {
         SongEntity(
           title: plain.title,
           timing: plain.timing,
-          score: FingeringScoreModel.apply(plain.score, {
+          score: FingeringScoreModel(plain.score, {
             FingeringScoreModel.key(
               0,
               0,
               plain.score.staves[0].measures[0][0].notes.single,
             ): '1',
-          }),
+          }).toScore(),
         ),
       );
     await tester.tap(find.byTooltip('Open a song'));
@@ -898,7 +898,7 @@ void main() {
 
     await openSettings(tester, 'Input');
     await press();
-    expect(synth.performed.whereType<NoteOn>(), hasLength(1));
+    expect(synth.performed.whereType<NoteOnEvent>(), hasLength(1));
 
     await tester.tap(find.widgetWithText(SwitchListTile, 'Computer keyboard'));
     await tester.tap(find.widgetWithText(SwitchListTile, 'Pitch detection'));
@@ -907,7 +907,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await press();
 
-    expect(synth.performed.whereType<NoteOn>(), hasLength(1));
+    expect(synth.performed.whereType<NoteOnEvent>(), hasLength(1));
     expect(microphone.onEvent, isNotNull);
     expect(settingsRepository.saved.last.computerKeyboard, isFalse);
     expect(settingsRepository.saved.last.microphone, isTrue);

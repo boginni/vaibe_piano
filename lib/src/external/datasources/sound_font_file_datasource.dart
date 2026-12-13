@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../dto/enums/preference_key_enum.dart';
 import 'local_files_datasource.dart';
-import '../dto/models/kept_sound_font_record.dart';
+import '../dto/models/records/kept_sound_font_record.dart';
 
 class SoundFontFileDatasource {
   const SoundFontFileDatasource(

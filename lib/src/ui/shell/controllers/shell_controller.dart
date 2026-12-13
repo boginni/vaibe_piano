@@ -141,6 +141,7 @@ class ShellController {
     await _followSongOpen(keepSound: true);
     unawaited(_preloadHotKeySounds());
     _openBlankSheet();
+
     if (settingsController.settings.microphone) {
       await _setListening(true);
     }
@@ -259,13 +260,13 @@ class ShellController {
     _passToSong(event, blank: blank);
 
     switch (event) {
-      case NoteOn(:final note, :final velocity):
+      case NoteOnEvent(:final note, :final velocity):
         noteEffectsController.noteOn(
           note,
           strength: velocity,
           wrong: _isWrong(note),
         );
-      case NoteOff(:final note):
+      case NoteOffEvent(:final note):
         noteEffectsController.noteOff(note);
       default:
     }
@@ -280,12 +281,12 @@ class ShellController {
   /// is kept. On the last beat counted, the first note may come.
   void _passToSong(MidiEvent event, {required bool blank}) {
     switch (event) {
-      case NoteOn(:final note) when blank:
+      case NoteOnEvent(:final note) when blank:
         _keepBlankSheetTempo();
         blankSheetController.noteOn(note);
-      case NoteOff(:final note) when blank:
+      case NoteOffEvent(:final note) when blank:
         blankSheetController.noteOff(note);
-      case NoteOn(:final note):
+      case NoteOnEvent(:final note):
         final beatsLeft = metronomeController.store.countingIn;
 
         if (beatsLeft != null) {
@@ -297,12 +298,12 @@ class ShellController {
         }
 
         playAlongController.notePlayed(note);
-      case NoteOff(:final note):
+      case NoteOffEvent(:final note):
         if (playAlongController.noteReleased(note)) {
           unawaited(_countInAgain());
         }
 
-      case SustainPedal(:final pressed):
+      case SustainPedalEvent(:final pressed):
         playAlongController.pedal(pressed: pressed);
       default:
     }
@@ -341,6 +342,7 @@ class ShellController {
   /// What the microphone hears: the song's, or the blank sheet's while shown.
   void _microphoneHeard(List<HeardPitchEntity> pitches) {
     playAlongController.heard(pitches);
+
     if (_blankSheetShown) {
       blankSheetController.heard(pitches);
     }
@@ -348,6 +350,7 @@ class ShellController {
 
   void advanceBlankSheet(Duration elapsed) {
     blankSheetController.advance(elapsed);
+
     if (keysHeldStore.notes.isNotEmpty) {
       blankSheetController.sounding(_keysSounding());
     }
@@ -387,15 +390,16 @@ class ShellController {
 
   void _playKey(MidiEvent event) {
     switch (event) {
-      case NoteOn(:final note):
+      case NoteOnEvent(:final note):
         keysHeldStore.notes.add(note);
-      case NoteOff(:final note):
+      case NoteOffEvent(:final note):
         keysHeldStore.notes.remove(note);
       default:
     }
 
     play(event);
-    if (event is NoteOn || event is NoteOff) {
+
+    if (event is NoteOnEvent || event is NoteOffEvent) {
       microphoneInputController.showKeys(keysHeldStore.notes);
     }
   }
@@ -547,12 +551,12 @@ class ShellController {
     await _preloadHotKeySounds();
   }
 
-  void pressKey(int note) => _playKey(NoteOn(note, pointerVelocity));
+  void pressKey(int note) => _playKey(NoteOnEvent(note, pointerVelocity));
 
-  void releaseKey(int note) => _playKey(NoteOff(note));
+  void releaseKey(int note) => _playKey(NoteOffEvent(note));
 
   void setPedal({required bool pressed}) =>
-      play(SustainPedal(pressed: pressed));
+      play(SustainPedalEvent(pressed: pressed));
 
   /// The song holds still until it is counted in.
   void advancePlayAlong(Duration elapsed) {
@@ -622,6 +626,7 @@ class ShellController {
 
     _performAll(playAlongController.stopListening());
     playAlongController.startOver();
+
     if (await _countIn(state.path, playback: true)) {
       _performAll(playAlongController.toggleListening());
     }
@@ -667,6 +672,7 @@ class ShellController {
     metronomeController.stopCountIn();
 
     _performAll(playAlongController.stopListening());
+
     try {
       await loadSong();
     } finally {
@@ -753,10 +759,11 @@ class ShellController {
       heldNotesStore.state = heldNotesStore.state.after(event, part: part);
 
       _updateTrail(event, part);
+
       switch (event) {
-        case NoteOn(:final note, :final velocity):
+        case NoteOnEvent(:final note, :final velocity):
           noteEffectsController.noteOn(note, strength: velocity, part: part);
-        case NoteOff(:final note):
+        case NoteOffEvent(:final note):
           noteEffectsController.noteOff(note, part: part);
         default:
       }
@@ -776,16 +783,16 @@ class ShellController {
     final trail = noteTrailStore;
 
     switch (event) {
-      case NoteOn(:final note):
+      case NoteOnEvent(:final note):
         final now = trail.now;
 
         trail.notes
           ..removeWhere(
             (n) => n.end != null && now - n.end! > NoteTrailStore.keep,
           )
-          ..add(NoteTrailEntry(note: note, part: part, start: now));
+          ..add(NoteTrailItemStore(note: note, part: part, start: now));
         trail.played();
-      case NoteOff(:final note):
+      case NoteOffEvent(:final note):
         for (final entry in trail.notes.reversed) {
           if (entry.note == note && entry.part == part && entry.end == null) {
             entry.end = trail.now;

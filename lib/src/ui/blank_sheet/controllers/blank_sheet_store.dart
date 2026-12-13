@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/blank_sheet/played_note_entity.dart';
-import '../../../domain/dto/entities/blank_sheet/heard_pitches_record.dart';
+import '../../../domain/dto/entities/blank_sheet/records/heard_pitches_record.dart';
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
 
 class BlankSheetStore extends ChangeNotifier {

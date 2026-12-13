@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 
 import '../../app/extensions/picker_texts_extensions.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
-import '../../input/components/computer_keyboard_map.dart';
+import '../../input/components/computer_keyboard_layout.dart';
 import '../../blank_sheet/components/blank_sheet_component.dart';
 import '../../play_along/components/play_along_session_controls_component.dart';
 import '../../play_along/components/play_along_recent_component.dart';
@@ -46,9 +46,11 @@ class ShellPage extends StatefulWidget {
   const ShellPage({
     super.key,
     required this.controller,
+    this.computerKeyboard = const ComputerKeyboardLayout(),
   });
 
   final ShellController controller;
+  final ComputerKeyboardLayout computerKeyboard;
 
   @override
   State<ShellPage> createState() => _ShellPageState();
@@ -121,12 +123,12 @@ class _ShellPageState extends State<ShellPage> {
 
     final plays = controller.settingsController.settings.computerKeyboard;
 
-    if (plays && key == ComputerKeyboardMap.pedal) {
+    if (plays && key == widget.computerKeyboard.pedal) {
       controller.setPedal(pressed: down);
       return KeyEventResult.handled;
     }
 
-    if (key == ComputerKeyboardMap.metronome) {
+    if (key == widget.computerKeyboard.metronome) {
       if (down) {
         controller.metronomeController.toggleRunning();
       }
@@ -134,7 +136,7 @@ class _ShellPageState extends State<ShellPage> {
       return KeyEventResult.handled;
     }
 
-    final note = plays ? ComputerKeyboardMap.notes[key] : null;
+    final note = plays ? widget.computerKeyboard.noteOf(key) : null;
 
     if (note == null) {
       return KeyEventResult.ignored;
@@ -201,19 +203,12 @@ class _ShellPageState extends State<ShellPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-
     final shell = controller.store;
-
     final playAlong = controller.playAlongController;
-
     final sound = controller.soundController;
-
     final metronome = controller.metronomeController;
-
     final midiInput = controller.midiInputController;
-
     final microphone = controller.microphoneInputController;
-
     final blankSheet = controller.blankSheetController;
 
     return ValueListenableBuilder(

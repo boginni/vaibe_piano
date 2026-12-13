@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import '../../domain/dto/entities/instrument_view/piano_range.dart';
+import '../../domain/dto/entities/instrument_view/piano_key_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
 import '../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../datasources/soloud_keys_datasource.dart';
@@ -26,15 +26,15 @@ class SynthChannelPlayer {
 
   void perform(MidiEvent event) {
     switch (event) {
-      case NoteOn(:final note, :final velocity):
-        if (!PianoRange.contains(note)) {
+      case NoteOnEvent(:final note, :final velocity):
+        if (!PianoKeyEntity(note).isOnPiano) {
           return;
         }
 
         _held.add(note);
         _sustained.remove(note);
         keys.play(note, _volumeOf(velocity));
-      case NoteOff(:final note):
+      case NoteOffEvent(:final note):
         if (!_held.remove(note)) {
           return;
         }
@@ -45,19 +45,20 @@ class SynthChannelPlayer {
           keys.release(note);
         }
 
-      case SustainPedal(:final pressed):
+      case SustainPedalEvent(:final pressed):
         _pedalDown = pressed;
+
         if (!pressed) {
           _sustained.forEach(keys.release);
 
           _sustained.clear();
         }
 
-      case ControlChange(:final control, :final value):
+      case ControlChangeEvent(:final control, :final value):
         _setControl(control, value.clamp(0.0, control.max));
-      case PitchBend(:final amount):
+      case PitchBendEvent(:final amount):
         keys.setPitchBend(_bendRange * amount.clamp(-1.0, 1.0));
-      case ControllerChange() || ProgramChange():
+      case ControllerChangeEvent() || ProgramChangeEvent():
         break;
     }
   }

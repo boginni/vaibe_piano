@@ -6,7 +6,7 @@ import '../../../domain/dto/entities/sound/sound_font_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import '../../app/widgets/menu_check_icon_widget.dart';
-import 'sound_group_record.dart';
+import 'records/sound_group_record.dart';
 
 class SoundMenuComponent extends StatelessWidget {
   const SoundMenuComponent({

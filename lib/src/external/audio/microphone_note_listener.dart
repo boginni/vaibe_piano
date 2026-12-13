@@ -67,6 +67,7 @@ class MicrophoneNoteListener {
       final window = Uint8List.fromList(store.unheardBytes.sublist(0, size));
 
       store.unheardBytes.removeRange(0, _hopBytes);
+
       if (severalNotes == null) {
         final frequency = store.filter.next(
           detector.detect(window, sampleRate, store.detection ?? range),
@@ -162,21 +163,21 @@ class MicrophoneNoteListener {
 
   void _sendChange(NoteChangeEntity change) {
     if (change.ended case final note?) {
-      store.onEvent?.call(NoteOff(note));
+      store.onEvent?.call(NoteOffEvent(note));
     }
 
     if (change.started case final note?) {
-      store.onEvent?.call(NoteOn(note, velocity));
+      store.onEvent?.call(NoteOnEvent(note, velocity));
     }
   }
 
   void _sendChanges(NoteChangesEntity changes) {
     for (final note in changes.ended) {
-      store.onEvent?.call(NoteOff(note));
+      store.onEvent?.call(NoteOffEvent(note));
     }
 
     for (final note in changes.started) {
-      store.onEvent?.call(NoteOn(note, velocity));
+      store.onEvent?.call(NoteOnEvent(note, velocity));
     }
   }
 }

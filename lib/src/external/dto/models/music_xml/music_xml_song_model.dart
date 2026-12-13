@@ -4,12 +4,12 @@ import 'package:sheet_music/sheet_music.dart';
 import 'package:xml/xml.dart';
 
 import '../../../../domain/dto/entities/play_along/song_entity.dart';
-import 'merged_staff_bar.dart';
+import 'merged_staff_bar_model.dart';
 import 'music_xml_note_model.dart';
 import 'music_xml_part_model.dart';
-import 'note_values.dart';
-import 'measure_span_record.dart';
-import 'part_name_record.dart';
+import 'note_length_model.dart';
+import 'records/measure_span_record.dart';
+import 'records/part_name_record.dart';
 
 class MusicXmlSongModel extends SongEntity {
   const MusicXmlSongModel({
@@ -95,12 +95,12 @@ class MusicXmlSongModel extends SongEntity {
             clef: part.clefs[staffIndex],
             measures: [
               for (var bar = 0; bar < bars; bar++)
-                MergedStaffBar.elements(
+                MergedStaffBarModel(
                   byStaff[staffIndex][bar],
                   barStart: (bar * barLength).toDouble(),
                   barLength: barLength.toDouble(),
                   keyAlters: keyAlters,
-                ),
+                ).toElements(),
             ],
           ),
         );
@@ -139,7 +139,7 @@ class MusicXmlSongModel extends SongEntity {
     final full = measures.where((m) => !m.partial);
 
     for (final measure in full.isEmpty ? measures : full) {
-      final length = math.max(1, (measure.length - NoteValues.eps).ceil());
+      final length = math.max(1, (measure.length - NoteLengthModel.eps).ceil());
 
       counts[length] = (counts[length] ?? 0) + 1;
     }
@@ -162,7 +162,10 @@ class MusicXmlSongModel extends SongEntity {
     for (var i = 0; i < measures.length; i++) {
       final measure = measures[i];
       final room =
-          math.max(1, (measure.length / barLength - NoteValues.eps).ceil()) *
+          math.max(
+            1,
+            (measure.length / barLength - NoteLengthModel.eps).ceil(),
+          ) *
           barLength;
       final pickup = i == 0 && measure.length < room;
 
@@ -199,11 +202,12 @@ class MusicXmlSongModel extends SongEntity {
 
       for (final note in part.measures[i].notes) {
         final placedNote = note.shifted(quarters: start);
-        final firstBar = (NoteValues.round(placedNote.onset) / barLength)
+        final firstBar = (NoteLengthModel(placedNote.onset).rounded / barLength)
             .floor();
 
         final lastBar =
-            ((NoteValues.round(placedNote.end) - NoteValues.eps) / barLength)
+            ((NoteLengthModel(placedNote.end).rounded - NoteLengthModel.eps) /
+                    barLength)
                 .floor();
 
         for (var bar = firstBar; bar <= lastBar && bar < bars; bar++) {

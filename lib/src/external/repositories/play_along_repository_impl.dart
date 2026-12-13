@@ -9,7 +9,7 @@ import '../dto/models/held_note_model.dart';
 import '../dto/models/play_along_note_model.dart';
 import '../dto/models/play_along_step_model.dart';
 import '../stores/play_along_progress_store.dart';
-import '../../domain/dto/entities/play_along/note_start_record.dart';
+import '../../domain/dto/entities/play_along/records/note_start_record.dart';
 
 class PlayAlongRepositoryImpl implements PlayAlongRepository {
   const PlayAlongRepositoryImpl({required this.store, this.allowedLift = 0.5});
@@ -42,6 +42,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     store.hands = hands;
 
     store.waitedStep = store.steps.indexWhere((step) => step.quarters >= from);
+
     if (store.waitedStep < 0) {
       store.waitedStep = store.steps.length;
     }
@@ -188,6 +189,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     required double window,
   }) {
     store.isPedalDown = pressed;
+
     if (pressed) {
       return const [];
     }
@@ -226,6 +228,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
         }
       }
     }
+
     while (store.firstUnjudgedStep < store.firstDueStep &&
         store.isJudged(store.steps[store.firstUnjudgedStep])) {
       store.firstUnjudgedStep++;

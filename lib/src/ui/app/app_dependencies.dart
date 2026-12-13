@@ -103,6 +103,7 @@ import '../../external/datasources/midi_datasource.dart';
 import '../../external/datasources/soloud_engine_datasource.dart';
 import '../../external/datasources/soloud_keys_datasource.dart';
 import '../../external/datasources/metronome_settings_datasource.dart';
+import '../../external/audio/percussion_synthesizer.dart';
 import '../../external/datasources/soloud_percussion_datasource.dart';
 import '../../external/datasources/soloud_routes_datasource.dart';
 import '../../external/datasources/midi_shortcuts_datasource.dart';
@@ -176,6 +177,7 @@ class AppDependencies {
       () => SoloudPercussionDatasource(
         SoLoud.instance,
         i.get(),
+        const PercussionSynthesizer(),
         store: SoloudPercussionStore(),
       ),
     );
@@ -394,6 +396,9 @@ class AppDependencies {
       () => SandboxInboxController(store: SandboxInboxStore()),
     );
 
+    i.registerFactory(
+      () => const AuthDestinationResolver(requiresVerifiedEmail: true),
+    );
     i.registerLazySingleton<AuthAdapter>(() => _sandboxAuth(i));
     i.registerFactory<AccountRepository>(
       () => AccountRepositoryImpl(i.get(), store: AccountWatchStore()),

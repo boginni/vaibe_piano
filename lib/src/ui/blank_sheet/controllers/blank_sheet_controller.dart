@@ -11,7 +11,7 @@ import '../../../domain/repositories/session_export_repository.dart';
 import '../../../domain/repositories/sheet_writing_repository.dart';
 import 'blank_sheet_cursor_store.dart';
 import 'blank_sheet_store.dart';
-import '../../../domain/dto/entities/blank_sheet/heard_pitches_record.dart';
+import '../../../domain/dto/entities/blank_sheet/records/heard_pitches_record.dart';
 
 class BlankSheetController {
   const BlankSheetController(
@@ -152,6 +152,7 @@ class BlankSheetController {
     }
 
     releaseAll();
+
     if (store.score case final score?) {
       _updateScore(_writeEndedNotes(score), score);
     }

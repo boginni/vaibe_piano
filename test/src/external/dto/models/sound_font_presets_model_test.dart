@@ -15,12 +15,12 @@ void main() {
       'when checked '
       'then the SoundFont is General MIDI', () {
     expect(
-      SoundFontPresetsModel.isGeneralMidi([
+      SoundFontPresetsModel([
         _preset(0, 'Yamaha Grand Piano'),
         _preset(19, 'Church Organ'),
         _preset(40, 'Violin'),
         _preset(81, 'Saw Wave'),
-      ]),
+      ]).isGeneralMidi,
       isTrue,
     );
   });
@@ -29,13 +29,13 @@ void main() {
       'when checked '
       'then it is not General MIDI', () {
     expect(
-      SoundFontPresetsModel.isGeneralMidi([
+      SoundFontPresetsModel([
         _preset(0, 'Montre 8'),
         _preset(1, 'Prestant 4'),
         _preset(2, 'Doublette 2'),
         _preset(19, 'Gamba 8'),
         _preset(25, 'Trompette 8'),
-      ]),
+      ]).isGeneralMidi,
       isFalse,
     );
   });
@@ -44,9 +44,9 @@ void main() {
       'when checked '
       'then it is not General MIDI', () {
     expect(
-      SoundFontPresetsModel.isGeneralMidi([
+      SoundFontPresetsModel([
         _preset(0, 'Standard', bank: 128),
-      ]),
+      ]).isGeneralMidi,
       isFalse,
     );
   });

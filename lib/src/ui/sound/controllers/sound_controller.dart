@@ -91,7 +91,7 @@ class SoundController {
     for (final MapEntry(key: control, :value) in savedSound.controls.entries) {
       synthRepository.perform(
         successState.playerChannel,
-        ControlChange(control, value),
+        ControlChangeEvent(control, value),
       );
     }
 
@@ -146,6 +146,7 @@ class SoundController {
     final openResult = await soundRepository.openSoundFont(soundFont);
 
     store.openingSoundFont = false;
+
     if (openResult.isFailure) {
       _showFailure(openResult.failure);
     }
@@ -254,6 +255,7 @@ class SoundController {
       (channelState) =>
           channelState.copyWith(sound: newSound, loadingSound: null),
     );
+
     if (channel == store.successState?.playerChannel) {
       unawaited(_savePlayerSound());
     }
@@ -355,10 +357,11 @@ class SoundController {
     }
 
     for (final MapEntry(key: control, :value) in source.controls.entries) {
-      perform(to, ControlChange(control, value));
+      perform(to, ControlChangeEvent(control, value));
     }
 
     _setPreset(to, source.preset);
+
     if (source.current != target.current) {
       await _switchChannelSound(to, source.current);
     }
@@ -425,14 +428,15 @@ class SoundController {
     SoundControlEnum control,
     double value,
   ) {
-    perform(channel, ControlChange(control, value));
+    perform(channel, ControlChangeEvent(control, value));
+
     if (channel == store.matched) {
-      performAsPlayer(ControlChange(control, value));
+      performAsPlayer(ControlChangeEvent(control, value));
     }
   }
 
   void setPitchBend(SynthChannelEntity channel, double amount) =>
-      perform(channel, PitchBend(amount));
+      perform(channel, PitchBendEvent(amount));
 
   void setReverbAdded(bool added) => synthRepository.setReverbAdded(added);
 
@@ -453,27 +457,28 @@ class SoundController {
 
     final isMuted = successState.channels[channel]?.muted ?? false;
 
-    if (isMuted && event is NoteOn) {
+    if (isMuted && event is NoteOnEvent) {
       return;
     }
 
     synthRepository.perform(channel, event);
 
     store.state = successState.after(channel, event);
-    if (event is ControlChange && channel == successState.playerChannel) {
+
+    if (event is ControlChangeEvent && channel == successState.playerChannel) {
       unawaited(_savePlayerSound());
     }
   }
 
   void startPreview(SynthChannelEntity channel) {
     for (final note in previewChord) {
-      synthRepository.perform(channel, NoteOn(note, previewVelocity));
+      synthRepository.perform(channel, NoteOnEvent(note, previewVelocity));
     }
   }
 
   void stopPreview(SynthChannelEntity channel) {
     for (final note in previewChord) {
-      synthRepository.perform(channel, NoteOff(note));
+      synthRepository.perform(channel, NoteOffEvent(note));
     }
   }
 

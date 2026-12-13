@@ -65,7 +65,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_entity.dart
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/score_instrument_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/microphone_input_repository.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_start_record.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/records/note_start_record.dart';
 
 class FakeSoundRepository implements SoundRepository {
   Result<DefaultSoundSettingsEntity> defaultSettings = const Result.success(

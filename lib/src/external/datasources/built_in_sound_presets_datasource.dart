@@ -9,13 +9,13 @@ class BuiltInSoundPresetsDatasource {
   Future<List<SoundPresetEntity>> read() async => [
     SoundPresetEntity(
       builtIn: BuiltInSoundPresetEnum.piano,
-      controls: SoundPresetControlsModel.withEveryControl({}),
+      controls: SoundPresetControlsModel.withEveryControl({}).controls,
     ),
     SoundPresetEntity(
       builtIn: BuiltInSoundPresetEnum.concertHall,
       controls: SoundPresetControlsModel.withEveryControl({
         SoundControlEnum.reverb: 0.45,
-      }),
+      }).controls,
     ),
     SoundPresetEntity(
       builtIn: BuiltInSoundPresetEnum.harpsichord,
@@ -24,7 +24,7 @@ class BuiltInSoundPresetsDatasource {
         SoundControlEnum.release: 0.7,
         SoundControlEnum.cutoff: 0.9,
         SoundControlEnum.reverb: 0.3,
-      }),
+      }).controls,
     ),
     SoundPresetEntity(
       builtIn: BuiltInSoundPresetEnum.cathedralOrgan,
@@ -33,7 +33,7 @@ class BuiltInSoundPresetsDatasource {
         SoundControlEnum.release: 0.5,
         SoundControlEnum.attack: 0.1,
         SoundControlEnum.reverb: 1,
-      }),
+      }).controls,
     ),
     SoundPresetEntity(
       builtIn: BuiltInSoundPresetEnum.baroqueOrgan,
@@ -42,7 +42,7 @@ class BuiltInSoundPresetsDatasource {
         SoundControlEnum.release: 0.3,
         SoundControlEnum.attack: 0.08,
         SoundControlEnum.reverb: 0.45,
-      }),
+      }).controls,
     ),
     SoundPresetEntity(
       builtIn: BuiltInSoundPresetEnum.theatreOrgan,
@@ -52,7 +52,7 @@ class BuiltInSoundPresetsDatasource {
         SoundControlEnum.chorus: 0.35,
         SoundControlEnum.modulation: 0.3,
         SoundControlEnum.reverb: 0.35,
-      }),
+      }).controls,
     ),
     SoundPresetEntity(
       builtIn: BuiltInSoundPresetEnum.softPad,
@@ -62,7 +62,7 @@ class BuiltInSoundPresetsDatasource {
         SoundControlEnum.chorus: 0.5,
         SoundControlEnum.reverb: 0.8,
         SoundControlEnum.modulation: 0.2,
-      }),
+      }).controls,
     ),
   ];
 }

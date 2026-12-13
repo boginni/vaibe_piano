@@ -26,7 +26,6 @@ plugins:
       avoid_comments: true
       avoid_widget_methods: true
       max_lines: true
-      space_out_methods: true
       name_what_it_is: true
       avoid_one_letter_names: true
       locator_only_in_routes: true
@@ -35,8 +34,12 @@ plugins:
       avoid_arrow_builders: true
       blank_line_after_brace: true
       blank_line_after_variables: true
+      blank_line_before_control_flow: true
       blank_line_before_last_return: true
       private_method_says_what: true
+      class_says_what: true
+      avoid_static_classes: true
+      records_in_records_folder: true
 
 analyzer:
   exclude:

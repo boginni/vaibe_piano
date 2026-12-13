@@ -20,7 +20,7 @@ class NoteEffectsWidget extends StatefulWidget {
   /// Where a note is, in the size given; null when it isn't on the
   /// instrument.
   final Offset? Function(int note, Size size) place;
-  final Color Function(NoteEffectEntry entry) color;
+  final Color Function(NoteEffectItemStore entry) color;
 
   /// The side of the square an effect is drawn in.
   final double extent;
@@ -44,6 +44,7 @@ class _NoteEffectsWidgetState extends State<NoteEffectsWidget>
   @override
   void didUpdateWidget(NoteEffectsWidget old) {
     super.didUpdateWidget(old);
+
     if (old.store != widget.store) {
       old.store.removeListener(_wakeUp);
       widget.store.addListener(_wakeUp);

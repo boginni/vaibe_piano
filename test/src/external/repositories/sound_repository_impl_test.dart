@@ -1,3 +1,5 @@
+import 'package:vaibe_piano/src/external/datasources/records/key_sample_record.dart';
+
 import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
@@ -21,7 +23,7 @@ import 'package:vaibe_piano/src/external/datasources/soloud_percussion_datasourc
 import 'package:vaibe_piano/src/external/datasources/sound_font_file_datasource.dart';
 import 'package:vaibe_piano/src/external/datasources/soundfont_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/sound_repository_impl.dart';
-import 'package:vaibe_piano/src/external/dto/models/kept_sound_font_record.dart';
+import 'package:vaibe_piano/src/external/dto/models/records/kept_sound_font_record.dart';
 
 class _Keys implements SoloudKeysDatasource {
   int loads = 0;
@@ -29,8 +31,8 @@ class _Keys implements SoloudKeysDatasource {
   final Map<String, _Channel> channels = {};
 
   @override
-  Future<LoadedSound> loadSound(
-    Map<int, KeySample> samples, {
+  Future<LoadedSoundModel> loadSound(
+    Map<int, KeySampleRecord> samples, {
     bool letRing = false,
   }) async {
     loads++;
@@ -38,7 +40,7 @@ class _Keys implements SoloudKeysDatasource {
   }
 
   @override
-  Future<void> disposeSound(LoadedSound sound) async =>
+  Future<void> disposeSound(LoadedSoundModel sound) async =>
       disposed.add((sound as _Loaded).number);
 
   @override
@@ -51,7 +53,7 @@ class _Keys implements SoloudKeysDatasource {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-class _Loaded implements LoadedSound {
+class _Loaded implements LoadedSoundModel {
   _Loaded(this.number);
 
   final int number;
@@ -64,7 +66,7 @@ class _Channel implements SoloudKeysChannel {
   int? using;
 
   @override
-  void useSound(LoadedSound sound) => using = (sound as _Loaded).number;
+  void useSound(LoadedSoundModel sound) => using = (sound as _Loaded).number;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;

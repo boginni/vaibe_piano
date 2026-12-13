@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:sheet_music/sheet_music.dart';
 
-import 'note_span_record.dart';
-import 'part_note_record.dart';
+import 'records/note_span_record.dart';
+import 'records/part_note_record.dart';
 
 class PlayAlongCursorStore extends ChangeNotifier implements ScorePlayhead {
   static const _past = 1e-6;

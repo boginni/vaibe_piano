@@ -4,15 +4,17 @@ import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
 import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_kind_enum.dart';
 import '../../../domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 
-abstract final class MidiShortcutsModel {
+class MidiShortcutsModel extends MidiShortcutsEntity {
+  const MidiShortcutsModel({super.actions, super.sounds});
+
   /// What was saved before any input could be a hot key has no 'actions': each
   /// action held its note alone.
-  static MidiShortcutsEntity fromJson(Map<String, dynamic> json) {
+  factory MidiShortcutsModel.fromJson(Map<String, dynamic> json) {
     final actions = json['actions'] as Map<String, dynamic>? ?? json;
     final sounds = (json['sounds'] as List<dynamic>? ?? const [])
         .cast<Map<String, dynamic>>();
 
-    return MidiShortcutsEntity(
+    return MidiShortcutsModel(
       actions: {
         for (final action in MidiShortcutEnum.values)
           action: ?_triggerFromJson(actions[action.name]),

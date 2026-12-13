@@ -2,7 +2,13 @@ import 'package:sheet_music/sheet_music.dart';
 
 import '../../../../domain/dto/entities/play_along/song_entity.dart';
 
-abstract final class FingeringScoreModel {
+/// A score with a finger written on the notes that have one.
+class FingeringScoreModel {
+  const FingeringScoreModel(this.score, this.fingers);
+
+  final ScoreEntity score;
+  final Map<String, String> fingers;
+
   static String key(int staff, double quarters, ScoreNoteEntity note) =>
       '$staff:${quarters.toStringAsFixed(4)}:${writtenPitch(note)}';
 
@@ -14,45 +20,44 @@ abstract final class FingeringScoreModel {
   static SongEntity applyToSong(SongEntity song, Map<String, String> fingers) =>
       SongEntity(
         title: song.title,
-        score: apply(song.score, fingers),
+        score: FingeringScoreModel(song.score, fingers).toScore(),
         timing: song.timing,
         programs: song.programs,
       );
 
-  static ScoreEntity apply(ScoreEntity score, Map<String, String> fingers) =>
-      ScoreEntity(
-        sharps: score.sharps,
-        beatsPerBar: score.beatsPerBar,
-        bars: score.bars,
-        groups: score.groups,
-        staves: [
-          for (var i = 0; i < score.staves.length; i++)
-            ScoreStaffEntity(
-              part: score.staves[i].part,
-              name: score.staves[i].name,
-              abbreviation: score.staves[i].abbreviation,
-              clef: score.staves[i].clef,
-              measures: [
-                for (final bar in score.staves[i].measures)
-                  [
-                    for (final el in bar)
-                      ScoreElementEntity(
-                        start: el.start,
-                        offset: el.offset,
-                        duration: el.duration,
-                        type: el.type,
-                        dots: el.dots,
-                        rest: el.rest,
-                        notes: [
-                          for (final note in el.notes)
-                            note.withFingering(
-                              fingers[key(i, el.start, note)],
-                            ),
-                        ],
-                      ),
-                  ],
+  ScoreEntity toScore() => ScoreEntity(
+    sharps: score.sharps,
+    beatsPerBar: score.beatsPerBar,
+    bars: score.bars,
+    groups: score.groups,
+    staves: [
+      for (var i = 0; i < score.staves.length; i++)
+        ScoreStaffEntity(
+          part: score.staves[i].part,
+          name: score.staves[i].name,
+          abbreviation: score.staves[i].abbreviation,
+          clef: score.staves[i].clef,
+          measures: [
+            for (final bar in score.staves[i].measures)
+              [
+                for (final el in bar)
+                  ScoreElementEntity(
+                    start: el.start,
+                    offset: el.offset,
+                    duration: el.duration,
+                    type: el.type,
+                    dots: el.dots,
+                    rest: el.rest,
+                    notes: [
+                      for (final note in el.notes)
+                        note.withFingering(
+                          fingers[key(i, el.start, note)],
+                        ),
+                    ],
+                  ),
               ],
-            ),
-        ],
-      );
+          ],
+        ),
+    ],
+  );
 }

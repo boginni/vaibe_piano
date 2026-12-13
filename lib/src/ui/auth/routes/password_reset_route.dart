@@ -43,7 +43,7 @@ class PasswordResetRoute extends AppRoute {
         store: store,
         code: code,
       ),
-      settings: AppAuthSettings.view,
+      settings: AppAuthSettings(),
     );
   }
 }

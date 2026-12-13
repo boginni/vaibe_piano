@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/bowed_strings_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/violin_position.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/violin_position_entity.dart';
 
 void main() {
-  String? where(int note) => switch (ViolinPosition.of(note)) {
+  String? where(int note) => switch (ViolinPositionEntity.of(note)) {
     final p? => '${'GDAE'[p.string]} ${p.label}',
     null => null,
   };
@@ -43,11 +43,13 @@ void main() {
   test('given notes in first position '
       'when placed on the viola '
       'then they go on its C G D A strings, a fifth below the violin', () {
-    String? onViola(int note) =>
-        switch (ViolinPosition.of(note, strings: BowedStringsEntity.viola)) {
-          final p? => '${'CGDA'[p.string]} ${p.label}',
-          null => null,
-        };
+    String? onViola(int note) => switch (ViolinPositionEntity.of(
+      note,
+      strings: BowedStringsEntity.viola,
+    )) {
+      final p? => '${'CGDA'[p.string]} ${p.label}',
+      null => null,
+    };
 
     expect(
       {

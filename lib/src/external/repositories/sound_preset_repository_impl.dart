@@ -35,7 +35,7 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
               case final Map<String, dynamic> controls)
             SoundPresetEntity(
               builtIn: preset.builtIn,
-              controls: SoundPresetControlsModel.fromJson(controls),
+              controls: SoundPresetControlsModel.fromJson(controls).controls,
               edited: true,
             )
           else
@@ -43,7 +43,8 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
         for (final name in names)
           SoundPresetEntity(
             name: name,
-            controls: SoundPresetControlsModel.fromJson(savedPresets[name]),
+            controls: SoundPresetControlsModel.fromJson(savedPresets[name])
+                .controls,
           ),
       ]);
     } catch (e, s) {
@@ -59,7 +60,7 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
     try {
       await datasource.write({
         ...await datasource.read(),
-        name: SoundPresetControlsModel.toJson(controls),
+        name: SoundPresetControlsModel(controls).toJson(),
       });
 
       return const Result.success();
@@ -86,7 +87,7 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
     try {
       await datasource.writeBuiltIn({
         ...await datasource.readBuiltIn(),
-        preset.name: SoundPresetControlsModel.toJson(controls),
+        preset.name: SoundPresetControlsModel(controls).toJson(),
       });
 
       return const Result.success();

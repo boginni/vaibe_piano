@@ -51,7 +51,7 @@ class WinMmMidiDatasource implements MidiDatasource {
         int time,
       ) {
         if (message == MM_MIM_DATA) {
-          final event = MidiEventModel.fromShortMessage(data);
+          final event = MidiEventModel.fromShortMessage(data).event;
 
           if (event != null) {
             controller.add(event);

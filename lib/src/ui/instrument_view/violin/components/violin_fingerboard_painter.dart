@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../domain/dto/entities/instrument_view/bowed_strings_entity.dart';
-import '../../../../domain/dto/entities/instrument_view/violin_position.dart';
-import '../../../../domain/dto/entities/note_name.dart';
+import '../../../../domain/dto/entities/instrument_view/violin_position_entity.dart';
+import '../../../../domain/dto/entities/note_name_entity.dart';
 import 'violin_layout.dart';
 
 class ViolinFingerboardPainter extends CustomPainter {
@@ -61,9 +61,9 @@ class ViolinFingerboardPainter extends CustomPainter {
       Paint()..color = const Color(0xFFE8E2D6),
     );
 
-    for (var tape = 1; tape < ViolinPosition.tapes.length; tape++) {
+    for (var tape = 1; tape < ViolinPositionEntity.tapes.length; tape++) {
       final y = layout.tapeY(tape);
-      final label = ViolinPosition.tapes[tape];
+      final label = ViolinPositionEntity.tapes[tape];
       final whole = !label.startsWith('L') && !label.startsWith('H');
       final half = layout.boardHalfWidth(y);
 
@@ -93,7 +93,7 @@ class ViolinFingerboardPainter extends CustomPainter {
 
       _paintText(
         canvas,
-        NoteName.pitchName(strings.openStrings[string], noteNames),
+        NoteNameEntity(strings.openStrings[string]).pitchName(noteNames),
         Offset(x, 7),
         text,
         12,
@@ -117,7 +117,7 @@ class ViolinFingerboardPainter extends CustomPainter {
 
     for (final note in pressedNotes) {
       final center = _placeOf(layout, note);
-      final position = ViolinPosition.of(note, strings: strings);
+      final position = ViolinPositionEntity.of(note, strings: strings);
 
       if (center == null || position == null) {
         continue;
@@ -137,7 +137,7 @@ class ViolinFingerboardPainter extends CustomPainter {
   }
 
   Offset? _placeOf(ViolinLayout layout, int note) {
-    final position = ViolinPosition.of(note, strings: strings);
+    final position = ViolinPositionEntity.of(note, strings: strings);
 
     if (position == null) {
       return null;

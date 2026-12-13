@@ -2,9 +2,9 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:feature_auth/feature_auth.dart';
 import 'package:flutter/widgets.dart';
 
-abstract final class AppAuthTexts {
-  static AuthTextsEntity of(BuildContext context) {
-    final l10n = context.l10n;
+extension AuthTextsExtensions on BuildContext {
+  AuthTextsEntity get authTexts {
+    final l10n = this.l10n;
 
     return AuthTextsEntity(
       signIn: l10n.sign_in,

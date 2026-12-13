@@ -4,8 +4,10 @@ import '../../../domain/dto/entities/levels/level_progress_entity.dart';
 import 'level_model.dart';
 import 'score_attempt_model.dart';
 
-abstract final class LevelProgressModel {
-  static LevelProgressEntity fromJson(
+class LevelProgressModel extends LevelProgressEntity {
+  const LevelProgressModel({required super.level, super.best, super.attempts});
+
+  factory LevelProgressModel.fromJson(
     Map<String, dynamic> levelJson, {
     required int number,
     required Map<String, List<Map<String, dynamic>>> attemptsByPath,
@@ -19,7 +21,7 @@ abstract final class LevelProgressModel {
         attempt.score,
     ];
 
-    return LevelProgressEntity(
+    return LevelProgressModel(
       level: level,
       best: scores.isEmpty ? null : scores.reduce(math.max),
       attempts: scores.length,

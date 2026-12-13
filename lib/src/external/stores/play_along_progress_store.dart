@@ -1,7 +1,7 @@
 import '../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../../domain/dto/entities/play_along/play_along_step_entity.dart';
 import '../dto/models/held_note_model.dart';
-import '../../domain/dto/entities/play_along/note_start_record.dart';
+import '../../domain/dto/entities/play_along/records/note_start_record.dart';
 
 class PlayAlongProgressStore {
   List<PlayAlongStepEntity> steps = const [];

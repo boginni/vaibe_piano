@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import 'falling_note_span.dart';
+import 'records/falling_note_record.dart';
 import 'falling_notes_painter.dart';
-import 'note_lane_record.dart';
+import 'records/note_lane_record.dart';
 
 class FallingNotesWidget extends StatefulWidget {
   const FallingNotesWidget({
@@ -23,7 +23,7 @@ class FallingNotesWidget extends StatefulWidget {
   });
 
   final double Function() now;
-  final Iterable<FallingNoteSpan> Function() notes;
+  final Iterable<FallingNoteRecord> Function() notes;
 
   final NoteLaneRecord? Function(int note, double width) lane;
   final double window;
@@ -61,6 +61,7 @@ class _FallingNotesWidgetState extends State<FallingNotesWidget>
   @override
   void didUpdateWidget(FallingNotesWidget old) {
     super.didUpdateWidget(old);
+
     if (old.wake != widget.wake) {
       old.wake?.removeListener(_wakeUp);
       widget.wake?.addListener(_wakeUp);
@@ -71,6 +72,7 @@ class _FallingNotesWidgetState extends State<FallingNotesWidget>
 
   void _drawFrame(Duration _) {
     _frame.value++;
+
     if (widget.idle?.call() ?? false) {
       _ticker.stop();
     }

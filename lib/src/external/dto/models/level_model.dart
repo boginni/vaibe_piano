@@ -2,13 +2,22 @@ import '../../../domain/dto/entities/levels/level_entity.dart';
 import '../../../domain/dto/entities/levels/level_instrument_enum.dart';
 import '../../../domain/dto/entities/levels/level_tier_enum.dart';
 
-class LevelModel {
-  const LevelModel._();
+class LevelModel extends LevelEntity {
+  const LevelModel({
+    required super.id,
+    required super.number,
+    required super.title,
+    required super.composer,
+    required super.tier,
+    required super.toleranceSeconds,
+    required super.file,
+    super.instrument,
+  });
 
-  static LevelEntity fromJson(
+  factory LevelModel.fromJson(
     Map<String, dynamic> json, {
     required int number,
-  }) => LevelEntity(
+  }) => LevelModel(
     id: json['id'] as String,
     number: number,
     title: json['title'] as String,

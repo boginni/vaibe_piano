@@ -56,6 +56,7 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     final settings = store.unsaved;
 
     store.unsaved = null;
+
     if (settings == null) {
       return const Result.success();
     }
@@ -79,6 +80,7 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
       settings.tempo,
       onTick: (tick) {
         playTick(store.playing, tick);
+
         if (tick.isBeat) {
           onBeat(tick.beat);
         }

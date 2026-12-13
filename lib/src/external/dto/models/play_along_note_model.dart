@@ -5,7 +5,7 @@ import 'package:sheet_music/sheet_music.dart';
 import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../../../domain/dto/entities/play_along/play_along_note_entity.dart';
 import 'play_along_step_model.dart';
-import '../../../domain/dto/entities/play_along/note_start_record.dart';
+import '../../../domain/dto/entities/play_along/records/note_start_record.dart';
 
 class PlayAlongNoteModel extends PlayAlongNoteEntity {
   const PlayAlongNoteModel({

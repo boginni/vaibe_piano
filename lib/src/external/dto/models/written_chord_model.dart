@@ -2,12 +2,24 @@ import 'dart:math' as math;
 
 import 'package:sheet_music/sheet_music.dart';
 
-import 'note_value_record.dart';
-import 'spelled_pitch_record.dart';
-import 'written_piece_record.dart';
+import 'records/note_value_record.dart';
+import 'records/spelled_pitch_record.dart';
+import 'records/written_piece_record.dart';
 
 /// The notes played, as they are written on a staff.
-abstract final class WrittenChordModel {
+class WrittenChordModel {
+  const WrittenChordModel({
+    required this.staff,
+    required this.notes,
+    required this.start,
+    required this.end,
+  });
+
+  final int staff;
+  final List<int> notes;
+  final double start;
+  final double end;
+
   static const part = 'played';
   static const sameTime = 1e-6;
 
@@ -44,13 +56,7 @@ abstract final class WrittenChordModel {
   static int staffOf(ScoreEntity score, int note) =>
       score.staves.length > 1 && note < 60 ? 1 : 0;
 
-  static ScoreEntity writeChord(
-    ScoreEntity score,
-    int staff,
-    List<int> notes,
-    double start,
-    double end,
-  ) {
+  ScoreEntity writeOn(ScoreEntity score) {
     final bar = score.beatsPerBar.toDouble();
 
     final pieces = <WrittenPieceRecord>[];
@@ -113,8 +119,8 @@ abstract final class WrittenChordModel {
     return writtenScore;
   }
 
-  static ScoreNoteEntity _writtenNote(
-    ScoreStaffEntity staff,
+  ScoreNoteEntity _writtenNote(
+    ScoreStaffEntity writtenStaff,
     int bar,
     double noteStart,
     int note,
@@ -132,7 +138,8 @@ abstract final class WrittenChordModel {
     if (tie == TieEnum.none || tie == TieEnum.start) {
       var currentAlter = 0;
 
-      for (final element in staff.measures.elementAtOrNull(bar) ?? const []) {
+      for (final element
+          in writtenStaff.measures.elementAtOrNull(bar) ?? const []) {
         if (element.start >= noteStart - sameTime) {
           break;
         }

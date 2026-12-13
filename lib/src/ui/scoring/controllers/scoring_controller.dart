@@ -38,6 +38,7 @@ class ScoringController {
 
   void _checkResult(Result<Object?> result) {
     store.failure = result.isFailure ? result.failure : null;
+
     if (result.isFailure) {
       result.failure.throwError();
     }

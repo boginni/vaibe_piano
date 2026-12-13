@@ -16,9 +16,10 @@ class SessionExportRepositoryImpl implements SessionExportRepository {
   @override
   Future<Result<String>> export(PlayedSessionEntity session) async {
     try {
+      final sessionText = PlayedSessionTextModel(session);
       final path = await datasource.write(
-        PlayedSessionTextModel.fileName(session, writtenAt: DateTime.now()),
-        PlayedSessionTextModel.toText(session),
+        sessionText.fileName(writtenAt: DateTime.now()),
+        sessionText.toText(),
       );
 
       return Result.success(path);

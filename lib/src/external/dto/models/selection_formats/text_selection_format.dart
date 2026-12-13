@@ -4,8 +4,8 @@ import '../../../../domain/dto/entities/play_along/selection_export_enum.dart';
 import '../../../../domain/dto/entities/play_along/sheet_selection_entity.dart';
 import '../../../../domain/dto/entities/play_along/song_entity.dart';
 import '../play_along_step_model.dart';
-import 'labelled_staff_record.dart';
-import 'named_length_record.dart';
+import 'records/labelled_staff_record.dart';
+import 'records/named_length_record.dart';
 import 'selection_format.dart';
 
 class TextSelectionFormat implements SelectionFormat {

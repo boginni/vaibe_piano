@@ -4,8 +4,8 @@ sealed class MidiEvent {
   const MidiEvent();
 }
 
-class NoteOn extends MidiEvent {
-  const NoteOn(this.note, this.velocity)
+class NoteOnEvent extends MidiEvent {
+  const NoteOnEvent(this.note, this.velocity)
     : assert(velocity >= 0 && velocity <= 1, 'A velocity is from 0 to 1');
 
   final int note;
@@ -13,36 +13,36 @@ class NoteOn extends MidiEvent {
   final double velocity;
 }
 
-class NoteOff extends MidiEvent {
-  const NoteOff(this.note);
+class NoteOffEvent extends MidiEvent {
+  const NoteOffEvent(this.note);
 
   final int note;
 }
 
-class SustainPedal extends MidiEvent {
-  const SustainPedal({required this.pressed});
+class SustainPedalEvent extends MidiEvent {
+  const SustainPedalEvent({required this.pressed});
 
   final bool pressed;
 }
 
-class ControlChange extends MidiEvent {
-  const ControlChange(this.control, this.value);
+class ControlChangeEvent extends MidiEvent {
+  const ControlChangeEvent(this.control, this.value);
 
   final SoundControlEnum control;
 
   final double value;
 }
 
-class PitchBend extends MidiEvent {
-  const PitchBend(this.amount)
+class PitchBendEvent extends MidiEvent {
+  const PitchBendEvent(this.amount)
     : assert(amount >= -1 && amount <= 1, 'A bend is from -1 to 1');
 
   final double amount;
 }
 
 /// A controller the app gives no meaning to: a button, or another pedal.
-class ControllerChange extends MidiEvent {
-  const ControllerChange(this.number, this.value)
+class ControllerChangeEvent extends MidiEvent {
+  const ControllerChangeEvent(this.number, this.value)
     : assert(value >= 0 && value <= 127, 'A controller is from 0 to 127');
 
   final int number;
@@ -51,8 +51,8 @@ class ControllerChange extends MidiEvent {
 }
 
 /// A sound picked on the keyboard itself.
-class ProgramChange extends MidiEvent {
-  const ProgramChange(this.program);
+class ProgramChangeEvent extends MidiEvent {
+  const ProgramChangeEvent(this.program);
 
   final int program;
 }

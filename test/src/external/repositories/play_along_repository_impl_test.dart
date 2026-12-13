@@ -8,7 +8,7 @@ import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl
 
 import '../../fixtures/song_fixture.dart';
 
-import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_start_record.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/records/note_start_record.dart';
 
 void main() {
   late PlayAlongRepositoryImpl repository;

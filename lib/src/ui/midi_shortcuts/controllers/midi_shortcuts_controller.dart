@@ -9,7 +9,7 @@ import '../../../domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/repositories/midi_shortcut_repository.dart';
 import 'midi_shortcuts_store.dart';
-import 'trigger_press_record.dart';
+import 'records/trigger_press_record.dart';
 
 class MidiShortcutsController {
   const MidiShortcutsController(
@@ -80,23 +80,23 @@ class MidiShortcutsController {
     void Function(MidiShortcutSlotEntity) onShortcut,
   ) {
     final press = switch (event) {
-      NoteOn(:final note) => TriggerPressRecord(
+      NoteOnEvent(:final note) => TriggerPressRecord(
         trigger: MidiTriggerEntity.note(note),
         isPressed: true,
       ),
-      NoteOff(:final note) => TriggerPressRecord(
+      NoteOffEvent(:final note) => TriggerPressRecord(
         trigger: MidiTriggerEntity.note(note),
         isPressed: false,
       ),
-      ControllerChange(:final number, :final value) => _controllerPress(
+      ControllerChangeEvent(:final number, :final value) => _controllerPress(
         number,
         value,
       ),
-      ProgramChange(:final program) => TriggerPressRecord(
+      ProgramChangeEvent(:final program) => TriggerPressRecord(
         trigger: MidiTriggerEntity.program(program, bank: _bankPicked),
         isPressed: true,
       ),
-      SustainPedal() || ControlChange() || PitchBend() => null,
+      SustainPedalEvent() || ControlChangeEvent() || PitchBendEvent() => null,
     };
 
     if (press == null) {
@@ -108,7 +108,7 @@ class MidiShortcutsController {
     final state = store.state;
 
     if (state.learning case final learningSlot? when press.isPressed) {
-      if (event is ProgramChange) {
+      if (event is ProgramChangeEvent) {
         _rememberProgram(trigger);
       }
 
@@ -121,7 +121,7 @@ class MidiShortcutsController {
     final slot = state.byTrigger[trigger];
 
     if (slot != null && press.isPressed) {
-      if (event is ProgramChange && _isEcho(trigger)) {
+      if (event is ProgramChangeEvent && _isEcho(trigger)) {
         return true;
       }
 
@@ -160,6 +160,7 @@ class MidiShortcutsController {
     final previousValue = store.controllers[number];
 
     store.controllers[number] = value;
+
     if (MidiReservedControllerEnum.isReserved(number)) {
       return null;
     }

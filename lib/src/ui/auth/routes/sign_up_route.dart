@@ -42,9 +42,9 @@ class SignUpRoute extends AppRoute {
         AppDependencies.get(),
         store: store,
         isUpgradingGuest: isUpgradingGuest,
-        destinationResolver: AppAuthSettings.destinationResolver,
+        destinationResolver: AppDependencies.get(),
       ),
-      settings: AppAuthSettings.view,
+      settings: AppAuthSettings(),
     );
   }
 }

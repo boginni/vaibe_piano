@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/live_score_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/precision_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_start_record.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/records/note_start_record.dart';
 
 void main() {
   test('given a tolerance '
@@ -46,7 +46,11 @@ void main() {
     }
 
     expect(
-      run.miss({const NoteStartRecord(start: 9, note: 60)}).mistake().letGo(1).score,
+      run
+          .miss({const NoteStartRecord(start: 9, note: 60)})
+          .mistake()
+          .letGo(1)
+          .score,
       75,
     );
   });

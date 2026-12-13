@@ -74,7 +74,7 @@ void main() {
     await nextScan();
 
     expect(statuses.last.connected, casio);
-    alsa.ports[casio.id]!.add(const NoteOn(60, 1));
+    alsa.ports[casio.id]!.add(const NoteOnEvent(60, 1));
     await nextScan();
     expect(events, hasLength(1));
   });

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/note_name.dart';
+import '../../../domain/dto/entities/note_name_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 
 class HeldNotesComponent extends StatelessWidget {
@@ -18,7 +18,7 @@ class HeldNotesComponent extends StatelessWidget {
     final sorted = notes.toList()..sort();
 
     return Text(
-      sorted.map((n) => NoteName.named(n, noteNames)).join('  '),
+      sorted.map((n) => NoteNameEntity(n).named(noteNames)).join('  '),
       style: context.textTheme.displayMedium?.copyWith(
         color: context.colorScheme.primary,
       ),

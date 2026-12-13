@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
-import '../../../domain/dto/entities/instrument_view/piano_range.dart';
-import '../../../domain/dto/entities/instrument_view/violin_position.dart';
+import '../../../domain/dto/entities/instrument_view/piano_key_entity.dart';
+import '../../../domain/dto/entities/instrument_view/violin_position_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../effects/components/note_effects_widget.dart';
 import '../../effects/controllers/note_effect_enum.dart';
@@ -35,12 +35,12 @@ class ShellNoteEffectsComponent extends StatelessWidget {
     final strings = view.strings;
 
     if (strings == null) {
-      return PianoRange.contains(note)
+      return PianoKeyEntity(note).isOnPiano
           ? PianoKeyLayout(size).keyRect(note).topCenter
           : null;
     }
 
-    final position = ViolinPosition.of(note, strings: strings);
+    final position = ViolinPositionEntity.of(note, strings: strings);
 
     if (position == null) {
       return null;
@@ -62,7 +62,7 @@ class ShellNoteEffectsComponent extends StatelessWidget {
     final scheme = context.colorScheme;
     final colors = context.instrumentColors;
 
-    Color color(NoteEffectEntry entry) {
+    Color color(NoteEffectItemStore entry) {
       if (entry.effect == NoteEffectEnum.wrong) {
         return scheme.error;
       }

@@ -8,7 +8,7 @@ import '../../../domain/failures/levels_failure.dart';
 import '../../../domain/failures/score_attempts_failure.dart';
 import '../../../domain/failures/sound_choice_failure.dart';
 import '../../../domain/failures/song_place_failure.dart';
-import '../../auth/app_auth_texts.dart';
+import 'auth_texts_extensions.dart';
 import '../../../domain/failures/fingering_failure.dart';
 import '../../../domain/failures/midi_shortcut_failure.dart';
 import '../../../domain/failures/microphone_failure.dart';
@@ -68,7 +68,7 @@ extension FailureL10n on Failure {
         path.split(RegExp(r'[/\\]')).last,
       ),
       AccountUnavailableFailure() => l10n.could_not_start_the_account,
-      AuthFailure(:final reason) => AppAuthTexts.of(context).failure(reason),
+      AuthFailure(:final reason) => context.authTexts.failure(reason),
       _ => '${l10n.unknown_error}: $this',
     };
   }

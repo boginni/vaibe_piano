@@ -3,14 +3,14 @@ import 'package:vaibe_piano/src/domain/dto/entities/blank_sheet/played_note_enti
 import 'package:vaibe_piano/src/domain/dto/entities/blank_sheet/played_session_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/heard_pitch_entity.dart';
 import 'package:vaibe_piano/src/external/dto/models/played_session_text_model.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/blank_sheet/heard_pitches_record.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/blank_sheet/records/heard_pitches_record.dart';
 
 void main() {
   test('given a B3 played while B3 and B4 were heard '
       'when written as text '
       'then it lists the note, then each reading with all its pitches', () {
-    final text = PlayedSessionTextModel.toText(
-      const PlayedSessionEntity(
+    final text = const PlayedSessionTextModel(
+      PlayedSessionEntity(
         title: 'Minuet',
         description: 'Tempo: 90 BPM, 3 beats a bar.',
         expected: [PlayedNoteEntity(note: 59, start: 0.5, end: 1.5)],
@@ -29,7 +29,7 @@ void main() {
           ),
         ],
       ),
-    );
+    ).toText();
 
     expect(text, contains('Vaibe Piano, Minuet'));
     expect(text, contains('Tempo: 90 BPM, 3 beats a bar.'));

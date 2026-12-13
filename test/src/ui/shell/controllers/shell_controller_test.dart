@@ -256,7 +256,7 @@ void main() {
       );
 
       await expectLater(init(), throwsA(isA<SoundFontFailure>()));
-      midi.onEvent!(const NoteOn(60, 1));
+      midi.onEvent!(const NoteOnEvent(60, 1));
 
       expect(held().notes, {60});
     },
@@ -272,7 +272,7 @@ void main() {
       );
       await expectLater(init(), throwsA(isA<AudioEngineFailure>()));
 
-      midi.onEvent!(const NoteOn(60, 1));
+      midi.onEvent!(const NoteOnEvent(60, 1));
 
       expect(synth.performed, isEmpty);
       expect(held().notes, {60});
@@ -299,9 +299,9 @@ void main() {
       'then it sounds and shows as pressed', () async {
     await init();
 
-    midi.onEvent!(const NoteOn(60, 1));
+    midi.onEvent!(const NoteOnEvent(60, 1));
 
-    expect(synth.performed.single, isA<NoteOn>());
+    expect(synth.performed.single, isA<NoteOnEvent>());
     expect(held().notes, {60});
   });
 
@@ -310,8 +310,8 @@ void main() {
       'then every note is released', () async {
     await init();
     midi.connect(casio);
-    midi.onEvent!(const NoteOn(60, 1));
-    midi.onEvent!(const SustainPedal(pressed: true));
+    midi.onEvent!(const NoteOnEvent(60, 1));
+    midi.onEvent!(const SustainPedalEvent(pressed: true));
 
     midi.disconnect();
 
@@ -329,7 +329,7 @@ void main() {
 
       controller.pressKey(60);
       controller.releaseKey(60);
-      controller.play(const NoteOn(64, 0.5));
+      controller.play(const NoteOnEvent(64, 0.5));
 
       expect(playAlong.played, [60, 64]);
       expect(synth.performedBy(SynthChannelEntity.input), hasLength(3));
@@ -350,14 +350,14 @@ void main() {
       unawaited(controller.toggleListening());
       controller.advancePlayAlong(const Duration(milliseconds: 100));
 
-      expect((synth.performed.last as NoteOn).note, 60);
+      expect((synth.performed.last as NoteOnEvent).note, 60);
       expect(synth.performedOn.last.$1, const SynthChannelEntity.part('P1'));
       expect(held().notes, {60});
       expect(held().parts, {60: 'P1'});
 
       controller.closeSong();
 
-      expect((synth.performed.last as NoteOff).note, 60);
+      expect((synth.performed.last as NoteOffEvent).note, 60);
       expect(held().notes, isEmpty);
     },
   );
@@ -424,7 +424,7 @@ void main() {
       final starting = controller.toggleListening();
       expect(metronome.counted?.bpm, 120);
       expect(controller.metronomeController.store.countingIn, 3);
-      controller.play(const NoteOn(60, 1));
+      controller.play(const NoteOnEvent(60, 1));
       expect(listening(), isFalse);
 
       metronome.counting!.complete(true);
@@ -467,13 +467,13 @@ void main() {
       controller.metronomeController.setCountIn(3);
 
       final starting = controller.startOver();
-      controller.play(const NoteOn(60, 1));
+      controller.play(const NoteOnEvent(60, 1));
       expect(playAlong.played, isEmpty);
       expect(synth.performed, hasLength(1));
       expect(controller.metronomeController.store.countingIn, 3);
 
       controller.metronomeController.store.countingIn = 1;
-      controller.play(const NoteOn(62, 1));
+      controller.play(const NoteOnEvent(62, 1));
       await starting;
 
       expect(playAlong.played, [62]);
@@ -492,22 +492,22 @@ void main() {
       controller.midiShortcutsController.learn(
         const ActionSlotEntity(MidiShortcutEnum.startOver),
       );
-      midi.onEvent!(const NoteOn(21, 1));
-      midi.onEvent!(const NoteOff(21));
+      midi.onEvent!(const NoteOnEvent(21, 1));
+      midi.onEvent!(const NoteOffEvent(21));
       expect(shortcuts.saved.last.actions, {
         MidiShortcutEnum.startOver: const MidiTriggerEntity.note(21),
       });
       playAlong.startedFrom.clear();
 
-      midi.onEvent!(const NoteOn(21, 1));
-      midi.onEvent!(const NoteOff(21));
+      midi.onEvent!(const NoteOnEvent(21, 1));
+      midi.onEvent!(const NoteOffEvent(21));
 
       expect(playAlong.startedFrom, [0]);
       expect(synth.performed, isEmpty);
       expect(playAlong.played, isEmpty);
 
       controller.pressKey(21);
-      expect((synth.performed.single as NoteOn).note, 21);
+      expect((synth.performed.single as NoteOnEvent).note, 21);
     },
   );
 
@@ -525,7 +525,7 @@ void main() {
       unawaited(controller.toggleListening());
       controller.advancePlayAlong(const Duration(milliseconds: 100));
 
-      expect((synth.performed.last as NoteOn).note, 60);
+      expect((synth.performed.last as NoteOnEvent).note, 60);
       expect(playAlong.played, isEmpty);
     },
   );
@@ -560,7 +560,7 @@ void main() {
       await controller.playAlongController.load('/songs/sheet.json');
 
       await controller.setMicrophone(listening: true);
-      mic.onEvent!(const NoteOn(60, 0.8));
+      mic.onEvent!(const NoteOnEvent(60, 0.8));
 
       expect(held().notes, {60});
       expect(playAlong.played, [60]);
@@ -579,12 +579,12 @@ void main() {
     controller.midiShortcutsController.learn(
       const ActionSlotEntity(MidiShortcutEnum.startOver),
     );
-    midi.onEvent!(const NoteOn(69, 1));
-    midi.onEvent!(const NoteOff(69));
+    midi.onEvent!(const NoteOnEvent(69, 1));
+    midi.onEvent!(const NoteOffEvent(69));
     playAlong.startedFrom.clear();
     await controller.setMicrophone(listening: true);
 
-    mic.onEvent!(const NoteOn(69, 0.8));
+    mic.onEvent!(const NoteOnEvent(69, 0.8));
 
     expect(playAlong.startedFrom, [0]);
     expect(playAlong.played, isEmpty);
@@ -608,7 +608,7 @@ void main() {
       'when another output is selected '
       'then every note is let go before it switches', () async {
     const usb = AudioOutputEntity(id: 3, name: 'USB DAC');
-    controller.play(const NoteOn(60, 1));
+    controller.play(const NoteOnEvent(60, 1));
 
     await controller.selectOutput(usb);
 
@@ -759,7 +759,7 @@ void main() {
       await init();
       await controller.addSoundShortcut();
       final shortcuts = controller.midiShortcutsController;
-      midi.onEvent!(const ProgramChange(19));
+      midi.onEvent!(const ProgramChangeEvent(19));
       await shortcuts.changeSound(
         shortcuts.store.state.shortcuts.sounds.single
             .withSound(organ)
@@ -767,7 +767,7 @@ void main() {
       );
       synth.performedOn.clear();
 
-      midi.onEvent!(const ProgramChange(19));
+      midi.onEvent!(const ProgramChangeEvent(19));
       await Future<void>.delayed(Duration.zero);
 
       final channel =
@@ -775,7 +775,7 @@ void main() {
               .channel(SynthChannelEntity.input);
       expect(channel.current, organ);
       expect(channel.preset, 'built_in:cathedralOrgan');
-      expect(synth.performed.whereType<ProgramChange>(), isEmpty);
+      expect(synth.performed.whereType<ProgramChangeEvent>(), isEmpty);
     },
   );
 
@@ -812,7 +812,7 @@ void main() {
       await controller.practiceController.setMatchInstrument(true);
       expect(store.matched, piano);
 
-      midi.onEvent!(const ProgramChange(19));
+      midi.onEvent!(const ProgramChangeEvent(19));
       await Future<void>.delayed(Duration.zero);
 
       final state = store.state as SoundStoreSuccessState;
@@ -843,9 +843,9 @@ void main() {
       song.store.state = (song.store.state as PlayAlongStoreSuccessState)
           .copyWith(step: const PlayAlongStepEntity(quarters: 0, notes: {60}));
 
-      controller.play(const NoteOn(61, 1));
+      controller.play(const NoteOnEvent(61, 1));
       expect(controller.metronomeController.store.countingIn, isNull);
-      controller.play(const NoteOff(61));
+      controller.play(const NoteOffEvent(61));
 
       expect(playAlong.startedFrom.last, 0);
       expect(controller.metronomeController.store.countingIn, 3);

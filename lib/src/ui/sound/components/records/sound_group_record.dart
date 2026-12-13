@@ -1,4 +1,4 @@
-import '../../../domain/dto/entities/sound/sound_family_enum.dart';
+import '../../../../domain/dto/entities/sound/sound_family_enum.dart';
 
 final class SoundGroupRecord {
   const SoundGroupRecord({

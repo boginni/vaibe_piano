@@ -1,19 +1,26 @@
 import 'package:sheet_music/sheet_music.dart';
 
 import 'music_xml_note_model.dart';
-import 'note_values.dart';
-import '../note_value_record.dart';
-import '../spelled_pitch_record.dart';
+import 'note_length_model.dart';
+import '../records/note_value_record.dart';
+import '../records/spelled_pitch_record.dart';
 
-abstract final class MergedStaffBar {
-  static const _eps = NoteValues.eps;
+class MergedStaffBarModel {
+  const MergedStaffBarModel(
+    this.notes, {
+    required this.barStart,
+    required this.barLength,
+    required this.keyAlters,
+  });
 
-  static List<ScoreElementEntity> elements(
-    List<MusicXmlNoteModel> notes, {
-    required double barStart,
-    required double barLength,
-    required Map<int, int> keyAlters,
-  }) {
+  final List<MusicXmlNoteModel> notes;
+  final double barStart;
+  final double barLength;
+  final Map<int, int> keyAlters;
+
+  static const _eps = NoteLengthModel.eps;
+
+  List<ScoreElementEntity> toElements() {
     if (notes.isEmpty) {
       return const [];
     }
@@ -24,7 +31,7 @@ abstract final class MergedStaffBar {
         barLength,
         for (final note in notes) ...[note.onset, note.end],
       ])
-        NoteValues.round(time),
+        NoteLengthModel(time).rounded,
     }.where((t) => t >= 0 && t <= barLength).toList()..sort();
 
     final elements = <ScoreElementEntity>[];
@@ -35,8 +42,8 @@ abstract final class MergedStaffBar {
     void rest(double restStart, double restEnd) {
       var offset = restStart;
 
-      for (final value in NoteValues.split(restEnd - restStart)) {
-        elements.add(_writtenElement(barStart, offset, value, const []));
+      for (final value in NoteLengthModel(restEnd - restStart).split()) {
+        elements.add(_writtenElement(offset, value, const []));
         offset += value.quarters;
       }
     }
@@ -44,7 +51,7 @@ abstract final class MergedStaffBar {
     for (var i = 0; i + 1 < times.length; i++) {
       final pieceStart = times[i];
       final pieceEnd = times[i + 1];
-      final sounding = _soundingAt(notes, pieceStart);
+      final sounding = _soundingAt(pieceStart);
 
       if (sounding.isEmpty) {
         restFrom ??= pieceStart;
@@ -72,7 +79,7 @@ abstract final class MergedStaffBar {
                 dots: unsplitNote.dots,
               ),
             ]
-          : NoteValues.split(pieceEnd - pieceStart);
+          : NoteLengthModel(pieceEnd - pieceStart).split();
 
       var offset = pieceStart;
 
@@ -80,7 +87,7 @@ abstract final class MergedStaffBar {
         final last = i == pieces.length - 1;
 
         elements.add(
-          _writtenElement(barStart, offset, pieces[i], [
+          _writtenElement(offset, pieces[i], [
             for (final note in sounding)
               _writtenNote(
                 note,
@@ -89,7 +96,6 @@ abstract final class MergedStaffBar {
                 first: i == 0,
                 last: last,
                 alters: alters,
-                keyAlters: keyAlters,
               ),
           ]),
         );
@@ -105,10 +111,7 @@ abstract final class MergedStaffBar {
     return elements;
   }
 
-  static List<MusicXmlNoteModel> _soundingAt(
-    List<MusicXmlNoteModel> notes,
-    double time,
-  ) {
+  List<MusicXmlNoteModel> _soundingAt(double time) {
     final byPitch = <SpelledPitchRecord, MusicXmlNoteModel>{};
 
     for (final note in notes) {
@@ -133,14 +136,13 @@ abstract final class MergedStaffBar {
     );
   }
 
-  static ScoreNoteEntity _writtenNote(
+  ScoreNoteEntity _writtenNote(
     MusicXmlNoteModel note, {
     required double pieceStart,
     required double pieceEnd,
     required bool first,
     required bool last,
     required Map<int, int> alters,
-    required Map<int, int> keyAlters,
   }) {
     final startsHere = first && (note.onset - pieceStart).abs() < _eps;
     final before = !startsHere || note.tieStop;
@@ -175,7 +177,7 @@ abstract final class MergedStaffBar {
     );
   }
 
-  static String _accidentalSign(int alter) => switch (alter) {
+  String _accidentalSign(int alter) => switch (alter) {
     2 => '##',
     1 => '#',
     -1 => 'b',
@@ -183,8 +185,7 @@ abstract final class MergedStaffBar {
     _ => 'n',
   };
 
-  static ScoreElementEntity _writtenElement(
-    double barStart,
+  ScoreElementEntity _writtenElement(
     double offset,
     NoteValueRecord value,
     List<ScoreNoteEntity> notes,

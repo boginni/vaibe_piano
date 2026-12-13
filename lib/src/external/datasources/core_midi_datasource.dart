@@ -35,7 +35,7 @@ class CoreMidiDatasource implements MidiDatasource {
   @override
   Stream<MidiEvent> events(String deviceId) => eventChannel
       .receiveBroadcastStream(deviceId)
-      .map((message) => MidiEventModel.fromShortMessage(message as int))
+      .map((message) => MidiEventModel.fromShortMessage(message as int).event)
       .where((event) => event != null)
       .cast<MidiEvent>();
 }

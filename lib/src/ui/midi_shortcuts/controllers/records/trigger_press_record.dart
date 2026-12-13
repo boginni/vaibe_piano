@@ -1,4 +1,4 @@
-import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
+import '../../../../domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
 
 final class TriggerPressRecord {
   const TriggerPressRecord({

@@ -1,4 +1,4 @@
-import '../devices/heard_pitch_entity.dart';
+import '../../devices/heard_pitch_entity.dart';
 
 final class HeardPitchesRecord {
   const HeardPitchesRecord({

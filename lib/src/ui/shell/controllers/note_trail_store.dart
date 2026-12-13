@@ -4,7 +4,7 @@ class NoteTrailStore extends ChangeNotifier {
   static const keep = 12.0;
 
   final Stopwatch clock = Stopwatch();
-  final List<NoteTrailEntry> notes = [];
+  final List<NoteTrailItemStore> notes = [];
 
   double get now => clock.elapsedMicroseconds / 1e6;
 
@@ -17,8 +17,12 @@ class NoteTrailStore extends ChangeNotifier {
   void played() => notifyListeners();
 }
 
-class NoteTrailEntry {
-  NoteTrailEntry({required this.note, required this.part, required this.start});
+class NoteTrailItemStore {
+  NoteTrailItemStore({
+    required this.note,
+    required this.part,
+    required this.start,
+  });
 
   final int note;
 

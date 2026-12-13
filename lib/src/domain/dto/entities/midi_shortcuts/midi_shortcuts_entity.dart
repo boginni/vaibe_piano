@@ -3,7 +3,7 @@ import 'midi_shortcut_slot_entity.dart';
 import 'midi_trigger_entity.dart';
 import 'sound_shortcut_entity.dart';
 
-final class MidiShortcutsEntity {
+class MidiShortcutsEntity {
   const MidiShortcutsEntity({this.actions = const {}, this.sounds = const []});
 
   final Map<MidiShortcutEnum, MidiTriggerEntity> actions;

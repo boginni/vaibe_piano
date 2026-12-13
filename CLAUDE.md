@@ -68,7 +68,7 @@ comments and prompts:
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
 dart analyze                    # the same, plus our own linters (../feature_support_lib)
-flutter test                    # 425 tests, all passing today
+flutter test                    # 427 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -345,8 +345,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   shown: the keys, the violin's strings, the notes held, the tuner, the MIDI shortcut's key and the
   sheet's names (`PlayAlongController.setNaming`, set from the global one,
   never kept per song). A component that shows a note takes `noteNames`, the
-  seven natural names, and names it with `NoteName.named`; never hard-code
-  `NoteName.letter` in the UI. Text written for a chat assistant (the export,
+  seven natural names, and names it with `NoteNameEntity.named`; never hard-code
+  `NoteNameEntity.letter` in the UI. Text written for a chat assistant (the export,
   the fingering request) stays in letters.
 - **"Practice" names only the practice term.** `ui/practice` is the practice
   panel and nothing else: `PracticePanelComponent`, its sections (how to
@@ -394,7 +394,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   violin takes one,
   `ViolinFingerboardWidget`, under `instrument_view/violin/` as the piano's
   are under `instrument_view/piano/`, each with its store (`PianoStore`,
-  `ViolinStore`: the pointers down, the violin's zoom and width): first position, `ViolinPosition`, the tapes 0, L1, 1,
+  `ViolinStore`: the pointers down, the violin's zoom and width): first position, `ViolinPositionEntity`, the tapes 0, L1, 1,
   L2, 2, 3, L4, 4, H4, at a real violin's proportions, `ViolinLayout`: the board
   tapers to the nut, the tapes sit where the string is stopped, and the board
   below first position stays empty, drawn 30% larger than fitting the height,
@@ -748,7 +748,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `AppDependencies`, nothing else.
 - `MusicXmlSongFormat` fits MusicXML to what `sheet_music` draws (see
   `MusicXmlSongModel`): one line per staff, with the voices merged and tied
-  (`MergedStaffBar`); bars of the most common length, a pickup right-aligned, a cadenza
+  (`MergedStaffBarModel`); bars of the most common length, a pickup right-aligned, a cadenza
   run over several bars; the first key and tempo; accidentals worked out again against
   that key; tuplets drawn as plain values; repeats played straight through. Checked
   against the 69 scores of github.com/musetrainer/library.
@@ -837,9 +837,17 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
     discussed with the user, and `///` before a declaration for what no name can
     say (an ALSA quirk, a measured latency, a workaround).
   - No records, with no exception: a class with the same fields, its name ending in
-    `Record` (`NoteStartRecord`).
-  - A blank line after every closing `}` that nothing goes on from, and one for every
-    two statements of a longer body, a builder's too. One before the `return` that
+    `Record` (`NoteStartRecord`), in a `records/` folder that holds nothing else.
+  - Every class ends with a suffix that says what it is: a widget's (`Component`,
+    `Page`, `Tile`…), an immutable class's (`Entity`, `Model`…), and for one with
+    fields that change, `Store`, or a worker's (`Player`, `Channel`, `Bus`). The lists
+    are in `class_suffixes.dart`.
+  - No `abstract final` class, nor one made of static members alone: what its
+    methods receive become fields (`MergedStaffBarModel`), or it is received in a
+    constructor (`PercussionSynthesizer`). An `abstract` class is a `Datasource`, a
+    `Repository`, a `Usecase` or a `Format`.
+  - A blank line after every closing `}` that nothing goes on from, and before
+    every `if`, `for`, `while`, `switch` and `try`. One before the `return` that
     ends a method or a closure, when anything comes before it. One after a local
     variable, unless another variable comes next.
   - No arrow `build` methods or builders: `{ return …; }`.

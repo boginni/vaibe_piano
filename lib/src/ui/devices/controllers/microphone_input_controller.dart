@@ -27,6 +27,7 @@ class MicrophoneInputController {
     }
 
     store.microphones = result.success;
+
     if (!result.success.contains(store.selected)) {
       store.selected = null;
     }
@@ -72,6 +73,7 @@ class MicrophoneInputController {
     }
 
     store.selected = microphone;
+
     if (store.listening) {
       await stop();
       await start(onEvent: onEvent, onPitch: onPitch, primary: primary);
@@ -124,6 +126,7 @@ class MicrophoneInputController {
     );
 
     store.starting = false;
+
     if (watchResult.isFailure) {
       store.failure = watchResult.failure;
       watchResult.failure.throwError();

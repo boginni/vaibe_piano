@@ -1,4 +1,4 @@
-import 'heard_pitches_record.dart';
+import 'records/heard_pitches_record.dart';
 import 'played_note_entity.dart';
 
 /// What was played, to look at outside the app: the notes played, every

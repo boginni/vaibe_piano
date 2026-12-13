@@ -41,10 +41,10 @@ void main() {
     );
     await controller.init();
 
-    expect(handle(const NoteOn(21, 1)), isTrue);
-    expect(handle(const NoteOff(21)), isTrue);
-    expect(handle(const NoteOn(60, 1)), isFalse);
-    expect(handle(const SustainPedal(pressed: true)), isFalse);
+    expect(handle(const NoteOnEvent(21, 1)), isTrue);
+    expect(handle(const NoteOffEvent(21)), isTrue);
+    expect(handle(const NoteOnEvent(60, 1)), isFalse);
+    expect(handle(const SustainPedalEvent(pressed: true)), isFalse);
     expect(fired, [startOver]);
   });
 
@@ -53,7 +53,7 @@ void main() {
       'then the shortcut gets it, saves it, and fires nothing yet', () {
     controller.learn(startOver);
 
-    expect(handle(const NoteOn(108, 1)), isTrue);
+    expect(handle(const NoteOnEvent(108, 1)), isTrue);
 
     expect(actions(), {
       MidiShortcutEnum.startOver: const MidiTriggerEntity.note(108),
@@ -70,7 +70,7 @@ void main() {
       ..learn(startOver)
       ..learn(startOver);
 
-    expect(handle(const NoteOn(60, 1)), isFalse);
+    expect(handle(const NoteOnEvent(60, 1)), isFalse);
     expect(actions(), isEmpty);
   });
 
@@ -78,11 +78,11 @@ void main() {
       'when it is cleared '
       'then the key sounds again and that is saved', () async {
     controller.learn(startOver);
-    handle(const NoteOn(21, 1));
+    handle(const NoteOnEvent(21, 1));
 
     await controller.clear(startOver);
 
-    expect(handle(const NoteOn(21, 1)), isFalse);
+    expect(handle(const NoteOnEvent(21, 1)), isFalse);
     expect(repository.saved.last.actions, isEmpty);
   });
 
@@ -93,17 +93,17 @@ void main() {
     () async {
       await controller.addSound(sound: SoundEntity.synthPiano);
       expect(store.state.learning, const SoundSlotEntity(0));
-      expect(handle(const ControllerChange(0, 1)), isFalse);
-      expect(handle(const ControllerChange(32, 3)), isFalse);
-      expect(handle(const ProgramChange(19)), isTrue);
+      expect(handle(const ControllerChangeEvent(0, 1)), isFalse);
+      expect(handle(const ControllerChangeEvent(32, 3)), isFalse);
+      expect(handle(const ProgramChangeEvent(19)), isTrue);
 
       expect(
         store.state.shortcuts.sounds.single.trigger,
         const MidiTriggerEntity.program(19, bank: 131),
       );
-      expect(handle(const ProgramChange(19)), isTrue);
-      handle(const ControllerChange(32, 0));
-      expect(handle(const ProgramChange(19)), isFalse);
+      expect(handle(const ProgramChangeEvent(19)), isTrue);
+      handle(const ControllerChangeEvent(32, 0));
+      expect(handle(const ProgramChangeEvent(19)), isFalse);
       expect(fired, [const SoundSlotEntity(0)]);
     },
   );
@@ -125,12 +125,12 @@ void main() {
       );
       await controller.init();
 
-      expect(handle(const ProgramChange(30)), isTrue);
-      expect(handle(const ProgramChange(16)), isTrue);
+      expect(handle(const ProgramChangeEvent(30)), isTrue);
+      expect(handle(const ProgramChangeEvent(16)), isTrue);
       expect(fired, [const SoundSlotEntity(1)]);
 
       await Future<void>.delayed(const Duration(milliseconds: 200));
-      expect(handle(const ProgramChange(16)), isTrue);
+      expect(handle(const ProgramChangeEvent(16)), isTrue);
       expect(fired.last, const SoundSlotEntity(0));
     },
   );
@@ -141,16 +141,16 @@ void main() {
     'then it fires once, and once for each press of one that never lets go',
     () {
       controller.learn(pause);
-      handle(const ControllerChange(67, 127));
-      handle(const ControllerChange(67, 0));
+      handle(const ControllerChangeEvent(67, 127));
+      handle(const ControllerChangeEvent(67, 0));
       expect(fired, isEmpty);
 
-      handle(const ControllerChange(67, 127));
-      handle(const ControllerChange(67, 0));
+      handle(const ControllerChangeEvent(67, 127));
+      handle(const ControllerChangeEvent(67, 0));
       expect(fired, [pause]);
 
-      handle(const ControllerChange(67, 127));
-      handle(const ControllerChange(67, 127));
+      handle(const ControllerChangeEvent(67, 127));
+      handle(const ControllerChangeEvent(67, 127));
       expect(fired, [pause, pause, pause]);
     },
   );
@@ -159,9 +159,9 @@ void main() {
       'when pausing learns the same one '
       'then it only pauses', () {
     controller.learn(startOver);
-    handle(const NoteOn(21, 1));
+    handle(const NoteOnEvent(21, 1));
     controller.learn(pause);
-    handle(const NoteOn(21, 1));
+    handle(const NoteOnEvent(21, 1));
 
     expect(actions().keys, [MidiShortcutEnum.pause]);
   });

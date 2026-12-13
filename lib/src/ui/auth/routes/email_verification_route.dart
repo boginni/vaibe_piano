@@ -52,7 +52,7 @@ class EmailVerificationRoute extends AppRoute {
               AppDependencies.get(),
               SandboxMessageKindEnum.emailVerification,
             )
-          : AppAuthSettings.view,
+          : AppAuthSettings(),
     );
   }
 }

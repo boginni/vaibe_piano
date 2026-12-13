@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'practice_instrument_record.dart';
+import 'records/practice_instrument_record.dart';
 
 class PracticeInstrumentListComponent extends StatelessWidget {
   const PracticeInstrumentListComponent({

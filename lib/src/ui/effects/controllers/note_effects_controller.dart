@@ -37,7 +37,7 @@ class NoteEffectsController {
     }
 
     effects.add(
-      NoteEffectEntry(
+      NoteEffectItemStore(
         effect: wrong ? NoteEffectEnum.wrong : NoteEffectEnum.struck,
         note: note,
         part: part,

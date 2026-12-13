@@ -36,14 +36,14 @@ final class HeldNotesStoreState {
   final bool pedalDown;
 
   HeldNotesStoreState after(MidiEvent event, {String? part}) => switch (event) {
-    NoteOn(:final note) when notes.contains(note) && parts[note] == part =>
+    NoteOnEvent(:final note) when notes.contains(note) && parts[note] == part =>
       this,
-    NoteOn(:final note) => HeldNotesStoreState(
+    NoteOnEvent(:final note) => HeldNotesStoreState(
       notes: {...notes, note},
       parts: part == null ? ({...parts}..remove(note)) : {...parts, note: part},
       pedalDown: pedalDown,
     ),
-    NoteOff(:final note) =>
+    NoteOffEvent(:final note) =>
       notes.contains(note)
           ? HeldNotesStoreState(
               notes: {...notes}..remove(note),
@@ -51,7 +51,7 @@ final class HeldNotesStoreState {
               pedalDown: pedalDown,
             )
           : this,
-    SustainPedal(:final pressed) =>
+    SustainPedalEvent(:final pressed) =>
       pressed == pedalDown
           ? this
           : HeldNotesStoreState(
@@ -59,9 +59,9 @@ final class HeldNotesStoreState {
               parts: parts,
               pedalDown: pressed,
             ),
-    ControlChange() ||
-    PitchBend() ||
-    ControllerChange() ||
-    ProgramChange() => this,
+    ControlChangeEvent() ||
+    PitchBendEvent() ||
+    ControllerChangeEvent() ||
+    ProgramChangeEvent() => this,
   };
 }

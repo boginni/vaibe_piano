@@ -95,7 +95,7 @@ class AlsaMidiDatasource implements MidiDatasource {
             .transform(systemEncoding.decoder)
             .transform(const LineSplitter())
             .listen((line) {
-              final event = MidiEventModel.fromAseqdumpLine(line);
+              final event = MidiEventModel.fromAseqdumpLine(line).event;
 
               if (event != null) {
                 controller.add(event);

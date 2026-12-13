@@ -7,7 +7,7 @@ import '../../../domain/dto/entities/metronome/metronome_settings_entity.dart';
 import '../../../domain/dto/entities/metronome/metronome_tick_sound_enum.dart';
 import '../../../domain/repositories/metronome_repository.dart';
 import 'metronome_store.dart';
-import 'song_tempo_record.dart';
+import 'records/song_tempo_record.dart';
 
 class MetronomeController {
   const MetronomeController(this.repository, {required this.store});
@@ -89,6 +89,7 @@ class MetronomeController {
     final running = store.running;
 
     stop();
+
     if (running) {
       start();
     }
@@ -174,6 +175,7 @@ class MetronomeController {
       to: endQuarters,
     )) {
       repository.playTick(settings, tick);
+
       if (tick.isBeat) {
         beat = tick.beat;
       }
@@ -207,6 +209,7 @@ class MetronomeController {
   void _updateSettings(MetronomeSettingsEntity settings) {
     stopPreview();
     _keepSettings(settings);
+
     if (store.running) {
       repository.update(settings);
     }

@@ -9,12 +9,14 @@ import 'soloud_routes_datasource.dart';
 class SoloudPercussionDatasource {
   const SoloudPercussionDatasource(
     this._soloud,
-    this._routes, {
+    this._routes,
+    this._synthesizer, {
     required this.store,
   });
 
   final SoLoud _soloud;
   final SoloudRoutesDatasource _routes;
+  final PercussionSynthesizer _synthesizer;
   final SoloudPercussionStore store;
 
   Future<void> load() async {
@@ -22,10 +24,11 @@ class SoloudPercussionDatasource {
       ..playOnEngine();
 
     _routes.add(bus, AudioOutputTargetEnum.metronome);
+
     for (final voice in PercussionEnum.values) {
       store.sources[voice] = await _soloud.loadMem(
         'percussion_${voice.name}.wav',
-        PercussionSynthesizer.render(voice),
+        _synthesizer.render(voice),
       );
     }
   }
