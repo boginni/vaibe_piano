@@ -56,7 +56,7 @@ class ScoringAttemptsComponent extends StatelessWidget {
   static String _details(BuildContext context, ScoreAttemptEntity attempt) {
     final l10n = context.l10n;
     return [
-      l10n.x_in_time_y_missed_z_wrong(
+      l10n.x_played_y_missed_z_wrong(
         attempt.inTime,
         attempt.missed,
         attempt.wrong,

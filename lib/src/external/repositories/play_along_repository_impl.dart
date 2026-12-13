@@ -18,10 +18,14 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   final Set<(double, int)> _judged = {};
   int _passed = 0;
 
+  // The first step whose window hasn't gone by. Those before it, from
+  // _passed on, have notes that still last and can be played late.
+  int _due = 0;
+
   // When each note ends, by when it starts and its key.
   Map<(double, int), double> _ends = const {};
 
-  // The notes struck in time and still sounding, with when they start and
+  // The notes played and still sounding, with when they start and
   // end, and those only the pedal holds.
   final Map<int, (double, double)> _holding = {};
   final Set<int> _pedalled = {};
@@ -106,30 +110,42 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     _holding.clear();
     _pedalled.clear();
     _passed = _next;
+    _due = _next;
     _ends = _endsOf(notesOf(song, parts: parts), hands);
     return _steps.elementAtOrNull(_next);
   }
 
   @override
   double? strike(int note, {required double at, required double window}) {
+    double? late;
     for (var i = _passed; i < _steps.length; i++) {
       final step = _steps[i];
       if (step.quarters > at + window) {
         break;
       }
       final key = (step.quarters, note);
-      if (step.quarters >= at - window &&
-          step.notes.contains(note) &&
-          _judged.add(key)) {
-        _pedalled.remove(note);
-        if (_ends[key] case final end?) {
-          _holding[note] = (step.quarters, end);
-        }
-        return at - step.quarters;
+      if (!step.notes.contains(note) || _judged.contains(key)) {
+        continue;
+      }
+      if (step.quarters >= at - window) {
+        return _play(key, at);
+      }
+      if (at < _endOf(key)) {
+        late = step.quarters;
       }
     }
-    return null;
+    return late == null ? null : _play((late, note), at);
   }
+
+  double _play((double, int) key, double at) {
+    final (start, note) = key;
+    _judged.add(key);
+    _pedalled.remove(note);
+    _holding[note] = (start, _endOf(key));
+    return at - start;
+  }
+
+  double _endOf((double, int) key) => _ends[key] ?? key.$1;
 
   // A key struck again must be let go before: its note ends there at most.
   static Map<(double, int), double> _endsOf(
@@ -205,13 +221,18 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   @override
   List<(double, int)> pass(double at, {required double window}) {
     final missed = <(double, int)>[];
-    while (_passed < _steps.length && _steps[_passed].quarters + window < at) {
-      final step = _steps[_passed];
-      for (final note in step.notes) {
-        if (_judged.add((step.quarters, note))) {
-          missed.add((step.quarters, note));
+    while (_due < _steps.length && _steps[_due].quarters + window < at) {
+      _due++;
+    }
+    for (var i = _passed; i < _due; i++) {
+      for (final note in _steps[i].notes) {
+        final key = (_steps[i].quarters, note);
+        if (_endOf(key) < at && _judged.add(key)) {
+          missed.add(key);
         }
       }
+    }
+    while (_passed < _due && _isJudged(_steps[_passed])) {
       _passed++;
     }
     return missed;
@@ -244,14 +265,16 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
   @override
   PlayAlongStepEntity? upcoming() {
-    for (var i = _passed; i < _steps.length; i++) {
-      final step = _steps[i];
-      if (step.notes.any((n) => !_judged.contains((step.quarters, n)))) {
-        return step;
+    for (var i = _due; i < _steps.length; i++) {
+      if (!_isJudged(_steps[i])) {
+        return _steps[i];
       }
     }
     return null;
   }
+
+  bool _isJudged(PlayAlongStepEntity step) =>
+      step.notes.every((n) => _judged.contains((step.quarters, n)));
 
   static List<PlayAlongStepEntity> _forHands(
     List<PlayAlongStepEntity> steps,
@@ -280,6 +303,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     _onStep = null;
     _judged.clear();
     _passed = 0;
+    _due = 0;
   }
 
   @override

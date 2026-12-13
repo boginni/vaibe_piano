@@ -21,6 +21,8 @@ import 'package:vaibe_piano/src/domain/dto/entities/shell/free_play_view_enum.da
 import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_device_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/settings/note_naming_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_note_entity.dart';
@@ -770,6 +772,55 @@ void main() {
       expect(channel.current, organ);
       expect(channel.preset, 'built_in:cathedralOrgan');
       expect(synth.performed.whereType<ProgramChange>(), isEmpty);
+    },
+  );
+
+  test(
+    'given a song whose instrument the sound is matched to '
+    'when a sound hot key is pressed '
+    'then the instrument changes, the player with it, still matched, and the '
+    'hot key sounds are kept loaded only once asked for',
+    () async {
+      const organ = SoundEntity(
+        id: 'sf2:0:19',
+        name: 'Church Organ',
+        family: SoundFamilyEnum.organ,
+      );
+      const piano = SynthChannelEntity.part('piano');
+      sound.sounds = const Result.success([SoundEntity.synthPiano, organ]);
+      shortcuts.loaded = const Result.success(
+        MidiShortcutsEntity(
+          sounds: [
+            SoundShortcutEntity(
+              id: 0,
+              trigger: MidiTriggerEntity.program(19),
+              soundId: 'sf2:0:19',
+              soundName: 'Church Organ',
+              preset: 'built_in:cathedralOrgan',
+            ),
+          ],
+        ),
+      );
+      await init();
+      await controller.openRecentSong('/songs/sheet.json');
+      await controller.practiceController.setMatchInstrument(true);
+      expect(store.matched, piano);
+
+      midi.onEvent!(const ProgramChange(19));
+      await Future<void>.delayed(Duration.zero);
+
+      final state = store.state as SoundStoreReadyState;
+      for (final channel in [piano, SynthChannelEntity.input]) {
+        expect(state.channel(channel).current, organ);
+        expect(state.channel(channel).preset, 'built_in:cathedralOrgan');
+      }
+      expect(store.matching, isTrue);
+
+      expect(sound.kept.last, isEmpty);
+      await controller.setKeepSoundsLoaded(true);
+      expect(sound.kept.last, {organ});
+      await controller.removeSoundShortcut(0);
+      expect(sound.kept.last, isEmpty);
     },
   );
 

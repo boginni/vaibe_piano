@@ -800,7 +800,7 @@ class PlayAlongController {
   // Quarter notes a second, as fast as the cursor runs.
   double get _pace => (cursor.timing?.bpm ?? 0) / 60 * cursor.speed;
 
-  double _window() => _precision.window * _pace;
+  double _window() => _precision.tolerance * _pace;
 
   bool _startsSong(PlayAlongStoreReadyState state, double at) {
     final hands = viewStore.state.hands;
@@ -850,20 +850,21 @@ class PlayAlongController {
       at: cursor.quarters,
       window: _window(),
     );
-    final inTime = off != null;
+    final played = off != null;
     final running = cursor.moving;
-    if (inTime && !running) {
+    if (played && !running) {
       cursor.update(until: _stop(state, cursor.quarters));
     }
     final pace = _pace;
     store.state = state.copyWith(
-      live: inTime
+      live: played
           ? state.live.hit(_precision.credit(pace == 0 ? 0 : off / pace))
           : running
           ? state.live.mistake()
           : null,
-      result: inTime ? null : state.result,
-      wrongNotes: inTime ? null : {...state.wrongNotes, note},
+      result: played ? null : state.result,
+      // Before the first note nothing counts, right or wrong.
+      wrongNotes: played || !running ? null : {...state.wrongNotes, note},
       step: playAlongRepository.upcoming(),
     );
   }

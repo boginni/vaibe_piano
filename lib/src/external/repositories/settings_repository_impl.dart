@@ -37,6 +37,8 @@ class SettingsRepositoryImpl implements SettingsRepository {
           onePanel: saved['one_panel'] as bool? ?? defaults.onePanel,
           fastStart: saved['fast_start'] as bool? ?? defaults.fastStart,
           keepOpen: saved['keep_open'] as bool? ?? defaults.keepOpen,
+          keepSoundsLoaded:
+              saved['keep_sounds_loaded'] as bool? ?? defaults.keepSoundsLoaded,
         ),
       );
     } catch (e, s) {
@@ -58,6 +60,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
         'one_panel': settings.onePanel,
         'fast_start': settings.fastStart,
         'keep_open': settings.keepOpen,
+        'keep_sounds_loaded': settings.keepSoundsLoaded,
       });
       return const Result.success();
     } catch (e, s) {

@@ -5,15 +5,12 @@ import 'package:vaibe_piano/src/domain/dto/entities/play_along/precision_entity.
 void main() {
   test('given a tolerance '
       'when notes come early or late '
-      'then they count in full within it, then less until the window', () {
+      'then they are worth 100% in time, 80% within it and 40% later', () {
     const precision = PrecisionEntity(tolerance: 0.1);
 
-    expect(precision.window, closeTo(0.2, 1e-9));
-    expect(precision.credit(0), 1);
-    expect(precision.credit(-0.1), 1);
-    expect(precision.credit(0.15), closeTo(0.5, 1e-9));
-    expect(precision.credit(-0.2), closeTo(0, 1e-9));
-    expect(precision.credit(0.3), 0);
+    expect([0.0, 0.03, -0.03].map(precision.credit), everyElement(1));
+    expect([0.04, 0.1, -0.1].map(precision.credit), everyElement(0.8));
+    expect([0.11, 2.0].map(precision.credit), everyElement(0.4));
   });
 
   test('given a live run '
@@ -28,6 +25,17 @@ void main() {
     expect(perfect.miss({(1, 60), (1, 64)}).score, 50);
     expect(perfect.mistake().mistake().score, 67);
     expect(start.miss({(1, 60)}).mistake().score, 0);
+  });
+
+  test('given the example of docs/scoring.md '
+      'when it is scored '
+      'then it gets 75', () {
+    var run = const LiveScoreEntity();
+    for (final credit in [1, 1, 1, 1, 1, 1, 1, 0.8, 0.4]) {
+      run = run.hit(credit.toDouble());
+    }
+
+    expect(run.miss({(9, 60)}).mistake().letGo(1).score, 75);
   });
 
   test('given the speed changed '

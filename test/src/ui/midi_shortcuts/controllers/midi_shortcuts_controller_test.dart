@@ -1,6 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_trigger_entity.dart';
@@ -103,6 +104,33 @@ void main() {
       handle(const ControllerChange(32, 0));
       expect(handle(const ProgramChange(19)), isFalse);
       expect(fired, [(action: null, sound: 0)]);
+    },
+  );
+
+  test(
+    'given a piano and an organ button '
+    'when a press of the organ sends the piano right after it '
+    'then only the organ is picked, and the piano can be a moment later',
+    () async {
+      const organ = MidiTriggerEntity.program(30);
+      const piano = MidiTriggerEntity.program(16);
+      repository.loaded = const Result.success(
+        MidiShortcutsEntity(
+          sounds: [
+            SoundShortcutEntity(id: 0, trigger: piano),
+            SoundShortcutEntity(id: 1, trigger: organ),
+          ],
+        ),
+      );
+      await controller.init();
+
+      expect(handle(const ProgramChange(30)), isTrue);
+      expect(handle(const ProgramChange(16)), isTrue);
+      expect(fired, [(action: null, sound: 1)]);
+
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(handle(const ProgramChange(16)), isTrue);
+      expect(fired.last, (action: null, sound: 0));
     },
   );
 

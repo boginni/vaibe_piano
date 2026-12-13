@@ -14,6 +14,7 @@ class LevelsDialogComponent extends StatelessWidget {
     required this.store,
     required this.current,
     required this.onOpen,
+    required this.preview,
   });
 
   final LevelsStore store;
@@ -21,6 +22,7 @@ class LevelsDialogComponent extends StatelessWidget {
   // The one open, if any.
   final LevelEntity? current;
   final ValueChanged<LevelEntity> onOpen;
+  final Widget Function(LevelEntity level) preview;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +90,7 @@ class LevelsDialogComponent extends StatelessWidget {
                       levels: levels,
                       current: current,
                       onOpen: onOpen,
+                      preview: preview,
                     ),
                   },
                 ),

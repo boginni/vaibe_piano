@@ -67,7 +67,7 @@ class ScoringResultComponent extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l10n.x_in_time_y_missed_z_wrong(
+                        l10n.x_played_y_missed_z_wrong(
                           result.inTime,
                           result.missed,
                           result.wrong,

@@ -50,6 +50,7 @@ class SoundRepositoryImpl implements SoundRepository {
 
   final Map<SynthChannelEntity, String> _playing = {};
   final Map<String, int> _waiting = {};
+  Set<String> _kept = const {};
 
   @override
   Future<Result<void>> start() async {
@@ -159,7 +160,7 @@ class SoundRepositoryImpl implements SoundRepository {
     SoundEntity sound,
   ) async {
     final selection = _selections[channel] = (_selections[channel] ?? 0) + 1;
-    final key = '$_listing:${sound.id}';
+    final key = _keyOf(sound);
     _waiting[key] = (_waiting[key] ?? 0) + 1;
     try {
       final loaded = await (_loads[key] ??= _load(sound));
@@ -183,6 +184,30 @@ class SoundRepositoryImpl implements SoundRepository {
         _disposeIfUnused(key);
       }
     }
+  }
+
+  String _keyOf(SoundEntity sound) => '$_listing:${sound.id}';
+
+  @override
+  Future<Result<void>> keepLoaded(Set<SoundEntity> sounds) async {
+    final wanted = {for (final sound in sounds) _keyOf(sound): sound};
+    final dropped = _kept.difference(wanted.keys.toSet());
+    _kept = wanted.keys.toSet();
+    dropped.forEach(_disposeIfUnused);
+    Failure? failure;
+    // One at a time: a sound picked meanwhile waits for one at most.
+    for (final MapEntry(:key, value: sound) in wanted.entries) {
+      if (!_kept.contains(key) || key != _keyOf(sound)) {
+        continue;
+      }
+      try {
+        await (_loads[key] ??= _load(sound));
+      } catch (e, s) {
+        unawaited(_loads.remove(key)?.then((_) {}, onError: (_) {}));
+        failure ??= SoundLoadFailure(sound, e, s);
+      }
+    }
+    return failure == null ? const Result.success() : Result.failure(failure);
   }
 
   @override
@@ -232,7 +257,9 @@ class SoundRepositoryImpl implements SoundRepository {
   }
 
   void _disposeIfUnused(String key) {
-    if (_playing.containsValue(key) || _waiting.containsKey(key)) {
+    if (_playing.containsValue(key) ||
+        _waiting.containsKey(key) ||
+        _kept.contains(key)) {
       return;
     }
     final load = _loads.remove(key);

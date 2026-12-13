@@ -21,6 +21,9 @@ abstract interface class SoundRepository {
     SoundEntity sound,
   );
 
+  // Loaded ahead and kept, played or not, so that selecting one is instant.
+  Future<Result<void>> keepLoaded(Set<SoundEntity> sounds);
+
   SoundEntity? soundFor(ScoreInstrumentEntity instrument);
 
   void dropChannel(SynthChannelEntity channel);

@@ -19,11 +19,12 @@ final class LiveScoreEntity {
   // What a note let go at once loses.
   static const _holdWeight = 0.3;
 
+  // The notes played, also those almost in time or late.
   final int inTime;
   final Set<(double, int)> missed;
   final int wrong;
 
-  // The notes in time added up, each from 0 to 1 by how close it came.
+  // What those notes are worth added up, each from 0 to 1.
   final double credit;
 
   // Where the run started, and whether that is the song's first note.

@@ -111,6 +111,14 @@ class FakeSoundRepository implements SoundRepository {
     return const Result.success();
   }
 
+  final List<Set<SoundEntity>> kept = [];
+
+  @override
+  Future<Result<void>> keepLoaded(Set<SoundEntity> sounds) async {
+    kept.add(sounds);
+    return const Result.success();
+  }
+
   final Map<String, SoundEntity> matches = {};
   final List<SynthChannelEntity> dropped = [];
 

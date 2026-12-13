@@ -18,6 +18,7 @@ import 'package:record/record.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../domain/dto/entities/levels/level_entity.dart';
 import '../../domain/repositories/account_repository.dart';
 import '../../domain/repositories/app_info_repository.dart';
 import '../../domain/repositories/local_files_repository.dart';
@@ -161,7 +162,10 @@ class AppDependencies {
             player: SongPlayer(PcmPlayer(SoLoudAudioOutput(SoLoud.instance))),
             readers: [
               SongFormatReader(
-                (path) => i.get<SongFileDatasource>().read(path),
+                (path) => switch (LevelEntity.fileOf(path)) {
+                  final file? => i.get<LevelsDatasource>().readFile(file),
+                  null => i.get<SongFileDatasource>().read(path),
+                },
                 _songFormats,
               ),
             ],

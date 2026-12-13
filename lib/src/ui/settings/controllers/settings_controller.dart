@@ -57,6 +57,9 @@ class SettingsController {
 
   Future<void> setKeepOpen(bool on) => _save(settings.copyWith(keepOpen: on));
 
+  Future<void> setKeepSoundsLoaded(bool on) =>
+      _save(settings.copyWith(keepSoundsLoaded: on));
+
   Future<void> _save(SettingsEntity changed) async {
     final saved = await repository.save(changed);
     if (saved.isFailure) {

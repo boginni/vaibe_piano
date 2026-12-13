@@ -13,11 +13,13 @@ class LevelsListComponent extends StatelessWidget {
     required this.levels,
     required this.current,
     required this.onOpen,
+    required this.preview,
   });
 
   final List<LevelProgressEntity> levels;
   final LevelEntity? current;
   final ValueChanged<LevelEntity> onOpen;
+  final Widget Function(LevelEntity level) preview;
 
   @override
   Widget build(BuildContext context) {
@@ -26,32 +28,43 @@ class LevelsListComponent extends StatelessWidget {
       itemCount: levels.length,
       itemBuilder: (context, i) {
         final LevelProgressEntity(:level, :best, :stars) = levels[i];
-        return ListTile(
-          selected: level.id == current?.id,
-          selectedTileColor: context.colorScheme.secondaryContainer,
-          leading: SizedBox(
-            width: 28,
-            child: Text(
-              '${level.number}',
-              textAlign: TextAlign.end,
-              style: context.textTheme.titleMedium,
+        return Column(
+          children: [
+            ListTile(
+              selected: level.id == current?.id,
+              selectedTileColor: context.colorScheme.secondaryContainer,
+              leading: SizedBox(
+                width: 28,
+                child: Text(
+                  '${level.number}',
+                  textAlign: TextAlign.end,
+                  style: context.textTheme.titleMedium,
+                ),
+              ),
+              title: Text(level.title, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                '${level.tier.label(context)} · ${level.composer}',
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  StarsWidget(stars: stars),
+                  if (best != null)
+                    Text(
+                      l10n.best_x(best),
+                      style: context.textTheme.labelSmall,
+                    ),
+                ],
+              ),
+              onTap: () => onOpen(level),
             ),
-          ),
-          title: Text(level.title, overflow: TextOverflow.ellipsis),
-          subtitle: Text(
-            '${level.tier.label(context)} · ${level.composer}',
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              StarsWidget(stars: stars),
-              if (best != null)
-                Text(l10n.best_x(best), style: context.textTheme.labelSmall),
-            ],
-          ),
-          onTap: () => onOpen(level),
+            Padding(
+              padding: const EdgeInsets.only(left: 56, right: 16),
+              child: preview(level),
+            ),
+          ],
         );
       },
     );

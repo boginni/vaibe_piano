@@ -105,11 +105,20 @@ class ShellStatusBarComponent extends StatelessWidget {
           ListenableBuilder(
             listenable: Listenable.merge([soundStore, audioOutputStore]),
             builder: (context, child) {
-              final name = switch (soundStore.state) {
+              final (name, loading) = switch (soundStore.state) {
                 SoundStoreReadyState(:final channels) =>
-                  channels[SynthChannelEntity.input]!.current.label(context),
-                SoundStoreLoadingState() => l10n.loading_sounds,
-                _ => '–',
+                  switch (channels[SynthChannelEntity.input]!) {
+                    SoundChannelState(:final loadingSound?) => (
+                      l10n.loading_x(loadingSound.label(context)),
+                      true,
+                    ),
+                    SoundChannelState(:final sound) => (
+                      sound.label(context),
+                      false,
+                    ),
+                  },
+                SoundStoreLoadingState() => (l10n.loading_sounds, true),
+                _ => ('–', false),
               };
               final output =
                   audioOutputStore.chosen
@@ -121,7 +130,15 @@ class ShellStatusBarComponent extends StatelessWidget {
                 children: [
                   TextButton.icon(
                     onPressed: onOpenSound,
-                    icon: const Icon(Icons.piano, size: 18),
+                    icon: loading
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: Padding(
+                              padding: EdgeInsets.all(2),
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        : const Icon(Icons.piano, size: 18),
                     label: Text(name),
                   ),
                   TextButton.icon(

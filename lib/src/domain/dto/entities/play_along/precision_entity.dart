@@ -1,15 +1,17 @@
-// How closely a note must follow its time, in seconds: it counts in full up
-// to the tolerance, then less and less until the window, past which it isn't
-// that note at all.
+// What a press is worth by how far it is, in seconds, from the note's start:
+// in time, almost right up to the tolerance, or late while the note lasts.
 final class PrecisionEntity {
   const PrecisionEntity({this.tolerance = 0.1});
 
-  static const _fade = 0.1;
+  static const _inTime = 0.03;
+  static const _almost = 0.8;
+  static const _late = 0.4;
 
   final double tolerance;
 
-  double get window => tolerance + _fade;
-
-  double credit(double off) =>
-      (1 - (off.abs() - tolerance) / _fade).clamp(0, 1).toDouble();
+  double credit(double off) => switch (off.abs()) {
+    <= _inTime => 1,
+    final off when off <= tolerance + 1e-6 => _almost,
+    _ => _late,
+  };
 }

@@ -131,6 +131,7 @@ class ShellController {
     ]);
     _tellMetronome();
     await _followSongOpen(keepSound: true);
+    unawaited(_keepHotKeySounds());
     _openBlankSheet();
     if (settingsController.settings.microphone) {
       await _listen(true);
@@ -446,39 +447,80 @@ class ShellController {
     }
   }
 
-  // The player's own sound from here on, no longer the instrument's played.
+  // The instrument's the player plays, when their sound is matched to it,
+  // which theirs follows. The sound is asked for first, so that it loads
+  // whatever happens to the preset.
   Future<void> _pickSound(SoundShortcutEntity shortcut) async {
     final state = soundController.store.state;
     if (state is! SoundStoreReadyState) {
       return;
     }
-    const channel = SynthChannelEntity.input;
-    if (soundController.store.matching) {
-      await practiceController.setMatchInstrument(false);
-    }
+    final channel = soundController.store.matched ?? SynthChannelEntity.input;
+    final sound = shortcut.among(state.sounds);
+    final loading = sound == null
+        ? null
+        : soundController.selectSound(channel, sound);
     final preset = soundController.soundPresetsController.store.presets
         .where((p) => p.id == shortcut.preset)
         .firstOrNull;
     if (preset != null) {
       soundController.applyPreset(channel, preset);
     }
-    final sound = shortcut.among(state.sounds);
-    if (sound != null) {
-      await soundController.selectSound(channel, sound);
+    await loading;
+  }
+
+  // The hot keys' sounds, loaded ahead when the player wants them to change
+  // at once.
+  Future<void> _keepHotKeySounds() async {
+    final state = soundController.store.state;
+    if (state is! SoundStoreReadyState) {
+      return;
     }
+    await soundController.keepLoaded({
+      if (settingsController.settings.keepSoundsLoaded)
+        for (final shortcut
+            in midiShortcutsController.store.state.shortcuts.sounds)
+          ?shortcut.among(state.sounds),
+    });
+  }
+
+  Future<void> setKeepSoundsLoaded(bool on) async {
+    await settingsController.setKeepSoundsLoaded(on);
+    await _keepHotKeySounds();
+  }
+
+  Future<void> changeSoundShortcut(SoundShortcutEntity shortcut) async {
+    await midiShortcutsController.changeSound(shortcut);
+    await _keepHotKeySounds();
+  }
+
+  Future<void> removeSoundShortcut(int id) async {
+    await midiShortcutsController.removeSound(id);
+    await _keepHotKeySounds();
+  }
+
+  Future<void> chooseSoundFont({required String label}) async {
+    await soundController.chooseSoundFont(label: label);
+    await _keepHotKeySounds();
+  }
+
+  Future<void> useSoundFont(String path) async {
+    await soundController.useSoundFont(path);
+    await _keepHotKeySounds();
   }
 
   // With the sound and the preset the player has now.
-  Future<void> addSoundShortcut() {
+  Future<void> addSoundShortcut() async {
     final channel = switch (soundController.store.state) {
       SoundStoreReadyState(:final channels) =>
         channels[SynthChannelEntity.input],
       _ => null,
     };
-    return midiShortcutsController.addSound(
+    await midiShortcutsController.addSound(
       sound: channel?.current,
       preset: channel?.preset,
     );
+    await _keepHotKeySounds();
   }
 
   void pressKey(int note) => _playKey(NoteOn(note, pointerVelocity));

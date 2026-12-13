@@ -11,6 +11,10 @@ class MidiShortcutsStore extends ChangeNotifier
   // button's bank. Read on the notes' path, so nothing listens.
   final Map<int, int> controllers = {};
 
+  // The program that last picked a hot key, and how long ago.
+  MidiTriggerEntity? program;
+  final Stopwatch sinceProgram = Stopwatch();
+
   MidiShortcutsStoreState get state => _state;
 
   set state(MidiShortcutsStoreState value) {

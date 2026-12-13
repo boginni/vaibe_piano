@@ -8,6 +8,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_family_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
+import 'package:vaibe_piano/src/domain/failures/sound_load_failure.dart';
 import 'package:vaibe_piano/src/external/datasources/soloud_engine_datasource.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_target_enum.dart';
 import 'package:vaibe_piano/src/external/datasources/soloud_keys_datasource.dart';
@@ -212,6 +213,37 @@ void main() {
       async.elapse(const Duration(seconds: 1));
       expect(keys.disposed, isEmpty);
     });
+  });
+
+  test('given a sound kept loaded '
+      'when it is picked, left, then no longer kept '
+      'then it is loaded once, and freed only at the end', () {
+    fakeAsync((async) {
+      repository.keepLoaded({SoundEntity.synthPiano});
+      async.flushMicrotasks();
+      expect(keys.loads, 1);
+      expect(keys.channels, isEmpty);
+
+      repository.selectSound(input, SoundEntity.synthPiano);
+      async.flushMicrotasks();
+      expect(keys.channel('input').using, 1);
+      repository.dropChannel(input);
+      async.elapse(const Duration(seconds: 1));
+      expect((keys.loads, keys.disposed.length), (1, 0));
+
+      repository.keepLoaded({});
+      async.flushMicrotasks();
+      expect(keys.disposed, [1]);
+    });
+  });
+
+  test('given sounds to keep loaded '
+      'when one of them fails '
+      'then the others are loaded, and the failure is told', () async {
+    final result = await repository.keepLoaded({other, SoundEntity.synthPiano});
+
+    expect(result.failure, isA<SoundLoadFailure>());
+    expect(keys.loads, 1);
   });
 
   test('given a channel playing a sound alone '

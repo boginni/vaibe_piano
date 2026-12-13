@@ -21,6 +21,8 @@ class MidiShortcutsController {
   };
   static const _channelMode = 120;
 
+  static const _onePress = Duration(milliseconds: 150);
+
   final MidiShortcutRepository repository;
   final MidiShortcutsStore store;
 
@@ -90,14 +92,41 @@ class MidiShortcutsController {
     }
     final state = store.state;
     if (state.learning case final learning? when pressed) {
+      if (event is ProgramChange) {
+        _programmed(trigger);
+      }
       unawaited(_change(state.shortcuts.setting(learning, trigger)));
       return true;
     }
     final slot = state.byTrigger[trigger];
     if (slot != null && pressed) {
+      if (event is ProgramChange && _isEcho(trigger)) {
+        return true;
+      }
       onShortcut(slot);
     }
     return slot != null;
+  }
+
+  // A piano may send a program for each of its parts when one sound button is
+  // pressed. The first is the button's, the one learnt; another hot key's
+  // right after it would take its sound away while it loads.
+  bool _isEcho(MidiTriggerEntity trigger) {
+    final since = store.sinceProgram;
+    if (since.isRunning &&
+        since.elapsed < _onePress &&
+        trigger != store.program) {
+      return true;
+    }
+    _programmed(trigger);
+    return false;
+  }
+
+  void _programmed(MidiTriggerEntity trigger) {
+    store
+      ..program = trigger
+      ..sinceProgram.reset()
+      ..sinceProgram.start();
   }
 
   // Some buttons send 127 then 0, others the same value at each press.

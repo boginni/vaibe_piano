@@ -24,11 +24,12 @@ abstract interface class PlayAlongRepository {
   });
 
   // How far from its time the note was struck, in quarter notes (late when
-  // above 0), or null when no step within the window waits for it.
+  // above 0), or null when no note waits for it, within the window of its
+  // start or, later, while it lasts.
   double? strike(int note, {required double at, required double window});
 
   // The keys let go, or the pedal that held their notes: how much of each
-  // note struck in time was missing (0 to 1), for those let go too early.
+  // note played was missing (0 to 1), for those let go too early.
   List<double> release(int note, {required double at, required double window});
 
   List<double> pedal({
@@ -37,6 +38,7 @@ abstract interface class PlayAlongRepository {
     required double window,
   });
 
+  // The notes missed: both their window and the note itself have gone by.
   List<(double, int)> pass(double at, {required double window});
 
   PlayAlongStepEntity? upcoming();

@@ -370,6 +370,14 @@ class SoundController {
     }
   }
 
+  // Those no longer asked for go once nothing plays them.
+  Future<void> keepLoaded(Set<SoundEntity> sounds) async {
+    final result = await soundRepository.keepLoaded(sounds);
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+  }
+
   Future<void> chooseSoundFont({required String label}) =>
       _switchSoundFont(() => soundRepository.chooseSoundFont(label: label));
 

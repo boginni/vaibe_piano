@@ -12,6 +12,7 @@ import '../../midi_shortcuts/components/midi_sound_shortcut_component.dart';
 import '../../midi_shortcuts/controllers/midi_shortcuts_store.dart';
 import '../../sound/controllers/sound_store.dart';
 import '../../sound_presets/controllers/sound_presets_store.dart';
+import 'settings_row_component.dart';
 import 'settings_section_component.dart';
 
 class SettingsHotKeysComponent extends StatelessWidget {
@@ -26,7 +27,11 @@ class SettingsHotKeysComponent extends StatelessWidget {
     required this.onAddSound,
     required this.onChangeSound,
     required this.onRemoveSound,
+    required this.keepLoaded,
+    required this.onKeepLoaded,
   });
+
+  static const _soundMemory = 80;
 
   final MidiShortcutsStore shortcutsStore;
   final SoundStore soundStore;
@@ -37,6 +42,10 @@ class SettingsHotKeysComponent extends StatelessWidget {
   final VoidCallback onAddSound;
   final ValueChanged<SoundShortcutEntity> onChangeSound;
   final ValueChanged<int> onRemoveSound;
+
+  // Whether their sounds are loaded ahead.
+  final bool keepLoaded;
+  final ValueChanged<bool> onKeepLoaded;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +103,14 @@ class SettingsHotKeysComponent extends StatelessWidget {
                     onPressed: onAddSound,
                     icon: const Icon(Icons.add),
                     label: Text(l10n.add_a_sound_hot_key),
+                  ),
+                  SettingsRowComponent(
+                    title: l10n.keep_these_sounds_loaded,
+                    explanation: l10n
+                        .they_change_at_once_for_about_x_mb_of_memory_each(
+                          _soundMemory,
+                        ),
+                    child: Switch(value: keepLoaded, onChanged: onKeepLoaded),
                   ),
                 ],
               ),

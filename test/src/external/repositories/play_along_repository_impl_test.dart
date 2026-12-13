@@ -248,10 +248,107 @@ void main() {
       expect(repository.strike(60, at: 0.1, window: 0.4), isNull);
       expect(repository.strike(62, at: 0.1, window: 0.4), isNull);
 
-      expect(repository.pass(1.5, window: 0.4), [(0.0, 48), (1.0, 62)]);
+      expect(repository.pass(1.5, window: 0.4), isEmpty);
       expect(repository.upcoming()?.quarters, 2);
+      expect(repository.pass(2.3, window: 0.4), [(1.0, 62)]);
+      expect(repository.pass(4.1, window: 0.4), contains((0.0, 48)));
     },
   );
+
+  test(
+    'given a live practice with C3 written for four beats '
+    'when it is struck late, while it lasts, then again '
+    'then it counts as that note once, and the song has gone on meanwhile',
+    () {
+      repository.startLive(
+        songFixture(),
+        parts: {'piano'},
+        hands: PlayAlongHandsEnum.both,
+        from: 0,
+      );
+      repository.pass(1.5, window: 0.2);
+      expect(repository.upcoming()?.quarters, 2);
+
+      expect(repository.strike(48, at: 1.5, window: 0.2), 1.5);
+      expect(repository.strike(48, at: 1.6, window: 0.2), isNull);
+      expect(repository.pass(4.5, window: 0.2), isNot(contains((0.0, 48))));
+    },
+  );
+
+  group('given A4 written twice in a row, a beat each', () {
+    late PlayAlongRepositoryImpl repository;
+
+    setUp(() {
+      ScoreElementEntity note(double start) => ScoreElementEntity(
+        start: start,
+        offset: start % 4,
+        duration: 1,
+        type: 'quarter',
+        dots: 0,
+        rest: false,
+        notes: const [
+          ScoreNoteEntity(
+            step: 5,
+            octave: 4,
+            alter: 0,
+            accidental: '',
+            tie: TieEnum.none,
+          ),
+        ],
+      );
+      repository = PlayAlongRepositoryImpl()
+        ..startLive(
+          SongEntity(
+            title: 'Repeated',
+            timing: const TimingEntity(
+              bpm: 60,
+              beatsPerBar: 4,
+              lead: 0,
+              steady: true,
+            ),
+            score: ScoreEntity(
+              sharps: 0,
+              beatsPerBar: 4,
+              bars: 1,
+              groups: const [],
+              staves: [
+                ScoreStaffEntity(
+                  part: 'piano',
+                  name: 'Piano',
+                  abbreviation: 'Pno.',
+                  clef: ClefEnum.treble,
+                  measures: [
+                    [note(0), note(1)],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          parts: {'piano'},
+          hands: PlayAlongHandsEnum.both,
+          from: 0,
+        );
+    });
+
+    test('when it is struck just before the second '
+        'then it is the second, and the first can no longer be played', () {
+      expect(
+        repository.strike(69, at: 0.9, window: 0.2),
+        closeTo(-0.1, 1e-9),
+      );
+      expect(repository.pass(1.3, window: 0.2), [(0.0, 69)]);
+    });
+
+    test('when it is struck later than the second lasts '
+        'then it is neither', () {
+      expect(repository.strike(69, at: 2.3, window: 0.2), isNull);
+    });
+
+    test('when the note is shorter than its window '
+        'then it still counts after its end', () {
+      expect(repository.strike(69, at: 2.3, window: 1.5), closeTo(1.3, 1e-9));
+    });
+  });
 
   group('given C3 struck in time, written for four beats', () {
     late PlayAlongRepositoryImpl repository;

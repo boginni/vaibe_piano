@@ -192,9 +192,7 @@
   "microphone": "Microphone",
   "the_app_may_not_use_the_microphone": "The app may not use the microphone",
   "could_not_listen_to_the_microphone": "Could not listen to the microphone",
-  "play_near_the_microphone": "Play near the microphone.",
   "listening_to_the_microphone": "Listening to the microphone",
-  "click_the_strings_on_the_left": "Click the strings on the left.",
   "song_shown_as": "Song shown as",
   "sheet": "Sheet",
   "falling_notes": "Falling notes",
@@ -211,15 +209,6 @@
   "view": "View",
   "practice": "Practice",
   "no_song_open": "No song open",
-  "play_on_x": "Play on {x}.",
-  "@play_on_x": {
-    "placeholders": {
-      "x": {
-        "type": "String"
-      }
-    }
-  },
-  "click_the_keys_below": "Click the keys below.",
   "use_a_on_your_computer_keyboard": "Use A–; on your computer keyboard (space is the sustain pedal, M the metronome).",
   "song_and_instrument": "Song and instrument",
   "song_only": "Song only",
@@ -357,8 +346,8 @@
   "wait_for_my_notes": "Wait for my notes",
   "live": "Live",
   "the_song_waits_on_each_note_until_you_play_it": "The song waits on each note until you play it",
-  "x_of_y_in_time_z_wrong": "{x} of {y} in time · {z} wrong",
-  "@x_of_y_in_time_z_wrong": {"placeholders": {"x": {"type": "int"}, "y": {"type": "int"}, "z": {"type": "int"}}},
+  "x_of_y_played_z_wrong": "{x} of {y} played · {z} wrong",
+  "@x_of_y_played_z_wrong": {"placeholders": {"x": {"type": "int"}, "y": {"type": "int"}, "z": {"type": "int"}}},
   "draw_what_i_play": "Draw what I play",
   "draws_each_note_you_play_on_the_sheet_as_you_play_it_bent_by_how_far_off_tune_it_is": "Draws each note you play on the sheet as you play it, bent by how far off tune it is",
   "pitch_detection": "Pitch detection",
@@ -560,8 +549,8 @@
   "score_x": "Score {x}",
   "@score_x": {"placeholders": {"x": {"type": "int"}}},
   "play_the_first_note_to_start": "Play the first note to start.",
-  "x_in_time_y_missed_z_wrong": "{x} in time · {y} missed · {z} wrong",
-  "@x_in_time_y_missed_z_wrong": {"placeholders": {"x": {"type": "int"}, "y": {"type": "int"}, "z": {"type": "int"}}},
+  "x_played_y_missed_z_wrong": "{x} played · {y} missed · {z} wrong",
+  "@x_played_y_missed_z_wrong": {"placeholders": {"x": {"type": "int"}, "y": {"type": "int"}, "z": {"type": "int"}}},
   "only_a_whole_run_counts_for_a_level": "Only a run from the first note to the last counts for a level.",
   "save_this_attempt": "Save this attempt",
   "saved": "Saved",
@@ -707,5 +696,22 @@
   "could_not_read_the_version": "Could not read the version",
   "could_not_open_the_apps_folder": "Could not open the app's folder",
   "could_not_copy_the_soundfont_to_the_apps_folder": "Could not copy the SoundFont to the app's folder. Is there enough space?",
-  "accounts_are_offline_for_now_so_this_is_the_email_you_would_get": "Accounts are offline for now, so no email is sent. This is what it would say:"
+  "accounts_are_offline_for_now_so_this_is_the_email_you_would_get": "Accounts are offline for now, so no email is sent. This is what it would say:",
+  "loading_x": "Loading {x}…",
+  "@loading_x": {
+    "placeholders": {
+      "x": {
+        "type": "Object"
+      }
+    }
+  },
+  "keep_these_sounds_loaded": "Keep these sounds loaded",
+  "they_change_at_once_for_about_x_mb_of_memory_each": "They change at once, for about {x} MB of memory each.",
+  "@they_change_at_once_for_about_x_mb_of_memory_each": {
+    "placeholders": {
+      "x": {
+        "type": "Object"
+      }
+    }
+  }
 }

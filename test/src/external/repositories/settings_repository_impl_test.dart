@@ -98,6 +98,7 @@ void main() {
       onePanel: true,
       fastStart: true,
       keepOpen: true,
+      keepSoundsLoaded: true,
     );
 
     await repository.save(settings);

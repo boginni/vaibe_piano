@@ -67,7 +67,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-flutter test                    # 407 tests, all passing today
+flutter test                    # 420 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -490,20 +490,20 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   two notes (`ScoreMarkerEntity`, in the sheet scheme's `onSurface` and `error`).
 - Live practice (`PlayAlongViewStore.mode`, `PracticeModeEnum.live`): the cursor
   waits on the first note, then runs in tempo; a note struck within the
-  precision's window (`PrecisionEntity`, 0.2 s unless a level says otherwise) of
-  when one of the step's starts (in quarter notes at the tempo and speed) is in
-  time, one gone by unplayed is missed (drawn in the error color in the falling
+  precision's `tolerance` (`PrecisionEntity`, 0.1 s unless a level says otherwise)
+  of its start (in quarter notes at the tempo and speed), or later while it
+  lasts, is played; one unplayed once both are over is missed (drawn in the error color in the falling
   notes), any other is wrong (held red on the keyboard), counted in
   `PlayAlongStoreReadyState.live` (`LiveScoreEntity`, shown in the status bar).
   The rules are `PlayAlongRepository.startLive`, `strike`, `pass` and
   `upcoming` (pure, unit-tested); a loop comes round waiting on its first note
   again, the count starting over. Not kept with the song's place.
-- The scoring is explained, then written in pseudocode between `[code]` and
-  `[/code]`, in `docs/scoring.md`, which the
-  user edits: read it before changing the scoring, and keep it true.
+- The scoring is written in `docs/scoring.md`, in statements and tables (no
+  pseudocode), which the user edits: read it before changing the scoring, and keep
+  it true.
 - The score (`LiveScoreEntity.score`, 0 to 100, live only): each note struck
-  earns full credit within the precision's `tolerance`, fading to none at its
-  window (0.1 s more); the credits over the notes gone by, each wrong note
+  earns full credit within 0.03 s of its start, 80% within the precision's
+  `tolerance` and 40% later, while it lasts (`PrecisionEntity.credit`); the credits over the notes gone by, each wrong note
   adding half a note to them. How long they are held counts too (below). At the song's end it is shown under the song bar
   (`ui/scoring`, `ScoringResultComponent`, `PlayAlongStoreReadyState.result`)
   and kept when it is the best or the player saves it (`ScoreAttemptRepository`, per song
@@ -527,7 +527,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   professional, in `app_assets`'s `assets/levels/levels.json` (title,
   composer, tier, tolerance, file), each with its own tolerance (`LevelEntity`,
   0.15 s down to 0.08 s, wider for rubato). A level is always live, with both
-  hands, at full speed and with no loop. Its stars (50, 75 and 100) come from the best
+  hands, at full speed and with no loop. Its stars (50, 75 and 95) come from the best
   attempt saved (`LevelProgressEntity`); none is locked. Opened by
   `SongRepository.loadLevel` under the path `level:<id>`: it isn't a recent
   song and keeps no place. Adding one is a file and an entry in

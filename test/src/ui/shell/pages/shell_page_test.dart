@@ -71,6 +71,10 @@ import 'package:vaibe_piano/src/ui/shell/controllers/shell_store.dart';
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_controller.dart';
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/settings/settings_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/levels/level_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_family_enum.dart';
+import 'package:vaibe_piano/src/ui/input/components/held_notes_component.dart';
 import 'package:vaibe_piano/src/ui/shell/pages/shell_page.dart';
 import 'package:vaibe_piano/src/ui/practice/controllers/practice_controller.dart';
 
@@ -257,13 +261,71 @@ void main() {
 
   testWidgets('given a sound ready '
       'when it opens '
-      'then it explains how to play', (tester) async {
+      'then it tells the sound and the output, with nothing over the keys '
+      'to come and go as notes are played', (tester) async {
     await pumpPage(tester);
 
-    expect(find.text('Click the keys below.'), findsOneWidget);
-    expect(find.textContaining('Use A–;'), findsOneWidget);
     expect(find.text('Synth piano'), findsOneWidget);
     expect(find.text('System default'), findsOneWidget);
+    expect(
+      tester.widget<HeldNotesComponent>(find.byType(HeldNotesComponent)).notes,
+      isEmpty,
+    );
+    expect(find.textContaining('Use A–;'), findsNothing);
+  });
+
+  testWidgets('given an organ picked '
+      'when it is still loading, then loaded '
+      'then the status bar says so, and then only its name', (tester) async {
+    const organ = SoundEntity(
+      id: 'sf2:19',
+      name: 'Church Organ',
+      family: SoundFamilyEnum.organ,
+    );
+    await pumpPage(tester);
+    final store = tester
+        .widget<ShellPage>(find.byType(ShellPage))
+        .controller
+        .soundController
+        .store;
+    final ready = store.state as SoundStoreReadyState;
+    final channel = ready.channel(SynthChannelEntity.input);
+
+    store.state = ready.withChannel(
+      SynthChannelEntity.input,
+      channel.copyWith(loadingSound: organ),
+    );
+    await tester.pump();
+    expect(find.text('Loading Church Organ…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    store.state = ready.withChannel(
+      SynthChannelEntity.input,
+      channel.copyWith(sound: organ),
+    );
+    await tester.pump();
+    expect(find.text('Church Organ'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('given the levels '
+      'when one is previewed and the dialog closed '
+      'then it plays from its own file without opening, and stops', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await tester.tap(find.byTooltip('Levels'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Play a preview'));
+    await tester.pump();
+    expect(LevelEntity.fileOf(previewEngine.opened.single), 'fixture.musicxml');
+    expect(previews.playing, isTrue);
+    expect(songs.levels, isEmpty);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(previews.media, isNull);
   });
 
   testWidgets('given a song open above the keyboard '
@@ -297,7 +359,7 @@ void main() {
 
     expect(find.byType(PianoKeyboardWidget), findsOneWidget);
     expect(find.byType(PlayAlongSheetComponent), findsNothing);
-    expect(find.text('Click the keys below.'), findsOneWidget);
+    expect(find.byType(HeldNotesComponent), findsOneWidget);
     expect(views.saved.map((v) => v.layout), [
       ScreenLayoutEnum.song,
       ScreenLayoutEnum.instrument,
@@ -397,7 +459,7 @@ void main() {
 
   testWidgets('given a song picked '
       'when it opens '
-      'then its sheet replaces the hint and its notes wait to be played', (
+      'then its sheet shows and its notes wait to be played', (
     tester,
   ) async {
     await pumpPage(tester);
@@ -411,7 +473,7 @@ void main() {
 
     expect(songs.loaded, ['/songs/sheet.json']);
     expect(find.text('Fixture'), findsOneWidget);
-    expect(find.text('Click the keys below.'), findsNothing);
+    expect(find.byType(HeldNotesComponent), findsNothing);
 
     expect(
       find.widgetWithText(SynthTrackCardWidget, 'Piano'),
@@ -433,7 +495,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Close the song'));
     await tester.pump();
-    expect(find.text('Click the keys below.'), findsOneWidget);
+    expect(find.byType(HeldNotesComponent), findsOneWidget);
     expect(find.text('Your parts'), findsNothing);
   });
 
@@ -752,7 +814,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    expect(find.text('2 in time · 4 missed · 0 wrong'), findsOneWidget);
+    expect(find.text('2 played · 4 missed · 0 wrong'), findsOneWidget);
     expect(attempts.attempts['level:fixture']!.single.score, 23);
     expect(find.text('New best: saved'), findsOneWidget);
     await tester.tap(find.byTooltip('Levels'));
@@ -839,7 +901,9 @@ void main() {
 
     await tester.tap(find.widgetWithText(SwitchListTile, 'Computer keyboard'));
     await tester.tap(find.widgetWithText(SwitchListTile, 'Pitch detection'));
-    await tester.pumpAndSettle();
+    // The note played rises on a real clock, which the test's does not move.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await press();
 
     expect(synth.performed.whereType<NoteOn>(), hasLength(1));

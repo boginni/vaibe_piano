@@ -1075,12 +1075,31 @@ void main() {
       expect(ready().live.inTime, 2);
 
       controller.advance(const Duration(milliseconds: 750));
+      expect(ready().live.missed, isEmpty);
+      controller.advance(const Duration(milliseconds: 300));
       expect(ready().live.missed, {(1.0, 62)});
       expect(ready().step?.quarters, 2);
 
       controller.notePlayed(61);
       expect(ready().live.wrong, 1);
       expect(ready().wrongNotes, {61});
+    },
+  );
+
+  test(
+    'given a song practised live, waiting on its first note '
+    'when other notes are struck '
+    'then none is wrong: nothing counts before it starts',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..setPracticeMode(PracticeModeEnum.live)
+        ..notePlayed(61)
+        ..notePlayed(65);
+
+      expect(ready().wrongNotes, isEmpty);
+      expect(ready().live.wrong, 0);
+      expect(cursor.moving, isFalse);
     },
   );
 
@@ -1316,6 +1335,22 @@ void main() {
       expect(ready().canSaveResult, isTrue);
     });
 
+    test('when a note is struck late, while it lasts '
+        'then it is no mistake, and is worth less', () async {
+      await controller.load('/songs/sheet.json');
+      controller
+        ..setPracticeMode(PracticeModeEnum.live)
+        ..notePlayed(60)
+        ..notePlayed(48);
+      run(const Duration(milliseconds: 750));
+      controller.notePlayed(62);
+
+      expect(ready().live.wrong, 0);
+      expect(ready().wrongNotes, isEmpty);
+      expect(ready().live.missed, isEmpty);
+      expect(ready().live.score, 80);
+    });
+
     test('when keys are tried before the first note, then it stops there '
         'then those are not mistakes, and all the rest is missed', () async {
       await controller.load('/songs/sheet.json');
@@ -1409,9 +1444,11 @@ void main() {
           controller.notePlayed(60);
           run(held);
           controller.noteReleased(60);
-          run(const Duration(seconds: 2) - held);
+          while (bar < 5 && cursor.quarters < (bar + 1) * 4 - 1e-6) {
+            controller.advance(_frame);
+          }
         }
-        run(const Duration(seconds: 1));
+        run(const Duration(seconds: 3));
       }
 
       test('when every note is held, let go a little before the next '

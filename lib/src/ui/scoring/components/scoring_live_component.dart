@@ -46,7 +46,7 @@ class ScoringLiveComponent extends StatelessWidget {
               Text(l10n.score, style: context.textTheme.titleSmall),
               Text(
                 started
-                    ? l10n.x_of_y_in_time_z_wrong(
+                    ? l10n.x_of_y_played_z_wrong(
                         live.inTime,
                         live.judged,
                         live.wrong,

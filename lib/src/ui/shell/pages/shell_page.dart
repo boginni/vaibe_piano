@@ -161,8 +161,8 @@ class _ShellPageState extends State<ShellPage> {
       channel: channel,
       onSelect: (choice) => sound.selectSound(channel, choice),
       onChooseSoundFont: () =>
-          sound.chooseSoundFont(label: context.l10n.soundfonts),
-      onUseSoundFont: sound.useSoundFont,
+          controller.chooseSoundFont(label: context.l10n.soundfonts),
+      onUseSoundFont: controller.useSoundFont,
     );
   }
 
@@ -195,20 +195,30 @@ class _ShellPageState extends State<ShellPage> {
         controls: soundControls(channel),
       );
 
-  Future<void> openLevels() => showDialog<void>(
-    context: context,
-    builder: (dialogContext) => LevelsDialogComponent(
-      store: controller.levelsController.store,
-      current: switch (controller.playAlongController.store.state) {
-        PlayAlongStoreReadyState(:final level) => level,
-        _ => null,
-      },
-      onOpen: (level) {
-        Navigator.of(dialogContext).pop();
-        unawaited(controller.openLevel(level));
-      },
-    ),
+  Widget preview(String path) => MediaPreviewView(
+    media: MediaEntity.ofPath(path),
+    controller: controller.previewPlayer,
+    texts: context.mediaPreviewTexts,
   );
+
+  Future<void> openLevels() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => LevelsDialogComponent(
+        store: controller.levelsController.store,
+        current: switch (controller.playAlongController.store.state) {
+          PlayAlongStoreReadyState(:final level) => level,
+          _ => null,
+        },
+        preview: (level) => preview(level.filePath),
+        onOpen: (level) {
+          Navigator.of(dialogContext).pop();
+          unawaited(controller.openLevel(level));
+        },
+      ),
+    );
+    controller.previewPlayer.stop();
+  }
 
   // On a tab, or where it was left. The computer's keys play on while it is
   // open, to hear what is set.
@@ -233,7 +243,14 @@ class _ShellPageState extends State<ShellPage> {
               SettingsTabEnum.account => [accountSettings(dialogContext)],
               SettingsTabEnum.general => [generalSettings()],
               SettingsTabEnum.metronome => [metronomeSettings()],
-              SettingsTabEnum.hotKeys => [hotKeysSettings(context)],
+              SettingsTabEnum.hotKeys => [
+                settingsState(
+                  (settings) => hotKeysSettings(
+                    context,
+                    keepLoaded: settings.keepSoundsLoaded,
+                  ),
+                ),
+              ],
               SettingsTabEnum.instruments => [instrumentsSettings(context)],
               SettingsTabEnum.input => inputSettings(context),
               SettingsTabEnum.sound => soundSettings(),
@@ -328,7 +345,10 @@ class _ShellPageState extends State<ShellPage> {
     );
   }
 
-  Widget hotKeysSettings(BuildContext context) {
+  Widget hotKeysSettings(
+    BuildContext context, {
+    required bool keepLoaded,
+  }) {
     final shortcuts = controller.midiShortcutsController;
     final sound = controller.soundController;
     return SettingsHotKeysComponent(
@@ -339,8 +359,10 @@ class _ShellPageState extends State<ShellPage> {
       onLearn: shortcuts.learn,
       onClear: shortcuts.clear,
       onAddSound: controller.addSoundShortcut,
-      onChangeSound: shortcuts.changeSound,
-      onRemoveSound: shortcuts.removeSound,
+      onChangeSound: controller.changeSoundShortcut,
+      onRemoveSound: controller.removeSoundShortcut,
+      keepLoaded: keepLoaded,
+      onKeepLoaded: controller.setKeepSoundsLoaded,
     );
   }
 
@@ -448,8 +470,6 @@ class _ShellPageState extends State<ShellPage> {
       valueListenable: controller.settingsController.store,
       builder: (context, state, child) {
         final noteNames = this.noteNames(context);
-        final computerKeyboard =
-            controller.settingsController.settings.computerKeyboard;
         return Scaffold(
           onDrawerChanged: (open) {
             if (!open) {
@@ -463,11 +483,7 @@ class _ShellPageState extends State<ShellPage> {
               onOpenFile: () => controller.openSong(label: l10n.scores),
               onOpen: controller.openRecentSong,
               onForget: playAlong.forget,
-              preview: (song) => MediaPreviewView(
-                media: MediaEntity.ofPath(song.path),
-                controller: controller.previewPlayer,
-                texts: context.mediaPreviewTexts,
-              ),
+              preview: (song) => preview(song.path),
             ),
           ),
           body: Focus(
@@ -592,14 +608,9 @@ class _ShellPageState extends State<ShellPage> {
                                         view: shell.view,
                                         status: ShellStatusComponent(
                                           noteNames: noteNames,
-                                          computerKeyboard: computerKeyboard,
                                           soundStore: sound.store,
                                           heldNotesStore:
                                               controller.heldNotesStore,
-                                          midiInputStore: midiInput.store,
-                                          microphoneInputStore:
-                                              microphone.store,
-                                          shellStore: shell,
                                         ),
                                         trail: controller.noteTrailStore,
                                         cursor: playAlong.cursor,
@@ -626,14 +637,9 @@ class _ShellPageState extends State<ShellPage> {
                                           scoreView: blankSheet.scoreView,
                                           status: ShellStatusComponent(
                                             noteNames: noteNames,
-                                            computerKeyboard: computerKeyboard,
                                             soundStore: sound.store,
                                             heldNotesStore:
                                                 controller.heldNotesStore,
-                                            midiInputStore: midiInput.store,
-                                            microphoneInputStore:
-                                                microphone.store,
-                                            shellStore: shell,
                                           ),
                                           onAdvance:
                                               controller.advanceBlankSheet,
@@ -647,13 +653,9 @@ class _ShellPageState extends State<ShellPage> {
                                       ),
                                       status: ShellStatusComponent(
                                         noteNames: noteNames,
-                                        computerKeyboard: computerKeyboard,
                                         soundStore: sound.store,
                                         heldNotesStore:
                                             controller.heldNotesStore,
-                                        midiInputStore: midiInput.store,
-                                        microphoneInputStore: microphone.store,
-                                        shellStore: shell,
                                       ),
                                       instrument: ShellNoteEffectsComponent(
                                         store: controller

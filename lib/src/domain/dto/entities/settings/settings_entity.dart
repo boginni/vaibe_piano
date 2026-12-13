@@ -14,6 +14,7 @@ class SettingsEntity {
     this.onePanel = false,
     this.fastStart = false,
     this.keepOpen = false,
+    this.keepSoundsLoaded = false,
   });
 
   final NoteNamingEnum naming;
@@ -44,6 +45,9 @@ class SettingsEntity {
   // Whether closing the window asks first.
   final bool keepOpen;
 
+  // Whether the hot keys' sounds are loaded ahead.
+  final bool keepSoundsLoaded;
+
   SettingsEntity copyWith({
     NoteNamingEnum? naming,
     bool? microphone,
@@ -55,6 +59,7 @@ class SettingsEntity {
     bool? onePanel,
     bool? fastStart,
     bool? keepOpen,
+    bool? keepSoundsLoaded,
   }) => SettingsEntity(
     naming: naming ?? this.naming,
     microphone: microphone ?? this.microphone,
@@ -66,6 +71,7 @@ class SettingsEntity {
     onePanel: onePanel ?? this.onePanel,
     fastStart: fastStart ?? this.fastStart,
     keepOpen: keepOpen ?? this.keepOpen,
+    keepSoundsLoaded: keepSoundsLoaded ?? this.keepSoundsLoaded,
   );
 
   @override
@@ -80,7 +86,8 @@ class SettingsEntity {
       other.computerKeyboard == computerKeyboard &&
       other.onePanel == onePanel &&
       other.fastStart == fastStart &&
-      other.keepOpen == keepOpen;
+      other.keepOpen == keepOpen &&
+      other.keepSoundsLoaded == keepSoundsLoaded;
 
   @override
   int get hashCode => Object.hash(
@@ -94,5 +101,6 @@ class SettingsEntity {
     onePanel,
     fastStart,
     keepOpen,
+    keepSoundsLoaded,
   );
 }

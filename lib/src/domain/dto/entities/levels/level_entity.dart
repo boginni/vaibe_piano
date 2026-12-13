@@ -14,7 +14,7 @@ class LevelEntity {
   });
 
   // The scores that earn one, two and three stars.
-  static const starScores = [50, 75, 100];
+  static const starScores = [50, 75, 95];
 
   final String id;
   final int number;
@@ -22,7 +22,7 @@ class LevelEntity {
   final String composer;
   final LevelTierEnum tier;
 
-  // How far from its time, in seconds, a note still counts in full.
+  // How far from its time, in seconds, a note is still almost right.
   final double tolerance;
 
   final String file;
@@ -32,6 +32,15 @@ class LevelEntity {
   // What the level's scores and fingering are kept under, as a song file's
   // are under its path.
   String get path => 'level:$id';
+
+  static const _fileScheme = 'level-file:';
+
+  // Where its song is read from to be heard without opening it.
+  String get filePath => '$_fileScheme$file';
+
+  // The level's file a path is for, null when it is any other file's.
+  static String? fileOf(String path) =>
+      path.startsWith(_fileScheme) ? path.substring(_fileScheme.length) : null;
 
   static int starsFor(int score) =>
       starScores.where((needed) => score >= needed).length;
