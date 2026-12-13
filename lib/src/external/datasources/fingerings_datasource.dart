@@ -17,6 +17,7 @@ class FingeringsDatasource {
 
   Future<void> write(String path, Map<String, String> fingers) async {
     final allFingerings = await _readAll();
+
     if (fingers.isEmpty) {
       allFingerings.remove(path);
     } else {

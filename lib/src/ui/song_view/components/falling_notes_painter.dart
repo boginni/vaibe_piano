@@ -29,8 +29,10 @@ class FallingNotesPainter extends CustomPainter {
 
     final now = widget.now();
     final perUnit = size.height / widget.window;
+
     for (final span in widget.notes()) {
       final lane = widget.lane(span.note, size.width);
+
       if (lane == null) {
         continue;
       }
@@ -43,6 +45,7 @@ class FallingNotesPainter extends CustomPainter {
       final bottom = widget.rising
           ? size.height - (now - end) * perUnit
           : size.height - (span.start - now) * perUnit;
+
       if (bottom < 0 || top > size.height || bottom <= top) {
         continue;
       }
@@ -50,6 +53,7 @@ class FallingNotesPainter extends CustomPainter {
       final color = span.faded
           ? span.color.withValues(alpha: 0.35)
           : span.color;
+
       if (widget.markers) {
         _paintMarker(
           canvas,
@@ -70,12 +74,14 @@ class FallingNotesPainter extends CustomPainter {
         lane.left + lane.width - 1,
         bottom - 1,
       );
+
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect, const Radius.circular(4)),
         Paint()..color = color,
       );
 
       final label = span.label;
+
       if (label != null && rect.height > 14 && rect.width > 8) {
         _paintLabel(canvas, rect, label, span.color, faded: span.faded);
       }
@@ -137,6 +143,7 @@ class FallingNotesPainter extends CustomPainter {
       badge,
       Radius.circular(badge.height / 2),
     );
+
     canvas
       ..drawRRect(shape, Paint()..color = widget.badge)
       ..drawRRect(
@@ -173,6 +180,7 @@ class FallingNotesPainter extends CustomPainter {
       maxLines: 1,
     )..layout(maxWidth: rect.width);
     final y = widget.rising ? rect.top + 2 : rect.bottom - text.height - 2;
+
     text.paint(canvas, Offset(rect.center.dx - text.width / 2, y));
   }
 

@@ -22,6 +22,7 @@ class ScoringAttemptsComponent extends StatelessWidget {
     final hint = context.textTheme.bodySmall?.copyWith(
       color: context.colorScheme.onSurfaceVariant,
     );
+
     if (attempts.isEmpty) {
       return Text(l10n.the_attempts_you_save_show_up_here, style: hint);
     }

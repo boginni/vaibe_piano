@@ -26,6 +26,7 @@ class PracticeController {
 
   Future<void> matchPlayerToInstrument() async {
     final instrument = _instrumentToMatch;
+
     instrument == null
         ? soundController.stopMatchingInstrument()
         : await soundController.matchPlayerToInstrument(instrument);
@@ -33,6 +34,7 @@ class PracticeController {
 
   Future<void> matchInstrumentToPlayer() async {
     final instrument = _instrumentToMatch;
+
     instrument == null
         ? soundController.stopMatchingInstrument()
         : await soundController.matchInstrumentToPlayer(instrument);
@@ -40,10 +42,12 @@ class PracticeController {
 
   SynthChannelEntity? get _instrumentToMatch {
     final state = playAlongController.store.state;
+
     if (state is PlayAlongStoreSuccessState && soundController.store.matching) {
       final firstPlayed = state.song.instruments
           .where((instrument) => state.parts.contains(instrument.part))
           .firstOrNull;
+
       return firstPlayed == null
           ? null
           : SynthChannelEntity.part(firstPlayed.part);

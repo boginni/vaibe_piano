@@ -54,6 +54,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   @override
   void notePlayed(int note) {
     final step = store.steps.elementAtOrNull(store.waitedStep);
+
     if (step == null || !step.notes.contains(note)) {
       return;
     }
@@ -114,13 +115,16 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   @override
   double? strike(int note, {required double quarters, required double window}) {
     double? start;
+
     for (var i = store.firstUnjudgedStep; i < store.steps.length; i++) {
       final step = store.steps[i];
+
       if (step.quarters > quarters + window) {
         break;
       }
 
       final key = NoteStartRecord(start: step.quarters, note: note);
+
       if (!step.notes.contains(note) || store.judgedNotes.contains(key)) {
         continue;
       }
@@ -141,6 +145,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     }
 
     final struckKey = NoteStartRecord(start: start, note: note);
+
     store.judgedNotes.add(struckKey);
     store.notesHeldByPedal.remove(note);
     store.heldNotes[note] = HeldNoteModel(
@@ -188,6 +193,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     }
 
     final releasedNotes = [...store.notesHeldByPedal];
+
     store.notesHeldByPedal.clear();
 
     return [
@@ -214,6 +220,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     for (var i = store.firstUnjudgedStep; i < store.firstDueStep; i++) {
       for (final note in store.steps[i].notes) {
         final key = NoteStartRecord(start: store.steps[i].quarters, note: note);
+
         if (store.endOf(key) < quarters && store.judgedNotes.add(key)) {
           missed.add(key);
         }
@@ -237,6 +244,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       for (final note in expectedNotes) note.toDouble(),
       ?recentPitch,
     ];
+
     if (targets.isEmpty || pitches.length < 2) {
       return 0;
     }
@@ -244,8 +252,10 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     var bestIndex = 0;
 
     var nearestDistance = double.infinity;
+
     for (var i = 0; i < pitches.length; i++) {
       var distance = double.infinity;
+
       for (final target in targets) {
         distance = math.min(distance, (pitches[i] - target).abs());
       }

@@ -26,6 +26,7 @@ class MidiShortcutsController {
 
   Future<void> init() async {
     final result = await repository.load();
+
     if (result.isFailure) {
       result.failure.throwError();
     }
@@ -53,6 +54,7 @@ class MidiShortcutsController {
   Future<void> addSound({SoundEntity? sound, String? preset}) async {
     final shortcuts = store.state.shortcuts;
     final id = shortcuts.sounds.fold(0, (id, s) => s.id >= id ? s.id + 1 : id);
+
     await _changeShortcuts(
       shortcuts.adding(
         SoundShortcutEntity(
@@ -104,6 +106,7 @@ class MidiShortcutsController {
     final trigger = press.trigger;
 
     final state = store.state;
+
     if (state.learning case final learningSlot? when press.isPressed) {
       if (event is ProgramChange) {
         _rememberProgram(trigger);
@@ -116,6 +119,7 @@ class MidiShortcutsController {
     }
 
     final slot = state.byTrigger[trigger];
+
     if (slot != null && press.isPressed) {
       if (event is ProgramChange && _isEcho(trigger)) {
         return true;
@@ -132,6 +136,7 @@ class MidiShortcutsController {
   /// right after it would take its sound away while it loads.
   bool _isEcho(MidiTriggerEntity trigger) {
     final since = store.sinceProgram;
+
     if (since.isRunning &&
         since.elapsed < echoTime &&
         trigger != store.program) {
@@ -182,6 +187,7 @@ class MidiShortcutsController {
       learning: learningSlot,
     );
     final result = await repository.save(shortcuts);
+
     if (result.isFailure) {
       result.failure.throwError();
     }

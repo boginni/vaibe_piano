@@ -29,6 +29,7 @@ class LoadedSoundsDatasource {
 
   Future<LoadedSound> _renderAndLoad(SoundEntity sound) async {
     final preset = store.soundFontSounds.presets[sound.id];
+
     if (preset == null && sound != SoundEntity.synthPiano) {
       throw ArgumentError.value(sound.id, 'sound', 'Unknown');
     }
@@ -60,6 +61,7 @@ class LoadedSoundsDatasource {
     }
 
     final load = store.loads.remove(loadKey);
+
     unawaited(load?.then(keys.disposeSound, onError: (_) {}));
   }
 

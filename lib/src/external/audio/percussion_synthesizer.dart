@@ -49,6 +49,7 @@ abstract final class PercussionSynthesizer {
 
     return _renderSound(0.45, (seconds, _) {
       final frequency = 45 + 120 * math.exp(-seconds / 0.03);
+
       phase += 2 * math.pi * frequency / sampleRate;
 
       return math.sin(phase) * math.exp(-seconds / 0.11);
@@ -99,6 +100,7 @@ abstract final class PercussionSynthesizer {
     final release = (0.005 * sampleRate).round();
 
     var peak = 0.0;
+
     for (var i = 0; i < length; i++) {
       samples[i] = wave(i / sampleRate, random.nextDouble() * 2 - 1);
       if (i >= length - release) samples[i] *= (length - i) / release;

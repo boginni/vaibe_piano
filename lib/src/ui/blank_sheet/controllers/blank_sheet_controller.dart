@@ -121,6 +121,7 @@ class BlankSheetController {
 
   void noteOff(int note) {
     final noteStart = store.struck.remove(note);
+
     if (noteStart == null) {
       return;
     }
@@ -128,6 +129,7 @@ class BlankSheetController {
     final end = cursor.quarters;
 
     final playedNote = PlayedNoteEntity(note: note, start: noteStart, end: end);
+
     store.ended.add(playedNote);
 
     store.played.add(playedNote);
@@ -162,6 +164,7 @@ class BlankSheetController {
 
   void _startCursor() {
     final beat = store.started ? store.lastEnd.ceilToDouble() : 0.0;
+
     store
       ..lastEnd = beat
       ..running = true
@@ -197,6 +200,7 @@ class BlankSheetController {
         heard: [...store.heard],
       ),
     );
+
     if (result.isFailure) {
       store.failure = result.failure;
       result.failure.throwError();
@@ -208,6 +212,7 @@ class BlankSheetController {
   Future<void> openExports() async {
     store.failure = null;
     final result = await exportRepository.openFolder();
+
     if (result.isFailure) {
       store.failure = result.failure;
       result.failure.throwError();
@@ -222,9 +227,11 @@ class BlankSheetController {
     final quarters = cursor.quarters;
 
     var added = false;
+
     for (final pitch in pitches) {
       final cents = pitch.cents;
       final points = store.dots.putIfAbsent(pitch.note, () => []);
+
       if (points.lastOrNull case final lastPoint?
           when quarters - lastPoint.quarters < limits.quartersBetweenDots &&
               (cents - lastPoint.cents).abs() < limits.centsBetweenDots) {
@@ -251,6 +258,7 @@ class BlankSheetController {
 
   void advance(Duration elapsed) {
     final score = store.score;
+
     if (!store.running || score == null) {
       return;
     }
@@ -260,6 +268,7 @@ class BlankSheetController {
 
     final bar = store.beatsPerBar;
     var writtenScore = _writeEndedNotes(score);
+
     if (store.struck.isEmpty &&
         store.ended.isEmpty &&
         quarters - store.lastEnd > limits.silentBarsBeforeStopping * bar) {
@@ -300,12 +309,14 @@ class BlankSheetController {
     }
 
     final grid = store.grid;
+
     double round(double quarters) => (quarters / grid).round() * grid;
     final held = {
       for (final noteStart in store.struck.values) round(noteStart),
     };
 
     final chords = <double, List<PlayedNoteEntity>>{};
+
     for (final playedNote in store.ended) {
       chords.putIfAbsent(round(playedNote.start), () => []).add(playedNote);
     }
@@ -314,6 +325,7 @@ class BlankSheetController {
       for (final chordStart in chords.keys)
         if (!held.contains(chordStart)) chordStart,
     ]..sort();
+
     if (ready.isEmpty) {
       return score;
     }
@@ -324,6 +336,7 @@ class BlankSheetController {
       ...store.ended,
     ];
     var writtenScore = score;
+
     for (final chordStart in ready) {
       writtenScore = repository.write(
         writtenScore,

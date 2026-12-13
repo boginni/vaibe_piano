@@ -149,6 +149,7 @@ class SoundPresetsComponent extends StatelessWidget {
         );
       },
     );
+
     if (save ?? false) {
       onSave();
     }

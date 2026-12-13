@@ -21,6 +21,7 @@ class SoundFontDatasource {
     );
 
     final List<SynthInstrumentEntity> instruments;
+
     try {
       instruments = await sampler.instruments();
     } catch (_) {
@@ -43,6 +44,7 @@ class SoundFontDatasource {
     int highest,
   ) {
     final sampler = store.sampler;
+
     if (sampler == null) {
       throw StateError('The SoundFont is not open');
     }

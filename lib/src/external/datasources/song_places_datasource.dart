@@ -14,6 +14,7 @@ class SongPlacesDatasource {
 
   Future<void> write(String path, Map<String, dynamic> place) async {
     final allPlaces = await _readAll();
+
     allPlaces[path] = place;
     await preferences.setString(
       PreferenceKeyEnum.songPlaces.key,

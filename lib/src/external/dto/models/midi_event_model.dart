@@ -25,6 +25,7 @@ abstract final class MidiEventModel {
 
   static MidiEvent? fromAseqdumpLine(String line) {
     final note = _note.firstMatch(line);
+
     if (note != null) {
       return _noteEvent(
         int.parse(note.group(2)!),
@@ -34,6 +35,7 @@ abstract final class MidiEventModel {
     }
 
     final controller = _controller.firstMatch(line);
+
     if (controller != null) {
       return _controlChange(
         int.parse(controller.group(1)!),
@@ -42,11 +44,13 @@ abstract final class MidiEventModel {
     }
 
     final program = _program.firstMatch(line);
+
     if (program != null) {
       return ProgramChange(int.parse(program.group(1)!));
     }
 
     final pitchBend = _pitchBend.firstMatch(line);
+
     if (pitchBend != null) {
       return _pitchBendEvent(int.parse(pitchBend.group(1)!));
     }

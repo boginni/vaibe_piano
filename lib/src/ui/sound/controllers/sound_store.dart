@@ -129,6 +129,7 @@ class SoundStoreSuccessState extends SoundStoreState {
 
   SoundStoreSuccessState after(SynthChannelEntity channel, MidiEvent event) {
     final previousChannel = channels[channel];
+
     if (previousChannel == null) {
       return this;
     }

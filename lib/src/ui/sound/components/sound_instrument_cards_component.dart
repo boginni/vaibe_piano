@@ -60,6 +60,7 @@ class SoundInstrumentCardsComponent extends StatelessWidget {
         final song = songStore.state;
 
         final state = soundStore.state;
+
         if (song is! PlayAlongStoreSuccessState ||
             state is! SoundStoreSuccessState) {
           return const SizedBox.shrink();

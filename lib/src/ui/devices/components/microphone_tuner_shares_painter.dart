@@ -31,9 +31,11 @@ class MicrophoneTunerSharesPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final radius = Radius.circular(size.height / 2);
     final barShape = RRect.fromRectAndRadius(Offset.zero & size, radius);
+
     canvas.drawRRect(barShape, Paint()..color = track.withValues(alpha: 0.4));
 
     final total = pitches.fold(0.0, (sum, p) => sum + p.strength);
+
     if (total <= 0) {
       return;
     }
@@ -43,10 +45,12 @@ class MicrophoneTunerSharesPainter extends CustomPainter {
       ..clipRRect(barShape);
 
     var x = 0.0;
+
     for (var i = 0; i < pitches.length; i++) {
       final share = pitches[i].strength / total;
       final width = size.width * share;
       final rect = Rect.fromLTWH(x, 0, width, size.height);
+
       canvas.drawRect(rect, Paint()..color = i == 0 ? first : others);
 
       if (i > 0) {

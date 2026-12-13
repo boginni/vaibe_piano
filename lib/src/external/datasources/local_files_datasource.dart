@@ -33,11 +33,13 @@ class LocalFilesDatasource {
     final ownFolder = Directory(
       _joinPath(currentFolder.parent.path, applicationId),
     );
+
     if (ownFolder.existsSync()) {
       return;
     }
 
     final staging = Directory('${ownFolder.path}.new');
+
     if (staging.existsSync()) {
       await staging.delete(recursive: true);
     }
@@ -47,6 +49,7 @@ class LocalFilesDatasource {
     final savedPreferences = File(
       _joinPath(currentFolder.path, preferencesFile),
     );
+
     if (savedPreferences.existsSync()) {
       await savedPreferences.copy(_joinPath(staging.path, preferencesFile));
     }
@@ -67,6 +70,7 @@ class LocalFilesDatasource {
     final folder = await soundFonts();
 
     final original = File(path);
+
     if (original.absolute.parent.path == folder.absolute.path) {
       return KeptSoundFontRecord(path: path, isNewCopy: false);
     }
@@ -79,8 +83,10 @@ class LocalFilesDatasource {
 
     final type = dot <= 0 ? '' : name.substring(dot);
     var copy = File(_joinPath(folder.path, name));
+
     for (var i = 2; copy.existsSync(); i++) {
       final copyStat = copy.statSync();
+
       if (copyStat.size == stat.size &&
           _sameTime(copyStat.modified, stat.modified)) {
         return KeptSoundFontRecord(path: copy.path, isNewCopy: false);
@@ -92,6 +98,7 @@ class LocalFilesDatasource {
     await folder.create(recursive: true);
 
     final staging = File('${copy.path}.new');
+
     try {
       await original.copy(staging.path);
 

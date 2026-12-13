@@ -51,6 +51,7 @@ class _AppWidgetState extends State<AppWidget> {
   /// Everything plays on while it asks.
   Future<bool> confirmQuit() async {
     final navigator = widget.controller.appRoutes.navigatorKey.currentContext;
+
     if (!settings.keepOpen || navigator == null) {
       return true;
     }

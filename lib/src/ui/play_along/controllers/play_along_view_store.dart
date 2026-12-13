@@ -81,6 +81,7 @@ final class PlayAlongViewStoreState {
 
   static int zoomIndexOf(double zoom) {
     var bestIndex = defaultZoomIndex;
+
     for (var i = 0; i < zooms.length; i++) {
       if ((zooms[i] - zoom).abs() < (zooms[bestIndex] - zoom).abs()) {
         bestIndex = i;

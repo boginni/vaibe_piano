@@ -26,6 +26,7 @@ class SettingsController {
     store.state = SettingsStoreState.loading();
 
     final result = await repository.load();
+
     if (result.isFailure) {
       store.state = SettingsStoreState.failure(result.failure);
       result.failure.throwError();
@@ -69,6 +70,7 @@ class SettingsController {
 
   Future<void> _saveSettings(SettingsEntity changedSettings) async {
     final saveResult = await repository.save(changedSettings);
+
     if (saveResult.isFailure) {
       store.state = SettingsStoreState.failure(saveResult.failure);
       saveResult.failure.throwError();

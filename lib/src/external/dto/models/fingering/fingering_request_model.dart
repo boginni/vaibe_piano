@@ -140,6 +140,7 @@ class FingeringRequestModel {
       final staff = score.staves[i];
 
       final isRightHand = hands[i].right;
+
       if (!selection.parts.contains(staff.part) ||
           staff.clef == ClefEnum.percussion ||
           !((isRightHand && right) || (hands[i].left && left))) {
@@ -149,6 +150,7 @@ class FingeringRequestModel {
       final base = isRightHand && right ? 'RH' : 'LH';
       final count = handCounts[base] = (handCounts[base] ?? 0) + 1;
       final hand = count == 1 ? base : '$base-$count';
+
       lines.addAll(_linesOfStaff(score, i, hand, selection));
     }
 
@@ -182,6 +184,7 @@ class FingeringRequestModel {
     final lines = <FingeringLineModel>[];
 
     var i = 0;
+
     while (i < elements.length) {
       if (!_isStruck(elements[i])) {
         i++;
@@ -191,6 +194,7 @@ class FingeringRequestModel {
       final start = elements[i].start;
       final nextBeat = (start + _rounding).floor() + 1;
       final group = <ScoreElementEntity>[];
+
       while (i < elements.length && elements[i].start < nextBeat - _rounding) {
         group.add(elements[i++]);
       }
@@ -232,14 +236,17 @@ class FingeringRequestModel {
 
     for (var i = 0; i < group.length; i++) {
       final el = group[i];
+
       if (i > 0 && !even) {
         final gap = el.start - group[i - 1].end;
+
         if (gap > _rounding) {
           words.add('r(${_fractionText(gap)})');
         }
       }
 
       final length = even ? '' : '(${_fractionText(el.duration)})';
+
       if (!_isStruck(el)) {
         words.add('r$length');
         continue;
@@ -254,6 +261,7 @@ class FingeringRequestModel {
               a,
             ).compareTo(FingeringScoreModel.writtenPitch(b)),
           );
+
       words.add('${notes.map(_noteName).join('+')}$length');
       items.add(
         FingeringItemModel(
@@ -295,9 +303,11 @@ class FingeringRequestModel {
   static String _fractionText(double beats) {
     for (final denominator in _denominators) {
       final numerator = (beats * denominator).round();
+
       if ((beats - numerator / denominator).abs() < _rounding &&
           numerator > 0) {
         final divisor = numerator.gcd(denominator);
+
         return denominator ~/ divisor == 1
             ? '${numerator ~/ divisor}'
             : '${numerator ~/ divisor}/${denominator ~/ divisor}';
@@ -347,6 +357,7 @@ class FingeringRequestModel {
       ..writeln(_inputFormat);
 
     String? hand;
+
     for (final line in lines) {
       if (line.hand != hand) {
         hand = line.hand;

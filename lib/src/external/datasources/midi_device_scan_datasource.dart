@@ -33,6 +33,7 @@ class MidiDeviceScanDatasource {
     unawaited(_scanDevices());
 
     final changes = midi.deviceChanges();
+
     if (changes == null) {
       _startPolling();
 
@@ -74,6 +75,7 @@ class MidiDeviceScanDatasource {
   /// An error is told once, not at every scan that meets it again.
   Future<void> _scanDevices() async {
     final List<MidiDeviceEntity> devices;
+
     try {
       devices = await midi.listDevices();
     } catch (e, s) {

@@ -53,6 +53,7 @@ class _NoteEffectsWidgetState extends State<NoteEffectsWidget>
   void _drawFrame(Duration _) {
     final store = widget.store;
     final now = store.now;
+
     store.effects.removeWhere((e) => e.over(now));
 
     _frame.value++;

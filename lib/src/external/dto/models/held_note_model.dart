@@ -18,6 +18,7 @@ final class HeldNoteModel {
     final length = end - start;
     final neededLength =
         length - math.max(window, math.min(allowedLift, length / 2));
+
     if (neededLength <= 0 || quarters - start >= neededLength - 1e-6) {
       return null;
     }

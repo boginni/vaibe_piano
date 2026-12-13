@@ -37,6 +37,7 @@ class AppAuthNavigator implements AuthNavigator {
   @override
   void openHome(BuildContext context, AuthUserEntity user) {
     final router = GoRouter.of(context);
+
     while (router.canPop()) {
       router.pop();
     }

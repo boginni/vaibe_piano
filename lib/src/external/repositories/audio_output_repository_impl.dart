@@ -23,6 +23,7 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
   Future<Result<AudioOutputsEntity>> kept() async {
     try {
       final everything = await choice.read();
+
       return Result.success(
         AudioOutputsEntity(
           everything: AudioOutputModel.fromSavedName(everything),
@@ -76,6 +77,7 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
     Failure? engineFailure;
 
     final previousOutput = engine.output;
+
     try {
       if (engineOutput?.name != previousOutput?.name) {
         await engine.changeOutput(
@@ -84,6 +86,7 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
       }
     } catch (e, s) {
       AudioOutputEntity? fallback;
+
       if (previousOutput != null) {
         try {
           await engine.changeOutput(previousOutput);
@@ -111,17 +114,20 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
     }
 
     Failure? routeFailure;
+
     for (final target in AudioOutputTargetEnum.values) {
       if (target == AudioOutputTargetEnum.mySound) {
         continue;
       }
 
       final output = usedOutputs.of(target);
+
       try {
         final device = output == engineOutput
             ? null
             : output?.name ?? engine.findSystemDefaultOutput()?.name;
         final isEngineDevice = device == engineOutput?.name;
+
         await routes.send(target, isEngineDevice ? null : device);
       } catch (e, s) {
         usedOutputs = usedOutputs.choosing(target, engineOutput);

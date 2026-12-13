@@ -28,6 +28,7 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
       final editedPresets = await datasource.readBuiltIn();
 
       final names = savedPresets.keys.toList()..sort();
+
       return Result.success([
         for (final preset in await builtInPresets.read())
           if (editedPresets[preset.builtIn!.name]
@@ -119,6 +120,7 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
   Future<Result<void>> used(SoundPresetEntity preset) async {
     try {
       final recentIds = await datasource.readRecent();
+
       await datasource.writeRecent([
         preset.id,
         ...recentIds.where((id) => id != preset.id).take(recentLimit - 1),

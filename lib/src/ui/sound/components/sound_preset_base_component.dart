@@ -44,6 +44,7 @@ class SoundPresetBaseComponent extends StatelessWidget {
           label = l10n.no_preset;
         } else {
           final name = SoundPresetsComponent.name(context, preset);
+
           label = l10n.preset_x(
             preset.matches(channelState.controls) ? name : l10n.x_edited(name),
           );

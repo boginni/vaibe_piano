@@ -18,6 +18,7 @@ class MidiInputController {
     repository.watch(
       onStatus: (status) {
         final previousDevice = store.status.connected;
+
         if (previousDevice != null && previousDevice != status.connected) {
           onStopped();
         }

@@ -49,6 +49,7 @@ class FingeringRepositoryImpl implements FingeringRepository {
         mode: mode,
         explain: explain,
       );
+
       await clipboard.copy(request.write());
 
       await fingerings.writeRequest(request.toJson());
@@ -89,12 +90,14 @@ class FingeringRepositoryImpl implements FingeringRepository {
       );
 
       final keptFingers = {...await fingerings.read(path), ...answer.fingers};
+
       if (answer.fingers.isNotEmpty) {
         await fingerings.write(path, keptFingers);
       }
 
       final canRetry =
           !request.isRetry && answer.found > 0 && answer.failed.isNotEmpty;
+
       await fingerings.writeRetry(
         canRetry ? request.retry(answer.failed).toJson() : null,
       );
@@ -118,6 +121,7 @@ class FingeringRepositoryImpl implements FingeringRepository {
   Future<Result<void>> retry() async {
     try {
       final savedRetry = await fingerings.readRetry();
+
       if (savedRetry != null) {
         final request = FingeringRequestModel.fromJson(savedRetry);
 

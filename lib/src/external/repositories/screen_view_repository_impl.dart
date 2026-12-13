@@ -21,6 +21,7 @@ class ScreenViewRepositoryImpl implements ScreenViewRepository {
     try {
       final savedView = await datasource.read();
       const defaults = ScreenViewEntity();
+
       return Result.success(
         ScreenViewEntity(
           layout:

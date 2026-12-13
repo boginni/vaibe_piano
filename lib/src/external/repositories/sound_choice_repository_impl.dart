@@ -28,6 +28,7 @@ class SoundChoiceRepositoryImpl implements SoundChoiceRepository {
       }
 
       final controls = savedChoice['controls'] as Map<String, dynamic>;
+
       return Result.success(
         SoundChoiceEntity(
           soundId: savedChoice['sound_id'] as String,
@@ -57,6 +58,7 @@ class SoundChoiceRepositoryImpl implements SoundChoiceRepository {
   @override
   Future<Result<void>> flush() async {
     final choice = store.unsaved;
+
     if (choice == null) {
       return const Result.success();
     }

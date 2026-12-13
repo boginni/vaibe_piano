@@ -66,6 +66,7 @@ class ViolinFingerboardPainter extends CustomPainter {
       final label = ViolinPosition.tapes[tape];
       final whole = !label.startsWith('L') && !label.startsWith('H');
       final half = layout.boardHalfWidth(y);
+
       canvas.drawLine(
         Offset(center - half + 2, y),
         Offset(center + half - 2, y),
@@ -81,6 +82,7 @@ class ViolinFingerboardPainter extends CustomPainter {
 
     for (var string = 0; string < 4; string++) {
       final x = layout.stringX(string);
+
       canvas.drawLine(
         Offset(x, layout.nut - 4),
         Offset(layout.stringX(string, y: bottom), bottom),
@@ -100,6 +102,7 @@ class ViolinFingerboardPainter extends CustomPainter {
 
     for (final note in expectedNotes.difference(pressedNotes)) {
       final center = _placeOf(layout, note);
+
       if (center != null) {
         canvas.drawCircle(
           center,
@@ -115,6 +118,7 @@ class ViolinFingerboardPainter extends CustomPainter {
     for (final note in pressedNotes) {
       final center = _placeOf(layout, note);
       final position = ViolinPosition.of(note, strings: strings);
+
       if (center == null || position == null) {
         continue;
       }
@@ -134,6 +138,7 @@ class ViolinFingerboardPainter extends CustomPainter {
 
   Offset? _placeOf(ViolinLayout layout, int note) {
     final position = ViolinPosition.of(note, strings: strings);
+
     if (position == null) {
       return null;
     }
@@ -165,6 +170,7 @@ class ViolinFingerboardPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
+
     painter.paint(
       canvas,
       center - Offset(painter.width / 2, painter.height / 2),

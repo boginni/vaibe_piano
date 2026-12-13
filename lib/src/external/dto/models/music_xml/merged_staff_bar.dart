@@ -34,6 +34,7 @@ abstract final class MergedStaffBar {
 
     void rest(double restStart, double restEnd) {
       var offset = restStart;
+
       for (final value in NoteValues.split(restEnd - restStart)) {
         elements.add(_writtenElement(barStart, offset, value, const []));
         offset += value.quarters;
@@ -44,6 +45,7 @@ abstract final class MergedStaffBar {
       final pieceStart = times[i];
       final pieceEnd = times[i + 1];
       final sounding = _soundingAt(notes, pieceStart);
+
       if (sounding.isEmpty) {
         restFrom ??= pieceStart;
         continue;
@@ -73,8 +75,10 @@ abstract final class MergedStaffBar {
           : NoteValues.split(pieceEnd - pieceStart);
 
       var offset = pieceStart;
+
       for (var i = 0; i < pieces.length; i++) {
         final last = i == pieces.length - 1;
+
         elements.add(
           _writtenElement(barStart, offset, pieces[i], [
             for (final note in sounding)
@@ -106,6 +110,7 @@ abstract final class MergedStaffBar {
     double time,
   ) {
     final byPitch = <SpelledPitchRecord, MusicXmlNoteModel>{};
+
     for (final note in notes) {
       if (note.onset <= time + _eps && note.end > time + _eps) {
         final key = SpelledPitchRecord(
@@ -114,6 +119,7 @@ abstract final class MergedStaffBar {
         );
 
         final keptNote = byPitch[key];
+
         if (keptNote == null || (note.onset - time).abs() < _eps) {
           byPitch[key] = note;
         }
@@ -142,8 +148,10 @@ abstract final class MergedStaffBar {
     final after = !last || note.end > pieceEnd + _eps || note.tieStart;
 
     var accidental = '';
+
     if (startsHere) {
       final currentAlter = alters[note.diatonic] ?? keyAlters[note.step] ?? 0;
+
       if (!note.tieStop && currentAlter != note.alter) {
         accidental = _accidentalSign(note.alter);
       }

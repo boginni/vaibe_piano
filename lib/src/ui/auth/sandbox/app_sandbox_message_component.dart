@@ -25,6 +25,7 @@ class AppSandboxMessageComponent extends StatelessWidget {
           message.kind == SandboxMessageKindEnum.emailVerification,
       code: message.code,
     );
+
     GoRouter.of(context).push(link.toPath());
   }
 

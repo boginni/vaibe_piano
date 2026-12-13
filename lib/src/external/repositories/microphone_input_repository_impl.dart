@@ -82,6 +82,7 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
   @override
   Future<void> stopWatching() async {
     final subscription = store.subscription;
+
     store.subscription = null;
 
     if (subscription == null) {
@@ -102,6 +103,7 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
   Future<Result<PitchSettingsEntity>> savedPitchSettings() async {
     try {
       final json = await pitchSettings.read();
+
       return Result.success(
         json == null
             ? const PitchSettingsEntity()

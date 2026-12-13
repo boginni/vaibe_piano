@@ -18,16 +18,19 @@ class AccountRepositoryImpl implements AccountRepository {
   @override
   Future<Result<AccountEntity>> start() async {
     final currentUserResult = await auth.session.currentUser();
+
     if (currentUserResult.isFailure) {
       return Result.failure(currentUserResult.failure);
     }
 
     final user = currentUserResult.success;
+
     if (user != null) {
       return Result.success(AccountModel.fromUser(user));
     }
 
     final guestResult = await auth.guest?.continueAsGuest();
+
     if (guestResult == null) {
       return Result.failure(AccountUnavailableFailure(StackTrace.current));
     }
@@ -58,11 +61,13 @@ class AccountRepositoryImpl implements AccountRepository {
   @override
   Future<Result<AccountEntity>> signOut() async {
     final signOutResult = await auth.session.signOut();
+
     if (signOutResult.isFailure) {
       return Result.failure(signOutResult.failure);
     }
 
     final guestResult = await auth.guest?.continueAsGuest();
+
     if (guestResult == null) {
       return Result.failure(AccountUnavailableFailure(StackTrace.current));
     }

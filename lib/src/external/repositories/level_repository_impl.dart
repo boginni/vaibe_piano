@@ -18,6 +18,7 @@ class LevelRepositoryImpl implements LevelRepository {
     try {
       final attemptsByPath = await attempts.read();
       final levelJsons = await levels.read();
+
       return Result.success([
         for (var i = 0; i < levelJsons.length; i++)
           LevelProgressModel.fromJson(

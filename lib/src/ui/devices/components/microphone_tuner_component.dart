@@ -32,6 +32,7 @@ class MicrophoneTunerComponent extends StatelessWidget {
     final pitch = pitches.firstOrNull;
 
     final cents = pitch?.cents;
+
     Color colorOf(double? cents) => cents == null
         ? scheme.onSurfaceVariant
         : cents.abs() <= inTune

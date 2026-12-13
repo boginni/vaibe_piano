@@ -57,6 +57,7 @@ class FallingNotesComponent extends StatelessWidget {
     final badge = context.colorScheme.surfaceContainerHighest;
     final onBadge = context.colorScheme.onSurface;
     final song = this.song;
+
     if (song == null) {
       return FallingNotesWidget(
         rising: true,
@@ -88,6 +89,7 @@ class FallingNotesComponent extends StatelessWidget {
     };
 
     final error = context.colorScheme.error;
+
     Color color(PlayAlongNoteEntity note) {
       if (song.listening || !song.parts.contains(note.part)) {
         return colors.of(index[note.part] ?? 0);
@@ -159,6 +161,7 @@ class FallingNotesComponent extends StatelessWidget {
 
   NoteLaneRecord? _violinLane(int note, double width) {
     final position = ViolinPosition.of(note, strings: strings!);
+
     if (position == null) {
       return null;
     }

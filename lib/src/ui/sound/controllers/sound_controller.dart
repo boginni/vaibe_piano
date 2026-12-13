@@ -83,6 +83,7 @@ class SoundController {
 
   void _restoreControls(SoundChoiceEntity savedSound) {
     final successState = store.successState;
+
     if (successState == null) {
       return;
     }
@@ -105,11 +106,13 @@ class SoundController {
 
   Future<void> _loadSoundFonts() async {
     final soundFontsResult = await soundRepository.listSoundFontsByLastUsed();
+
     if (soundFontsResult.isFailure) {
       _showFailure(soundFontsResult.failure);
     }
 
     final successState = store.successState;
+
     if (successState != null) {
       store.state = successState.copyWith(soundFonts: soundFontsResult.success);
     }
@@ -117,6 +120,7 @@ class SoundController {
 
   Future<void> openLastUsedSoundFont() async {
     final lastUsedSoundFont = store.successState?.lastUsedSoundFont;
+
     if (lastUsedSoundFont != null) {
       await openSoundFont(lastUsedSoundFont);
     }
@@ -124,11 +128,13 @@ class SoundController {
 
   Future<void> pickAndOpenSoundFont({required String label}) async {
     final pickResult = await soundRepository.pickSoundFontFile(label: label);
+
     if (pickResult.isFailure) {
       _showFailure(pickResult.failure);
     }
 
     final pickedSoundFont = pickResult.success;
+
     if (pickedSoundFont != null) {
       await openSoundFont(pickedSoundFont);
     }
@@ -150,6 +156,7 @@ class SoundController {
 
   Future<void> _useSoundsOf(OpenedSoundFontEntity openedSoundFont) async {
     final successState = store.successState;
+
     if (successState == null) {
       return;
     }
@@ -180,6 +187,7 @@ class SoundController {
 
   Future<void> preloadSounds(Set<SoundEntity> sounds) async {
     final preloadResult = await soundRepository.preloadSounds(sounds);
+
     if (preloadResult.isFailure) {
       preloadResult.failure.throwError();
     }
@@ -187,6 +195,7 @@ class SoundController {
 
   Future<void> selectPlayerSound(SoundEntity sound) async {
     final channel = store.matched ?? store.successState?.playerChannel;
+
     if (channel != null) {
       await selectSound(channel, sound);
     }
@@ -197,6 +206,7 @@ class SoundController {
     SoundEntity sound,
   ) async {
     final successState = store.successState;
+
     if (successState == null ||
         successState.channels[channel]?.current == sound) {
       return;
@@ -225,6 +235,7 @@ class SoundController {
 
     final loadingSound = store.successState?.channels[channel]?.loadingSound;
     final anotherSoundWasPicked = loadingSound != newSound;
+
     if (anotherSoundWasPicked) {
       return;
     }
@@ -252,6 +263,7 @@ class SoundController {
     List<ScoreInstrumentEntity> instruments,
   ) async {
     final successState = store.successState;
+
     if (successState == null) {
       return;
     }
@@ -337,6 +349,7 @@ class SoundController {
     final source = store.successState?.channels[from];
 
     final target = store.successState?.channels[to];
+
     if (to == null || source == null || target == null) {
       return;
     }
@@ -361,6 +374,7 @@ class SoundController {
 
   void applyPlayerPreset(SoundPresetEntity preset) {
     final channel = store.matched ?? store.successState?.playerChannel;
+
     if (channel != null) {
       applyPreset(channel, preset);
     }
@@ -368,6 +382,7 @@ class SoundController {
 
   Future<void> savePreset(SynthChannelEntity channel) async {
     final savedPresetId = await soundPresetsController.save(controls(channel));
+
     if (savedPresetId != null) {
       _setPreset(channel, savedPresetId);
     }
@@ -388,6 +403,7 @@ class SoundController {
     );
 
     final playerChannel = store.successState?.playerChannel;
+
     if (playerChannel != null && channel == store.matched) {
       _updateChannel(
         playerChannel,
@@ -422,6 +438,7 @@ class SoundController {
 
   void performAsPlayer(MidiEvent event) {
     final successState = store.successState;
+
     if (successState != null) {
       perform(successState.playerChannel, event);
     }
@@ -429,11 +446,13 @@ class SoundController {
 
   void perform(SynthChannelEntity channel, MidiEvent event) {
     final successState = store.successState;
+
     if (successState == null) {
       return;
     }
 
     final isMuted = successState.channels[channel]?.muted ?? false;
+
     if (isMuted && event is NoteOn) {
       return;
     }
@@ -461,6 +480,7 @@ class SoundController {
   void releaseAll() {
     synthRepository.releaseAll();
     final successState = store.successState;
+
     if (successState != null) {
       store.state = successState.released();
     }
@@ -468,6 +488,7 @@ class SoundController {
 
   Future<void> _savePlayerSound() async {
     final player = store.successState?.player;
+
     if (player == null) {
       return;
     }
@@ -490,6 +511,7 @@ class SoundController {
 
   Future<void> flushPendingSave() async {
     final flushResult = await soundChoiceRepository.flush();
+
     if (flushResult.isFailure) {
       flushResult.failure.throwError();
     }
@@ -501,6 +523,7 @@ class SoundController {
   ) {
     final successState = store.successState;
     final channelState = successState?.channels[channel];
+
     if (successState != null && channelState != null) {
       store.state = successState.withChannel(channel, update(channelState));
     }
@@ -508,6 +531,7 @@ class SoundController {
 
   void _clearFailure() {
     final successState = store.successState;
+
     if (successState != null) {
       store.state = successState.copyWith(failure: null);
     }
@@ -515,6 +539,7 @@ class SoundController {
 
   Never _showFailure(Failure failure) {
     final successState = store.successState;
+
     if (successState != null) {
       store.state = successState.copyWith(failure: failure);
     }

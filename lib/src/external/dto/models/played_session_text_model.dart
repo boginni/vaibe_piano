@@ -19,6 +19,7 @@ abstract final class PlayedSessionTextModel {
     final title = words.isEmpty
         ? 'session'
         : words.substring(0, words.length.clamp(0, 40));
+
     String two(int number) => number.toString().padLeft(2, '0');
 
     return '$title-'
@@ -34,6 +35,7 @@ abstract final class PlayedSessionTextModel {
         '${session.description} '
         'Times are in quarter notes from the start.',
       );
+
     if (session.expected.isNotEmpty) {
       buffer
         ..writeln()

@@ -22,6 +22,7 @@ class PlayAlongLiveScoreComponent extends StatelessWidget {
       listenable: Listenable.merge([songStore, sheetStore]),
       builder: (context, child) {
         final state = songStore.state;
+
         if (state is! PlayAlongStoreSuccessState ||
             state.listening ||
             (state.live.judged == 0 && state.live.wrong == 0) ||

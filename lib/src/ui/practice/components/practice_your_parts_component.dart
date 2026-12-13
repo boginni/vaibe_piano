@@ -39,6 +39,7 @@ class PracticeYourPartsComponent extends StatelessWidget {
       listenable: Listenable.merge([songStore, sheetStore, soundStore]),
       builder: (context, child) {
         final state = songStore.state;
+
         if (state is! PlayAlongStoreSuccessState) {
           return const SizedBox.shrink();
         }

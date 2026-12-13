@@ -78,6 +78,7 @@ class _ShellPageState extends State<ShellPage> {
 
   Future<void> init() async {
     final l10n = context.l10n;
+
     await controller.init(
       letterNames: l10n.c_d_e_f_g_a_b.split(','),
       solfegeNames: l10n.do_re_mi_fa_sol_la_si.split(','),
@@ -119,6 +120,7 @@ class _ShellPageState extends State<ShellPage> {
     }
 
     final plays = controller.settingsController.settings.computerKeyboard;
+
     if (plays && key == ComputerKeyboardMap.pedal) {
       controller.setPedal(pressed: down);
       return KeyEventResult.handled;
@@ -133,6 +135,7 @@ class _ShellPageState extends State<ShellPage> {
     }
 
     final note = plays ? ComputerKeyboardMap.notes[key] : null;
+
     if (note == null) {
       return KeyEventResult.ignored;
     }

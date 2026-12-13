@@ -62,13 +62,16 @@ final class SoundFontSoundsModel {
     final program =
         instrument.program ??
         GeneralMidiInstrumentEnum.ofName(instrument.name)?.program;
+
     if (program == null || !isGeneralMidi) {
       return null;
     }
 
     MapEntry<String, SynthInstrumentEntity>? bestEntry;
+
     for (final entry in presets.entries) {
       final preset = entry.value;
+
       if (preset.percussion || preset.program != program) {
         continue;
       }

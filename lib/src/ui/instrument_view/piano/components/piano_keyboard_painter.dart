@@ -45,6 +45,7 @@ class PianoKeyboardPainter extends CustomPainter {
       );
 
       final pressed = pressedNotes.contains(note);
+
       canvas.drawRRect(
         shape,
         Paint()
@@ -71,6 +72,7 @@ class PianoKeyboardPainter extends CustomPainter {
         bottomLeft: radius,
         bottomRight: radius,
       );
+
       canvas.drawRRect(
         shape,
         Paint()
@@ -88,6 +90,7 @@ class PianoKeyboardPainter extends CustomPainter {
 
   void _paintFinger(Canvas canvas, Rect key, int note, Color color) {
     final finger = fingers[note];
+
     if (finger == null) {
       return;
     }
@@ -103,6 +106,7 @@ class PianoKeyboardPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
+
     label.paint(
       canvas,
       Offset(
@@ -123,6 +127,7 @@ class PianoKeyboardPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
+
     label.paint(
       canvas,
       Offset(key.center.dx - label.width / 2, key.bottom - label.height - 6),

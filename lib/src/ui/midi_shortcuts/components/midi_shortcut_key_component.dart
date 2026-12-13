@@ -24,6 +24,7 @@ class MidiShortcutKeyComponent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final trigger = this.trigger;
+
     if (learning) {
       return InputChip(
         label: Text(l10n.press_it_on_the_keyboard),

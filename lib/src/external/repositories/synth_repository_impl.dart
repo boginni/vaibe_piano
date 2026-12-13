@@ -17,6 +17,7 @@ class SynthRepositoryImpl implements SynthRepository {
       keys.channel(channel.id, target: channel.output)
         ..reverbAdded = store.isReverbAdded,
     );
+
     player.perform(event);
   }
 

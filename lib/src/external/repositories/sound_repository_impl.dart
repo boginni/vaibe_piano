@@ -71,6 +71,7 @@ class SoundRepositoryImpl implements SoundRepository {
   Future<Result<List<SoundFontEntity>>> listSoundFontsByLastUsed() async {
     try {
       final paths = await soundFontFile.readRecent();
+
       return Result.success([for (final path in paths) SoundFontEntity(path)]);
     } catch (e, s) {
       return Result.failure(SoundFontFailure(e, s));
@@ -83,6 +84,7 @@ class SoundRepositoryImpl implements SoundRepository {
   }) async {
     try {
       final path = await soundFontFile.pick(label: label);
+
       return Result.success(path == null ? null : SoundFontEntity(path));
     } catch (e, s) {
       return Result.failure(SoundFontFailure(e, s));
@@ -96,6 +98,7 @@ class SoundRepositoryImpl implements SoundRepository {
     SoundFontEntity soundFont,
   ) async {
     final KeptSoundFontRecord copy;
+
     try {
       copy = await soundFontFile.keep(soundFont.path);
     } catch (e, s) {
@@ -108,6 +111,7 @@ class SoundRepositoryImpl implements SoundRepository {
       await soundFontFile.write(copy.path, from: soundFont.path);
 
       final soundFontSounds = SoundFontSoundsModel.fromInstruments(instruments);
+
       store
         ..soundFontSounds = soundFontSounds
         ..soundFontsOpened += 1;
@@ -139,6 +143,7 @@ class SoundRepositoryImpl implements SoundRepository {
     store.selectionCount[channel] = selection;
 
     final loadKey = store.loadKeyOf(sound);
+
     store.waitingCount[loadKey] = (store.waitingCount[loadKey] ?? 0) + 1;
 
     try {
@@ -163,6 +168,7 @@ class SoundRepositoryImpl implements SoundRepository {
       return Result.failure(SoundLoadFailure(sound, e, s));
     } finally {
       final stillWaiting = store.waitingCount[loadKey]! - 1;
+
       if (stillWaiting > 0) {
         store.waitingCount[loadKey] = stillWaiting;
       } else {
@@ -212,6 +218,7 @@ class SoundRepositoryImpl implements SoundRepository {
   void dropChannel(SynthChannelEntity channel) {
     store.selectionCount[channel] = (store.selectionCount[channel] ?? 0) + 1;
     final playingKey = store.playingByChannel.remove(channel);
+
     keys.channel(channel.id, target: channel.output).clearSound();
     if (playingKey != null) {
       loadedSounds.freeAfterFadeIfUnused(playingKey);

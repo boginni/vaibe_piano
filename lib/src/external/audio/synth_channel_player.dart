@@ -108,6 +108,7 @@ class SynthChannelPlayer {
         keys.setEchoMix(0.5 * amount);
       case .reverb:
         final beyond = math.max(0.0, amount - 1);
+
         keys
           ..setReverbMix(0.5 * amount)
           ..setReverbRoom(size: 0.75 + 0.23 * beyond, damp: 0.5 - 0.3 * beyond);

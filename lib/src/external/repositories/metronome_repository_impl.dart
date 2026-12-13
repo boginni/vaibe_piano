@@ -92,6 +92,7 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     required void Function(int beat, int left) onBeat,
   }) {
     final plainBeats = settings.copyWith(rhythm: MetronomeRhythmEnum.beats);
+
     store.playing = plainBeats;
 
     return metronome.countIn(

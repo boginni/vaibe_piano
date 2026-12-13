@@ -20,6 +20,7 @@ class AlsaMidiDatasource implements MidiDatasource {
       ['-i'],
       environment: environment,
     );
+
     if (result.exitCode != 0) {
       throw ProcessException(
         'aconnect',
@@ -48,6 +49,7 @@ class AlsaMidiDatasource implements MidiDatasource {
           ['-p', '0:1'],
           environment: environment,
         );
+
         unawaited(startedProcess.stderr.drain<void>());
         await startedProcess.stdout
             .transform(systemEncoding.decoder)
@@ -94,6 +96,7 @@ class AlsaMidiDatasource implements MidiDatasource {
             .transform(const LineSplitter())
             .listen((line) {
               final event = MidiEventModel.fromAseqdumpLine(line);
+
               if (event != null) {
                 controller.add(event);
               }
@@ -106,6 +109,7 @@ class AlsaMidiDatasource implements MidiDatasource {
         }
 
         final message = (await stderr).trim();
+
         if (exitCode != 0 && message.isNotEmpty) {
           controller.addError(
             ProcessException('aseqdump', ['-p', deviceId], message, exitCode),

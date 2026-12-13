@@ -48,6 +48,7 @@ class PracticeSongComponent extends StatelessWidget {
       listenable: Listenable.merge([songStore, sheetStore, scoringStore]),
       builder: (context, child) {
         final state = songStore.state;
+
         if (state is! PlayAlongStoreSuccessState) {
           return pick;
         }

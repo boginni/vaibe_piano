@@ -41,6 +41,7 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
         store.devices = foundDevices;
 
         final connectedDevice = store.connected;
+
         if (connectedDevice != null &&
             !foundDevices.contains(connectedDevice)) {
           store.dropConnection();

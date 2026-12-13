@@ -52,6 +52,7 @@ class MicrophoneNoteListener {
     final noteTracker = store.noteTracker;
 
     final severalNotesTracker = store.severalNotesTracker;
+
     if (noteTracker == null || severalNotesTracker == null) {
       return;
     }
@@ -61,6 +62,7 @@ class MicrophoneNoteListener {
     final severalNotes = store.severalNotes;
 
     final size = severalNotes == null ? windowBytes : _severalNotesWindowBytes;
+
     while (store.unheardBytes.length >= size) {
       final window = Uint8List.fromList(store.unheardBytes.sublist(0, size));
 
@@ -76,6 +78,7 @@ class MicrophoneNoteListener {
         final pitches = severalNotesDetector
             .detect(window, sampleRate, severalNotes)
             .pitches;
+
         _sendChanges(
           severalNotesTracker.next([
             for (final pitch in pitches) pitch.frequency,
@@ -105,6 +108,7 @@ class MicrophoneNoteListener {
   /// Lets go of what the other way of hearing still holds: it would be stuck.
   void useSettings(PitchSettingsEntity settings) {
     final hopSeconds = _hopBytes / 2 / sampleRate;
+
     store
       ..detection = range.copyWith(
         method: switch (settings.method) {

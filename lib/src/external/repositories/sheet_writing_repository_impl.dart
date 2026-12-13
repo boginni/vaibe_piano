@@ -70,21 +70,26 @@ class SheetWritingRepositoryImpl implements SheetWritingRepository {
     );
 
     final byStaff = <int, List<int>>{};
+
     for (final playedNote in chord) {
       final notes = byStaff.putIfAbsent(
         WrittenChordModel.staffOf(score, playedNote.note),
         () => [],
       );
+
       if (!notes.contains(playedNote.note)) {
         notes.add(playedNote.note);
       }
     }
 
     var writtenScore = score;
+
     for (final MapEntry(key: staff, value: notes) in byStaff.entries) {
       var notesEnd = end;
+
       for (final laterNote in laterNotes) {
         final laterStart = round(laterNote.start);
+
         if (laterStart > start + WrittenChordModel.sameTime &&
             WrittenChordModel.staffOf(score, laterNote.note) == staff) {
           notesEnd = math.min(notesEnd, laterStart);

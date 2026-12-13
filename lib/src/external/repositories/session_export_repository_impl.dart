@@ -20,6 +20,7 @@ class SessionExportRepositoryImpl implements SessionExportRepository {
         PlayedSessionTextModel.fileName(session, writtenAt: DateTime.now()),
         PlayedSessionTextModel.toText(session),
       );
+
       return Result.success(path);
     } catch (e, s) {
       return Result.failure(SessionExportFailure(e, s));

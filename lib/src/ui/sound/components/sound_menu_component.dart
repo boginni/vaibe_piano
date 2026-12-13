@@ -49,6 +49,7 @@ class SoundMenuComponent extends StatelessWidget {
     final onUseSoundFont = this.onUseSoundFont;
 
     final groups = <SoundGroupRecord, List<SoundEntity>>{};
+
     for (final sound in sounds) {
       groups
           .putIfAbsent(

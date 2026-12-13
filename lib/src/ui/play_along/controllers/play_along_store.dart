@@ -138,6 +138,7 @@ class PlayAlongStoreSuccessState extends PlayAlongStoreState {
 
   double get until {
     final lastNoteStart = loopEnd;
+
     if (lastNoteStart == null) {
       return end;
     }

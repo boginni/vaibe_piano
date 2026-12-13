@@ -24,6 +24,7 @@ class NoteEffectsPainter extends CustomPainter {
     for (final entry in store.effects) {
       final shader = store.shaders[entry.effect];
       final center = widget.place(entry.note, size);
+
       if (shader == null || center == null) {
         continue;
       }

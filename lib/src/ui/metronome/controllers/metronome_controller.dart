@@ -17,6 +17,7 @@ class MetronomeController {
 
   Future<void> init() async {
     final result = await repository.load();
+
     if (result.isFailure) {
       result.failure.throwError();
     }
@@ -66,6 +67,7 @@ class MetronomeController {
         ..countingIn = beatsLeft
         ..currentBeat = beat,
     );
+
     if (started) {
       store
         ..countingIn = null
@@ -85,6 +87,7 @@ class MetronomeController {
     }
 
     final running = store.running;
+
     stop();
     if (running) {
       start();
@@ -112,6 +115,7 @@ class MetronomeController {
 
     store.previewing = option;
     var bars = 0;
+
     repository.start(
       settings,
       onBeat: (beat) {
@@ -163,6 +167,7 @@ class MetronomeController {
     final settings = store.heard;
 
     int? beat;
+
     for (final tick in MetronomeTick.between(
       settings.tempo,
       from: startQuarters,
@@ -214,6 +219,7 @@ class MetronomeController {
 
   Future<void> _saveSettings(MetronomeSettingsEntity settings) async {
     final result = await repository.save(settings);
+
     if (result.isFailure) {
       result.failure.throwError();
     }
@@ -221,6 +227,7 @@ class MetronomeController {
 
   Future<void> keepNow() async {
     final result = await repository.flush();
+
     if (result.isFailure) {
       result.failure.throwError();
     }

@@ -32,6 +32,7 @@ class PianoKeyboardWidget extends StatelessWidget {
     final note = PianoKeyLayout(size).noteAt(event.localPosition);
 
     final previousNote = store.pointerNotes[event.pointer];
+
     if (note == previousNote) {
       return;
     }
@@ -50,6 +51,7 @@ class PianoKeyboardWidget extends StatelessWidget {
 
   void _liftPointer(PointerEvent event) {
     final note = store.pointerNotes.remove(event.pointer);
+
     if (note != null) {
       onKeyUp(note);
     }

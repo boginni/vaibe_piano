@@ -18,6 +18,7 @@ class WinMmMidiDatasource implements MidiDatasource {
   @override
   Future<List<MidiDeviceEntity>> listDevices() async {
     final caps = calloc<MIDIINCAPS>();
+
     try {
       return [
         for (var i = 0; i < midiInGetNumDevs(); i++)
@@ -51,6 +52,7 @@ class WinMmMidiDatasource implements MidiDatasource {
       ) {
         if (message == MM_MIM_DATA) {
           final event = MidiEventModel.fromShortMessage(data);
+
           if (event != null) {
             controller.add(event);
           }
@@ -61,6 +63,7 @@ class WinMmMidiDatasource implements MidiDatasource {
 
       try {
         final index = int.parse(deviceId.split(':').first);
+
         _checkResult(
           midiInOpen(
             openedHandle,

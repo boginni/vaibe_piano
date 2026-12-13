@@ -21,6 +21,7 @@ class ScoringController {
     }
 
     final result = await repository.list(path);
+
     _checkResult(result);
     store.attempts = result.success;
   }

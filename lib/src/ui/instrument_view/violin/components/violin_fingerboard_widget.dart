@@ -36,6 +36,7 @@ class ViolinFingerboardWidget extends StatelessWidget {
       strings: strings,
     ).noteAt(event.localPosition);
     final previousNote = store.pointerNotes[event.pointer];
+
     if (note == previousNote) {
       return;
     }
@@ -56,6 +57,7 @@ class ViolinFingerboardWidget extends StatelessWidget {
 
   void _liftPointer(PointerEvent event) {
     final note = store.pointerNotes.remove(event.pointer);
+
     if (note != null) {
       onNoteUp(note);
     }

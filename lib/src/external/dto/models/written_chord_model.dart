@@ -56,6 +56,7 @@ abstract final class WrittenChordModel {
     final pieces = <WrittenPieceRecord>[];
 
     var position = start;
+
     while (position < end - sameTime) {
       final barEnd = ((position / bar).floor() + 1) * bar;
       final remainingLength = math.min(end, barEnd) - position;
@@ -70,6 +71,7 @@ abstract final class WrittenChordModel {
     }
 
     var writtenScore = score;
+
     for (var i = 0; i < pieces.length; i++) {
       final pieceStart = pieces[i].start;
 
@@ -84,6 +86,7 @@ abstract final class WrittenChordModel {
 
       final barIndex = (pieceStart / bar + sameTime).floor();
       final barStart = barIndex * bar;
+
       writtenScore = writtenScore.withElement(
         staff,
         ScoreElementEntity(
@@ -125,8 +128,10 @@ abstract final class WrittenChordModel {
     final octave = note ~/ 12 - 1;
     final diatonic = octave * 7 + step;
     var accidental = '';
+
     if (tie == TieEnum.none || tie == TieEnum.start) {
       var currentAlter = 0;
+
       for (final element in staff.measures.elementAtOrNull(bar) ?? const []) {
         if (element.start >= noteStart - sameTime) {
           break;

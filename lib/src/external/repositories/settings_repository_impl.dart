@@ -18,6 +18,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
     try {
       final savedSettings = await datasource.read();
       const defaults = SettingsEntity();
+
       return Result.success(
         SettingsEntity(
           naming:

@@ -27,6 +27,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
 
     for (var i = 0; i < score.staves.length; i++) {
       final staff = score.staves[i];
+
       if (!parts.contains(staff.part) || staff.clef == ClefEnum.percussion) {
         continue;
       }
@@ -34,6 +35,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
       final hands = handsOf[i];
 
       final held = <int, int>{};
+
       for (final measure in staff.measures) {
         for (final element in measure) {
           if (element.rest) {
@@ -43,8 +45,10 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
           for (final scoreNote in element.notes) {
             final note = PlayAlongStepModel.midi(scoreNote, staff.clef);
             final tiedTo = scoreNote.tiedFromBefore ? held[note] : null;
+
             if (tiedTo != null) {
               final tiedNote = songNotes[tiedTo];
+
               songNotes[tiedTo] = PlayAlongNoteModel(
                 part: staff.part,
                 note: note,
@@ -88,6 +92,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     final ends = <NoteStartRecord, double>{};
 
     final nextStarts = <int, double>{};
+
     for (final note in notes.reversed) {
       if ((hands == PlayAlongHandsEnum.right && !note.right) ||
           (hands == PlayAlongHandsEnum.left && !note.left)) {
@@ -96,6 +101,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
 
       final key = NoteStartRecord(start: note.start, note: note.note);
       final nextStart = nextStarts[note.note];
+
       ends[key] = math.max(
         ends[key] ?? 0,
         nextStart != null && nextStart > note.start + 1e-6

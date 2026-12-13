@@ -33,6 +33,7 @@ class ShellNoteEffectsComponent extends StatelessWidget {
   /// string that is stopped.
   Offset? _placeOf(int note, Size size) {
     final strings = view.strings;
+
     if (strings == null) {
       return PianoRange.contains(note)
           ? PianoKeyLayout(size).keyRect(note).topCenter
@@ -40,6 +41,7 @@ class ShellNoteEffectsComponent extends StatelessWidget {
     }
 
     final position = ViolinPosition.of(note, strings: strings);
+
     if (position == null) {
       return null;
     }
@@ -59,6 +61,7 @@ class ShellNoteEffectsComponent extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final colors = context.instrumentColors;
+
     Color color(NoteEffectEntry entry) {
       if (entry.effect == NoteEffectEnum.wrong) {
         return scheme.error;

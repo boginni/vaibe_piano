@@ -23,6 +23,7 @@ class SelectionExportRepositoryImpl implements SelectionExportRepository {
   }) async {
     try {
       final format = formats.firstWhere((f) => f.export == export);
+
       await clipboard.copy(format.write(song, selection));
       return const Result.success();
     } catch (e, s) {

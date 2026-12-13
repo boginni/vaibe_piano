@@ -17,11 +17,13 @@ class SoundPresetsController {
   /// The id of the preset saved, null when it was given no name.
   Future<String?> save(Map<SoundControlEnum, double> controls) async {
     final name = store.name.text.trim();
+
     if (name.isEmpty) {
       return null;
     }
 
     final result = await repository.save(name, controls);
+
     if (result.isFailure) {
       result.failure.throwError();
     }
@@ -33,6 +35,7 @@ class SoundPresetsController {
 
   Future<void> delete(String name) async {
     final result = await repository.delete(name);
+
     if (result.isFailure) {
       result.failure.throwError();
     }
@@ -58,6 +61,7 @@ class SoundPresetsController {
 
   Future<void> restore(BuiltInSoundPresetEnum preset) async {
     final result = await repository.restoreBuiltIn(preset);
+
     if (result.isFailure) {
       result.failure.throwError();
     }
@@ -67,6 +71,7 @@ class SoundPresetsController {
 
   Future<void> used(SoundPresetEntity preset) async {
     final result = await repository.used(preset);
+
     if (result.isFailure) {
       result.failure.throwError();
     }
@@ -82,11 +87,13 @@ class SoundPresetsController {
     }
 
     final recentResult = await repository.recent();
+
     if (recentResult.isFailure) {
       recentResult.failure.throwError();
     }
 
     final byId = {for (final preset in result.success) preset.id: preset};
+
     store
       ..presets = result.success
       ..recent = [

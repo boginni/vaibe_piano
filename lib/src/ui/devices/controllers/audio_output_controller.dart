@@ -29,6 +29,7 @@ class AudioOutputController {
   /// kept, for when they are plugged in again.
   Future<void> restore() async {
     final result = await repository.kept();
+
     if (result.isFailure) {
       store.failure = result.failure;
       result.failure.throwError();
@@ -46,6 +47,7 @@ class AudioOutputController {
           key: ?listed(value),
       },
     );
+
     if (there != store.chosen) {
       await _useOutputs(there);
     }
@@ -58,6 +60,7 @@ class AudioOutputController {
   }) async {
     await _useOutputs(store.chosen.choosing(target, output));
     final keepResult = await repository.keep(store.chosen);
+
     if (keepResult.isFailure) {
       store.failure = keepResult.failure;
       keepResult.failure.throwError();
@@ -70,8 +73,10 @@ class AudioOutputController {
       ..failure = null;
 
     final result = await repository.use(outputs);
+
     if (result.isFailure) {
       final failure = result.failure;
+
       store
         ..chosen = failure is AudioOutputFailure
             ? failure.inUse

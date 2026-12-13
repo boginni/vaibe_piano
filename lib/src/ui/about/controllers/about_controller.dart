@@ -9,6 +9,7 @@ class AboutController {
 
   Future<void> init() async {
     final result = await repository.read();
+
     if (result.isFailure) {
       result.failure.throwError();
     }

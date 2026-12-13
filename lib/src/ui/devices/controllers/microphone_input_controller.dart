@@ -19,6 +19,7 @@ class MicrophoneInputController {
 
   Future<void> refresh() async {
     final result = await repository.listMicrophones();
+
     if (result.isFailure) {
       store.failure = result.failure;
 
@@ -33,6 +34,7 @@ class MicrophoneInputController {
 
   Future<void> restore() async {
     final result = await repository.savedPitchSettings();
+
     if (result.isFailure) {
       store.failure = result.failure;
 
@@ -49,6 +51,7 @@ class MicrophoneInputController {
     repository.usePitchSettings(settings);
 
     final result = await repository.savePitchSettings(settings);
+
     if (result.isFailure) {
       store.failure = result.failure;
       result.failure.throwError();
@@ -102,6 +105,7 @@ class MicrophoneInputController {
         }
 
         final shownPitch = primary?.call(pitches) ?? pitches.first;
+
         tunerStore.heard = [
           shownPitch,
           for (final pitch in pitches)

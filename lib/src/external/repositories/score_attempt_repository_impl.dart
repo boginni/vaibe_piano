@@ -28,6 +28,7 @@ class ScoreAttemptRepositoryImpl implements ScoreAttemptRepository {
       final attemptsByPath = await datasource.read();
 
       final attempts = ScoreAttemptModel.listOfSong(attemptsByPath, path);
+
       attemptsByPath[path] = [
         ScoreAttemptModel.toJson(attempt),
         for (final savedAttempt in attempts)
@@ -48,6 +49,7 @@ class ScoreAttemptRepositoryImpl implements ScoreAttemptRepository {
       final attemptsByPath = await datasource.read();
 
       final attempts = ScoreAttemptModel.listOfSong(attemptsByPath, path);
+
       attemptsByPath[path] = [
         for (final savedAttempt in attempts)
           if (savedAttempt != attempt) ScoreAttemptModel.toJson(savedAttempt),

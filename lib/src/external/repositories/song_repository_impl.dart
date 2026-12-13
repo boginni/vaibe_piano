@@ -31,6 +31,7 @@ class SongRepositoryImpl implements SongRepository {
   @override
   Future<Result<String?>> pick({required String label}) async {
     String? lastFolder;
+
     try {
       lastFolder = RecentSongModel.listFromJson(await recentSongs.read())
           .map((song) => song.folder)
@@ -55,6 +56,7 @@ class SongRepositoryImpl implements SongRepository {
   Future<Result<SongEntity>> load(String path) async {
     final name = path.split(RegExp(r'[/\\]')).last;
     final SongEntity song;
+
     try {
       if (!files.exists(path)) {
         await forget(path);
@@ -79,6 +81,7 @@ class SongRepositoryImpl implements SongRepository {
 
       final otherSongs = RecentSongModel.listFromJson(await recentSongs.read())
           .where((recentSong) => recentSong.path != path);
+
       await recentSongs.write(
         RecentSongModel.listToJson(
           [openedSong, ...otherSongs].take(recentLimit).toList(),
@@ -97,6 +100,7 @@ class SongRepositoryImpl implements SongRepository {
 
     try {
       final format = SongFormat.ofFile(level.file, formats);
+
       song = format.read(
         await levels.readFile(level.file),
         fileName: level.file,
@@ -106,6 +110,7 @@ class SongRepositoryImpl implements SongRepository {
     }
 
     final closeResult = await closed();
+
     if (closeResult.isFailure) {
       return Result.failure(closeResult.failure);
     }
@@ -136,6 +141,7 @@ class SongRepositoryImpl implements SongRepository {
     try {
       final otherSongs = RecentSongModel.listFromJson(await recentSongs.read())
           .where((song) => song.path != path);
+
       await recentSongs.write(RecentSongModel.listToJson(otherSongs.toList()));
       return const Result.success();
     } catch (e, s) {

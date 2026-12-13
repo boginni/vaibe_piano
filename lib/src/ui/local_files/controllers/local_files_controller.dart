@@ -10,6 +10,7 @@ class LocalFilesController {
 
   Future<void> init() async {
     final result = await repository.folders();
+
     if (result.isFailure) {
       store.failure = result.failure;
       result.failure.throwError();
@@ -21,6 +22,7 @@ class LocalFilesController {
   Future<void> open(LocalFolderEnum folder) async {
     store.failure = null;
     final result = await repository.open(folder);
+
     if (result.isFailure) {
       store.failure = result.failure;
       result.failure.throwError();

@@ -23,13 +23,16 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
 
     final fingers = <double, Map<int, String>>{};
     final handsOf = staffHands(score);
+
     for (var i = 0; i < score.staves.length; i++) {
       final staff = score.staves[i];
+
       if (!parts.contains(staff.part) || staff.clef == ClefEnum.percussion) {
         continue;
       }
 
       final hands = [if (handsOf[i].right) 0, if (handsOf[i].left) 1];
+
       for (final measure in staff.measures) {
         for (final element in measure) {
           if (element.rest) {
@@ -92,6 +95,7 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
 
   static List<StaffHandsRecord> staffHands(ScoreEntity score) {
     final count = <String, int>{};
+
     for (final staff in score.staves) {
       count[staff.part] = (count[staff.part] ?? 0) + 1;
     }

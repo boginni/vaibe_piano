@@ -93,6 +93,7 @@ class PlayAlongFingeringComponent extends StatelessWidget {
   ) async {
     final copied = context.l10n.copied_paste_it_into_the_chat;
     final messenger = ScaffoldMessenger.of(context);
+
     await onAsk(mode);
     messenger.showSnackBar(SnackBar(content: Text(copied)));
   }
@@ -103,6 +104,7 @@ class PlayAlongFingeringComponent extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
 
     final pasted = await onPaste();
+
     if (pasted == null) {
       return;
     }
@@ -165,6 +167,7 @@ class PlayAlongFingeringComponent extends StatelessWidget {
         );
       },
     );
+
     if (clear ?? false) {
       onClear();
     }

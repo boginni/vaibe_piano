@@ -35,6 +35,7 @@ class PlayAlongLoopComponent extends StatelessWidget {
     final firstBar = start == null ? 1 : (start / beatsPerBar).floor() + 1;
     final lastBar = end == null ? null : (end / beatsPerBar).floor() + 1;
     final String label;
+
     if (lastBar != null) {
       label = lastBar == firstBar
           ? l10n.bar_x(firstBar)

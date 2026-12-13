@@ -76,6 +76,7 @@ class ViolinLayout {
     }
 
     var nearestTape = 0;
+
     for (var tape = 1; tape < ViolinPosition.tapes.length; tape++) {
       if ((position.dy - tapeY(tape)).abs() <
           (position.dy - tapeY(nearestTape)).abs()) {
@@ -85,6 +86,7 @@ class ViolinLayout {
 
     final y = math.max(nut, tapeY(nearestTape));
     var nearestString = 0;
+
     for (var string = 1; string < 4; string++) {
       if ((position.dx - stringX(string, y: y)).abs() <
           (position.dx - stringX(nearestString, y: y)).abs()) {

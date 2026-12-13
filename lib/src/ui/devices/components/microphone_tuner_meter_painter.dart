@@ -38,16 +38,19 @@ class MicrophoneTunerMeterPainter extends CustomPainter {
     canvas.drawLine(Offset(half, 0), Offset(half, size.height), tick);
 
     final inTune = half * this.inTune / 50;
+
     canvas.drawRect(
       Rect.fromLTRB(half - inTune, mid - 4, half + inTune, mid + 4),
       Paint()..color = centre.withValues(alpha: 0.3),
     );
     final cents = this.cents;
+
     if (cents == null) {
       return;
     }
 
     final x = half + half * (cents.clamp(-50, 50) / 50);
+
     canvas.drawCircle(
       Offset(x, mid),
       size.height / 2 - 2,

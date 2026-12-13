@@ -83,6 +83,7 @@ class MusicXmlPartModel {
             final signature = el.getElement('time');
             final beats = signature?.getElement('beats')?.innerText;
             final beatType = signature?.getElement('beat-type')?.innerText;
+
             if (beats != null && beatType != null) {
               time = NoteValues.quartersOfTime(beats, beatType);
             }
@@ -106,6 +107,7 @@ class MusicXmlPartModel {
             final duration = length(el);
             final chord = el.getElement('chord') != null;
             final onset = chord ? lastOnset : position;
+
             if (!chord) {
               lastOnset = position;
               position += duration;
@@ -117,6 +119,7 @@ class MusicXmlPartModel {
             }
 
             final note = _readNote(el, onset: onset, duration: duration);
+
             if (note != null) {
               notes.add(note);
             }
@@ -203,6 +206,7 @@ class MusicXmlPartModel {
     final String? step;
 
     final String? octave;
+
     if (pitch != null) {
       step = pitch.getElement('step')?.innerText;
       octave = pitch.getElement('octave')?.innerText;
@@ -213,6 +217,7 @@ class MusicXmlPartModel {
 
     final stepIndex = step == null ? -1 : _steps.indexOf(step.trim());
     final octaveNumber = int.tryParse(octave ?? '');
+
     if (stepIndex < 0 || octaveNumber == null || duration <= 0) {
       return null;
     }

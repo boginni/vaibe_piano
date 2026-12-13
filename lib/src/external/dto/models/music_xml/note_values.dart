@@ -25,10 +25,12 @@ abstract final class NoteValues {
     final pieces = <NoteValueRecord>[];
 
     var remainingLength = length;
+
     while (remainingLength > eps) {
       final value = _values
           .where((v) => v.quarters <= remainingLength + eps)
           .firstOrNull;
+
       if (value == null) {
         break;
       }

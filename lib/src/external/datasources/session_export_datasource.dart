@@ -16,9 +16,11 @@ class SessionExportDatasource {
 
   Future<String> write(String name, String text) async {
     final folder = this.folder;
+
     await folder.create(recursive: true);
 
     final file = File('${folder.path}${Platform.pathSeparator}$name');
+
     await file.writeAsString(text);
 
     return file.path;

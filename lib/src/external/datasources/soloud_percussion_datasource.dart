@@ -20,6 +20,7 @@ class SoloudPercussionDatasource {
   Future<void> load() async {
     final bus = store.bus = _soloud.createMixingBus(name: 'metronome')
       ..playOnEngine();
+
     _routes.add(bus, AudioOutputTargetEnum.metronome);
     for (final voice in PercussionEnum.values) {
       store.sources[voice] = await _soloud.loadMem(
@@ -32,6 +33,7 @@ class SoloudPercussionDatasource {
   void hit(PercussionEnum voice, double volume) {
     final source = store.sources[voice];
     final bus = store.bus;
+
     if (source == null || bus == null) {
       return;
     }

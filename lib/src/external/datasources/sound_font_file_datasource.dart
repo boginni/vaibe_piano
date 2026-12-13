@@ -27,6 +27,7 @@ class SoundFontFileDatasource {
       ],
       initialDirectory: await _pickedFrom(),
     );
+
     if (file != null) {
       await preferences.setString(
         PreferenceKeyEnum.soundFontFolder.key,
@@ -45,6 +46,7 @@ class SoundFontFileDatasource {
     final folder = await preferences.getString(
       PreferenceKeyEnum.soundFontFolder.key,
     );
+
     if (folder != null && Directory(folder).existsSync()) {
       return folder;
     }
@@ -59,6 +61,7 @@ class SoundFontFileDatasource {
   /// In place of the file it is a copy of.
   Future<void> write(String path, {required String from}) async {
     final recentPaths = await readRecent();
+
     await preferences.setString(PreferenceKeyEnum.soundFontPath.key, path);
     await preferences.setStringList(PreferenceKeyEnum.soundFontRecent.key, [
       path,

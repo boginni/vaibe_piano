@@ -15,6 +15,7 @@ class LevelsController {
 
   Future<void> refresh() async {
     final result = await repository.list();
+
     if (result.isFailure) {
       store.state = LevelsStoreState.failure(result.failure);
       result.failure.throwError();

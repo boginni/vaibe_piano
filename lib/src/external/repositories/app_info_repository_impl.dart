@@ -14,6 +14,7 @@ class AppInfoRepositoryImpl implements AppInfoRepository {
   Future<Result<AppInfoEntity>> read() async {
     try {
       final info = await datasource.read();
+
       return Result.success(
         AppInfoEntity(version: info.version, build: info.buildNumber),
       );

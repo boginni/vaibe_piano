@@ -103,6 +103,7 @@ class TextSelectionFormat implements SelectionFormat {
                 element.start < selection.until - _sameTime)
               '    ${_placeText(element.start, beats, withBar: false)}: ${_elementText(element)}',
         ];
+
         if (lines.isNotEmpty) {
           buffer
             ..writeln('  ${labelledStaff.label}:')
@@ -125,8 +126,10 @@ class TextSelectionFormat implements SelectionFormat {
     final named = parts.length > 1;
 
     final labelledStaves = <LabelledStaffRecord>[];
+
     for (var i = 0; i < song.score.staves.length; i++) {
       final staff = song.score.staves[i];
+
       if (!parts.contains(staff.part) || staff.clef == ClefEnum.percussion) {
         continue;
       }
@@ -139,6 +142,7 @@ class TextSelectionFormat implements SelectionFormat {
           hands[i].right ? 'right hand' : 'left hand',
         '(${_clefName(staff.clef)} clef)',
       ].join(' ');
+
       labelledStaves.add(
         LabelledStaffRecord(
           label: label[0].toUpperCase() + label.substring(1),
@@ -152,6 +156,7 @@ class TextSelectionFormat implements SelectionFormat {
 
   static String _elementText(ScoreElementEntity element) {
     final length = _lengthText(element.duration);
+
     if (element.rest || element.notes.isEmpty) {
       return '${length.replaceFirst(' note', '-note')} rest';
     }

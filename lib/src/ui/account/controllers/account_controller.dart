@@ -11,6 +11,7 @@ class AccountController {
     store.state = AccountStoreState.loading();
 
     final startResult = await repository.start();
+
     if (startResult.isFailure) {
       store.state = AccountStoreState.failure(startResult.failure);
 
@@ -27,6 +28,7 @@ class AccountController {
     store.state = AccountStoreState.loading();
 
     final signOutResult = await repository.signOut();
+
     if (signOutResult.isFailure) {
       store.state = AccountStoreState.failure(signOutResult.failure);
       signOutResult.failure.throwError();

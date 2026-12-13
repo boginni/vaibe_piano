@@ -23,6 +23,7 @@ class MusicXmlSongModel extends SongEntity {
 
   factory MusicXmlSongModel.fromXml(String xml, {required String fileName}) {
     final root = XmlDocument.parse(xml).rootElement;
+
     if (root.name.local != 'score-partwise') {
       throw FormatException('Not a partwise MusicXML score: ${root.name}');
     }
@@ -60,6 +61,7 @@ class MusicXmlSongModel extends SongEntity {
               names[partElement.getAttribute('id')]?.abbreviation ?? '',
         ),
     ];
+
     if (parts.isEmpty) {
       throw const FormatException('A MusicXML score without parts');
     }
@@ -76,11 +78,13 @@ class MusicXmlSongModel extends SongEntity {
     final staves = <ScoreStaffEntity>[];
 
     final groups = <List<int>>[];
+
     for (var partIndex = 0; partIndex < parts.length; partIndex++) {
       final part = parts[partIndex];
       final byStaff = _notesByStaffAndBar(part, measureSpans, barLength, bars);
 
       final group = <int>[];
+
       for (var staffIndex = 0; staffIndex < part.clefs.length; staffIndex++) {
         group.add(staves.length);
         staves.add(
@@ -133,8 +137,10 @@ class MusicXmlSongModel extends SongEntity {
 
     final measures = parts.first.measures;
     final full = measures.where((m) => !m.partial);
+
     for (final measure in full.isEmpty ? measures : full) {
       final length = math.max(1, (measure.length - NoteValues.eps).ceil());
+
       counts[length] = (counts[length] ?? 0) + 1;
     }
 
@@ -159,6 +165,7 @@ class MusicXmlSongModel extends SongEntity {
           math.max(1, (measure.length / barLength - NoteValues.eps).ceil()) *
           barLength;
       final pickup = i == 0 && measure.length < room;
+
       measureSpans.add(
         MeasureSpanRecord(
           start: barStart + (pickup ? room - measure.length : 0),
@@ -185,6 +192,7 @@ class MusicXmlSongModel extends SongEntity {
 
     for (var i = 0; i < part.measures.length; i++) {
       final start = measureSpans.elementAtOrNull(i)?.start;
+
       if (start == null) {
         break;
       }
@@ -197,8 +205,10 @@ class MusicXmlSongModel extends SongEntity {
         final lastBar =
             ((NoteValues.round(placedNote.end) - NoteValues.eps) / barLength)
                 .floor();
+
         for (var bar = firstBar; bar <= lastBar && bar < bars; bar++) {
           final barStart = (bar * barLength).toDouble();
+
           staffBars[placedNote.staff - 1][bar].add(
             placedNote
                 .clipped(barStart, barStart + barLength)
@@ -245,6 +255,7 @@ class MusicXmlSongModel extends SongEntity {
   static double _readTempo(XmlElement root) {
     for (final sound in root.findAllElements('sound')) {
       final tempo = double.tryParse(sound.getAttribute('tempo') ?? '');
+
       if (tempo != null && tempo > 0) {
         return tempo;
       }
@@ -265,6 +276,7 @@ class MusicXmlSongModel extends SongEntity {
 
       if (perMinute != null && unit != null) {
         final dotted = mark.getElement('beat-unit-dot') != null;
+
         return perMinute * unit * (dotted ? 1.5 : 1);
       }
     }

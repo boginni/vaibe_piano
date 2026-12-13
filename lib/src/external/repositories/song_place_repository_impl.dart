@@ -15,6 +15,7 @@ class SongPlaceRepositoryImpl implements SongPlaceRepository {
   Future<Result<SongPlaceEntity?>> read(String path) async {
     try {
       final savedPlace = await places.read(path);
+
       return Result.success(
         savedPlace == null ? null : SongPlaceModel.fromJson(savedPlace),
       );

@@ -35,6 +35,7 @@ class FingeringAnswerModel {
 
     for (final line in header < 0 ? lines : lines.sublist(header + 1)) {
       final match = _line.firstMatch(line);
+
       if (match != null) {
         (answers[match[1]!.trim().replaceAll(RegExp(r'\s+'), ' ')] ??= []).add(
           match[2]!,
@@ -47,8 +48,10 @@ class FingeringAnswerModel {
     final failed = <FingeringLineModel>[];
 
     var foundCount = 0;
+
     for (final line in request.lines) {
       final givenAnswers = answers[line.answerKey];
+
       if (givenAnswers != null) {
         foundCount++;
       }
@@ -56,6 +59,7 @@ class FingeringAnswerModel {
       final read = givenAnswers == null || givenAnswers.length != 1
           ? null
           : _readLine(givenAnswers.single, line, request.mode);
+
       if (read == null) {
         failed.add(line);
       } else {
@@ -78,26 +82,31 @@ class FingeringAnswerModel {
     final words = givenAnswer.trim().isEmpty
         ? const <String>[]
         : givenAnswer.trim().split(RegExp(r'\s+'));
+
     if (words.length != line.items.length) {
       return null;
     }
 
     final fingersByNote = <String, String>{};
+
     for (var i = 0; i < line.items.length; i++) {
       final item = line.items[i];
 
       final word = words[i];
       final String fingers;
+
       switch (mode) {
         case FingeringRequestModeEnum.normal:
           fingers = word;
         case FingeringRequestModeEnum.safe:
           final parts = word.split('=');
+
           if (parts.length != 2) {
             return null;
           }
 
           final pitches = parts[0].split('+').map(_readPitch).toList();
+
           if (pitches.length != item.pitches.length) {
             return null;
           }
@@ -112,6 +121,7 @@ class FingeringAnswerModel {
       }
 
       final each = fingers.split('+');
+
       if (each.length != item.keys.length || !each.every(_finger.hasMatch)) {
         return null;
       }
@@ -126,6 +136,7 @@ class FingeringAnswerModel {
 
   static int? _readPitch(String name) {
     final match = _note.firstMatch(name.trim());
+
     if (match == null) {
       return null;
     }

@@ -97,6 +97,7 @@ class SoloudKeysChannel {
 
   void useSound(LoadedSound sound) {
     final previousSound = _sound;
+
     _sound = sound;
     if (previousSound != null) {
       releaseAll();
@@ -108,6 +109,7 @@ class SoloudKeysChannel {
 
     final bus = _bus;
     final source = sound?._sources[key];
+
     if (source == null || bus == null) {
       return;
     }
@@ -121,11 +123,13 @@ class SoloudKeysChannel {
       looping: loopStart != null,
       loopingStartOffsetAt: loopStart,
     );
+
     if (attackTime != Duration.zero) {
       _soloud.fadeVolume(handle, volume, attackTime);
     }
 
     final speed = _playSpeed;
+
     if (speed != 1) {
       _soloud.setRelativePlaySpeed(handle, speed);
     }
@@ -135,6 +139,7 @@ class SoloudKeysChannel {
 
   void release(int key) {
     final sound = _sound;
+
     if (sound != null && sound.letRing && !sound._loops.containsKey(key)) {
       return;
     }
@@ -183,14 +188,17 @@ class SoloudKeysChannel {
 
   void _applyMix() {
     final bus = _bus;
+
     if (bus == null) {
       return;
     }
 
     final mix = reverbMix(_reverb, added: _reverbAdded);
+
     bus.filters.freeverbFilter.wet().value = mix.wet;
 
     final handle = bus.soundHandle;
+
     if (handle != null) {
       _soloud.setVolume(handle, _volume * mix.gain);
     }
@@ -216,6 +224,7 @@ class SoloudKeysChannel {
 
   void setReverbRoom({required double size, required double damp}) {
     final reverb = _bus?.filters.freeverbFilter;
+
     if (reverb == null) {
       return;
     }
@@ -268,6 +277,7 @@ class SoloudKeysChannel {
 
   void _applyPitch() {
     final speed = _playSpeed;
+
     _voices.removeWhere((_, handle) => !_soloud.getIsValidVoiceHandle(handle));
     for (final handle in _voices.values) {
       _soloud.setRelativePlaySpeed(handle, speed);
@@ -276,6 +286,7 @@ class SoloudKeysChannel {
 
   void _fadeOut(int key, Duration time) {
     final handle = _voices.remove(key);
+
     if (handle == null || !_soloud.getIsValidVoiceHandle(handle)) {
       return;
     }
@@ -311,6 +322,7 @@ class SoloudKeysDatasource {
 
   SoloudKeysChannel _makeChannel(String name, AudioOutputTargetEnum target) {
     final channel = SoloudKeysChannel._(_soloud, _routes, name, target);
+
     if (store.isOpen) {
       channel._openBus();
     }
@@ -328,6 +340,7 @@ class SoloudKeysDatasource {
 
     final loops = <int, int>{};
     final releases = <int, Duration>{};
+
     try {
       for (final MapEntry(:key, :value) in samples.entries) {
         sources[key] = await _soloud.loadMem('key_${load}_$key.wav', value.wav);

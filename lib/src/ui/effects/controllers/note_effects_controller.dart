@@ -31,6 +31,7 @@ class NoteEffectsController {
 
     final now = store.now;
     final effects = store.effects..removeWhere((e) => e.over(now));
+
     if (effects.length == NoteEffectsStore.most) {
       effects.removeAt(0);
     }

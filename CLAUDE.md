@@ -840,7 +840,8 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
     `Record` (`NoteStartRecord`).
   - A blank line after every closing `}` that nothing goes on from, and one for every
     two statements of a longer body, a builder's too. One before the `return` that
-    ends a method or a closure, when anything comes before it.
+    ends a method or a closure, when anything comes before it. One after a local
+    variable, unless another variable comes next.
   - No arrow `build` methods or builders: `{ return …; }`.
   - A private method's name has at least two words (`_saveSettings`).
 - Enum types end with `Enum` and live in a file named after them: `SoundFamilyEnum` in

@@ -21,10 +21,13 @@ class MidiDeviceModel extends MidiDeviceEntity {
     String? client;
 
     String? clientName;
+
     for (final line in const LineSplitter().convert(listing)) {
       final clientMatch = _clientPattern.firstMatch(line);
+
       if (clientMatch != null) {
         final isHardware = clientMatch.group(3)!.contains('card=');
+
         client = isHardware ? clientMatch.group(1) : null;
 
         clientName = clientMatch.group(2);
@@ -32,11 +35,13 @@ class MidiDeviceModel extends MidiDeviceEntity {
       }
 
       final portMatch = _portPattern.firstMatch(line);
+
       if (portMatch == null || client == null) {
         continue;
       }
 
       final port = int.parse(portMatch.group(1)!);
+
       devices.add(
         MidiDeviceModel(
           id: '$client:$port',

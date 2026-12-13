@@ -16,6 +16,7 @@ class PreviewSynthDatasource {
 
   Future<SongSynth> open() async {
     final path = await soundFontFile.read();
+
     if (path != store.soundFontPath) {
       await store.soundFontSynth?.dispose();
 
@@ -32,6 +33,7 @@ class PreviewSynthDatasource {
       loadSoundFont: () async =>
           ByteData.sublistView(await File(path).readAsBytes()),
     );
+
     try {
       await soundFont.instruments();
 

@@ -17,8 +17,10 @@ final class ViolinPosition {
     BowedStringsEntity strings = BowedStringsEntity.violin,
   }) {
     final openStrings = strings.openStrings;
+
     for (var string = openStrings.length - 1; string >= 0; string--) {
       final tape = note - openStrings[string];
+
       if (tape >= 0) {
         return tape < tapes.length ? ViolinPosition(string, tape) : null;
       }

@@ -212,6 +212,7 @@ class ShellController {
 
   Future<void> _loadView() async {
     final result = await viewRepository.load();
+
     if (result.isFailure) {
       result.failure.throwError();
     }
@@ -254,6 +255,7 @@ class ShellController {
     _performAsPlayer(event, sound: sound);
 
     final blank = _blankSheetShown;
+
     _passToSong(event, blank: blank);
 
     switch (event) {
@@ -285,6 +287,7 @@ class ShellController {
         blankSheetController.noteOff(note);
       case NoteOn(:final note):
         final beatsLeft = metronomeController.store.countingIn;
+
         if (beatsLeft != null) {
           if (store.playbackDue || beatsLeft > 1) {
             return;
@@ -311,6 +314,7 @@ class ShellController {
 
   void _keepBlankSheetTempo() {
     final settings = metronomeController.store.settings;
+
     blankSheetController.setTempo(
       bpm: settings.bpm,
       beatsPerBar: settings.beatsPerBar,
@@ -319,6 +323,7 @@ class ShellController {
 
   void _openBlankSheet() {
     final settings = metronomeController.store.settings;
+
     blankSheetController
       ..setOptions(
         notes: store.view.blankSheetNotes,
@@ -430,6 +435,7 @@ class ShellController {
         final shortcut = midiShortcutsController.store.state.shortcuts.sounds
             .where((s) => s.id == soundId)
             .firstOrNull;
+
         if (shortcut != null) {
           unawaited(_pickSound(shortcut));
         }
@@ -465,6 +471,7 @@ class ShellController {
     const speeds = PlayAlongViewStoreState.speeds;
     final speedIndex =
         speeds.indexOf(playAlongController.viewStore.state.speed) + steps;
+
     if (speedIndex >= 0 && speedIndex < speeds.length) {
       setPlayAlongSpeed(speeds[speedIndex]);
     }
@@ -492,6 +499,7 @@ class ShellController {
   /// at once.
   Future<void> _preloadHotKeySounds() async {
     final state = soundController.store.state;
+
     if (state is! SoundStoreSuccessState) {
       return;
     }
@@ -531,6 +539,7 @@ class ShellController {
 
   Future<void> addSoundShortcut() async {
     final player = soundController.store.successState?.player;
+
     await midiShortcutsController.addSound(
       sound: player?.current,
       preset: player?.preset,
@@ -556,6 +565,7 @@ class ShellController {
 
     _performAll(playAlongController.advance(elapsed));
     final result = _result;
+
     if (result != null && !identical(result, previousResult)) {
       unawaited(_keepBest(result));
     }
@@ -565,6 +575,7 @@ class ShellController {
     }
 
     final endQuarters = playAlongController.cursor.quarters;
+
     if (endQuarters > startQuarters) {
       metronomeController.musicMoved(startQuarters, endQuarters);
     }
@@ -580,6 +591,7 @@ class ShellController {
     }
 
     final state = playAlongController.store.state;
+
     if (state is! PlayAlongStoreSuccessState) {
       return;
     }
@@ -596,6 +608,7 @@ class ShellController {
     metronomeController.stopCountIn();
 
     final state = playAlongController.store.state;
+
     if (state is! PlayAlongStoreSuccessState) {
       return;
     }
@@ -688,6 +701,7 @@ class ShellController {
 
   Future<void> saveResult() async {
     final state = playAlongController.store.state;
+
     if (state is! PlayAlongStoreSuccessState || !state.canSaveResult) {
       return;
     }
@@ -698,6 +712,7 @@ class ShellController {
 
   Future<void> deleteAttempt(ScoreAttemptEntity attempt) async {
     final state = playAlongController.store.state;
+
     if (state is! PlayAlongStoreSuccessState) {
       return;
     }
@@ -720,6 +735,7 @@ class ShellController {
   void _tellMetronome() {
     final bpm = playAlongController.bpm;
     final state = playAlongController.store.state;
+
     if (bpm != null && state is PlayAlongStoreSuccessState) {
       metronomeController.setSong(
         bpm: bpm,
@@ -758,9 +774,11 @@ class ShellController {
 
   void _updateTrail(MidiEvent event, String? part) {
     final trail = noteTrailStore;
+
     switch (event) {
       case NoteOn(:final note):
         final now = trail.now;
+
         trail.notes
           ..removeWhere(
             (n) => n.end != null && now - n.end! > NoteTrailStore.keep,
@@ -782,18 +800,21 @@ class ShellController {
 
   void toggleMetronome() {
     final open = !store.metronomeOpen;
+
     _shutOthers(opening: open);
     store.metronomeOpen = open;
   }
 
   void toggleViewPanel() {
     final open = !store.viewPanelOpen;
+
     _shutOthers(opening: open);
     store.viewPanelOpen = open;
   }
 
   void toggleSheetPanel() {
     final open = !store.sheetPanelOpen;
+
     _shutOthers(opening: open);
     store.sheetPanelOpen = open;
   }
@@ -865,6 +886,7 @@ class ShellController {
   Future<void> _setView(ScreenViewEntity view) async {
     store.view = view;
     final saveResult = await viewRepository.save(view);
+
     if (saveResult.isFailure) {
       saveResult.failure.throwError();
     }
