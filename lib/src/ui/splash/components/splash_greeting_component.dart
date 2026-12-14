@@ -1,3 +1,4 @@
+import 'package:app_assets/app_assets.dart';
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -18,7 +19,13 @@ class SplashGreetingComponent extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 12,
         children: [
-          Icon(Icons.piano, size: 72, color: context.colorScheme.primary),
+          Image.asset(
+            AppAssetsImages.vaibePianoIconPng,
+            width: 72,
+            height: 72,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+          ),
           const SizedBox(height: 12),
           Text(
             switch (dayPart) {

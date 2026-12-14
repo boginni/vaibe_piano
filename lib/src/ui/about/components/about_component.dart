@@ -1,3 +1,4 @@
+import 'package:app_assets/app_assets.dart';
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
@@ -25,7 +26,13 @@ class AboutComponent extends StatelessWidget {
         Row(
           spacing: 16,
           children: [
-            Icon(Icons.piano, size: 48, color: context.colorScheme.primary),
+            Image.asset(
+              AppAssetsImages.vaibePianoIconPng,
+              width: 48,
+              height: 48,
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
+            ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

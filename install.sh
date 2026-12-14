@@ -42,6 +42,7 @@ echo "Building..."
 staging="$install_dir.new"
 rm -rf "$staging"
 cp -a "$project_dir/build/linux/x64/release/bundle/." "$staging/"
+cp "$project_dir/linux/runner/resources/app_icon.png" "$staging/app_icon.png"
 rm -rf "$install_dir"
 mv "$staging" "$install_dir"
 
@@ -52,7 +53,7 @@ Type=Application
 Name=Vaibe Piano
 Comment=A virtual piano with MIDI keyboard support
 Exec=$install_dir/vaibe_piano
-Icon=audio-x-generic
+Icon=$install_dir/app_icon.png
 Categories=AudioVideo;Audio;Music;
 Keywords=piano;midi;keyboard;metronome;music;
 StartupWMClass=$app_id
