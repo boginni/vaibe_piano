@@ -52,3 +52,13 @@ untranslated.txt
 
 # Songs still under copyright: kept on this computer only.
 /scores/copyright/
+
+
+
+hosting.*
+upload-keystore.jks
+.env
+firebase_options.dart
+firebase.json
+.firebaserc
+secrets/*
