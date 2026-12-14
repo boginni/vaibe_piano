@@ -1,0 +1,123 @@
+# Builds the app for Linux, Windows and macOS, only when started by hand:
+# Actions > Build > Run workflow.
+#
+#   run on a branch        the three builds, as artifacts of the run
+#   run on a tag (v1.0.0)  the same, published as a GitHub release
+#
+# The shared packages are path dependencies (../music_lib...), so their
+# repositories are checked out beside this one, each at its default branch.
+name: Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.0
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            runner: ubuntu-24.04
+          - name: windows
+            runner: windows-latest
+          - name: macos
+            runner: macos-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: vaibe_piano
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: vaibe_piano
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/music_lib
+          path: music_lib
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/feature_lib
+          path: feature_lib
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/feature_support_lib
+          path: feature_support_lib
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install the Linux build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake lld llvm ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libasound2-dev
+
+      - run: flutter pub get --enforce-lockfile
+      - run: mkdir -p dist
+
+      - name: Build for Linux
+        if: runner.os == 'Linux'
+        run: |
+          flutter build linux --release
+          cp -a build/linux/x64/release/bundle build/vaibe_piano
+          cp linux/runner/resources/app_icon.png build/vaibe_piano/
+          tar -C build -czf dist/vaibe_piano-linux-x64.tar.gz vaibe_piano
+
+      # The Visual C++ runtime goes beside the program, so it opens on a
+      # computer that doesn't have it installed.
+      - name: Build for Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bundle = 'build\windows\x64\runner\Release'
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:SystemRoot\System32\$dll" $bundle
+          }
+          Compress-Archive "$bundle\*" dist\vaibe_piano-windows-x64.zip
+
+      - name: Build for macOS
+        if: runner.os == 'macOS'
+        run: |
+          ./install_macos.sh --dmg
+          mv "build/Vaibe Piano.dmg" dist/vaibe_piano-macos.dmg
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vaibe_piano-${{ matrix.name }}
+          path: vaibe_piano/dist/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --verify-tag --generate-notes
