@@ -536,8 +536,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   it true.
 - The score (`LiveScoreEntity.score`, 0 to 100, live only): each note struck
   earns full credit within 0.03 s of its start, 80% within the precision's
-  `toleranceSeconds` and 40% later, while it lasts (`PrecisionEntity.credit`); the credits over the notes gone by, each wrong note
-  adding half a note to them. How long they are held counts too (below). At the song's end it is shown under the song bar
+  `toleranceSeconds` and 40% later, while it lasts (`PrecisionEntity.credit`); the credits over every note of
+  the run (`totalNotes`, from where it starts to where it stops, so it grows from 0 as
+  you play), each wrong note adding half a note to them. How long they are held counts too (below). At the song's end it is shown under the song bar
   (`ui/scoring`, `ScoringResultComponent`, `PlayAlongStoreSuccessState.result`)
   and kept when it is the best or the player saves it (`ScoreAttemptRepository`, per song
   path, with `shared_preferences`), which needs a run from the first note to

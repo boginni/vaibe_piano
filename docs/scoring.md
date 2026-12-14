@@ -115,7 +115,21 @@ A whole note lasts 4 beats, so it has to be held for 3.5:
 ## 6. The score
 
 The score goes from 0 to 100. It is the worth of all the notes added up, divided by the
-number of notes. Each wrong note adds half a note to that number, so it lowers the score.
+number of notes in the whole song, those still to come too. Each wrong note adds half a
+note to that number, so it lowers the score.
+
+So the score starts at 0 and grows as you play. In a song of 20 notes:
+
+| So far, all in time | Score |
+| --- | --- |
+| 1 note | 5 |
+| 10 notes | 50 |
+| All 20 | 100 |
+
+A missed note doesn't lower the score: it only can't be earned any more.
+
+In a loop, or when you start from the middle, only the notes from where you start to where
+it stops are counted, so playing them all in time still gives 100.
 
 Example with 10 notes written, and 1 wrong note:
 

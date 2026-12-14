@@ -16,12 +16,15 @@ void main() {
 
   test('given a live run '
       'when notes are hit, missed and wrong '
-      'then the score goes from 0 to 100 over the notes gone by', () {
-    const start = LiveScoreEntity();
+      'then the score is their share of the whole run', () {
+    const start = LiveScoreEntity(totalNotes: 4);
     expect(start.score, 0);
 
     final perfect = start.hit(1).hit(1);
-    expect(perfect.score, 100);
+    expect(const LiveScoreEntity().score, 0);
+    expect(start.hit(1).score, 25);
+    expect(perfect.score, 50);
+    expect(perfect.hit(1).hit(1).score, 100);
     expect(perfect.hit(0.5).hit(0.5).score, 75);
     expect(
       perfect.miss({
@@ -30,7 +33,7 @@ void main() {
       }).score,
       50,
     );
-    expect(perfect.mistake().mistake().score, 67);
+    expect(perfect.mistake().mistake().score, 40);
     expect(
       start.miss({const NoteStartRecord(start: 1, note: 60)}).mistake().score,
       0,
@@ -40,7 +43,7 @@ void main() {
   test('given the example of docs/scoring.md '
       'when it is scored '
       'then it gets 75', () {
-    var run = const LiveScoreEntity();
+    var run = const LiveScoreEntity(totalNotes: 10);
     for (final credit in [1, 1, 1, 1, 1, 1, 1, 0.8, 0.4]) {
       run = run.hit(credit.toDouble());
     }
@@ -68,11 +71,11 @@ void main() {
   test('given two notes in time '
       'when one is let go at once, then both '
       'then 15% and 30% are taken off', () {
-    final run = const LiveScoreEntity().hit(1).hit(1);
+    final run = const LiveScoreEntity(totalNotes: 2).hit(1).hit(1);
 
     expect(run.letGo(1).score, 85);
     expect(run.letGo(1).letGo(1).score, 70);
     expect(run.letGo(0.5).letGoEarly, 1);
-    expect(const LiveScoreEntity().hit(0).letGo(1).score, 0);
+    expect(const LiveScoreEntity(totalNotes: 1).hit(0).letGo(1).score, 0);
   });
 }

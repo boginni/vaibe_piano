@@ -408,6 +408,9 @@ class FakePlayAlongRepository implements PlayAlongRepository {
   }
 
   @override
+  int countLiveNotes() => 0;
+
+  @override
   double? strike(int note, {required double quarters, required double window}) {
     played.add(note);
     return null;

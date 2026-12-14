@@ -114,6 +114,11 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   }
 
   @override
+  int countLiveNotes() => store.steps
+      .skip(store.waitedStep)
+      .fold(0, (count, step) => count + step.notes.length);
+
+  @override
   double? strike(int note, {required double quarters, required double window}) {
     double? start;
 

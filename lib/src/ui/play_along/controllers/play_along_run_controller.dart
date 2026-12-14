@@ -64,6 +64,7 @@ class PlayAlongRunController {
         step: firstStep,
         wrongNotes: const {},
         live: LiveScoreEntity(
+          totalNotes: playAlongRepository.countLiveNotes(),
           from: startQuarters,
           whole:
               state.loopEnd == null &&

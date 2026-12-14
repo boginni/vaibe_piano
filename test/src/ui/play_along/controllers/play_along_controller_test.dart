@@ -1359,6 +1359,18 @@ void main() {
       expect(ready().canSaveResult, isTrue);
     });
 
+    test('when its first notes are played in time '
+        'then the score is their share of the whole song', () async {
+      await controller.load('/songs/sheet.json');
+      controller.runController.setPracticeMode(PracticeModeEnum.live);
+
+      controller.notePlayed(60);
+      expect(ready().live.score, 17);
+
+      controller.notePlayed(48);
+      expect(ready().live.score, 33);
+    });
+
     test('when a note is struck late, while it lasts '
         'then it is no mistake, and is worth less', () async {
       await controller.load('/songs/sheet.json');
@@ -1373,7 +1385,7 @@ void main() {
       expect(ready().live.wrong, 0);
       expect(ready().wrongNotes, isEmpty);
       expect(ready().live.missed, isEmpty);
-      expect(ready().live.score, 80);
+      expect(ready().live.score, 40);
     });
 
     test('when keys are tried before the first note, then it stops there '

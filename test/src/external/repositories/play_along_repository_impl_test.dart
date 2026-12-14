@@ -266,6 +266,28 @@ void main() {
     },
   );
 
+  test('given a live practice '
+      'when it starts from the first note, later, or with one hand '
+      'then only the notes it has to play are counted', () {
+    int countFrom(double from, PlayAlongHandsEnum hands) {
+      repository.startLive(
+        songFixture(),
+        parts: {'piano'},
+        hands: hands,
+        from: from,
+      );
+
+      return repository.countLiveNotes();
+    }
+
+    expect(countFrom(0, PlayAlongHandsEnum.both), 6);
+    expect(countFrom(1, PlayAlongHandsEnum.both), 4);
+    expect(countFrom(0, PlayAlongHandsEnum.left), 2);
+
+    repository.strike(48, quarters: 0, window: 0.2);
+    expect(repository.countLiveNotes(), 2);
+  });
+
   test(
     'given a live practice with C3 written for four beats '
     'when it is struck late, while it lasts, then again '

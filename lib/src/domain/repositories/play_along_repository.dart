@@ -24,6 +24,9 @@ abstract interface class PlayAlongRepository {
     double? until,
   });
 
+  /// How many notes the live run started has, from its first to its last.
+  int countLiveNotes();
+
   /// How far from its time the note was struck, in quarter notes (late when
   /// above 0), or null when no note waits for it, within the window of its
   /// start or, later, while it lasts.

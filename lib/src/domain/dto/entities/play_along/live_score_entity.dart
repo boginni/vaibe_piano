@@ -4,6 +4,7 @@ import 'records/note_start_record.dart';
 
 final class LiveScoreEntity {
   const LiveScoreEntity({
+    this.totalNotes = 0,
     this.playedNotes = 0,
     this.missed = const {},
     this.wrong = 0,
@@ -21,6 +22,8 @@ final class LiveScoreEntity {
   /// What a note let go at once loses.
   static const _holdWeight = 0.3;
 
+  /// Every note of the run, from where it started to where it stops.
+  final int totalNotes;
   final int playedNotes;
   final Set<NoteStartRecord> missed;
   final int wrong;
@@ -42,9 +45,10 @@ final class LiveScoreEntity {
 
   int get judged => playedNotes + missed.length;
 
-  /// From 0 to 100, over the notes gone by so far.
+  /// From 0 to 100, over every note of the run, those still to come too: it
+  /// grows as they are played, and a perfect run reaches 100 at its last.
   int get score {
-    final of = judged + wrong * _wrongWeight;
+    final of = totalNotes + wrong * _wrongWeight;
 
     return of == 0
         ? 0
@@ -74,6 +78,7 @@ final class LiveScoreEntity {
     int? letGoEarly,
     double? unheld,
   }) => LiveScoreEntity(
+    totalNotes: totalNotes,
     playedNotes: playedNotes ?? this.playedNotes,
     missed: missed ?? this.missed,
     wrong: wrongNotes ?? wrong,
