@@ -334,7 +334,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   the exports; downloaded songs will have theirs). On Linux, `path_provider`
   falls back to `~/.local/share/vaibe_piano`, which is where `install.sh` puts the
   program after deleting it, and everything saved with it; so the splash first
-  makes `~/.local/share/com.example.vaibe_piano` and copies what was saved there
+  makes `~/.local/share/dev.bfranca.vaibe_piano` and copies what was saved there
   (`LocalFilesDatasource.prepare`), before anything saved is read.
 - **Splash** (`ui/splash`, the first route): greets by the time of day
   (`DayPartEnum`) while the settings, then the sound load (`SplashController`,

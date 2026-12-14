@@ -7,7 +7,7 @@
 #   ./install.sh --uninstall  remove the app and its menu entry
 set -euo pipefail
 
-app_id=com.example.vaibe_piano
+app_id=dev.bfranca.vaibe_piano
 install_dir="$HOME/.local/share/vaibe_piano"
 desktop_file="$HOME/.local/share/applications/$app_id.desktop"
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

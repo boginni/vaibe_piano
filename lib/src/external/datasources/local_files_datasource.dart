@@ -6,7 +6,7 @@ class LocalFilesDatasource {
   const LocalFilesDatasource(
     this.support, {
     this.linux,
-    this.applicationId = 'com.example.vaibe_piano',
+    this.applicationId = 'dev.bfranca.vaibe_piano',
     this.preferencesFile = 'shared_preferences.json',
   });
 

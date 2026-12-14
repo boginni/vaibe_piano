@@ -11,7 +11,7 @@ void main() {
 
   // As path_provider_linux picks it.
   Future<Directory> support() async {
-    final own = Directory('${share.path}/com.example.vaibe_piano');
+    final own = Directory('${share.path}/dev.bfranca.vaibe_piano');
     return own.existsSync() ? own : Directory('${share.path}/vaibe_piano');
   }
 
@@ -35,7 +35,7 @@ void main() {
       final kept = File(
         '${(await support()).path}/shared_preferences.json',
       );
-      expect(kept.path, contains('com.example.vaibe_piano'));
+      expect(kept.path, contains('dev.bfranca.vaibe_piano'));
       expect(kept.readAsStringSync(), '{"a":1}');
       expect(before.existsSync(), isTrue);
 
@@ -52,7 +52,7 @@ void main() {
 
     await datasource().prepare();
 
-    expect((await support()).path, endsWith('com.example.vaibe_piano'));
+    expect((await support()).path, endsWith('dev.bfranca.vaibe_piano'));
   });
 
   test('given another system than Linux '
