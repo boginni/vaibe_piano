@@ -11,6 +11,7 @@ import '../../play_along/controllers/play_along_store.dart';
 import '../../play_along/controllers/play_along_view_store.dart';
 import '../../scoring/components/scoring_attempts_component.dart';
 import '../../scoring/components/scoring_live_component.dart';
+import '../../scoring/components/scoring_save_component.dart';
 import '../../scoring/controllers/scoring_store.dart';
 import '../../shell/components/shell_panel_section_component.dart';
 import 'practice_level_component.dart';
@@ -28,6 +29,7 @@ class PracticeSongComponent extends StatelessWidget {
     required this.onAccompaniment,
     required this.onRestartOnMistakes,
     required this.onMode,
+    required this.onSaveResult,
     required this.onDeleteAttempt,
   });
 
@@ -40,6 +42,7 @@ class PracticeSongComponent extends StatelessWidget {
   final ValueChanged<bool> onAccompaniment;
   final ValueChanged<bool> onRestartOnMistakes;
   final ValueChanged<PracticeModeEnum> onMode;
+  final VoidCallback onSaveResult;
   final ValueChanged<ScoreAttemptEntity> onDeleteAttempt;
 
   @override
@@ -61,6 +64,15 @@ class PracticeSongComponent extends StatelessWidget {
         final attempts = scoringStore.attempts;
         final live = level != null || view.mode == PracticeModeEnum.live;
 
+        final score = [
+          ScoringLiveComponent(live: state.live, result: state.result),
+          ScoringSaveComponent(
+            song: state,
+            store: scoringStore,
+            onSave: onSaveResult,
+          ),
+        ];
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -76,7 +88,7 @@ class PracticeSongComponent extends StatelessWidget {
                         ? null
                         : attempts.map((a) => a.score).reduce(math.max),
                   ),
-                  ScoringLiveComponent(live: state.live),
+                  ...score,
                 ],
               )
             else ...[
@@ -92,7 +104,7 @@ class PracticeSongComponent extends StatelessWidget {
                     onRestartOnMistakes: onRestartOnMistakes,
                     onMode: onMode,
                   ),
-                  if (live) ScoringLiveComponent(live: state.live),
+                  if (live) ...score,
                 ],
               ),
               parts,

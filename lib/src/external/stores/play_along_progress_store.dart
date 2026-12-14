@@ -27,6 +27,9 @@ class PlayAlongProgressStore {
   final Set<int> notesHeldByPedal = {};
   bool isPedalDown = false;
 
+  /// The notes the pedal held until their key was struck again, not scored yet.
+  int restruckNotes = 0;
+
   double endOf(NoteStartRecord note) => noteEnds[note] ?? note.start;
 
   bool isJudged(PlayAlongStepEntity step) => step.notes.every(

@@ -15,32 +15,47 @@ The app does all of this today.
 | **note** | One key written in the score, for the parts and hands you practise. A chord of three is three notes, each scored by itself. Tied notes are one long note. |
 | **start**, **end** | When the score says the note begins and ends. |
 | **press**, **release** | When you push the key down, and when you let it go. |
-| **beat** | A quarter note, at the speed being played. |
-| **tiny margin** | How far from its start a press still counts as in time. |
-| **small margin** | How far from its start a press still counts as almost right. |
-| **worth** | What a note gives to the score, from 0% to 100%. |
+| **1/1, 1/2, 1/4, 1/8, 1/16, 1/32** | The length of a note, from a whole note down, at the speed being played. They can be added: 1/4 + 1/8 is a dotted 1/4. 1/64 and 1/128 are shorter still. |
+| **points** | What a note gives to the score, from 0 to 100. |
 
 ## 1. The numbers
 
-| Number | Value |
+They are the same for every song and every level.
+
+Each note is worth 100 points:
+
+| For | Points |
 | --- | --- |
-| Tiny margin | 0.03 s, early or late |
-| Small margin, in a song | 0.10 s, early or late |
-| Small margin, in a level | The level's own, below |
-| Letting go early for free | Half a beat, but at most half of the note |
-| Most a note loses for being let go early | 30 points of its 100 |
-| A wrong note | Counts as half a missed note |
-| Stars | 50, 75 and 95 |
+| Pressing | 50 |
+| Holding | 25 |
+| Letting go at the right time | 25 |
 
-| Tier | Levels | Small margin |
-| --- | --- | --- |
-| Beginner | 12 | 0.15 s |
-| Elementary | 11 | 0.13 to 0.14 s |
-| Intermediate | 9 | 0.12 to 0.13 s |
-| Advanced | 10 | 0.10 to 0.12 s |
-| Professional | 10 | 0.08 to 0.11 s |
+| You press, early or late | Points |
+| --- | --- |
+| Within 1/64 of its start | 50 |
+| Within 1/16 of its start | 40 |
+| Later, while the note lasts | 20 |
+| Never | 0, and none for holding or letting go |
 
-The margins are real seconds, so they don't get easier at a slower speed.
+| You hold | Points |
+| --- | --- |
+| Until 1/8 before its end, or for half of a note shorter than 1/4 | All 25 |
+| For less | The part of the 25 received until you let go |
+
+| You let go, early or late | Points |
+| --- | --- |
+| Within 1/8 of its end, or half of a note shorter than 1/4 | 25 |
+| Any other time | 0 |
+
+Points received are never taken back.
+
+| Also | |
+| --- | --- |
+| Each wrong note | Costs about half a missed note |
+| Stars | 1 at 50, 2 at 75, 3 at 95 |
+
+For a press, 1/64 is always 0.03125 s and 1/16 is always 0.125 s: their lengths at 120
+beats a minute, whatever the song's speed. For letting go, 1/8 follows the song's speed.
 
 ## 2. Starting
 
@@ -53,74 +68,91 @@ The margins are real seconds, so they don't get easier at a slower speed.
 
 A note is correct if its key is pressed:
 
-1. **In time:** at its start, within the tiny margin.
-2. **Almost right:** a little early or late, within the small margin.
-3. **Late:** after the small margin, but while the note still lasts. It counts, for less.
-4. **After its end**, only if still within the margins of 1 or 2. This is for very short
-   notes, which end before their margins do. It is scored as 1 or 2.
+1. **In time:** within 1/64 of its start, early or late.
+2. **Almost right:** within 1/16 of its start, early or late.
+3. **Late:** more than 1/16 after its start, but while the note still lasts. It counts, for fewer points.
+4. **After its end**, only if still within 1/16 of its start. This is for notes shorter than
+   1/16. It is scored as 1 or 2.
 
-| You press | Result | Worth |
+| You press | Result | Points |
 | --- | --- | --- |
-| Within the tiny margin | In time | 100% |
-| Within the small margin | Almost right | 80% |
-| After the small margin, before the note ends | Late | 40% |
-| After the note ends, within a margin | As that margin says | 100% or 80% |
-| Never, or after both its end and its margins | Missed | 0% |
-| Earlier than the small margin | Wrong note | See part 6 |
+| Within 1/64 of the start | In time | 50 |
+| Within 1/16 of the start | Almost right | 40 |
+| More than 1/16 late, before the note ends | Late | 20 |
+| After the note ends, within 1/64 of its start | In time | 50 |
+| After the note ends, within 1/16 of its start | Almost right | 40 |
+| Never, or after its end and more than 1/16 late | Missed | 0 |
+| More than 1/16 early | Wrong note | See part 6 |
 | A key that isn't written there | Wrong note | See part 6 |
 
 - A note is scored once, by its first correct press.
 - A wrong press doesn't use the note up: it can still be pressed correctly.
-- When the same key is written twice in a row, a press within the margins of the second
-  note belongs to the second, even if the first still lasts. If it is also within the
-  margins of the first and that wasn't played yet, it belongs to the first.
+- When the same key is written twice in a row, a press within 1/16 of the second note's
+  start belongs to the second, even if the first still lasts. If it is also within 1/16 of
+  the first's start and that wasn't played yet, it belongs to the first.
 
-Example in a beginner level (small margin 0.15 s):
+Example at 120 beats a minute, the points for the press:
 
-| You press | A note of 1 s | A note of 0.1 s |
+| You press | A 1/2 note | A 1/32 note |
 | --- | --- | --- |
-| 0.20 s early | Wrong note | Wrong note |
-| 0.10 s early | 80% | 80% |
-| 0.02 s late | 100% | 100% |
-| 0.12 s late | 80% | 80%, though it has ended |
-| 0.50 s late | 40% | Missed |
-| 1.10 s late | Missed | Missed |
+| 1/8 early | Wrong note | Wrong note |
+| 1/32 + 1/64 early | 40 | 40 |
+| 1/128 late | 50 | 50 |
+| 1/16 late | 40 | 40, though it has ended |
+| 1/4 late | 20 | Missed |
+| 1/2 + 1/16 late | Missed | Missed |
 
 ## 4. Missing a note
 
-A note is missed once it has ended **and** its small margin has gone by. It is worth 0%.
+A note is missed once it has ended **and** 1/16 has gone by since its start. It gives 0 points.
 A key pressed after that is a wrong note.
 
-## 5. Holding the key
+## 5. Holding the key, and letting go
 
-- How long a note was held is measured from its **written** start to your release, so a
-  late press doesn't lose points here too.
-- Letting go a little early is free: it leaves time to reach the next note, and covers
-  staccato, which the app can't see in the score.
-- Letting go earlier than that loses part of the worth, by how much was missing.
-- Letting go late costs nothing.
-- The pedal holds a note as your finger does, until it comes up. Pressing the same key
-  again before that loses nothing.
-- If the same key is written again before the note ends, it only has to last until then.
-- Very short notes never lose anything: the free part is never less than the small margin.
+**Holding: 25 points.**
 
-A whole note lasts 4 beats, so it has to be held for 3.5:
+- They come evenly while you hold, from the note's **written** start, so a late press
+  doesn't lose points here too.
+- All 25 are in at 1/8 before the note's end, or at half of it for a note shorter than 1/4.
+- Letting go stops them there. Nothing received is taken back.
 
-| You let go after | Missing | Loses |
-| --- | --- | --- |
-| 3.5 beats or more | 0% | 0 |
-| 2 beats | 43% | 13 points of its 100 |
-| At once | 100% | 30 points of its 100 |
+**Letting go at the right time: 25 points.**
+
+- The right time is within 1/8 of the note's end, early or late, or within half of the note
+  for one shorter than 1/4.
+- It is all or nothing: 25 at the right time, 0 at any other.
+- It is never less than 0.125 s each way, however short the note. When that is more than
+  the 1/8 or the half, all the points for holding are in that much earlier too.
+
+**The pedal and the same key again:**
+
+- The pedal holds a note as your finger does, until it comes up.
+- While the pedal is down, letting go late can't be heard, so a note it holds past its end
+  gets the 25 points.
+- If the same key is written again before the note ends, the note ends there.
+- Notes still down when the song ends count as let go at the right time.
+
+Points in a song at 120 beats (1/4 notes) a minute, pressed in time (50):
+
+| Note | All 100 if let go | Let go at half of the note | Let go at a quarter of the note |
+| --- | --- | --- | --- |
+| 1/8 | From 1/16 to 1/8 + 1/16 | 100 | 62.5 |
+| 1/4 | From 1/8 to 1/4 + 1/8 | 100 | 62.5 |
+| 1/2 | From 1/4 + 1/8 to 1/2 + 1/8 | 66.7 | 58.3 |
+| 1/1 | From 1/2 + 1/4 + 1/8 to 1/1 + 1/8 | 64.3 | 57.1 |
+
+The score on the screen gets a note's points for the press at once, and the rest when the
+note is let go, or once it is too late to.
 
 ## 6. The score
 
-The score goes from 0 to 100. It is the worth of all the notes added up, divided by the
+The score goes from 0 to 100. It is the points of all the notes added up, divided by the
 number of notes in the whole song, those still to come too. Each wrong note adds half a
 note to that number, so it lowers the score.
 
 So the score starts at 0 and grows as you play. In a song of 20 notes:
 
-| So far, all in time | Score |
+| So far, all perfect | Score |
 | --- | --- |
 | 1 note | 5 |
 | 10 notes | 50 |
@@ -133,22 +165,22 @@ it stops are counted, so playing them all in time still gives 100.
 
 Example with 10 notes written, and 1 wrong note:
 
-| What happened | Adds to the worth | Adds to the notes |
+| What happened | Points | Notes |
 | --- | --- | --- |
-| 7 in time | 7 × 100% = 7.0 | 7 |
-| 1 almost right | 0.8 | 1 |
-| 1 late | 0.4 | 1 |
+| 6 in time, held and let go at the right time | 6 × 100 = 600 | 6 |
+| 1 in time, let go at once | 50 | 1 |
+| 1 almost right, the rest as it should | 40 + 25 + 25 = 90 | 1 |
+| 1 late, the rest as it should | 20 + 25 + 25 = 70 | 1 |
 | 1 missed | 0 | 1 |
 | 1 wrong note | 0 | 0.5 |
-| 1 of those in time let go at once | −0.3 | 0 |
-| **Total** | **7.9** | **10.5** |
+| **Total** | **810** | **10.5** |
 
-The score is 7.9 ÷ 10.5 = **75**.
+The score is 810 ÷ 10.5 = **77**.
 
-Not counted at all: how hard you press, and letting go late.
+Not counted at all: how hard you press.
 
 With the microphone, a note is noticed slightly after it starts and slightly after it ends
-(about 0.09 s of silence). Neither is corrected, so the same playing can score lower than
+(about 1/32 + 1/64 of silence at 120 beats a minute, 0.09 s). Neither is corrected, so the same playing can score lower than
 with MIDI.
 
 ## 7. Stars and what is saved
@@ -175,22 +207,14 @@ A **whole** run goes from the song's first note to its last, with no loop.
 A run is the best when its score is above 0 and no saved whole run, with the same hands
 and as fast or faster, has the same score or more.
 
-## Questions
-
-1. **Letting go late:** should it cost anything? With the pedal down it can't be heard, so
-   it would only count with the pedal up.
-   Answer:
-2. **Letting go early:** is half a beat free right, or should it be stricter? Stricter
-   punishes staccato, unless the app learns to read it first.
-   Answer:
-
 ## Where it is in the code
 
 | Rule | Where |
 | --- | --- |
-| Small margin of each level | `packages/app_assets/assets/levels/levels.json` |
-| Margins of songs, the worth of a press | `PrecisionEntity` |
-| Pressing, missing, holding | `PlayAlongRepositoryImpl` |
-| The score, what holding and wrong notes cost | `LiveScoreEntity` |
+| 1/64 and 1/16 for a press, and its points | `PrecisionEntity` |
+| Pressing, missing | `PlayAlongRepositoryImpl` |
+| 1/8 around the end of a note | `PlayAlongRepositoryImpl.freeGap` |
+| Holding, and letting go at the right time | `HeldNoteModel` |
+| The score, the 25 points of holding and of letting go, what wrong notes cost | `LiveScoreEntity` |
 | Stars | `LevelEntity` |
 | What is saved | `ScoreAttemptEntity.isBestOf`, `PlayAlongStoreSuccessState.canSaveResult` |

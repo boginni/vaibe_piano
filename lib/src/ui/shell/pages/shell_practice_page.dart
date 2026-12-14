@@ -50,6 +50,7 @@ class ShellPracticePage extends StatelessWidget {
             onAccompaniment: playAlong.viewController.setAccompaniment,
             onRestartOnMistakes: playAlong.runController.setRestartOnMistakes,
             onMode: playAlong.runController.setPracticeMode,
+            onSaveResult: controller.songController.saveResult,
             onDeleteAttempt: controller.songController.deleteAttempt,
           ),
         );

@@ -774,6 +774,25 @@ void main() {
   });
 
   testWidgets('given a song open '
+      'when its sheet is at the top '
+      'then its first line is below the buttons over it', (tester) async {
+    await pumpPage(tester);
+    songs
+      ..picked = const Result.success('/songs/sheet.json')
+      ..song = Result.success(songFixture());
+    await tester.tap(find.byTooltip('Open a song'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(
+      tester.getTopLeft(find.byType(ScoreView)).dy,
+      greaterThanOrEqualTo(
+        tester.getBottomLeft(find.byTooltip('Export what was played')).dy,
+      ),
+    );
+  });
+
+  testWidgets('given a song open '
       'when the practice panel opens '
       'then how to practise comes first, without scrolling, and live shows '
       'the score', (tester) async {
@@ -811,6 +830,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(songs.levels.single.id, 'fixture');
 
+    final sheetBefore = tester.getRect(find.byType(PlayAlongSheetComponent));
     tester.widget<ShellPage>(find.byType(ShellPage)).controller
       ..pressKey(60)
       ..releaseKey(60)
@@ -820,14 +840,24 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    expect(find.text('2 played · 4 missed · 0 wrong'), findsOneWidget);
-    expect(attempts.attempts['level:fixture']!.single.score, 23);
+    expect(
+      tester.getRect(find.byType(PlayAlongSheetComponent)),
+      sheetBefore,
+    );
+    expect(
+      find.text('Score 17 · 2 played · 4 missed · 0 wrong'),
+      findsOneWidget,
+    );
+    expect(attempts.attempts['level:fixture']!.single.score, 17);
+
+    await openPractice(tester);
+    expect(find.text('2 played · 4 missed · 0 wrong'), findsWidgets);
     expect(find.text('New best: saved'), findsOneWidget);
     await tester.tap(find.byTooltip('Levels'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Now: level 1, Level song'), findsOneWidget);
-    expect(find.text('Best 23'), findsOneWidget);
+    expect(find.text('Best 17'), findsWidgets);
   });
 
   testWidgets('given a preset picked '

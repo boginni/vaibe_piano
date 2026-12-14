@@ -14,7 +14,6 @@ import '../../input/components/computer_keyboard_layout.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../../settings/controllers/settings_tab_enum.dart';
 import '../../levels/components/levels_dialog_component.dart';
-import '../../scoring/components/scoring_result_component.dart';
 import '../../app/extensions/note_naming_extensions.dart';
 import 'settings/shell_settings_page.dart';
 import '../components/shell_status_bar_component.dart';
@@ -225,14 +224,6 @@ class _ShellPageState extends State<ShellPage> {
                               controller: controller,
                               onOpenLevels: openLevels,
                               onOpenSettings: openSettings,
-                            ),
-                            ScoringResultComponent(
-                              songStore: playAlong.store,
-                              store: controller.scoringController.store,
-                              onSave: controller.songController.saveResult,
-                              onAgain: controller.songController.startOver,
-                              onDismiss:
-                                  playAlong.scoringController.dismissResult,
                             ),
                             Expanded(
                               child: ShellStagePage(

@@ -50,6 +50,7 @@ class BlankSheetComponent extends StatelessWidget {
     final sheet = ColoredBox(
       color: colors.paper,
       child: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: SheetControlsWidget.clearance),
         child: Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),

@@ -1,5 +1,5 @@
-import 'dart:math' as math;
-
+import 'let_go_enum.dart';
+import 'note_hold_entity.dart';
 import 'records/note_start_record.dart';
 
 final class LiveScoreEntity {
@@ -13,14 +13,18 @@ final class LiveScoreEntity {
     this.whole = false,
     this.speed = 1,
     this.letGoEarly = 0,
-    this.unheld = 0,
+    this.letGoLate = 0,
+    this.letGoInTime = 0,
+    this.heldShares = 0,
   });
 
   /// A wrong note weighs as half a missed one: it is often the same slip.
   static const _wrongWeight = 0.5;
 
-  /// What a note let go at once loses.
-  static const _holdWeight = 0.3;
+  /// What holding a note for its length adds to its press, and what letting go
+  /// of it in time does.
+  static const _holdWeight = 0.25;
+  static const _letGoWeight = 0.25;
 
   /// Every note of the run, from where it started to where it stops.
   final int totalNotes;
@@ -28,7 +32,7 @@ final class LiveScoreEntity {
   final Set<NoteStartRecord> missed;
   final int wrong;
 
-  /// What those notes are worth added up, each from 0 to 1.
+  /// What their presses are worth added up.
   final double credit;
 
   /// Where the run started, and whether that is the song's first note.
@@ -38,10 +42,13 @@ final class LiveScoreEntity {
   /// The slowest it has been played at.
   final double speed;
 
-  /// The notes not held for their length, and how much of each was missing
-  /// (0 to 1) added up.
+  /// The notes let go before their end, after it, and in time.
   final int letGoEarly;
-  final double unheld;
+  final int letGoLate;
+  final int letGoInTime;
+
+  /// How much of its length each note was held for (0 to 1), added up.
+  final double heldShares;
 
   int get judged => playedNotes + missed.length;
 
@@ -50,9 +57,10 @@ final class LiveScoreEntity {
   int get score {
     final of = totalNotes + wrong * _wrongWeight;
 
-    return of == 0
-        ? 0
-        : (100 * math.max(0, credit - _holdWeight * unheld) / of).round();
+    final worth =
+        credit + _holdWeight * heldShares + _letGoWeight * letGoInTime;
+
+    return of == 0 ? 0 : (100 * worth / of).round();
   }
 
   LiveScoreEntity hit(double credit) =>
@@ -61,8 +69,12 @@ final class LiveScoreEntity {
   LiveScoreEntity miss(Iterable<NoteStartRecord> notes) =>
       _copyWith(missed: {...missed, ...notes});
 
-  LiveScoreEntity letGo(double unheld) =>
-      _copyWith(letGoEarly: letGoEarly + 1, unheld: this.unheld + unheld);
+  LiveScoreEntity held(NoteHoldEntity hold) => _copyWith(
+    letGoEarly: letGoEarly + (hold.letGo == LetGoEnum.early ? 1 : 0),
+    letGoLate: letGoLate + (hold.letGo == LetGoEnum.late ? 1 : 0),
+    letGoInTime: letGoInTime + (hold.letGo == LetGoEnum.inTime ? 1 : 0),
+    heldShares: heldShares + hold.heldShare,
+  );
 
   LiveScoreEntity mistake() => _copyWith(wrongNotes: wrong + 1);
 
@@ -76,7 +88,9 @@ final class LiveScoreEntity {
     double? credit,
     double? speed,
     int? letGoEarly,
-    double? unheld,
+    int? letGoLate,
+    int? letGoInTime,
+    double? heldShares,
   }) => LiveScoreEntity(
     totalNotes: totalNotes,
     playedNotes: playedNotes ?? this.playedNotes,
@@ -87,6 +101,8 @@ final class LiveScoreEntity {
     whole: whole,
     speed: speed ?? this.speed,
     letGoEarly: letGoEarly ?? this.letGoEarly,
-    unheld: unheld ?? this.unheld,
+    letGoLate: letGoLate ?? this.letGoLate,
+    letGoInTime: letGoInTime ?? this.letGoInTime,
+    heldShares: heldShares ?? this.heldShares,
   );
 }

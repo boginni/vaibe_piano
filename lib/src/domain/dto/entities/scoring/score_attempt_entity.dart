@@ -13,6 +13,7 @@ class ScoreAttemptEntity {
     required this.lastBar,
     required this.whole,
     this.letGoEarly = 0,
+    this.letGoLate = 0,
   });
 
   final DateTime playedAt;
@@ -28,8 +29,9 @@ class ScoreAttemptEntity {
   /// Whether the song was played from its first note to its last.
   final bool whole;
 
-  /// The notes not held for their written length.
+  /// The notes let go before their written end, and after it.
   final int letGoEarly;
+  final int letGoLate;
 
   /// Whether none of the others does as well: only runs of the whole song
   /// compare, as fast or faster, with the same hands.
@@ -54,7 +56,8 @@ class ScoreAttemptEntity {
       other.firstBar == firstBar &&
       other.lastBar == lastBar &&
       other.whole == whole &&
-      other.letGoEarly == letGoEarly;
+      other.letGoEarly == letGoEarly &&
+      other.letGoLate == letGoLate;
 
   @override
   int get hashCode => Object.hash(
@@ -69,5 +72,6 @@ class ScoreAttemptEntity {
     lastBar,
     whole,
     letGoEarly,
+    letGoLate,
   );
 }

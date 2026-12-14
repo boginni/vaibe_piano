@@ -14,6 +14,7 @@ class ScoreAttemptModel extends ScoreAttemptEntity {
     required super.lastBar,
     required super.whole,
     super.letGoEarly,
+    super.letGoLate,
   });
 
   factory ScoreAttemptModel.fromJson(Map<String, dynamic> json) =>
@@ -31,6 +32,7 @@ class ScoreAttemptModel extends ScoreAttemptEntity {
         lastBar: json['last_bar'] as int,
         whole: json['whole'] as bool,
         letGoEarly: json['let_go_early'] as int? ?? 0,
+        letGoLate: json['let_go_late'] as int? ?? 0,
       );
 
   static List<ScoreAttemptEntity> listOfSong(
@@ -53,5 +55,6 @@ class ScoreAttemptModel extends ScoreAttemptEntity {
     'last_bar': attempt.lastBar,
     'whole': attempt.whole,
     'let_go_early': attempt.letGoEarly,
+    'let_go_late': attempt.letGoLate,
   };
 }

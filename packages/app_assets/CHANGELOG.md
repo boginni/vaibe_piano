@@ -1,6 +1,6 @@
 ## 0.0.3
 
-- `assets/levels/` (`AppAssetsLevels`): the 52 songs of the levels, with `levels.json` saying their order, tier and tolerance. 12 beginner tunes and 2 elementary ones were typeset for this app; the other 38 are copies from `scores/public_domain`.
+- `assets/levels/` (`AppAssetsLevels`): the 52 songs of the levels, with `levels.json` saying their order and tier. 12 beginner tunes and 2 elementary ones were typeset for this app; the other 38 are copies from `scores/public_domain`.
 
 ## 0.0.2
 

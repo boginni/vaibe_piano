@@ -68,7 +68,7 @@ comments and prompts:
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
 dart analyze                    # the same, plus our own linters (../feature_support_lib)
-flutter test                    # 429 tests, all passing today
+flutter test                    # 440 tests, all passing today
 flutter run -d linux
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
@@ -449,7 +449,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `ScreenViewEntity.practicePanelOpen`) is only about the song, with no tabs
   (`PracticeSongComponent`, made of `ShellPanelSectionComponent`s): how to
   practise first (waiting or live, accompaniment and, while waiting,
-  restarting on mistakes: `PlayAlongPracticeComponent`; live, the score),
+  restarting on mistakes: `PlayAlongPracticeComponent`; live, the score and the run that ended),
   then your parts (ticked in their colors, `PracticeInstrumentListComponent`,
   the hands under the first two-staff one, `PlayAlongHandsComponent`), then
   the attempts saved; in a level, the level and its score in place of the
@@ -480,7 +480,9 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `ScreenViewEntity`), its options (`PlayAlongViewOptionsComponent`) and the
   fingering (`PlayAlongFingeringComponent`). With the microphone on, the violin's
   lanes of notes have the tuner, compact, under them: the note played beside the
-  notes coming. The sheet has no margin around it. Both side
+  notes coming. The sheet has no margin around it, but a space above
+  its first line that scrolls with it (`SheetControlsWidget.clearance`), clear of the
+  buttons over it; so has the blank sheet. Both side
   panels are `ShellSidePanelComponent` and stay
   open while playing; with both open, the song bar scrolls sideways. Nothing on the
   screen is grouped by instrument: a new input, sound or view adds its own section
@@ -523,7 +525,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   two notes (`ScoreMarkerEntity`, in the sheet scheme's `onSurface` and `error`).
 - Live practice (`PlayAlongViewStore.mode`, `PracticeModeEnum.live`): the cursor
   waits on the first note, then runs in tempo; a note struck within the
-  precision's `toleranceSeconds` (`PrecisionEntity`, 0.1 s unless a level says otherwise)
+  precision's `toleranceSeconds` (`PrecisionEntity`, 0.125 s for every song and level)
   of its start (in quarter notes at the tempo and speed), or later while it
   lasts, is played; one unplayed once both are over is missed (drawn in the error color in the falling
   notes), any other is wrong (held red on the keyboard), counted in
@@ -535,19 +537,22 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   pseudocode), which the user edits: read it before changing the scoring, and keep
   it true.
 - The score (`LiveScoreEntity.score`, 0 to 100, live only): each note struck
-  earns full credit within 0.03 s of its start, 80% within the precision's
-  `toleranceSeconds` and 40% later, while it lasts (`PrecisionEntity.credit`); the credits over every note of
+  earns 50% within 1/32 s of its start, 40% within the precision's
+  `toleranceSeconds` and 20% later, while it lasts (`PrecisionEntity.credit`); the credits over every note of
   the run (`totalNotes`, from where it starts to where it stops, so it grows from 0 as
-  you play), each wrong note adding half a note to them. How long they are held counts too (below). At the song's end it is shown under the song bar
-  (`ui/scoring`, `ScoringResultComponent`, `PlayAlongStoreSuccessState.result`)
-  and kept when it is the best or the player saves it (`ScoreAttemptRepository`, per song
+  you play), each wrong note adding half a note to them. How long they are held counts too (below). At the song's end it is shown
+  in the practice panel, in place of the live score, and in the status bar, until the next
+  run (`ui/scoring`, `ScoringLiveComponent`, `ScoringSaveComponent`,
+  `PlayAlongStoreSuccessState.result`): never in a bar or message that moves the layout; and kept when it is the best or the player saves it (`ScoreAttemptRepository`, per song
   path, with `shared_preferences`), which needs a run from the first note to
   the last at full speed (`canSaveResult`). The attempt holds the numbers, not
   the notes.
-- Holding counts in the score: a note let go more than half a beat before its
-  written end (or before half its length when shorter, as a staccato, which the
-  score model doesn't keep) loses up to 30% of its worth
-  (`PlayAlongRepository.release`, `pedal`, `LiveScoreEntity.letGo`). A note the
+- Of a note's 100 points, 50 are for the press, 25 for holding it and 25 for letting go at
+  the right time. Holding earns evenly from its written start, whole by an eighth before
+  its end (half of a shorter note; the precision's tolerance when wider); letting go in time is
+  within that of its end, early or late. Points are never taken back. They are added
+  when it is let go or once that is too late (`heldPastEnd`)
+  (`HeldNoteModel`, `NoteHoldEntity`, `PlayAlongRepository.release`, `pedal`, `LiveScoreEntity.held`). A note the
   pedal holds counts as held; one struck again ends at the next strike. Live
   only: while waiting, only the notes struck matter.
   The best run is saved by itself
@@ -559,8 +564,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   the song bar, the levels dialog and the practice panel.
 - Levels (`ui/levels`, a dialog with a tile per level): 52 songs from beginner to
   professional, in `app_assets`'s `assets/levels/levels.json` (title,
-  composer, tier, tolerance, file), each with its own tolerance (`LevelEntity`,
-  0.15 s down to 0.08 s, wider for rubato). A level is always live, with both
+  composer, tier, file), all scored with the same margins (`LevelEntity`). A level is always live, with both
   hands, at full speed and with no loop. Its stars (50, 75 and 95) come from the best
   attempt saved (`LevelProgressEntity`); none is locked. Opened by
   `SongRepository.loadLevel` under the path `level:<id>`: it isn't a recent

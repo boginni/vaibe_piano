@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../domain/dto/entities/play_along/note_hold_entity.dart';
 import '../../domain/dto/entities/play_along/play_along_hands_enum.dart';
 import '../../domain/dto/entities/play_along/play_along_note_entity.dart';
 import '../../domain/dto/entities/play_along/play_along_step_entity.dart';
@@ -12,12 +13,16 @@ import '../stores/play_along_progress_store.dart';
 import '../../domain/dto/entities/play_along/records/note_start_record.dart';
 
 class PlayAlongRepositoryImpl implements PlayAlongRepository {
-  const PlayAlongRepositoryImpl({required this.store, this.allowedLift = 0.5});
+  const PlayAlongRepositoryImpl({
+    required this.store,
+    this.freeGap = 0.5,
+  });
 
   final PlayAlongProgressStore store;
 
-  /// How early a note may be let go, in quarter notes, and still count as held.
-  final double allowedLift;
+  /// How far from its end, in quarter notes, a note is let go in time, or half
+  /// of a shorter note.
+  final double freeGap;
 
   @override
   void start(
@@ -102,6 +107,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     store.judgedNotes.clear();
 
     store.heldNotes.clear();
+    store.restruckNotes = 0;
     store.notesHeldByPedal.clear();
     store.firstUnjudgedStep = store.waitedStep;
     store.firstDueStep = store.waitedStep;
@@ -154,6 +160,11 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
     store.judgedNotes.add(struckKey);
     store.notesHeldByPedal.remove(note);
+
+    if (store.heldNotes.containsKey(note)) {
+      store.restruckNotes++;
+    }
+
     store.heldNotes[note] = HeldNoteModel(
       start: start,
       end: store.endOf(struckKey),
@@ -163,7 +174,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   }
 
   @override
-  List<double> release(
+  List<NoteHoldEntity> release(
     int note, {
     required double quarters,
     required double window,
@@ -179,16 +190,16 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     return [
       ?store.heldNotes
           .remove(note)
-          ?.shareLetGoEarly(
-            quarters: quarters,
+          ?.letGoAt(
+            quarters,
             window: window,
-            allowedLift: allowedLift,
+            freeGap: freeGap,
           ),
     ];
   }
 
   @override
-  List<double> pedal({
+  List<NoteHoldEntity> pedal({
     required bool pressed,
     required double quarters,
     required double window,
@@ -207,10 +218,36 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       for (final note in releasedNotes)
         ?store.heldNotes
             .remove(note)
-            ?.shareLetGoEarly(
-              quarters: quarters,
+            ?.letGoAt(
+              quarters,
               window: window,
-              allowedLift: allowedLift,
+              freeGap: freeGap,
+            ),
+    ];
+  }
+
+  @override
+  List<NoteHoldEntity> heldPastEnd(double quarters, {required double window}) {
+    final notesDone = [
+      for (final MapEntry(key: note, value: held) in store.heldNotes.entries)
+        if (quarters >
+            held.end + held.endMargin(window: window, freeGap: freeGap) + 1e-6)
+          note,
+    ];
+
+    final restruckNotes = store.restruckNotes;
+
+    store.restruckNotes = 0;
+
+    return [
+      for (var i = 0; i < restruckNotes; i++) const NoteHoldEntity(),
+      for (final note in notesDone)
+        ?store.heldNotes
+            .remove(note)
+            ?.letGoAt(
+              store.isPedalDown ? double.infinity : quarters,
+              window: window,
+              freeGap: freeGap,
             ),
     ];
   }

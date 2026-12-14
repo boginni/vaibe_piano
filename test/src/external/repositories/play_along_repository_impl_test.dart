@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/external/stores/play_along_progress_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/let_go_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_hold_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_step_entity.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
@@ -11,6 +13,14 @@ import '../../fixtures/song_fixture.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/records/note_start_record.dart';
 
 void main() {
+  Matcher hold(LetGoEnum letGo, double heldShare) => isA<NoteHoldEntity>()
+      .having((hold) => hold.letGo, 'letGo', letGo)
+      .having((hold) => hold.heldShare, 'heldShare', closeTo(heldShare, 1e-9));
+
+  final inTime = hold(LetGoEnum.inTime, 1);
+  final late = hold(LetGoEnum.late, 1);
+  Matcher early(double heldShare) => hold(LetGoEnum.early, heldShare);
+
   late PlayAlongRepositoryImpl repository;
   late List<double?> reached;
 
@@ -377,6 +387,36 @@ void main() {
       ]);
     });
 
+    test('when each is held for half of it '
+        'then both were held enough and let go in time', () {
+      repository.strike(69, quarters: 0, window: 0.2);
+      expect(repository.release(69, quarters: 0.5, window: 0.2), [inTime]);
+
+      repository.strike(69, quarters: 1, window: 0.2);
+      expect(repository.release(69, quarters: 1.5, window: 0.2), [inTime]);
+    });
+
+    test('when the pedal holds the first until the second is struck '
+        'then the first is in time', () {
+      repository
+        ..strike(69, quarters: 0, window: 0.2)
+        ..pedal(pressed: true, quarters: 0, window: 0.2)
+        ..release(69, quarters: 0.1, window: 0.2)
+        ..strike(69, quarters: 1, window: 0.2);
+
+      expect(repository.heldPastEnd(1, window: 0.2), [inTime]);
+      expect(repository.heldPastEnd(1, window: 0.2), isEmpty);
+    });
+
+    test('when the first is let go before half of it '
+        'then it was held for its share until then', () {
+      repository.strike(69, quarters: 0, window: 0.2);
+
+      expect(repository.release(69, quarters: 0.375, window: 0.2), [
+        early(0.75),
+      ]);
+    });
+
     test('when it is struck later than the second lasts '
         'then it is neither', () {
       expect(repository.strike(69, quarters: 2.3, window: 0.2), isNull);
@@ -405,31 +445,66 @@ void main() {
         ..strike(48, quarters: 0, window: 0.2);
     });
 
-    test('when it is let go half a beat early, or later '
-        'then nothing of it is missing', () {
-      expect(repository.release(48, quarters: 3.5, window: 0.2), isEmpty);
+    test('when it is let go an eighth before its end '
+        'then it is in time', () {
+      expect(repository.release(48, quarters: 3.5, window: 0.2), [inTime]);
     });
 
-    test('when it is let go half way to there '
-        'then half of it is missing, once', () {
-      expect(repository.release(48, quarters: 1.75, window: 0.2), [
-        closeTo(0.5, 1e-9),
-      ]);
+    test('when it is let go within a window wider than an eighth '
+        'then it is in time', () {
+      expect(repository.release(48, quarters: 3.3, window: 0.7), [inTime]);
+    });
+
+    test('when it is let go earlier '
+        'then it was held for its share until then, counted once', () {
+      expect(repository.release(48, quarters: 1.75, window: 0.2), [early(0.5)]);
       expect(repository.release(48, quarters: 1.75, window: 0.2), isEmpty);
     });
 
+    test('when it is let go an eighth after its end '
+        'then it is in time', () {
+      expect(repository.heldPastEnd(4.5, window: 0.2), isEmpty);
+      expect(repository.release(48, quarters: 4.5, window: 0.2), [inTime]);
+    });
+
+    test('when it is still held later than that '
+        'then it is late, counted once', () {
+      expect(repository.heldPastEnd(4.6, window: 0.2), [late]);
+      expect(repository.heldPastEnd(4.7, window: 0.2), isEmpty);
+      expect(repository.release(48, quarters: 4.8, window: 0.2), isEmpty);
+    });
+
+    test('when the pedal, or the end of the run, comes before that '
+        'then it is in time', () {
+      expect(
+        repository.heldPastEnd(double.infinity, window: 0.2),
+        [inTime],
+      );
+
+      repository
+        ..startLive(
+          songFixture(),
+          parts: {'piano'},
+          hands: PlayAlongHandsEnum.both,
+          from: 0,
+        )
+        ..strike(48, quarters: 0, window: 0.2)
+        ..pedal(pressed: true, quarters: 1, window: 0.2);
+      expect(repository.heldPastEnd(4.6, window: 0.2), [inTime]);
+    });
+
     test('when its key is let go with the pedal down '
-        'then it lasts until the pedal comes up', () {
+        'then it goes on until the pedal comes up', () {
       repository.pedal(pressed: true, quarters: 0, window: 0.2);
 
       expect(repository.release(48, quarters: 0.1, window: 0.2), isEmpty);
       expect(repository.pedal(pressed: false, quarters: 1.75, window: 0.2), [
-        closeTo(0.5, 1e-9),
+        early(0.5),
       ]);
     });
 
     test('when a note it has none of is let go '
-        'then nothing is missing', () {
+        'then nothing is said of it', () {
       expect(repository.release(61, quarters: 0, window: 0.2), isEmpty);
     });
   });

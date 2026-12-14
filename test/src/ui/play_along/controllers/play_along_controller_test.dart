@@ -1334,14 +1334,24 @@ void main() {
         ..notePlayed(60)
         ..notePlayed(48);
       run(const Duration(milliseconds: 500));
-      controller.notePlayed(62);
+      controller
+        ..noteReleased(60)
+        ..notePlayed(62);
       run(const Duration(milliseconds: 500));
       controller
+        ..noteReleased(62)
         ..notePlayed(64)
         ..notePlayed(67);
       run(const Duration(seconds: 1));
-      controller.notePlayed(43);
-      run(const Duration(seconds: 3));
+      controller
+        ..noteReleased(48)
+        ..notePlayed(43);
+      run(const Duration(seconds: 1));
+      controller
+        ..noteReleased(64)
+        ..noteReleased(67)
+        ..noteReleased(43);
+      run(const Duration(seconds: 2));
     }
 
     test('when every note is played in time to the end '
@@ -1365,10 +1375,30 @@ void main() {
       controller.runController.setPracticeMode(PracticeModeEnum.live);
 
       controller.notePlayed(60);
-      expect(ready().live.score, 17);
+      expect(ready().live.score, 8);
 
       controller.notePlayed(48);
-      expect(ready().live.score, 33);
+      expect(ready().live.score, 17);
+    });
+
+    test('when a note is held, or let go early '
+        'then the score grows or stays, and never drops', () async {
+      await controller.load('/songs/sheet.json');
+      controller.runController.setPracticeMode(PracticeModeEnum.live);
+      controller
+        ..notePlayed(60)
+        ..notePlayed(48);
+
+      run(const Duration(milliseconds: 100));
+      final scoreBefore = ready().live.score;
+      controller.noteReleased(48);
+      expect(ready().live.score, scoreBefore);
+
+      run(const Duration(milliseconds: 400));
+      controller.noteReleased(60);
+      expect(ready().live.score, greaterThan(scoreBefore));
+      expect(ready().live.letGoEarly, 1);
+      expect(ready().live.letGoInTime, 1);
     });
 
     test('when a note is struck late, while it lasts '
@@ -1385,7 +1415,7 @@ void main() {
       expect(ready().live.wrong, 0);
       expect(ready().wrongNotes, isEmpty);
       expect(ready().live.missed, isEmpty);
-      expect(ready().live.score, 40);
+      expect(ready().live.score, 20);
     });
 
     test('when keys are tried before the first note, then it stops there '
@@ -1402,7 +1432,8 @@ void main() {
       expect(result().wrong, 0);
       expect(result().playedNotes, 2);
       expect(result().missed, 4);
-      expect(result().score, 33);
+      expect(result().letGoLate, 2);
+      expect(result().score, 25);
     });
 
     test('when the next run starts '
@@ -1490,23 +1521,26 @@ void main() {
         run(const Duration(seconds: 3));
       }
 
-      test('when every note is held, let go a little before the next '
+      test('when every note is held, let go within the margin of its end '
           'then nothing is taken off', () async {
-        await playHolding(const Duration(milliseconds: 1800));
+        await playHolding(const Duration(milliseconds: 1920));
 
         expect(result().playedNotes, 6);
         expect(result().letGoEarly, 0);
         expect(result().score, 100);
       });
 
-      test('when every note is let go at once '
-          'then the notes are in time but the score is lower', () async {
-        await playHolding(const Duration(milliseconds: 48));
+      test(
+        'when every note is let go at once '
+        'then only what pressing is worth is left',
+        () async {
+          await playHolding(const Duration(milliseconds: 48));
 
-        expect(result().playedNotes, 6);
-        expect(result().letGoEarly, 6);
-        expect(result().score, inInclusiveRange(70, 72));
-      });
+          expect(result().playedNotes, 6);
+          expect(result().letGoEarly, 6);
+          expect(result().score, inInclusiveRange(50, 52));
+        },
+      );
 
       test('when the keys are let go but the pedal holds them '
           'then they count as held', () async {

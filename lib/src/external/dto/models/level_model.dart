@@ -9,7 +9,6 @@ class LevelModel extends LevelEntity {
     required super.title,
     required super.composer,
     required super.tier,
-    required super.toleranceSeconds,
     required super.file,
     super.instrument,
   });
@@ -23,7 +22,6 @@ class LevelModel extends LevelEntity {
     title: json['title'] as String,
     composer: json['composer'] as String,
     tier: LevelTierEnum.values.byName(json['tier'] as String),
-    toleranceSeconds: (json['tolerance'] as num).toDouble(),
     file: json['file'] as String,
     instrument:
         LevelInstrumentEnum.values.asNameMap()[json['instrument']] ??

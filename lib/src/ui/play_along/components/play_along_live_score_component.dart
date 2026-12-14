@@ -25,13 +25,24 @@ class PlayAlongLiveScoreComponent extends StatelessWidget {
 
         if (state is! PlayAlongStoreSuccessState ||
             state.listening ||
-            (state.live.judged == 0 && state.live.wrong == 0) ||
+            (state.result == null &&
+                state.live.judged == 0 &&
+                state.live.wrong == 0) ||
             (state.level == null &&
                 sheetStore.state.mode != PracticeModeEnum.live)) {
           return const SizedBox.shrink();
         }
 
         final live = state.live;
+        final result = state.result;
+
+        if (result != null) {
+          return Text(
+            '${context.l10n.score_x(result.score)} · '
+            '${context.l10n.x_played_y_missed_z_wrong(result.playedNotes, result.missed, result.wrong)}',
+            style: context.textTheme.titleSmall,
+          );
+        }
 
         return Text(
           '${context.l10n.score_x(live.score)} · '

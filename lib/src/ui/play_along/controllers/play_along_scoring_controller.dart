@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../domain/dto/entities/levels/level_entity.dart';
+import '../../../domain/dto/entities/play_along/note_hold_entity.dart';
 import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
 import '../../../domain/dto/entities/play_along/precision_entity.dart';
 import '../../../domain/dto/entities/scoring/score_attempt_entity.dart';
@@ -20,6 +21,8 @@ class PlayAlongScoringController {
     required this.session,
   });
 
+  static const _precision = PrecisionEntity();
+
   final PlayAlongRepository playAlongRepository;
   final PlayAlongStore store;
   final PlayAlongCursorStore cursor;
@@ -34,11 +37,6 @@ class PlayAlongScoringController {
     _ => null,
   };
 
-  PrecisionEntity get _precision => switch (_level) {
-    final level? => PrecisionEntity(toleranceSeconds: level.toleranceSeconds),
-    null => const PrecisionEntity(),
-  };
-
   /// Quarter notes a second, as fast as the cursor runs.
   double get _pace => (cursor.timing?.bpm ?? 0) / 60 * cursor.speed;
 
@@ -47,7 +45,7 @@ class PlayAlongScoringController {
   /// Letting go while paused is no fault.
   double get _releasedAt => session.paused ? double.infinity : cursor.quarters;
 
-  void pedal({required bool pressed}) => _scoreUnheld(
+  void pedal({required bool pressed}) => _scoreHeld(
     playAlongRepository.pedal(
       pressed: pressed,
       quarters: _releasedAt,
@@ -55,19 +53,19 @@ class PlayAlongScoringController {
     ),
   );
 
-  void _scoreUnheld(List<double> unheld) {
+  void _scoreHeld(List<NoteHoldEntity> holds) {
     final state = store.state;
 
-    if (unheld.isEmpty ||
+    if (holds.isEmpty ||
         state is! PlayAlongStoreSuccessState ||
         state.result != null) {
       return;
     }
 
     store.state = state.copyWith(
-      live: unheld.fold(
+      live: holds.fold(
         state.live,
-        (live, missingShare) => live!.letGo(missingShare),
+        (live, hold) => live!.held(hold),
       ),
     );
   }
@@ -103,6 +101,10 @@ class PlayAlongScoringController {
   }
 
   void judgePassed(double quarters) {
+    _scoreHeld(
+      playAlongRepository.heldPastEnd(quarters, window: _toleranceQuarters()),
+    );
+
     final missed = playAlongRepository.pass(
       quarters,
       window: _toleranceQuarters(),
@@ -160,6 +162,7 @@ class PlayAlongScoringController {
       wrong: live.wrong,
       speed: live.speed,
       letGoEarly: live.letGoEarly,
+      letGoLate: live.letGoLate,
       hands: viewStore.state.hands,
       firstBar: (live.from / beats + 1e-6).floor() + 1,
       lastBar: math.max(
@@ -170,15 +173,7 @@ class PlayAlongScoringController {
     );
   }
 
-  void dismissResult() {
-    final state = store.state;
-
-    if (state is PlayAlongStoreSuccessState) {
-      store.state = state.copyWith(result: null);
-    }
-  }
-
-  void release(int note) => _scoreUnheld(
+  void release(int note) => _scoreHeld(
     playAlongRepository.release(
       note,
       quarters: _releasedAt,

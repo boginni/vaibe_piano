@@ -8,7 +8,6 @@ class LevelEntity {
     required this.title,
     required this.composer,
     required this.tier,
-    required this.toleranceSeconds,
     required this.file,
     this.instrument = LevelInstrumentEnum.piano,
   });
@@ -20,8 +19,6 @@ class LevelEntity {
   final String title;
   final String composer;
   final LevelTierEnum tier;
-
-  final double toleranceSeconds;
 
   final String file;
 

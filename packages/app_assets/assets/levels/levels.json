@@ -4,7 +4,6 @@
   "title": "Hot Cross Buns",
   "composer": "Traditional",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "hot_cross_buns.musicxml"
  },
  {
@@ -12,7 +11,6 @@
   "title": "Mary Had a Little Lamb",
   "composer": "Traditional",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "mary_had_a_little_lamb.musicxml"
  },
  {
@@ -20,7 +18,6 @@
   "title": "Au clair de la lune",
   "composer": "Traditional",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "au_clair_de_la_lune.musicxml"
  },
  {
@@ -28,7 +25,6 @@
   "title": "Frère Jacques",
   "composer": "Traditional",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "frere_jacques.musicxml"
  },
  {
@@ -36,7 +32,6 @@
   "title": "London Bridge",
   "composer": "Traditional",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "london_bridge.musicxml"
  },
  {
@@ -44,7 +39,6 @@
   "title": "Twinkle, Twinkle, Little Star",
   "composer": "Traditional",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "twinkle_twinkle.musicxml"
  },
  {
@@ -52,7 +46,6 @@
   "title": "Row, Row, Row Your Boat",
   "composer": "Traditional",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "row_row_row_your_boat.musicxml"
  },
  {
@@ -60,7 +53,6 @@
   "title": "Old MacDonald Had a Farm",
   "composer": "Traditional",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "old_macdonald.musicxml"
  },
  {
@@ -68,7 +60,6 @@
   "title": "Jingle Bells",
   "composer": "James Pierpont",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "jingle_bells.musicxml"
  },
  {
@@ -76,7 +67,6 @@
   "title": "When the Saints Go Marching In",
   "composer": "Traditional",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "when_the_saints.musicxml"
  },
  {
@@ -84,7 +74,6 @@
   "title": "Oh! Susanna",
   "composer": "Stephen Foster",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "oh_susanna.musicxml"
  },
  {
@@ -92,7 +81,6 @@
   "title": "Amazing Grace",
   "composer": "Traditional",
   "tier": "beginner",
-  "tolerance": 0.15,
   "file": "amazing_grace.musicxml"
  },
  {
@@ -100,7 +88,6 @@
   "title": "Silent Night",
   "composer": "Franz Xaver Gruber",
   "tier": "elementary",
-  "tolerance": 0.14,
   "file": "silent_night.musicxml"
  },
  {
@@ -108,7 +95,6 @@
   "title": "Lullaby",
   "composer": "Johannes Brahms",
   "tier": "elementary",
-  "tolerance": 0.14,
   "file": "brahms_lullaby.musicxml"
  },
  {
@@ -116,7 +102,6 @@
   "title": "Happy Birthday to You",
   "composer": "Mildred and Patty Hill",
   "tier": "elementary",
-  "tolerance": 0.14,
   "file": "happy_birthday.mxl"
  },
  {
@@ -124,7 +109,6 @@
   "title": "Ode to Joy",
   "composer": "Ludwig van Beethoven",
   "tier": "elementary",
-  "tolerance": 0.14,
   "file": "ode_to_joy.mxl"
  },
  {
@@ -132,7 +116,6 @@
   "title": "Für Elise (easy)",
   "composer": "Ludwig van Beethoven",
   "tier": "elementary",
-  "tolerance": 0.14,
   "file": "fur_elise_easy.mxl"
  },
  {
@@ -140,7 +123,6 @@
   "title": "Carol of the Bells (easy)",
   "composer": "Mykola Leontovych",
   "tier": "elementary",
-  "tolerance": 0.14,
   "file": "carol_of_the_bells_easy.mxl"
  },
  {
@@ -148,7 +130,6 @@
   "title": "Greensleeves",
   "composer": "Traditional",
   "tier": "elementary",
-  "tolerance": 0.14,
   "file": "greensleeves.mxl"
  },
  {
@@ -156,7 +137,6 @@
   "title": "Canon in D (easy)",
   "composer": "Johann Pachelbel",
   "tier": "elementary",
-  "tolerance": 0.13,
   "file": "canon_in_d_easy.mxl"
  },
  {
@@ -164,7 +144,6 @@
   "title": "Gymnopédie No. 1",
   "composer": "Erik Satie",
   "tier": "elementary",
-  "tolerance": 0.14,
   "file": "gymnopedie_1.mxl"
  },
  {
@@ -172,7 +151,6 @@
   "title": "Minuet in G Major, BWV Anh. 114",
   "composer": "Christian Petzold",
   "tier": "elementary",
-  "tolerance": 0.13,
   "file": "minuet_in_g.mxl"
  },
  {
@@ -180,7 +158,6 @@
   "title": "Nocturne Op. 9 No. 2 (easy)",
   "composer": "Frédéric Chopin",
   "tier": "elementary",
-  "tolerance": 0.14,
   "file": "nocturne_op_9_2_easy.mxl"
  },
  {
@@ -188,7 +165,6 @@
   "title": "Swan Lake",
   "composer": "Pyotr Ilyich Tchaikovsky",
   "tier": "intermediate",
-  "tolerance": 0.12,
   "file": "swan_lake.mxl"
  },
  {
@@ -196,7 +172,6 @@
   "title": "Prelude in C Major, BWV 846",
   "composer": "Johann Sebastian Bach",
   "tier": "intermediate",
-  "tolerance": 0.12,
   "file": "prelude_bwv_846.mxl"
  },
  {
@@ -204,7 +179,6 @@
   "title": "Prelude in E Minor, Op. 28 No. 4",
   "composer": "Frédéric Chopin",
   "tier": "intermediate",
-  "tolerance": 0.13,
   "file": "prelude_op_28_4.mxl"
  },
  {
@@ -212,7 +186,6 @@
   "title": "Air on the G String",
   "composer": "Johann Sebastian Bach",
   "tier": "intermediate",
-  "tolerance": 0.12,
   "file": "air_on_the_g_string.mxl"
  },
  {
@@ -220,7 +193,6 @@
   "title": "Moonlight Sonata, 1st movement",
   "composer": "Ludwig van Beethoven",
   "tier": "intermediate",
-  "tolerance": 0.13,
   "file": "moonlight_1.mxl"
  },
  {
@@ -228,7 +200,6 @@
   "title": "Waltz in A Minor",
   "composer": "Frédéric Chopin",
   "tier": "intermediate",
-  "tolerance": 0.12,
   "file": "waltz_in_a_minor.mxl"
  },
  {
@@ -236,7 +207,6 @@
   "title": "Nocturne No. 20 in C♯ Minor",
   "composer": "Frédéric Chopin",
   "tier": "intermediate",
-  "tolerance": 0.13,
   "file": "nocturne_20.mxl"
  },
  {
@@ -244,7 +214,6 @@
   "title": "Für Elise",
   "composer": "Ludwig van Beethoven",
   "tier": "intermediate",
-  "tolerance": 0.12,
   "file": "fur_elise.mxl"
  },
  {
@@ -252,7 +221,6 @@
   "title": "The Entertainer",
   "composer": "Scott Joplin",
   "tier": "intermediate",
-  "tolerance": 0.12,
   "file": "the_entertainer.mxl"
  },
  {
@@ -260,7 +228,6 @@
   "title": "Clair de lune",
   "composer": "Claude Debussy",
   "tier": "advanced",
-  "tolerance": 0.12,
   "file": "clair_de_lune.mxl"
  },
  {
@@ -268,7 +235,6 @@
   "title": "Pathétique Sonata, 2nd movement",
   "composer": "Ludwig van Beethoven",
   "tier": "advanced",
-  "tolerance": 0.12,
   "file": "pathetique_2.mxl"
  },
  {
@@ -276,7 +242,6 @@
   "title": "Nocturne Op. 9 No. 2",
   "composer": "Frédéric Chopin",
   "tier": "advanced",
-  "tolerance": 0.12,
   "file": "nocturne_op_9_2.mxl"
  },
  {
@@ -284,7 +249,6 @@
   "title": "Waltz in C♯ Minor, Op. 64 No. 2",
   "composer": "Frédéric Chopin",
   "tier": "advanced",
-  "tolerance": 0.11,
   "file": "waltz_op_64_2.mxl"
  },
  {
@@ -292,7 +256,6 @@
   "title": "Sonata No. 16, K. 545, 1st movement",
   "composer": "Wolfgang Amadeus Mozart",
   "tier": "advanced",
-  "tolerance": 0.1,
   "file": "sonata_k_545.mxl"
  },
  {
@@ -300,7 +263,6 @@
   "title": "Arabesque No. 1",
   "composer": "Claude Debussy",
   "tier": "advanced",
-  "tolerance": 0.11,
   "file": "arabesque_1.mxl"
  },
  {
@@ -308,7 +270,6 @@
   "title": "Nocturne Op. 9 No. 1",
   "composer": "Frédéric Chopin",
   "tier": "advanced",
-  "tolerance": 0.12,
   "file": "nocturne_op_9_1.mxl"
  },
  {
@@ -316,7 +277,6 @@
   "title": "Waltz of the Flowers",
   "composer": "Pyotr Ilyich Tchaikovsky",
   "tier": "advanced",
-  "tolerance": 0.1,
   "file": "waltz_of_the_flowers.mxl"
  },
  {
@@ -324,7 +284,6 @@
   "title": "Rondo alla Turca",
   "composer": "Wolfgang Amadeus Mozart",
   "tier": "advanced",
-  "tolerance": 0.1,
   "file": "rondo_alla_turca.mxl"
  },
  {
@@ -332,7 +291,6 @@
   "title": "12 Variations on “Ah vous dirai-je, Maman”",
   "composer": "Wolfgang Amadeus Mozart",
   "tier": "advanced",
-  "tolerance": 0.1,
   "file": "twinkle_variations.mxl"
  },
  {
@@ -340,7 +298,6 @@
   "title": "Dance of the Sugar Plum Fairy",
   "composer": "Pyotr Ilyich Tchaikovsky",
   "tier": "professional",
-  "tolerance": 0.1,
   "file": "sugar_plum_fairy.mxl"
  },
  {
@@ -348,7 +305,6 @@
   "title": "Maple Leaf Rag",
   "composer": "Scott Joplin",
   "tier": "professional",
-  "tolerance": 0.09,
   "file": "maple_leaf_rag.mxl"
  },
  {
@@ -356,7 +312,6 @@
   "title": "Hungarian Dance No. 5",
   "composer": "Johannes Brahms",
   "tier": "professional",
-  "tolerance": 0.09,
   "file": "hungarian_dance_5.mxl"
  },
  {
@@ -364,7 +319,6 @@
   "title": "Prelude in C Minor, BWV 847",
   "composer": "Johann Sebastian Bach",
   "tier": "professional",
-  "tolerance": 0.09,
   "file": "prelude_bwv_847.mxl"
  },
  {
@@ -372,7 +326,6 @@
   "title": "Toccata and Fugue in D Minor",
   "composer": "Johann Sebastian Bach",
   "tier": "professional",
-  "tolerance": 0.1,
   "file": "toccata_and_fugue.mxl"
  },
  {
@@ -380,7 +333,6 @@
   "title": "Liebestraum No. 3",
   "composer": "Franz Liszt",
   "tier": "professional",
-  "tolerance": 0.11,
   "file": "liebestraum_3.mxl"
  },
  {
@@ -388,7 +340,6 @@
   "title": "Symphony No. 5, 1st movement",
   "composer": "Ludwig van Beethoven",
   "tier": "professional",
-  "tolerance": 0.09,
   "file": "symphony_5.mxl"
  },
  {
@@ -396,7 +347,6 @@
   "title": "Moonlight Sonata, 3rd movement",
   "composer": "Ludwig van Beethoven",
   "tier": "professional",
-  "tolerance": 0.08,
   "file": "moonlight_3.mxl"
  },
  {
@@ -404,7 +354,6 @@
   "title": "Flight of the Bumblebee",
   "composer": "Nikolai Rimsky-Korsakov",
   "tier": "professional",
-  "tolerance": 0.08,
   "file": "flight_of_the_bumblebee.mxl"
  },
  {
@@ -412,7 +361,6 @@
   "title": "La Campanella",
   "composer": "Franz Liszt",
   "tier": "professional",
-  "tolerance": 0.08,
   "file": "la_campanella.mxl"
  }
 ]

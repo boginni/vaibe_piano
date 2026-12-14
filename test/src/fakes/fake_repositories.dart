@@ -38,6 +38,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_input_status_en
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_step_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_hold_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/repositories/midi_shortcut_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/selection_export_repository.dart';
@@ -421,14 +422,20 @@ class FakePlayAlongRepository implements PlayAlongRepository {
       const [];
 
   @override
-  List<double> release(
+  List<NoteHoldEntity> heldPastEnd(
+    double quarters, {
+    required double window,
+  }) => const [];
+
+  @override
+  List<NoteHoldEntity> release(
     int note, {
     required double quarters,
     required double window,
   }) => const [];
 
   @override
-  List<double> pedal({
+  List<NoteHoldEntity> pedal({
     required bool pressed,
     required double quarters,
     required double window,
@@ -785,7 +792,6 @@ class FakeLevelRepository implements LevelRepository {
     title: 'Level song',
     composer: 'Traditional',
     tier: LevelTierEnum.beginner,
-    toleranceSeconds: 0.15,
     file: 'fixture.musicxml',
   );
 

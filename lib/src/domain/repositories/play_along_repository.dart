@@ -1,3 +1,4 @@
+import '../dto/entities/play_along/note_hold_entity.dart';
 import '../dto/entities/play_along/play_along_hands_enum.dart';
 import '../dto/entities/play_along/play_along_note_entity.dart';
 import '../dto/entities/play_along/play_along_step_entity.dart';
@@ -32,19 +33,24 @@ abstract interface class PlayAlongRepository {
   /// start or, later, while it lasts.
   double? strike(int note, {required double quarters, required double window});
 
-  /// The keys let go, or the pedal that held their notes: how much of each
-  /// note played was missing (0 to 1), for those let go too early.
-  List<double> release(
+  /// The keys let go, or the pedal that held their notes: how each note played
+  /// was held.
+  List<NoteHoldEntity> release(
     int note, {
     required double quarters,
     required double window,
   });
 
-  List<double> pedal({
+  List<NoteHoldEntity> pedal({
     required bool pressed,
     required double quarters,
     required double window,
   });
+
+  /// The same for the notes still down once it is too late to let go of them:
+  /// late, or in time when the pedal holds them, as it can't be heard. Each is
+  /// given once.
+  List<NoteHoldEntity> heldPastEnd(double quarters, {required double window});
 
   /// The notes missed: both their window and the note itself have gone by.
   List<NoteStartRecord> pass(double quarters, {required double window});

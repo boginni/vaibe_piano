@@ -21,6 +21,10 @@ class SheetControlsWidget extends StatelessWidget {
     this.failed = false,
   });
 
+  /// Left empty above a sheet, scrolling with it, so its first line can be
+  /// moved out from under the buttons.
+  static const clearance = 72.0;
+
   final bool paused;
 
   /// Whether anything was played to export or clear.

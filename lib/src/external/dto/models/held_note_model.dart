@@ -1,28 +1,39 @@
 import 'dart:math' as math;
 
+import '../../../domain/dto/entities/play_along/let_go_enum.dart';
+import '../../../domain/dto/entities/play_along/note_hold_entity.dart';
+
 final class HeldNoteModel {
   const HeldNoteModel({required this.start, required this.end});
 
   final double start;
   final double end;
 
-  /// How much of the note was missing when it was let go, from 0 to 1; null
-  /// when it was held long enough. Players lift to reach the next note, so one
-  /// let go a little early is still held: by allowedLift quarter notes, and
-  /// never more than half of it, as a staccato is.
-  double? shareLetGoEarly({
-    required double quarters,
-    required double window,
-    required double allowedLift,
-  }) {
-    final length = end - start;
-    final neededLength =
-        length - math.max(window, math.min(allowedLift, length / 2));
+  /// How far from its end letting go is in time: freeGap, or half of a shorter
+  /// note, or the window, the margin a press has, when wider.
+  double endMargin({required double window, required double freeGap}) =>
+      math.max(window, math.min((end - start) / 2, freeGap));
 
-    if (neededLength <= 0 || quarters - start >= neededLength - 1e-6) {
-      return null;
+  /// How it was held when let go then; at infinity, when the run is over or
+  /// paused, it is no fault.
+  NoteHoldEntity letGoAt(
+    double quarters, {
+    required double window,
+    required double freeGap,
+  }) {
+    final margin = endMargin(window: window, freeGap: freeGap);
+    final neededLength = end - start - margin;
+    final heldLength = quarters - start;
+
+    if (neededLength > 0 && heldLength < neededLength - 1e-6) {
+      return NoteHoldEntity(
+        heldShare: math.max(0, heldLength / neededLength),
+        letGo: LetGoEnum.early,
+      );
     }
 
-    return (1 - (quarters - start) / neededLength).clamp(0, 1).toDouble();
+    return quarters.isFinite && quarters > end + margin + 1e-6
+        ? const NoteHoldEntity(letGo: LetGoEnum.late)
+        : const NoteHoldEntity();
   }
 }

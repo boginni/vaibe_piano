@@ -112,17 +112,19 @@ class PlayAlongTransportComponent extends StatelessWidget {
                     onExport: onExport,
                   ),
                 ],
+                if (finished) ...[
+                  const SizedBox(width: 12),
+                  Text(
+                    l10n.you_played_it_all,
+                    style: context.textTheme.titleMedium?.copyWith(
+                      color: context.colorScheme.primary,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         ),
-        if (finished)
-          Text(
-            l10n.you_played_it_all,
-            style: context.textTheme.titleMedium?.copyWith(
-              color: context.colorScheme.primary,
-            ),
-          ),
         IconButton(
           tooltip: l10n.start_over,
           onPressed: onStartOver,

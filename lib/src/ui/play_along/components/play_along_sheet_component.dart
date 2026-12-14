@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sheet_music/sheet_music.dart';
 
 import '../../app/extensions/context_extensions.dart';
+import '../../app/widgets/sheet_controls_widget.dart';
 
 class PlayAlongSheetComponent extends StatelessWidget {
   const PlayAlongSheetComponent({
@@ -39,6 +40,7 @@ class PlayAlongSheetComponent extends StatelessWidget {
     return ColoredBox(
       color: colors.paper,
       child: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: SheetControlsWidget.clearance),
         child: Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
