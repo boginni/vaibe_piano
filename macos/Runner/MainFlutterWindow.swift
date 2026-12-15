@@ -10,6 +10,7 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     CoreMidiInput.register(with: flutterViewController.engine.binaryMessenger)
+    OpenWithInput.register(with: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }

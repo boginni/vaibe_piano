@@ -25,5 +25,7 @@ side.route(3, null); // back in the engine's own mix
   slower (up to 0.5%) to keep up, and is heard about two periods later than the
   engine's own (some 25 ms at 512 frames).
 - When a side device is lost, what was routed to it is heard in the engine's mix.
+- Where there is no FFI, as on the web, the same `SideOutputs` opens nothing:
+  `open` throws a `SideOutputException` with code -1.
 - `src/miniaudio/miniaudio.h` is miniaudio 0.11.26, unchanged (public domain or
   MIT-0).

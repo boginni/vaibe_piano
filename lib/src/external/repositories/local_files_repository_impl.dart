@@ -26,11 +26,15 @@ class LocalFilesRepositoryImpl implements LocalFilesRepository {
 
   @override
   Future<Result<Map<LocalFolderEnum, String>>> folders() async {
+    if (!files.hasFolders) {
+      return const Result.success({});
+    }
+
     try {
       return Result.success({
-        LocalFolderEnum.data: (await files.data()).path,
-        LocalFolderEnum.soundFonts: (await files.soundFonts()).path,
-        LocalFolderEnum.exports: exports.folder.path,
+        LocalFolderEnum.data: await files.data(),
+        LocalFolderEnum.soundFonts: await files.soundFonts(),
+        LocalFolderEnum.exports: exports.folder,
       });
     } catch (e, s) {
       return Result.failure(LocalFilesFailure(e, s));
@@ -40,13 +44,13 @@ class LocalFilesRepositoryImpl implements LocalFilesRepository {
   @override
   Future<Result<void>> open(LocalFolderEnum folder) async {
     try {
-      final directory = switch (folder) {
+      final path = switch (folder) {
         LocalFolderEnum.data => await files.data(),
         LocalFolderEnum.soundFonts => await files.soundFonts(),
         LocalFolderEnum.exports => exports.folder,
       };
 
-      await fileManager.open(directory);
+      await fileManager.open(path);
       return const Result.success();
     } catch (e, s) {
       return Result.failure(LocalFilesFailure(e, s));

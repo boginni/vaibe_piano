@@ -67,9 +67,12 @@ class PlayAlongController {
   final PlayAlongSessionController sessionController;
   final PlayAlongFingeringController fingeringController;
 
+  /// Without [reopenLast], as when the app was started to open a file, the
+  /// latest song stays closed.
   Future<void> init({
     List<String>? letterNames,
     List<String>? solfegeNames,
+    bool reopenLast = true,
   }) async {
     viewController.update(
       (s) => s.copyWith(letterNames: letterNames, solfegeNames: solfegeNames),
@@ -78,7 +81,9 @@ class PlayAlongController {
 
     final lastSong = recentStore.songs.firstOrNull;
 
-    if (lastSong == null || store.state is! PlayAlongStoreInitialState) {
+    if (!reopenLast ||
+        lastSong == null ||
+        store.state is! PlayAlongStoreInitialState) {
       return;
     }
 

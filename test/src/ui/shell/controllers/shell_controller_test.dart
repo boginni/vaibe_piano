@@ -75,6 +75,8 @@ import 'package:vaibe_piano/src/ui/sound/controllers/sound_choice_controller.dar
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_store.dart';
 
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/recent_song_entity.dart';
+
 import '../../../fakes/fake_repositories.dart';
 import '../../../fixtures/play_along_controller_fixture.dart';
 import '../../../fixtures/shell_controller_fixture.dart';
@@ -96,6 +98,8 @@ void main() {
   late SoundStore store;
   late NoteTrailStore trail;
   late HeldNotesStore heldNotes;
+  late FakeSongRepository songs;
+  late FakeOpenWithRepository openWith;
   late ShellController controller;
 
   setUp(() {
@@ -124,7 +128,7 @@ void main() {
       ),
     );
     final playAlongController = playAlongControllerFixture(
-      FakeSongRepository()..song = Result.success(songFixture()),
+      songs = FakeSongRepository()..song = Result.success(songFixture()),
       playAlong,
       FakeSelectionExportRepository(),
       FakeFingeringRepository(),
@@ -150,6 +154,7 @@ void main() {
         (_) => Completer<FragmentProgram>().future,
         store: NoteEffectsStore(),
       ),
+      openWith: openWith = FakeOpenWithRepository(),
       previewPlayer: MediaPlayerController(
         store: MediaPlayerStore(),
         engines: const [],
@@ -883,4 +888,42 @@ void main() {
       expect(open(), (false, false, false));
     },
   );
+
+  test('given a song left open, and the app started to open a file '
+      'when it initializes '
+      'then that file opens, not the song left open', () async {
+    songs.recentSongs = [
+      RecentSongEntity(
+        path: '/scores/left_open.mxl',
+        title: 'Left open',
+        openedAt: DateTime(2026),
+      ),
+    ];
+    openWith.launched = const Result.success('/scores/minuet.mxl');
+
+    await init();
+
+    expect(songs.loaded, ['/scores/minuet.mxl']);
+    expect(
+      controller.playAlongController.store.state,
+      isA<PlayAlongStoreSuccessState>(),
+    );
+  });
+
+  test('given a song open '
+      'when a file is opened with the app while it runs '
+      'then the song open is let go and the file opens in its place', () async {
+    await init();
+    await controller.songController.openRecentSong('/scores/first.mxl');
+
+    openWith.send('/scores/second.mxl');
+    await pumpEventQueue();
+
+    expect(songs.loaded, ['/scores/first.mxl', '/scores/second.mxl']);
+    expect(
+      (controller.playAlongController.store.state as PlayAlongStoreSuccessState)
+          .path,
+      '/scores/second.mxl',
+    );
+  });
 }

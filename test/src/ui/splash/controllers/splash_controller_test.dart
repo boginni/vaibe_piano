@@ -20,6 +20,7 @@ import '../../../fakes/fake_repositories.dart';
 void main() {
   late FakeSoundRepository sounds;
   late FakeLocalFilesRepository localFiles;
+  late FakeOpenWithRepository openWith;
   late FakeSettingsRepository settings;
   late SoundStore soundStore;
   late SettingsStore settingsStore;
@@ -30,6 +31,7 @@ void main() {
     sounds = FakeSoundRepository();
     controller = SplashController(
       localFiles = FakeLocalFilesRepository(),
+      openWith = FakeOpenWithRepository(),
       store: store = SplashStore(),
       shortest: Duration.zero,
       settingsController: SettingsController(
@@ -107,4 +109,30 @@ void main() {
     expect(state.openSoundFont, isNull);
     expect(localFiles.prepares, 1);
   });
+
+  test(
+    'given the app started to open a file, and a SoundFont with a sound '
+    'of it kept '
+    'when the splash ends '
+    'then it starts quickly, as with quick start: the SoundFont unread',
+    () async {
+      openWith.launched = const Result.success('/scores/minuet.mxl');
+      sounds.lastUsedSoundFontHas(
+        const Result.success([
+          SoundEntity(
+            id: 'sf2:0',
+            name: 'Grand',
+            family: SoundFamilyEnum.piano,
+          ),
+          SoundEntity.synthPiano,
+        ]),
+      );
+
+      await controller.init();
+
+      final state = soundStore.state as SoundStoreSuccessState;
+      expect(state.sounds, [SoundEntity.synthPiano]);
+      expect(state.openSoundFont, isNull);
+    },
+  );
 }

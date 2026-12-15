@@ -1,11 +1,15 @@
 #include "flutter_window.h"
 
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "open_with.h"
 
-FlutterWindow::FlutterWindow(const flutter::DartProject& project)
-    : project_(project) {}
+FlutterWindow::FlutterWindow(const flutter::DartProject& project,
+                             std::vector<std::string> launch_files)
+    : project_(project), launch_files_(std::move(launch_files)) {}
 
 FlutterWindow::~FlutterWindow() {}
 
@@ -25,6 +29,25 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+
+  open_with_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "vaibe_piano/open_with",
+          &flutter::StandardMethodCodec::GetInstance());
+  open_with_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        if (call.method_name() == "launchFiles") {
+          result->Success(PathsValue(launch_files_));
+        } else if (call.method_name() == "watch") {
+          dart_watching_ = true;
+          result->Success();
+          SendPendingFiles();
+        } else {
+          result->NotImplemented();
+        }
+      });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -39,7 +62,19 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::SendPendingFiles() {
+  if (!dart_watching_ || !open_with_channel_ || pending_files_.empty()) {
+    return;
+  }
+  open_with_channel_->InvokeMethod(
+      "openFiles",
+      std::make_unique<flutter::EncodableValue>(PathsValue(pending_files_)));
+  pending_files_.clear();
+}
+
 void FlutterWindow::OnDestroy() {
+  open_with_channel_ = nullptr;
+
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -65,6 +100,16 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;
+    case WM_COPYDATA: {
+      std::vector<std::string> paths =
+          ReceivedPaths(reinterpret_cast<const COPYDATASTRUCT*>(lparam));
+      if (!paths.empty()) {
+        pending_files_.insert(pending_files_.end(), paths.begin(), paths.end());
+        SendPendingFiles();
+        return TRUE;
+      }
+      break;
+    }
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);

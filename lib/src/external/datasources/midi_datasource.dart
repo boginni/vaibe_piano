@@ -1,17 +1,14 @@
-import 'dart:io';
-
 import '../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
-import 'alsa_midi_datasource.dart';
-import 'core_midi_datasource.dart';
-import 'win_mm_midi_datasource.dart';
+import 'this_platform_midi_datasource.dart'
+    if (dart.library.io) 'this_platform_midi_datasource_io.dart'
+    if (dart.library.js_interop) 'this_platform_midi_datasource_web.dart'
+    as this_platform;
 
 abstract interface class MidiDatasource {
-  static MidiDatasource forThisPlatform() => Platform.isWindows
-      ? WinMmMidiDatasource()
-      : Platform.isMacOS
-      ? const CoreMidiDatasource()
-      : const AlsaMidiDatasource();
+  /// Picked by a conditional import: WinMM's FFI can't be built for the web,
+  /// nor Web MIDI for the desktop.
+  static MidiDatasource forThisPlatform() => this_platform.midiDatasource();
 
   Future<List<MidiDeviceEntity>> listDevices();
 

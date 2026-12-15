@@ -2,9 +2,13 @@
 #define RUNNER_FLUTTER_WINDOW_H_
 
 #include <flutter/dart_project.h>
+#include <flutter/encodable_value.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter/method_channel.h>
 
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "win32_window.h"
 
@@ -12,7 +16,9 @@
 class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  // |launch_files| are the files the app was started to open ("Open with").
+  FlutterWindow(const flutter::DartProject& project,
+                std::vector<std::string> launch_files);
   virtual ~FlutterWindow();
 
  protected:
@@ -28,6 +34,15 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Sends the files a second start handed over, once Dart listens ("watch").
+  void SendPendingFiles();
+
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      open_with_channel_;
+  std::vector<std::string> launch_files_;
+  std::vector<std::string> pending_files_;
+  bool dart_watching_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

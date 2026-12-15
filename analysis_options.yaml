@@ -18,6 +18,7 @@ plugins:
       const_controllers: true
       avoid_controllers_in_components: true
       respect_layers: true
+      avoid_dart_io: true
       avoid_implementation_types: true
       avoid_constructor_logic: true
       one_class_per_ui_file: true

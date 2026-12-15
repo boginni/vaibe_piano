@@ -12,6 +12,7 @@ import 'package:media_file_picker/media_file_picker.dart';
 import 'package:media_playback_components/media_playback_components.dart';
 import 'package:music_synth/music_synth.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:platform_io/platform_io.dart';
 import 'package:pitch_detection/pitch_detection.dart';
 import 'package:record/record.dart';
 
@@ -22,6 +23,10 @@ import '../../domain/dto/entities/levels/level_entity.dart';
 import '../../domain/repositories/account_repository.dart';
 import '../../domain/repositories/app_info_repository.dart';
 import '../../domain/repositories/local_files_repository.dart';
+import '../../domain/repositories/open_with_repository.dart';
+import '../../external/datasources/open_with_datasource.dart';
+import '../../external/repositories/open_with_repository_impl.dart';
+import '../../external/stores/open_with_watch_store.dart';
 import '../../external/datasources/app_info_datasource.dart';
 import '../../external/datasources/file_manager_datasource.dart';
 import '../../external/datasources/local_files_datasource.dart';
@@ -150,10 +155,17 @@ class AppDependencies {
   /// - `SoundChoiceRepository`: holds the choice waiting to be saved.
   /// - `SandboxInboxController`: the emails and codes of the offline server.
   /// - `AuthAdapter`: the session's stream and token refresh live in it.
+  /// - `OpenWithRepository`: holds the subscription to the files sent to the
+  ///   app while it runs.
   ///
   /// The previews' synth is looked up when a song is played: the file picker it
   /// needs is the one the previews' player is in.
   static void _registerAll(GetIt i) {
+    i.registerLazySingleton(HostPlatformDatasource.forThisPlatform);
+    i.registerLazySingleton(FileSystemDatasource.forThisPlatform);
+    i.registerLazySingleton(ProcessDatasource.forThisPlatform);
+    i.registerLazySingleton(BackgroundWorkDatasource.forThisPlatform);
+
     i.registerLazySingleton(
       () => SoloudEngineDatasource(SoLoud.instance, store: SoloudEngineStore()),
     );
@@ -190,24 +202,30 @@ class AppDependencies {
     i.registerLazySingleton(SoundPresetsStore.new);
 
     i.registerLazySingleton<FilePicker>(
-      () => CustomFilePicker(
-        navigatorKey: i.get<AppRoutes>().navigatorKey,
-        texts: (context) {
-          return context.filePickerTexts;
-        },
-        plugins: [
-          MediaFilePickerPlugin(
-            player: i.get(),
-            texts: (context) {
-              return context.mediaPreviewTexts;
-            },
-          ),
-        ],
-      ),
+      () => i.get<HostPlatformDatasource>().platform == HostPlatformEnum.web
+          ? const FileSelectorFilePicker()
+          : CustomFilePicker(
+              navigatorKey: i.get<AppRoutes>().navigatorKey,
+              texts: (context) {
+                return context.filePickerTexts;
+              },
+              plugins: [
+                MediaFilePickerPlugin(
+                  player: i.get(),
+                  texts: (context) {
+                    return context.mediaPreviewTexts;
+                  },
+                ),
+              ],
+            ),
     );
 
     i.registerLazySingleton(
-      () => PreviewSynthDatasource(i.get(), store: PreviewSynthStore()),
+      () => PreviewSynthDatasource(
+        i.get(),
+        i.get(),
+        store: PreviewSynthStore(),
+      ),
     );
     i.registerLazySingleton(
       () => MediaPlayerController(
@@ -223,6 +241,7 @@ class AppDependencies {
                   null => i.get<SongFileDatasource>().read(path),
                 },
                 _songFormats,
+                i.get(),
               ),
             ],
           ),
@@ -230,24 +249,33 @@ class AppDependencies {
       ),
     );
 
-    i.registerFactory(() => const FileManagerDatasource());
+    i.registerFactory(() => FileManagerDatasource(i.get(), i.get(), i.get()));
     i.registerFactory(
-      () => const LocalFilesDatasource(getApplicationSupportDirectory),
+      () => LocalFilesDatasource(
+        () async => (await getApplicationSupportDirectory()).path,
+        i.get(),
+        i.get(),
+      ),
     );
-    i.registerFactory(() => const SessionExportDatasource());
+    i.registerFactory(() => SessionExportDatasource(i.get(), i.get()));
     i.registerFactory<LocalFilesRepository>(
       () => LocalFilesRepositoryImpl(i.get(), i.get(), i.get()),
+    );
+    i.registerFactory(() => OpenWithDatasource(i.get()));
+    i.registerLazySingleton<OpenWithRepository>(
+      () => OpenWithRepositoryImpl(i.get(), store: OpenWithWatchStore()),
     );
     i.registerFactory<AppInfoRepository>(
       () => const AppInfoRepositoryImpl(AppInfoDatasource()),
     );
 
     i.registerLazySingleton(
-      () => SoundFontDatasource(store: OpenSoundFontStore()),
+      () => SoundFontDatasource(i.get(), store: OpenSoundFontStore()),
     );
     i.registerFactory(
       () => SoundFontFileDatasource(
         SharedPreferencesAsync(),
+        i.get(),
         i.get(),
         i.get(),
       ),
@@ -320,7 +348,7 @@ class AppDependencies {
       ),
     );
 
-    i.registerFactory(() => SongFileDatasource(i.get()));
+    i.registerFactory(() => SongFileDatasource(i.get(), i.get()));
     i.registerFactory(() => RecentSongsDatasource(SharedPreferencesAsync()));
     i.registerFactory<SongRepository>(
       () => SongRepositoryImpl(i.get(), i.get(), i.get(), _songFormats),

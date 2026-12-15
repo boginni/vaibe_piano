@@ -1,19 +1,20 @@
-import 'dart:io';
+import 'package:platform_io/platform_io.dart';
 
 import '../dto/models/records/kept_sound_font_record.dart';
 
 class LocalFilesDatasource {
   const LocalFilesDatasource(
-    this.support, {
-    this.linux,
+    this.support,
+    this.files,
+    this.host, {
     this.applicationId = 'dev.bfranca.vaibe_piano',
     this.preferencesFile = 'shared_preferences.json',
   });
 
-  final Future<Directory> Function() support;
-
-  /// Whether it is Linux, for tests; null for this system's.
-  final bool? linux;
+  /// The path of the folder the app keeps its data in.
+  final Future<String> Function() support;
+  final FileSystemDatasource files;
+  final HostPlatformDatasource host;
 
   /// linux/CMakeLists.txt's APPLICATION_ID.
   final String applicationId;
@@ -25,100 +26,107 @@ class LocalFilesDatasource {
   /// with the app id is made, with what was saved copied to it. It appears
   /// whole, by a rename: from then on it is the one read.
   Future<void> prepare() async {
-    if (!(linux ?? Platform.isLinux)) {
+    if (host.platform != HostPlatformEnum.linux) {
       return;
     }
 
     final currentFolder = await support();
-    final ownFolder = Directory(
-      _joinPath(currentFolder.parent.path, applicationId),
-    );
+    final ownFolder = files.join(files.parentOf(currentFolder), applicationId);
 
-    if (ownFolder.existsSync()) {
+    if (files.folderExists(ownFolder)) {
       return;
     }
 
-    final staging = Directory('${ownFolder.path}.new');
+    final staging = '$ownFolder.new';
 
-    if (staging.existsSync()) {
-      await staging.delete(recursive: true);
+    if (files.folderExists(staging)) {
+      await files.deleteFolder(staging);
     }
 
-    await staging.create(recursive: true);
+    await files.createFolder(staging);
 
-    final savedPreferences = File(
-      _joinPath(currentFolder.path, preferencesFile),
-    );
+    final savedPreferences = files.join(currentFolder, preferencesFile);
 
-    if (savedPreferences.existsSync()) {
-      await savedPreferences.copy(_joinPath(staging.path, preferencesFile));
+    if (files.fileExists(savedPreferences)) {
+      await files.copyFile(
+        savedPreferences,
+        files.join(staging, preferencesFile),
+      );
     }
 
-    await staging.rename(ownFolder.path);
+    await files.rename(staging, ownFolder);
   }
 
-  Future<Directory> data() => support();
+  /// Whether the app has folders of its own, which a browser doesn't.
+  bool get hasFolders => files.isWritable;
 
-  Future<Directory> soundFonts() async =>
-      Directory(_joinPath((await support()).path, 'soundfonts'));
+  Future<String> data() => support();
+
+  Future<String> soundFonts() async =>
+      files.join(await support(), 'soundfonts');
 
   /// The path of the app's own copy of the file, made unless it is there, and
   /// whether it was. One already in the folder is its own copy. It keeps the
   /// date of the original, which tells later another file of the same name
-  /// from this one.
+  /// from this one. Where files can't be written, as in a browser, the file
+  /// is its own copy.
   Future<KeptSoundFontRecord> keepSoundFont(String path) async {
-    final folder = await soundFonts();
-
-    final original = File(path);
-
-    if (original.absolute.parent.path == folder.absolute.path) {
+    if (!files.isWritable) {
       return KeptSoundFontRecord(path: path, isNewCopy: false);
     }
 
-    final stat = original.statSync();
+    final folder = await soundFonts();
+
+    if (files.parentOf(files.absolute(path)) == files.absolute(folder)) {
+      return KeptSoundFontRecord(path: path, isNewCopy: false);
+    }
+
+    final stat = files.stat(path);
+
+    if (stat == null) {
+      throw LocalFileException('There is no such file', path: path);
+    }
 
     final name = path.split(RegExp(r'[/\\]')).last;
     final dot = name.lastIndexOf('.');
     final stem = dot <= 0 ? name : name.substring(0, dot);
 
     final type = dot <= 0 ? '' : name.substring(dot);
-    var copy = File(_joinPath(folder.path, name));
+    var copy = files.join(folder, name);
 
-    for (var i = 2; copy.existsSync(); i++) {
-      final copyStat = copy.statSync();
+    for (var i = 2; files.fileExists(copy); i++) {
+      final copyStat = files.stat(copy);
 
-      if (copyStat.size == stat.size &&
+      if (copyStat != null &&
+          copyStat.size == stat.size &&
           _sameTime(copyStat.modified, stat.modified)) {
-        return KeptSoundFontRecord(path: copy.path, isNewCopy: false);
+        return KeptSoundFontRecord(path: copy, isNewCopy: false);
       }
 
-      copy = File(_joinPath(folder.path, '$stem ($i)$type'));
+      copy = files.join(folder, '$stem ($i)$type');
     }
 
-    await folder.create(recursive: true);
+    await files.createFolder(folder);
 
-    final staging = File('${copy.path}.new');
+    final staging = '$copy.new';
 
     try {
-      await original.copy(staging.path);
+      await files.copyFile(path, staging);
 
-      await staging.setLastModified(stat.modified);
-      await staging.rename(copy.path);
+      await files.setLastModified(staging, stat.modified);
+      await files.rename(staging, copy);
     } catch (_) {
-      if (staging.existsSync()) {
-        await staging.delete();
+      if (files.fileExists(staging)) {
+        await files.deleteFile(staging);
       }
 
       rethrow;
     }
 
-    return KeptSoundFontRecord(path: copy.path, isNewCopy: true);
+    return KeptSoundFontRecord(path: copy, isNewCopy: true);
   }
 
   /// File systems keep the time to the second, or to two.
   static bool _sameTime(DateTime firstTime, DateTime secondTime) =>
       firstTime.difference(secondTime).abs() < const Duration(seconds: 3);
-
-  static String _joinPath(String folder, String name) =>
-      '$folder${Platform.pathSeparator}$name';
 }

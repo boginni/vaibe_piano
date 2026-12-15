@@ -62,3 +62,5 @@ firebase_options.dart
 firebase.json
 .firebaserc
 secrets/*
+google-services.json
+GoogleService-Info.plist

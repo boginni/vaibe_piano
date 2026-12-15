@@ -10,9 +10,14 @@ set -euo pipefail
 app_id=dev.bfranca.vaibe_piano
 install_dir="$HOME/.local/share/vaibe_piano"
 desktop_file="$HOME/.local/share/applications/$app_id.desktop"
+mime_dir="$HOME/.local/share/mime"
+mime_file="$mime_dir/packages/$app_id.xml"
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 refresh_menu() {
+  if command -v update-mime-database >/dev/null; then
+    update-mime-database "$mime_dir" || true
+  fi
   if command -v update-desktop-database >/dev/null; then
     update-desktop-database "$(dirname "$desktop_file")" || true
   fi
@@ -20,7 +25,7 @@ refresh_menu() {
 
 if [[ "${1:-}" == --uninstall ]]; then
   rm -rf "$install_dir"
-  rm -f "$desktop_file"
+  rm -f "$desktop_file" "$mime_file"
   refresh_menu
   echo "Vaibe Piano uninstalled."
   exit 0
@@ -46,13 +51,18 @@ cp "$project_dir/linux/runner/resources/app_icon.png" "$staging/app_icon.png"
 rm -rf "$install_dir"
 mv "$staging" "$install_dir"
 
+# MusicXML's types, so file managers offer the app under "Open with".
+mkdir -p "$(dirname "$mime_file")"
+cp "$project_dir/linux/packaging/$app_id.mime.xml" "$mime_file"
+
 mkdir -p "$(dirname "$desktop_file")"
 cat >"$desktop_file" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Vaibe Piano
 Comment=A virtual piano with MIDI keyboard support
-Exec=$install_dir/vaibe_piano
+Exec=$install_dir/vaibe_piano %F
+MimeType=application/vnd.recordare.musicxml;application/vnd.recordare.musicxml+xml;
 Icon=$install_dir/app_icon.png
 Categories=AudioVideo;Audio;Music;
 Keywords=piano;midi;keyboard;metronome;music;
