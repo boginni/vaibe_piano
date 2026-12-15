@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../domain/dto/entities/note_name_entity.dart';
+import '../../../../domain/dto/entities/instrument_view/piano_span_entity.dart';
 import 'piano_key_layout.dart';
 
 class PianoKeyboardPainter extends CustomPainter {
@@ -15,7 +16,10 @@ class PianoKeyboardPainter extends CustomPainter {
     required this.accent,
     required this.expected,
     required this.wrong,
+    required this.span,
   });
+
+  final PianoSpanEntity span;
 
   final Set<int> pressedNotes;
   final Set<int> expectedNotes;
@@ -29,7 +33,7 @@ class PianoKeyboardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final layout = PianoKeyLayout(size);
+    final layout = PianoKeyLayout(size, span: span);
     final outline = Paint()
       ..style = PaintingStyle.stroke
       ..color = const Color(0xFF2A2A30);
@@ -67,7 +71,7 @@ class PianoKeyboardPainter extends CustomPainter {
       _paintFinger(canvas, rect, note, const Color(0xFF17171B));
     }
 
-    for (final note in PianoKeyLayout.blackNotes) {
+    for (final note in layout.blackNotes) {
       final shape = RRect.fromRectAndCorners(
         layout.blackRect(note),
         bottomLeft: radius,
@@ -137,6 +141,7 @@ class PianoKeyboardPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(PianoKeyboardPainter old) =>
+      old.span != span ||
       old.accent != accent ||
       old.expected != expected ||
       old.wrong != wrong ||

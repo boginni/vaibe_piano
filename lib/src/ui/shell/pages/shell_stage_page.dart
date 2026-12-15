@@ -27,7 +27,7 @@ class ShellStagePage extends StatelessWidget {
     final microphone = controller.microphoneInputController;
 
     return ListenableBuilder(
-      listenable: shell,
+      listenable: Listenable.merge([shell, controller.pianoStore]),
       builder: (context, child) {
         return ShellLayoutComponent(
           layout: shell.view.layout,
@@ -50,11 +50,14 @@ class ShellStagePage extends StatelessWidget {
             onSeek: playAlong.runController.seek,
             onAdvance: controller.songController.advance,
             onCloseSong: controller.songController.closeSong,
+            pianoSpan: controller.pianoStore.spanAt,
             songControls: PlayAlongSessionControlsComponent(
               store: playAlong.session,
               onPause: controller.songController.togglePause,
               onExport: playAlong.sessionController.exportSession,
-              onOpenExports: playAlong.sessionController.openExports,
+              onOpenExports: playAlong.sessionController.canOpenExports
+                  ? playAlong.sessionController.openExports
+                  : null,
               onClear: playAlong.sessionController.clear,
             ),
             blankSheet: ShellBlankSheetPage(
@@ -72,6 +75,7 @@ class ShellStagePage extends StatelessWidget {
             songStore: playAlong.store,
             violinStore: controller.violinStore,
             view: shell.view.instrumentView,
+            pianoSpan: controller.pianoStore.spanAt,
             child: ShellInstrumentViewComponent(
               noteNames: noteNames,
               view: shell.view.instrumentView,
@@ -82,6 +86,9 @@ class ShellStagePage extends StatelessWidget {
               sheetStore: playAlong.viewStore,
               onNoteDown: controller.pressKey,
               onNoteUp: controller.releaseKey,
+              onMoveSpan: controller.songController.pianoController.moveSpan,
+              onShowSpanAround:
+                  controller.songController.pianoController.showSpanAround,
             ),
           ),
         );

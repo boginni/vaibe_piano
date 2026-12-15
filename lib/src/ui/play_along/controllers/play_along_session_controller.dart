@@ -74,6 +74,8 @@ class PlayAlongSessionController {
     session.exported = result.success;
   }
 
+  bool get canOpenExports => sessionExportRepository.canOpenFolder;
+
   Future<void> openExports() async {
     session.failure = null;
     final result = await sessionExportRepository.openFolder();

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
-import '../../../domain/dto/entities/instrument_view/piano_key_entity.dart';
+import '../../../domain/dto/entities/instrument_view/piano_span_entity.dart';
 import '../../../domain/dto/entities/instrument_view/violin_position_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../effects/components/note_effects_widget.dart';
@@ -19,10 +19,12 @@ class ShellNoteEffectsComponent extends StatelessWidget {
     required this.songStore,
     required this.violinStore,
     required this.view,
+    required this.pianoSpan,
     required this.child,
   });
 
   final NoteEffectsStore store;
+  final PianoSpanEntity Function(double width) pianoSpan;
   final PlayAlongStore songStore;
   final ViolinStore violinStore;
   final InstrumentViewEnum view;
@@ -35,8 +37,10 @@ class ShellNoteEffectsComponent extends StatelessWidget {
     final strings = view.strings;
 
     if (strings == null) {
-      return PianoKeyEntity(note).isOnPiano
-          ? PianoKeyLayout(size).keyRect(note).topCenter
+      final span = pianoSpan(size.width);
+
+      return span.contains(note)
+          ? PianoKeyLayout(size, span: span).keyRect(note).topCenter
           : null;
     }
 

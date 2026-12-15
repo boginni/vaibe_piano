@@ -4,6 +4,8 @@ import 'package:app_l10n/app_l10n.dart';
 
 import '../../../settings/components/settings_output_component.dart';
 import '../../../settings/components/settings_reverb_component.dart';
+import '../../../settings/components/settings_section_component.dart';
+import '../../../recommended_sound_fonts/components/recommended_sound_fonts_component.dart';
 import '../../../settings/components/settings_sound_fonts_component.dart';
 import '../../../settings/components/settings_state_component.dart';
 import '../../controllers/shell_controller.dart';
@@ -32,6 +34,14 @@ class SettingsSoundPage extends StatelessWidget {
           onLetGo: controller.soundFontController.letGo,
           onChoose: () => controller.soundFontController.choose(
             label: context.l10n.soundfonts,
+          ),
+        ),
+        const Divider(),
+        SettingsSectionComponent(
+          title: context.l10n.recommended_soundfonts,
+          child: RecommendedSoundFontsComponent(
+            store: controller.recommendedSoundFontsController.store,
+            onOpen: controller.recommendedSoundFontsController.openWebsite,
           ),
         ),
         const Divider(),

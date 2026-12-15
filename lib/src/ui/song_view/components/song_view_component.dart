@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../domain/dto/entities/instrument_view/piano_span_entity.dart';
+
 import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/shell/free_play_view_enum.dart';
@@ -32,6 +35,7 @@ class SongViewComponent extends StatelessWidget {
     required this.noteNames,
     required this.blankSheet,
     required this.songControls,
+    required this.pianoSpan,
     this.violinLanesWidth = 240,
   });
 
@@ -53,6 +57,7 @@ class SongViewComponent extends StatelessWidget {
   final Widget blankSheet;
 
   final Widget songControls;
+  final PianoSpanEntity Function(double width) pianoSpan;
   final double violinLanesWidth;
 
   @override
@@ -70,6 +75,7 @@ class SongViewComponent extends StatelessWidget {
           strings: view.instrumentView.strings,
           noteNames: noteNames,
           label: view.laneLabel,
+          pianoSpan: pianoSpan,
           song: song is PlayAlongStoreSuccessState ? song : null,
         );
 

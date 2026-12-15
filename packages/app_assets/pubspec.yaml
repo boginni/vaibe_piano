@@ -1,6 +1,6 @@
 name: app_assets
 description: "The assets packages for the app"
-version: 0.0.4
+version: 0.0.5
 publish_to: 'none'
 
 environment:
@@ -16,3 +16,4 @@ flutter:
   assets:
     - assets/images/
     - assets/levels/
+    - assets/recommendations/

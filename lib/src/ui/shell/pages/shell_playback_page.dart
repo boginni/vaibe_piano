@@ -45,10 +45,9 @@ class ShellPlaybackPage extends StatelessWidget {
             soundStore: sound.store,
             channel: channel,
             onSelect: (choice) => sound.selectSound(channel, choice),
-            onChooseSoundFont: () =>
-                controller.soundFontController.choose(
-                  label: l10n.soundfonts,
-                ),
+            onChooseSoundFont: () => controller.soundFontController.choose(
+              label: l10n.soundfonts,
+            ),
             onUseSoundFont: controller.soundFontController.use,
           );
         },

@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/recommended_sound_fonts/recommended_sound_font_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/recommended_sound_fonts/recommended_sound_fonts_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/browser_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/recommended_sound_fonts_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_preview_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/sound_font_preview_repository.dart';
@@ -723,6 +727,9 @@ class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
 
 class FakeSessionExportRepository implements SessionExportRepository {
   final List<PlayedSessionEntity> exported = [];
+
+  @override
+  bool canOpenFolder = true;
   Result<String> result = const Result.success('/home/exports/session.txt');
 
   @override
@@ -920,5 +927,39 @@ class FakeSoundFontPreviewRepository implements SoundFontPreviewRepository {
   Future<Result<void>> close() async {
     closes++;
     return const Result.success();
+  }
+}
+
+class FakeRecommendedSoundFontsRepository
+    implements RecommendedSoundFontsRepository {
+  Result<RecommendedSoundFontsEntity> recommended = const Result.success(
+    RecommendedSoundFontsEntity(
+      soundFonts: [
+        RecommendedSoundFontEntity(
+          title: 'GeneralUser GS',
+          website: 'https://example.com/generaluser',
+          icon: null,
+          descriptions: {'en': 'A light General MIDI SoundFont.'},
+        ),
+      ],
+    ),
+  );
+  int lists = 0;
+
+  @override
+  Future<Result<RecommendedSoundFontsEntity>> list() async {
+    lists++;
+    return recommended;
+  }
+}
+
+class FakeBrowserRepository implements BrowserRepository {
+  Result<void> opening = const Result.success();
+  final List<String> opened = [];
+
+  @override
+  Future<Result<void>> openWebsite(String url) async {
+    opened.add(url);
+    return opening;
   }
 }

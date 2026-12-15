@@ -1,3 +1,7 @@
+## 0.0.5
+
+- `assets/recommendations/soundfonts.json` (`AppAssetsRecommendations`): the SoundFonts recommended in the settings, kept for when the app is offline.
+
 ## 0.0.4
 
 - `assets/images/` (`AppAssetsImages`): the app's icon, shown on the splash and in the About section.

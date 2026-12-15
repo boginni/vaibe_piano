@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/instrument_view/piano_span_entity.dart';
+
 import '../../../domain/dto/entities/song_view/lane_label_enum.dart';
 import '../../../domain/dto/entities/instrument_view/bowed_strings_entity.dart';
 import '../../devices/components/microphone_tuner_component.dart';
@@ -20,6 +22,7 @@ class NoteLanesComponent extends StatelessWidget {
     required this.strings,
     required this.noteNames,
     required this.label,
+    required this.pianoSpan,
     this.song,
   });
 
@@ -36,6 +39,7 @@ class NoteLanesComponent extends StatelessWidget {
   final List<String> noteNames;
   final LaneLabelEnum label;
   final PlayAlongStoreSuccessState? song;
+  final PianoSpanEntity Function(double width) pianoSpan;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +49,7 @@ class NoteLanesComponent extends StatelessWidget {
       strings: strings,
       noteNames: noteNames,
       label: label,
+      pianoSpan: pianoSpan,
       song: song,
     );
 

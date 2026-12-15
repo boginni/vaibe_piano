@@ -92,7 +92,7 @@
     }
   },
   "midi_devices_are_not_allowed_allow_them_to_play_a_midi_keyboard": "MIDI devices are not allowed. Allow them to play a MIDI keyboard.",
-  "a_browser_keeps_no_files_of_the_app": "A browser keeps no files of the app: what it saves stays in the browser.",
+  "only_the_app_on_a_computer_has_folders_to_open": "Only the app on a computer has folders to open: here what it saves stays inside it.",
   "could_not_take_the_file_given_to_the_app": "Could not take the file given to the app",
   "could_not_list_the_midi_devices": "Could not list the MIDI devices. Is alsa-utils installed?",
   "unknown_error": "Unknown error",
@@ -730,5 +730,12 @@
   "@x_sounds": {"placeholders": {"x": {"type": "int"}}},
   "reading_the_soundfont": "Reading the SoundFont…",
   "hold_a_sound_to_hear_it": "Hold a sound to hear it.",
-  "add_a_soundfont": "Add a SoundFont"
+  "add_a_soundfont": "Add a SoundFont",
+  "recommended_soundfonts": "Recommended SoundFonts",
+  "where_to_get_more_soundfonts_each_opens_in_your_browser": "Where to get more SoundFonts. Each opens in your browser.",
+  "you_are_offline_the_recommended_soundfonts_come_from_the_internet": "You're offline: the recommended SoundFonts come from the internet.",
+  "could_not_get_the_recommended_soundfonts": "Could not get the recommended SoundFonts.",
+  "could_not_open_the_browser": "Could not open the browser.",
+  "an_octave_lower": "An octave lower",
+  "an_octave_higher": "An octave higher"
 }

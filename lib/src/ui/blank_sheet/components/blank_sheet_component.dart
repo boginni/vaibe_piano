@@ -36,7 +36,7 @@ class BlankSheetComponent extends StatelessWidget {
 
   final VoidCallback onPause;
 
-  final VoidCallback onOpenExports;
+  final VoidCallback? onOpenExports;
   final double maxWidth;
 
   @override

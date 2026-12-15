@@ -13,7 +13,11 @@ class SettingsDialogComponent extends StatelessWidget {
     required this.tab,
     required this.onTab,
     required this.child,
+    this.fillsScreenBelow = const Size(900, 600),
   });
+
+  /// On a screen smaller either way, it takes the whole screen.
+  final Size fillsScreenBelow;
 
   final SettingsTabEnum tab;
   final ValueChanged<SettingsTabEnum> onTab;
@@ -22,9 +26,15 @@ class SettingsDialogComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    final fillsScreen =
+        screen.width < fillsScreenBelow.width ||
+        screen.height < fillsScreenBelow.height;
+
     return Dialog(
       clipBehavior: Clip.antiAlias,
-      insetPadding: const EdgeInsets.all(32),
+      insetPadding: fillsScreen ? EdgeInsets.zero : const EdgeInsets.all(32),
+      shape: fillsScreen ? const RoundedRectangleBorder() : null,
 
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 920, maxHeight: 720),

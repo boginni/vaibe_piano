@@ -31,7 +31,10 @@ class SheetControlsWidget extends StatelessWidget {
   final bool played;
   final VoidCallback onPause;
   final VoidCallback onExport;
-  final VoidCallback onOpenExports;
+
+  /// Null where there is no file manager (a phone): the button stays,
+  /// disabled.
+  final VoidCallback? onOpenExports;
   final VoidCallback onClear;
   final String clearTooltip;
   final String? note;

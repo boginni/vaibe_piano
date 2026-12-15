@@ -45,12 +45,27 @@ Vaibe Piano is a desktop virtual piano.
   announce port, 0:1, says one came or went, `MidiDatasource.deviceChanges`,
   not by polling `aconnect`: a fork of the app every few seconds was heard
   as a glitch on a held note; polled every 2 s where there is no such port), from WinMM through FFI (`win32`) on Windows, and from
-  CoreMIDI on macOS, read in the runner (`macos/Runner/CoreMidiInput.swift`, as WinMM
-  short messages over a platform channel: CoreMIDI's callback can't go through FFI).
+  the runner on macOS, iOS and Android (`RunnerMidiDatasource`: CoreMIDI in
+  `macos/Runner/CoreMidiInput.swift` and its copy in `ios/Runner`, Android's MIDI
+  API in `AndroidMidiInput.kt`, each as WinMM short messages over the
+  `vaibe_piano/midi` channels: CoreMIDI's callback can't go through FFI).
   No plugin is needed. The Windows build can only be made on Windows
-  (`flutter build windows`), the macOS one on a Mac; `install.sh` is Linux only,
+  (`flutter build windows`), the macOS and iOS ones on a Mac; `install.sh` is Linux only,
   `install_macos.sh` installs into `~/Applications` or makes a `.dmg`. The macOS app
   isn't sandboxed, so recent songs reopen by path.
+- **Phones and tablets** (Android, iOS), held sideways only, full screen: the
+  same app, with the system's file dialog (`FileSelectorFilePicker`), the
+  exports in the app's documents (the Files app shows them on iOS) and no
+  folders to open. On a touch screen narrower than 1100 px the piano shows 15
+  white keys (`PianoStore.spanAt`, `PianoSpanEntity`), the falling notes'
+  lanes and the effects on the same keys, with all 88 small under them
+  (`PianoSpanStripWidget`: a touch shows the keys around it, the arrows move
+  an octave); the keys follow the step at the cursor
+  (`PianoController.followNotes`, from `ShellSongController.advance`), moving
+  only when its notes are out of sight. Narrower than 900 px the side panels
+  open over the song, a tap beside them closing them (`ShellFrameComponent`),
+  the playback panel starting shut on a touch screen; the settings fill a
+  screen smaller than 900×600.
 - **Open with:** a score opened with the app from a file manager (`.mxl`,
   `.musicxml`, `.xml`) opens in it (`OpenWithRepository`,
   `ShellOpenWithController`); a SoundFont (`.sf2`, `OpenedFileKindEnum`) is
@@ -91,9 +106,10 @@ comments and prompts:
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
 dart analyze                    # the same, plus our own linters (../feature_support_lib)
-flutter test                    # 469 tests, all passing today
+flutter test                    # 491 tests, all passing today
 flutter run -d linux
 flutter build web               # or flutter run -d chrome
+flutter build apk               # Android; iOS: flutter build ios, on a Mac
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
 ./install.sh --uninstall
@@ -348,7 +364,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   picked, `MetronomeController.previewSound`, `previewRhythm`,
   `MetronomeStore.previewing`, on the metronome's one clock, which goes on after
   if it was running); **Hot keys**; **Instruments** (the player's sound); **Input**;
-  **Sound** (the SoundFont files, the outputs, the reverb); **Local files**;
+  **Sound** (the SoundFont files, the recommended ones, the outputs, the
+  reverb); **Local files**;
   **About** (`ui/about`: the version, by `package_info_plus`, and the licences).
   "One panel at a time" (`SettingsEntity.onePanel`): opening the view, the sheet
   or the metronome panel shuts the others. "Quick start" (`fastStart`): the splash
@@ -358,6 +375,17 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   opened after it as one picked from the menu is (`openLastUsedSoundFont`). "Keep open"
   (`keepOpen`): closing the window asks first (`AppWidget.confirmQuit`), everything
   playing on while it does.
+- **Recommended SoundFonts** (`ui/recommended_sound_fonts`,
+  `RecommendedSoundFontsRepository`): where to get SoundFonts, a tile each
+  (the website's icon, a title, a description in the player's language)
+  that opens the website in the browser (`BrowserRepository`,
+  `url_launcher`). The list is `app_assets`'s
+  `assets/recommendations/soundfonts.json`, read from the repository on
+  GitHub, so editing it there reaches players without a release; offline,
+  the section only says so (`RecommendedSoundFontsFailure.isOffline`). A
+  debug build reads the app's own copy instead, so an edit is seen before
+  it is pushed (`RecommendedSoundFontsDatasource.readsLocalCopy`). Asked for when
+  the Sound section is first shown (`ShellController.showSettingsTab`).
 - **Local files** (`ui/local_files`, `LocalFilesRepository`): the settings' section
   that opens the app's folders (`LocalFolderEnum`: what is saved, the SoundFonts,
   the exports; downloaded songs will have theirs). On Linux, `path_provider`

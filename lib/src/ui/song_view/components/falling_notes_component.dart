@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../domain/dto/entities/instrument_view/piano_key_entity.dart';
+import '../../../domain/dto/entities/instrument_view/piano_span_entity.dart';
 import '../../../domain/dto/entities/note_name_entity.dart';
 import '../../../domain/dto/entities/play_along/play_along_note_entity.dart';
 import '../../../domain/dto/entities/song_view/lane_label_enum.dart';
@@ -24,6 +24,7 @@ class FallingNotesComponent extends StatelessWidget {
     required this.strings,
     required this.noteNames,
     required this.label,
+    required this.pianoSpan,
     this.song,
     this.ahead = 8,
     this.behind = 4,
@@ -43,6 +44,9 @@ class FallingNotesComponent extends StatelessWidget {
   final List<String> noteNames;
   final LaneLabelEnum label;
   final PlayAlongStoreSuccessState? song;
+
+  /// The piano's keys shown at a width: the lanes are theirs.
+  final PianoSpanEntity Function(double width) pianoSpan;
 
   double get _aheadHere => violin ? ahead / 2 : ahead;
   double get _behindHere => violin ? behind / 2 : behind;
@@ -140,18 +144,20 @@ class FallingNotesComponent extends StatelessWidget {
     LaneLabelEnum.finger => null,
   };
 
-  static NoteLaneRecord? _pianoLane(int note, double width) {
-    if (!PianoKeyEntity(note).isOnPiano) {
+  NoteLaneRecord? _pianoLane(int note, double width) {
+    final span = pianoSpan(width);
+
+    if (!span.contains(note)) {
       return null;
     }
 
-    final key = PianoKeyLayout(Size(width, 1)).keyRect(note);
+    final key = PianoKeyLayout(Size(width, 1), span: span).keyRect(note);
 
     return NoteLaneRecord(left: key.left, width: key.width);
   }
 
-  static List<double> _pianoGuides(double width) {
-    final keys = PianoKeyLayout(Size(width, 1));
+  List<double> _pianoGuides(double width) {
+    final keys = PianoKeyLayout(Size(width, 1), span: pianoSpan(width));
 
     return [
       for (final note in keys.whiteNotes)

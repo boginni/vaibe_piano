@@ -1,53 +1,47 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain/dto/entities/instrument_view/piano_key_entity.dart';
+import '../../../../domain/dto/entities/instrument_view/piano_span_entity.dart';
 
+/// Where each key of the span is: its white keys share the width.
 class PianoKeyLayout {
-  PianoKeyLayout(this.size);
-
-  static const double _blackWidthRatio = 0.62;
-  static const double _blackHeightRatio = 0.63;
-
-  static final List<int> _whiteNotes = [
-    for (
-      var note = PianoKeyEntity.lowest;
-      note <= PianoKeyEntity.highest;
-      note++
-    )
-      if (!PianoKeyEntity(note).isBlack) note,
-  ];
-  static final List<int> blackNotes = [
-    for (
-      var note = PianoKeyEntity.lowest;
-      note <= PianoKeyEntity.highest;
-      note++
-    )
-      if (PianoKeyEntity(note).isBlack) note,
-  ];
-  static final int _whiteCount = _whiteNotes.length;
+  PianoKeyLayout(
+    this.size, {
+    this.span = PianoSpanEntity.full,
+    this.blackWidthRatio = 0.62,
+    this.blackHeightRatio = 0.63,
+  });
 
   final Size size;
+  final PianoSpanEntity span;
+  final double blackWidthRatio;
+  final double blackHeightRatio;
 
-  double get whiteWidth => size.width / _whiteCount;
+  late final List<int> whiteNotes = span.whiteNotes;
 
-  List<int> get whiteNotes => _whiteNotes;
+  late final List<int> blackNotes = [
+    for (var note = span.lowest; note <= span.highest; note++)
+      if (PianoKeyEntity(note).isBlack) note,
+  ];
+
+  double get whiteWidth => size.width / whiteNotes.length;
 
   Rect whiteRect(int note) {
-    final index = _whiteNotes.indexOf(note);
+    final index = whiteNotes.indexOf(note);
 
     return Rect.fromLTWH(index * whiteWidth, 0, whiteWidth, size.height);
   }
 
   Rect blackRect(int note) {
-    final boundary = (_whiteNotes.indexOf(note - 1) + 1) * whiteWidth;
+    final boundary = (whiteNotes.indexOf(note - 1) + 1) * whiteWidth;
 
-    final width = whiteWidth * _blackWidthRatio;
+    final width = whiteWidth * blackWidthRatio;
 
     return Rect.fromLTWH(
       boundary - width / 2,
       0,
       width,
-      size.height * _blackHeightRatio,
+      size.height * blackHeightRatio,
     );
   }
 
@@ -65,6 +59,6 @@ class PianoKeyLayout {
 
     final index = (position.dx / whiteWidth).floor();
 
-    return _whiteNotes[index.clamp(0, _whiteCount - 1)];
+    return whiteNotes[index.clamp(0, whiteNotes.length - 1)];
   }
 }

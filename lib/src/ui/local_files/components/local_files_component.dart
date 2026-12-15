@@ -62,7 +62,10 @@ class LocalFilesComponent extends StatelessWidget {
           children: [
             Text(l10n.what_the_app_keeps_on_this_computer, style: hint),
             if (store.folders.isEmpty && failure == null)
-              Text(l10n.a_browser_keeps_no_files_of_the_app, style: hint),
+              Text(
+                l10n.only_the_app_on_a_computer_has_folders_to_open,
+                style: hint,
+              ),
             for (final MapEntry(key: folder, value: path)
                 in store.folders.entries)
               if (_folderTexts(context, folder) case final texts)

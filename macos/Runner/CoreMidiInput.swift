@@ -1,7 +1,7 @@
 import CoreMIDI
 import FlutterMacOS
 
-// CoreMIDI input for CoreMidiDatasource. Dart FFI can't take CoreMIDI's
+// CoreMIDI input for RunnerMidiDatasource. Dart FFI can't take CoreMIDI's
 // callback: its event list is only valid during the call, on CoreMIDI's own
 // thread. So it is read here and each MIDI 1.0 channel message is sent on as
 // WinMM's short message (status | data1 << 8 | data2 << 16).

@@ -29,9 +29,12 @@ class SessionExportRepositoryImpl implements SessionExportRepository {
   }
 
   @override
+  bool get canOpenFolder => fileManager.canOpenFolders;
+
+  @override
   Future<Result<void>> openFolder() async {
     try {
-      await fileManager.open(datasource.folder);
+      await fileManager.open(await datasource.folder());
       return const Result.success(null);
     } catch (e, s) {
       return Result.failure(SessionExportFailure(e, s));

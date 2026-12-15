@@ -1,0 +1,58 @@
+{
+  "soundFonts": [
+    {
+      "title": "GeneralUser GS",
+      "website": "https://schristiancollins.com/generaluser.php",
+      "icon": "https://schristiancollins.com/favicon-32x32.png",
+      "description": {
+        "en": "Every General MIDI instrument and drum kit in about 30 MB, by S. Christian Collins. A good first SoundFont: light and balanced.",
+        "pt": "Todos os instrumentos e kits de bateria General MIDI em cerca de 30 MB, por S. Christian Collins. Uma boa primeira SoundFont: leve e equilibrada."
+      }
+    },
+    {
+      "title": "MuseScore General",
+      "website": "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/",
+      "icon": "https://musescore.org/favicon.ico",
+      "description": {
+        "en": "MuseScore's own General MIDI SoundFont, built on FluidR3. Larger, with a fuller piano and strings.",
+        "pt": "A SoundFont General MIDI do próprio MuseScore, feita a partir da FluidR3. Maior, com piano e cordas mais encorpados."
+      }
+    },
+    {
+      "title": "Arachno SoundFont",
+      "website": "https://www.arachnosoft.com/main/soundfont.php",
+      "icon": "https://www.arachnosoft.com/favicon.ico",
+      "description": {
+        "en": "A General MIDI SoundFont by Maxime Abbey, made to bring MIDI files and old games' music to life.",
+        "pt": "Uma SoundFont General MIDI de Maxime Abbey, feita para dar vida a arquivos MIDI e às músicas de jogos antigos."
+      }
+    },
+    {
+      "title": "Timbres of Heaven",
+      "website": "https://midkar.com/soundfonts/",
+      "icon": "https://midkar.com/2023_LOGO6.jpg",
+      "description": {
+        "en": "A large General MIDI and GS SoundFont by Don Allen, with many variations of each instrument.",
+        "pt": "Uma SoundFont General MIDI e GS grande, de Don Allen, com muitas variações de cada instrumento."
+      }
+    },
+    {
+      "title": "Polyphone",
+      "website": "https://www.polyphone.io/en/soundfonts",
+      "icon": "https://www.polyphone.io/images/favicon.ico",
+      "description": {
+        "en": "A library of free SoundFonts, sorted by instrument: pianos, organs, strings and more.",
+        "pt": "Uma biblioteca de SoundFonts gratuitas, separadas por instrumento: pianos, órgãos, cordas e mais."
+      }
+    },
+    {
+      "title": "Musical Artifacts",
+      "website": "https://musical-artifacts.com/artifacts?formats=sf2",
+      "icon": "https://musical-artifacts.com/favicon.ico",
+      "description": {
+        "en": "SoundFonts shared by musicians, each with its licence.",
+        "pt": "SoundFonts compartilhadas por músicos, cada uma com sua licença."
+      }
+    }
+  ]
+}

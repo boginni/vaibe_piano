@@ -1,12 +1,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The recommended SoundFonts' list and icons. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Pitch detection. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- A MIDI keyboard, when the device has MIDI; the app works without. -->
+    <uses-feature android:name="android.software.midi" android:required="false"/>
     <application
-        android:label="vaibe_piano"
+        android:label="Vaibe Piano"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"

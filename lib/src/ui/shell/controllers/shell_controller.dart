@@ -37,6 +37,7 @@ import 'shell_hot_keys_controller.dart';
 import 'shell_layout_controller.dart';
 import 'shell_open_with_controller.dart';
 import 'shell_sound_font_controller.dart';
+import '../../recommended_sound_fonts/controllers/recommended_sound_fonts_controller.dart';
 import 'shell_performance_controller.dart';
 import 'shell_song_controller.dart';
 import 'shell_store.dart';
@@ -64,6 +65,7 @@ class ShellController {
     required this.blankSheetController,
     required this.noteEffectsController,
     required this.localFilesController,
+    required this.recommendedSoundFontsController,
     required this.aboutController,
     required this.previewPlayer,
     required this.layoutController,
@@ -97,6 +99,7 @@ class ShellController {
   final BlankSheetController blankSheetController;
   final NoteEffectsController noteEffectsController;
   final LocalFilesController localFilesController;
+  final RecommendedSoundFontsController recommendedSoundFontsController;
   final AboutController aboutController;
   final MediaPlayerController previewPlayer;
   final ShellLayoutController layoutController;
@@ -363,9 +366,14 @@ class ShellController {
     await settingsController.setComputerKeyboard(on);
   }
 
+  /// The recommended SoundFonts are asked for only once Sound is shown.
   void showSettingsTab(SettingsTabEnum tab) {
     leaveSettingsTab();
     store.settingsTab = tab;
+
+    if (tab == SettingsTabEnum.sound) {
+      unawaited(recommendedSoundFontsController.load());
+    }
   }
 
   /// What was being tried or waited for there stops.
