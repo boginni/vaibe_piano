@@ -4,6 +4,7 @@ import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
 import '../app/extensions/auth_texts_extensions.dart';
 import 'app_auth_navigator.dart';
 import 'sandbox/app_sandbox_message_component.dart';
+import 'sandbox/sandbox_messages_controller.dart';
 
 class AppAuthSettings extends AuthViewSettings {
   AppAuthSettings({super.headerBuilder})
@@ -17,11 +18,11 @@ class AppAuthSettings extends AuthViewSettings {
   /// For a page that waits on an email: the sandbox sends none, so it is
   /// shown on the page itself.
   AppAuthSettings.withEmail(
-    SandboxInboxController inbox,
+    SandboxMessagesController messages,
     SandboxMessageKindEnum kind,
   ) : this(
         headerBuilder: (context) {
-          return AppSandboxMessageComponent(store: inbox.store, kind: kind);
+          return AppSandboxMessageComponent(store: messages.store, kind: kind);
         },
       );
 }

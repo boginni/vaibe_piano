@@ -1,5 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_kind_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/settings/settings_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_family_enum.dart';
@@ -48,6 +50,7 @@ void main() {
         ),
         soundChoiceController: SoundChoiceController(
           FakeSoundChoiceRepository(),
+          FakeSynthRepository(),
           store: soundStore,
         ),
       ),
@@ -116,7 +119,12 @@ void main() {
     'when the splash ends '
     'then it starts quickly, as with quick start: the SoundFont unread',
     () async {
-      openWith.launched = const Result.success('/scores/minuet.mxl');
+      openWith.launched = const Result.success(
+        OpenedFileEntity(
+          path: '/scores/minuet.mxl',
+          kind: OpenedFileKindEnum.song,
+        ),
+      );
       sounds.lastUsedSoundFontHas(
         const Result.success([
           SoundEntity(

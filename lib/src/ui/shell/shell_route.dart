@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:sheet_music/sheet_music.dart';
 
 import '../about/controllers/about_controller.dart';
+import '../sound/controllers/sound_font_preview_controller.dart';
+import '../sound/controllers/sound_font_preview_store.dart';
+import 'controllers/shell_sound_font_controller.dart';
 import '../about/controllers/about_store.dart';
 import '../account/controllers/account_controller.dart';
 import '../account/controllers/account_store.dart';
@@ -139,6 +142,7 @@ class ShellRoute extends AppRoute {
       store: soundPresetsStore,
     ),
     soundChoiceController: SoundChoiceController(
+      AppDependencies.get(),
       AppDependencies.get(),
       store: soundStore,
     ),
@@ -327,9 +331,20 @@ class ShellRoute extends AppRoute {
     levelsController: levelsController,
   );
 
+  late final soundFontController = ShellSoundFontController(
+    soundController: soundController,
+    previewController: SoundFontPreviewController(
+      AppDependencies.get(),
+      AppDependencies.get(),
+      store: SoundFontPreviewStore(),
+    ),
+    hotKeysController: hotKeysController,
+  );
+
   late final openWithController = ShellOpenWithController(
     AppDependencies.get(),
     songController: songController,
+    soundFontController: soundFontController,
   );
 
   late final hotKeysController = ShellHotKeysController(
@@ -379,6 +394,7 @@ class ShellRoute extends AppRoute {
         songController: songController,
         hotKeysController: hotKeysController,
         openWithController: openWithController,
+        soundFontController: soundFontController,
       ),
     );
   }

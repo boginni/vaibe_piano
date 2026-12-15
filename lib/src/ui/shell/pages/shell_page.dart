@@ -14,6 +14,7 @@ import '../../input/components/computer_keyboard_layout.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../../settings/controllers/settings_tab_enum.dart';
 import '../../levels/components/levels_dialog_component.dart';
+import '../../sound/components/sound_font_preview_dialog_component.dart';
 import '../../app/extensions/note_naming_extensions.dart';
 import 'settings/shell_settings_page.dart';
 import '../components/shell_status_bar_component.dart';
@@ -55,6 +56,10 @@ class _ShellPageState extends State<ShellPage> {
       },
     );
 
+    controller.soundFontController.previewController.store.addListener(
+      showSoundFontPreview,
+    );
+
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
       init();
     });
@@ -71,6 +76,9 @@ class _ShellPageState extends State<ShellPage> {
 
   @override
   void dispose() {
+    controller.soundFontController.previewController.store.removeListener(
+      showSoundFontPreview,
+    );
     lifecycle.dispose();
     controller.dispose();
     super.dispose();
@@ -157,6 +165,36 @@ class _ShellPageState extends State<ShellPage> {
     );
 
     controller.previewPlayer.stop();
+  }
+
+  /// Put up when a SoundFont is picked or given to the app; a second one
+  /// shows in the same dialog.
+  Future<void> showSoundFontPreview() async {
+    final soundFonts = controller.soundFontController;
+
+    final preview = soundFonts.previewController;
+
+    if (!preview.takeDialog()) {
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return SoundFontPreviewDialogComponent(
+          store: preview.store,
+          onStartHearing: (sound) => unawaited(preview.startHearing(sound)),
+          onStopHearing: preview.stopHearing,
+          onAdd: () {
+            unawaited(soundFonts.add());
+            Navigator.of(dialogContext).pop();
+          },
+          onClose: () => Navigator.of(dialogContext).pop(),
+        );
+      },
+    );
+
+    await soundFonts.closePreview();
   }
 
   /// On a tab, or where it was left.

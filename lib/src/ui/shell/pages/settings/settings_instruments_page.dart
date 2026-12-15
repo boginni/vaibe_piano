@@ -29,9 +29,9 @@ class SettingsInstrumentsPage extends StatelessWidget {
         soundStore: sound.store,
         channel: SynthChannelEntity.input,
         onSelect: sound.selectPlayerSound,
-        onChooseSoundFont: () => controller.hotKeysController
-            .pickAndOpenSoundFont(label: context.l10n.soundfonts),
-        onUseSoundFont: controller.hotKeysController.openSoundFont,
+        onChooseSoundFont: () => controller.soundFontController
+            .choose(label: context.l10n.soundfonts),
+        onUseSoundFont: controller.soundFontController.use,
       ),
       soundControls: ({required enabled}) => SoundChannelControlsPage(
         controller: sound,

@@ -561,7 +561,6 @@
   "piano_chords": "Acordes de piano",
   "soundfont_files": "Arquivos SoundFont",
   "a_soundfont_holds_the_instruments_you_can_pick": "Um SoundFont (.sf2) traz os instrumentos que você pode escolher. Estes são os últimos usados.",
-  "the_soundfont_isnt_loaded_only_the_synth_piano_is_there": "O SoundFont não está carregado, então só há o piano sintetizado.",
   "hear_a_bar_of_it_before_choosing": "Aperte o play para ouvir um compasso antes de escolher.",
   "listen_to_x": "Ouvir {x}",
   "@listen_to_x": {"placeholders": {"x": {"type": "String"}}},
@@ -581,5 +580,13 @@
   "accounts_are_offline_for_now_so_this_is_the_email_you_would_get": "As contas são offline por enquanto, então nenhum e-mail é enviado. Ele diria:",
   "loading_x": "Carregando {x}…",
   "keep_these_sounds_loaded": "Manter estes sons carregados",
-  "they_change_at_once_for_about_x_mb_of_memory_each": "Eles mudam na hora, por cerca de {x} MB de memória cada."
+  "they_change_at_once_for_about_x_mb_of_memory_each": "Eles mudam na hora, por cerca de {x} MB de memória cada.",
+  "built_in_synth_piano": "Piano sintetizado embutido",
+  "always_there_beside_the_soundfont_ticked": "Sempre disponível, ao lado da SoundFont marcada abaixo.",
+  "add_and_use": "Adicionar e usar",
+  "x_mb": "{x} MB",
+  "x_sounds": "{x, plural, =1{1 som} other{{x} sons}}",
+  "reading_the_soundfont": "Lendo a SoundFont…",
+  "hold_a_sound_to_hear_it": "Segure um som para ouvi-lo.",
+  "add_a_soundfont": "Adicionar uma SoundFont"
 }

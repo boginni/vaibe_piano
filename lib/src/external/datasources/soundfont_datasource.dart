@@ -39,6 +39,14 @@ class SoundFontDatasource {
     return instruments;
   }
 
+  Future<void> close() async {
+    await store.sampler?.dispose();
+    store
+      ..sampler = null
+      ..instruments = const []
+      ..path = null;
+  }
+
   Future<List<KeySampleEntity?>> render(
     SynthInstrumentEntity instrument,
     int lowest,

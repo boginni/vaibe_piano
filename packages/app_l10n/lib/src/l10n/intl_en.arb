@@ -687,7 +687,6 @@
   "piano_chords": "Piano chords",
   "soundfont_files": "SoundFont files",
   "a_soundfont_holds_the_instruments_you_can_pick": "A SoundFont (.sf2) holds the instruments you can pick. These are the last ones used.",
-  "the_soundfont_isnt_loaded_only_the_synth_piano_is_there": "The SoundFont isn't loaded, so only the synth piano is there.",
   "hear_a_bar_of_it_before_choosing": "Press play to hear a bar of it before choosing.",
   "listen_to_x": "Listen to {x}",
   "@listen_to_x": {"placeholders": {"x": {"type": "String"}}},
@@ -721,5 +720,15 @@
         "type": "Object"
       }
     }
-  }
+  },
+  "built_in_synth_piano": "Built-in synth piano",
+  "always_there_beside_the_soundfont_ticked": "Always there, beside the SoundFont ticked below.",
+  "add_and_use": "Add and use",
+  "x_mb": "{x} MB",
+  "@x_mb": {"placeholders": {"x": {"type": "Object"}}},
+  "x_sounds": "{x, plural, =1{1 sound} other{{x} sounds}}",
+  "@x_sounds": {"placeholders": {"x": {"type": "int"}}},
+  "reading_the_soundfont": "Reading the SoundFont…",
+  "hold_a_sound_to_hear_it": "Hold a sound to hear it.",
+  "add_a_soundfont": "Add a SoundFont"
 }

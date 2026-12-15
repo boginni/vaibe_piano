@@ -125,8 +125,6 @@ class SoundStoreSuccessState extends SoundStoreState {
   final List<SoundFontEntity> soundFonts;
   final SoundFontEntity? openSoundFont;
 
-  SoundFontEntity? get lastUsedSoundFont => soundFonts.firstOrNull;
-
   final SynthChannelEntity playerChannel;
   final Map<SynthChannelEntity, SoundChannelState> channels;
 
@@ -176,14 +174,16 @@ class SoundStoreSuccessState extends SoundStoreState {
   SoundStoreSuccessState copyWith({
     List<SoundEntity>? sounds,
     List<SoundFontEntity>? soundFonts,
-    SoundFontEntity? openSoundFont,
+    Object? openSoundFont = _unchanged,
     Map<SynthChannelEntity, SoundChannelState>? channels,
     Object? failure = _unchanged,
   }) {
     return SoundStoreSuccessState(
       sounds: sounds ?? this.sounds,
       soundFonts: soundFonts ?? this.soundFonts,
-      openSoundFont: openSoundFont ?? this.openSoundFont,
+      openSoundFont: identical(openSoundFont, _unchanged)
+          ? this.openSoundFont
+          : openSoundFont as SoundFontEntity?,
       playerChannel: playerChannel,
       channels: channels ?? this.channels,
       failure: identical(failure, _unchanged)

@@ -1,6 +1,11 @@
 import 'dart:async';
 import 'dart:ui' show FragmentProgram;
 
+import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_kind_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_entity.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_controller.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_store.dart';
 import 'package:vaibe_piano/src/external/stores/play_along_progress_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.dart';
 import 'package:app_l10n/app_l10n.dart';
@@ -88,6 +93,9 @@ import '../../../fixtures/song_fixture.dart';
 
 void main() {
   late FakeSynthRepository synth;
+  late FakeSoundRepository sounds;
+  late FakeOpenWithRepository openWith;
+  late FakeSoundFontPreviewRepository soundFontPreview;
   late FakeSoundChoiceRepository choices;
   late FakeScoreAttemptRepository attempts;
   late FakeMetronomeRepository metronome;
@@ -106,6 +114,7 @@ void main() {
     NoteNamingEnum naming = NoteNamingEnum.letters,
   }) async {
     synth = FakeSynthRepository();
+    sounds = FakeSoundRepository();
     metronome = FakeMetronomeRepository();
     shortcuts = FakeMidiShortcutRepository();
     songs = FakeSongRepository();
@@ -115,7 +124,7 @@ void main() {
       ..loaded = Result.success(SettingsEntity(naming: naming));
     final soundStore = SoundStore();
     final sound = SoundController(
-      FakeSoundRepository(),
+      sounds,
       synth,
       store: soundStore,
       soundPresetsController: SoundPresetsController(
@@ -124,6 +133,7 @@ void main() {
       ),
       soundChoiceController: SoundChoiceController(
         choices = FakeSoundChoiceRepository(),
+        synth,
         store: soundStore,
       ),
     );
@@ -230,6 +240,12 @@ void main() {
             settingsController: SettingsController(
               settingsRepository,
               store: SettingsStore(),
+            ),
+            openWith: openWith = FakeOpenWithRepository(),
+            soundFontPreviewController: SoundFontPreviewController(
+              soundFontPreview = FakeSoundFontPreviewRepository(),
+              synth,
+              store: SoundFontPreviewStore(),
             ),
           ),
         ),
@@ -1007,5 +1023,89 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(localFiles.opened, [LocalFolderEnum.soundFonts]);
+  });
+
+  testWidgets('given a SoundFont in use and another used before '
+      'when the Sound section is open '
+      'then the synth piano is always ticked, one SoundFont beside it, and '
+      'unticking that one leaves only the synth piano', (tester) async {
+    const jeux = SoundFontEntity('/fonts/jeux14.sf2');
+    const fluid = SoundFontEntity('/fonts/fluid_r3_gm.sf2');
+
+    await pumpPage(tester);
+    sounds
+      ..soundFonts = [fluid, jeux]
+      ..soundsOfSoundFont = const Result.success([
+        SoundEntity(id: 'sf2:0', name: 'Organ', family: SoundFamilyEnum.organ),
+        SoundEntity.synthPiano,
+      ]);
+    await tester
+        .widget<ShellPage>(find.byType(ShellPage))
+        .controller
+        .soundController
+        .openSoundFont(jeux);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Sound'));
+    await tester.pumpAndSettle();
+
+    CheckboxListTile tile(String title) => tester.widget(
+      find.widgetWithText(CheckboxListTile, title),
+    );
+
+    expect(tile('Built-in synth piano').value, isTrue);
+    expect(tile('Built-in synth piano').onChanged, isNull);
+    expect(tile('jeux14.sf2').value, isTrue);
+    expect(tile('fluid_r3_gm.sf2').value, isFalse);
+
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'jeux14.sf2'));
+    await tester.pumpAndSettle();
+
+    expect(sounds.closedSoundFonts, 1);
+    expect(tile('jeux14.sf2').value, isFalse);
+    expect(tile('Built-in synth piano').value, isTrue);
+  });
+
+  testWidgets('given the app running '
+      'when a SoundFont is opened with it '
+      'then a dialog shows its sounds and size, a sound held is heard, and '
+      'adding it uses it', (tester) async {
+    await pumpPage(tester);
+    soundFontPreview.sounds = const Result.success([
+      SoundEntity(id: 'sf2:0', name: 'Organ', family: SoundFamilyEnum.organ),
+    ]);
+
+    openWith.send(
+      const OpenedFileEntity(
+        path: '/downloads/jeux14.sf2',
+        kind: OpenedFileKindEnum.soundFont,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('jeux14.sf2'), findsOneWidget);
+    expect(find.text('1 sound · 3.0 MB'), findsOneWidget);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.widgetWithText(ListTile, 'Organ')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      synth.performedBy(SynthChannelEntity.preview),
+      everyElement(isA<NoteOnEvent>()),
+    );
+    expect(synth.performedBy(SynthChannelEntity.preview), isNotEmpty);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(synth.released, contains(SynthChannelEntity.preview));
+
+    await tester.tap(find.text('Add and use'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add and use'), findsNothing);
+    expect(sounds.opened, [const SoundFontEntity('/downloads/jeux14.sf2')]);
+    expect(soundFontPreview.closes, greaterThanOrEqualTo(1));
   });
 }
