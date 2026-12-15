@@ -46,11 +46,6 @@ if ($Uninstall) {
 }
 
 $projectDir = $PSScriptRoot
-$sf2 = Join-Path $projectDir 'packages\app_assets\assets\resources\fluid_r3_gm.sf2'
-if (-not (Test-Path $sf2)) {
-    # Git-ignored (about 140 MB): it has to be copied in by hand.
-    Write-Error "The SoundFont is missing: copy fluid_r3_gm.sf2 to $sf2"
-}
 
 if (Get-Process vaibe_piano -ErrorAction SilentlyContinue) {
     Write-Error "$appName is running; close it first so it can be replaced."
