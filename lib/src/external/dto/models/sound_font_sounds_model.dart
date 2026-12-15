@@ -58,7 +58,23 @@ final class SoundFontSoundsModel {
     SoundEntity.synthPiano,
   ];
 
+  /// A drum part sounds on the first drum kit, the standard one in a
+  /// General MIDI SoundFont, whatever the font's numbering.
   SoundEntity? findSoundOf(ScoreInstrumentEntity instrument) {
+    if (instrument.percussion) {
+      final kit = presets.entries
+          .where((entry) => entry.value.percussion)
+          .firstOrNull;
+
+      return kit == null
+          ? null
+          : SoundEntity(
+              id: kit.key,
+              name: kit.value.name,
+              family: SoundFamilyEnum.drumKits,
+            );
+    }
+
     final program =
         instrument.program ??
         GeneralMidiInstrumentEnum.ofName(instrument.name)?.program;

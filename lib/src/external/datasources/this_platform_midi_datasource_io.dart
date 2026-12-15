@@ -1,6 +1,7 @@
 import 'package:platform_io/platform_io.dart';
 
 import 'alsa_midi_datasource.dart';
+import '../dto/models/alsa_sequencer_bindings_model.dart';
 import 'runner_midi_datasource.dart';
 import 'midi_datasource.dart';
 import 'no_midi_datasource.dart';
@@ -12,8 +13,6 @@ MidiDatasource midiDatasource() =>
       HostPlatformEnum.macos ||
       HostPlatformEnum.ios ||
       HostPlatformEnum.android => const RunnerMidiDatasource(),
-      HostPlatformEnum.linux => AlsaMidiDatasource(
-        ProcessDatasource.forThisPlatform(),
-      ),
+      HostPlatformEnum.linux => const AlsaMidiDatasource(alsaSequencerBindings),
       _ => const NoMidiDatasource(),
     };

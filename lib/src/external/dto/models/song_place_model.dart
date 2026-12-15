@@ -1,4 +1,5 @@
 import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
+import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
 import '../../../domain/dto/entities/play_along/song_place_entity.dart';
 
 class SongPlaceModel extends SongPlaceEntity {
@@ -16,6 +17,11 @@ class SongPlaceModel extends SongPlaceEntity {
     super.trace,
     super.rightHandHidden,
     super.leftHandHidden,
+    super.hiddenParts,
+    super.mode,
+    super.accompaniment,
+    super.restartOnMistakes,
+    super.mutedParts,
   });
 
   factory SongPlaceModel.fromJson(Map<String, dynamic> json) => SongPlaceModel(
@@ -34,6 +40,13 @@ class SongPlaceModel extends SongPlaceEntity {
     trace: json['trace'] as bool? ?? true,
     rightHandHidden: json['rightHandHidden'] as bool? ?? false,
     leftHandHidden: json['leftHandHidden'] as bool? ?? false,
+    hiddenParts: {...(json['hiddenParts'] as List? ?? const []).cast<String>()},
+    mode:
+        PracticeModeEnum.values.asNameMap()[json['mode']] ??
+        PracticeModeEnum.wait,
+    accompaniment: json['accompaniment'] as bool? ?? false,
+    restartOnMistakes: json['restartOnMistakes'] as bool? ?? false,
+    mutedParts: {...(json['mutedParts'] as List? ?? const []).cast<String>()},
   );
 
   static Map<String, dynamic> toJson(SongPlaceEntity place) => {
@@ -50,5 +63,10 @@ class SongPlaceModel extends SongPlaceEntity {
     'trace': place.trace,
     'rightHandHidden': place.rightHandHidden,
     'leftHandHidden': place.leftHandHidden,
+    'hiddenParts': place.hiddenParts.toList(),
+    'mode': place.mode.name,
+    'accompaniment': place.accompaniment,
+    'restartOnMistakes': place.restartOnMistakes,
+    'mutedParts': place.mutedParts.toList(),
   };
 }

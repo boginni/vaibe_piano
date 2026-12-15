@@ -109,6 +109,29 @@ void main() {
   );
 
   test(
+    'given a sound button learnt with its bank on the first channel '
+    'when a layer on another channel picks another bank before the program '
+    'then the button still picks its sound',
+    () async {
+      await controller.addSound(sound: SoundEntity.synthPiano);
+      handle(const ControllerChangeEvent(0, 64));
+      handle(const ControllerChangeEvent(32, 0));
+      handle(const ProgramChangeEvent(16));
+      expect(
+        store.state.shortcuts.sounds.single.trigger,
+        const MidiTriggerEntity.program(16, bank: 8192),
+      );
+
+      handle(const ControllerChangeEvent(0, 64));
+      handle(const ControllerChangeEvent(0, 0, channel: 1));
+      handle(const ControllerChangeEvent(32, 5, channel: 1));
+      handle(const ProgramChangeEvent(16));
+
+      expect(fired, [const SoundSlotEntity(0)]);
+    },
+  );
+
+  test(
     'given a piano and an organ button '
     'when a press of the organ sends the piano right after it '
     'then only the organ is picked, and the piano can be a moment later',

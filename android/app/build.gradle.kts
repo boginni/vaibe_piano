@@ -1,8 +1,5 @@
 plugins {
     id("com.android.application")
-    // START: FlutterFire Configuration
-    id("com.google.gms.google-services")
-    // END: FlutterFire Configuration
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -32,13 +29,35 @@ android {
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+    // The release key comes from the environment (the release pipeline's
+    // secrets); without it, the debug key signs, so `flutter run --release`
+    // works on any computer.
+    val releaseKeystore = System.getenv("VAIBE_ANDROID_KEYSTORE")
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("VAIBE_ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("VAIBE_ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("VAIBE_ANDROID_KEY_PASSWORD")
+            }
         }
     }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName(
+                if (releaseKeystore != null) "release" else "debug",
+            )
+        }
+    }
+}
+
+// Firebase's configuration is kept out of git: the plugin is applied only
+// where it was put, the release pipeline writing it from a secret.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 kotlin {

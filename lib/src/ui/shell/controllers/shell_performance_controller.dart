@@ -5,6 +5,7 @@ import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 import '../../devices/controllers/microphone_input_controller.dart';
 import '../../sound/controllers/sound_controller.dart';
 import '../../play_along/controllers/play_along_controller.dart';
+import '../../play_along/controllers/play_along_store.dart';
 import '../../effects/controllers/note_effects_controller.dart';
 import '../../blank_sheet/controllers/blank_sheet_controller.dart';
 import 'held_notes_store.dart';
@@ -32,9 +33,27 @@ class ShellPerformanceController {
   final NoteEffectsController noteEffectsController;
   final MicrophoneInputController microphoneInputController;
 
+  /// A part left off the song view, or a drum, still sounds, but lights
+  /// nothing; its notes still end, so none lit before it was hidden stays lit.
   void performAll(List<SongEventEntity> events) {
+    if (events.isEmpty) {
+      return;
+    }
+
+    final unlitParts = {
+      ...playAlongController.viewStore.state.hiddenOnSheet,
+      if (playAlongController.store.state case PlayAlongStoreSuccessState(
+        :final song,
+      ))
+        ...song.percussionParts,
+    };
+
     for (final SongEventEntity(:part, :event) in events) {
       soundController.perform(SynthChannelEntity.part(part), event);
+
+      if (event is NoteOnEvent && unlitParts.contains(part)) {
+        continue;
+      }
 
       heldNotesStore.state = heldNotesStore.state.after(event, part: part);
 
@@ -42,7 +61,14 @@ class ShellPerformanceController {
 
       switch (event) {
         case NoteOnEvent(:final note, :final velocity):
-          noteEffectsController.noteOn(note, strength: velocity, part: part);
+          noteEffectsController.noteOn(
+            note,
+            strength: velocity,
+            part: part,
+            sound: soundController.store.characterOf(
+              SynthChannelEntity.part(part),
+            ),
+          );
         case NoteOffEvent(:final note):
           noteEffectsController.noteOff(note, part: part);
         default:

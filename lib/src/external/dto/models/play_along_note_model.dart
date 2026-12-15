@@ -15,6 +15,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     required super.end,
     super.right,
     super.left,
+    super.percussion,
   });
 
   static List<PlayAlongNoteModel> fromScore(
@@ -28,11 +29,13 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     for (var i = 0; i < score.staves.length; i++) {
       final staff = score.staves[i];
 
-      if (!parts.contains(staff.part) || staff.clef == ClefEnum.percussion) {
+      if (!parts.contains(staff.part)) {
         continue;
       }
 
       final hands = handsOf[i];
+
+      final percussion = staff.clef == ClefEnum.percussion;
 
       final held = <int, int>{};
 
@@ -56,6 +59,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
                 end: element.end,
                 right: hands.right,
                 left: hands.left,
+                percussion: percussion,
               );
             } else {
               songNotes.add(
@@ -66,6 +70,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
                   end: element.end,
                   right: hands.right,
                   left: hands.left,
+                  percussion: percussion,
                 ),
               );
             }

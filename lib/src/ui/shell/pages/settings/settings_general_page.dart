@@ -23,6 +23,7 @@ class SettingsGeneralPage extends StatelessWidget {
         onLanguage: controller.settingsController.setLanguage,
         onNaming: controller.setNaming,
         onEffects: controller.setEffects,
+        onEffectStyle: controller.setEffectStyle,
         onOnePanel: controller.layoutController.setOnePanel,
         onFastStart: controller.settingsController.setFastStart,
         onKeepOpen: controller.settingsController.setKeepOpen,

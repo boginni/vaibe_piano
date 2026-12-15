@@ -1,6 +1,7 @@
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 
 import '../../domain/dto/entities/settings/language_enum.dart';
+import '../../domain/dto/entities/settings/note_effect_style_enum.dart';
 import '../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../domain/dto/entities/settings/theme_mode_enum.dart';
 import '../../domain/dto/entities/settings/settings_entity.dart';
@@ -35,6 +36,10 @@ class SettingsRepositoryImpl implements SettingsRepository {
               LanguageEnum.values.asNameMap()[savedSettings['language']] ??
               defaults.language,
           effects: savedSettings['effects'] as bool? ?? defaults.effects,
+          effectStyle:
+              NoteEffectStyleEnum.values
+                  .asNameMap()[savedSettings['effect_style']] ??
+              defaults.effectStyle,
           computerKeyboard:
               savedSettings['computer_keyboard'] as bool? ??
               defaults.computerKeyboard,
@@ -61,6 +66,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
         'theme_mode': settings.themeMode.name,
         'language': settings.language.name,
         'effects': settings.effects,
+        'effect_style': settings.effectStyle.name,
         'computer_keyboard': settings.computerKeyboard,
         'one_panel': settings.onePanel,
         'fast_start': settings.fastStart,

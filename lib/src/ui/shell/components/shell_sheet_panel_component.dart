@@ -23,6 +23,7 @@ class ShellSheetPanelComponent extends StatelessWidget {
     required this.onNoteNames,
     required this.onHorizontal,
     required this.onFollow,
+    required this.onHideMuted,
     required this.onTrace,
     required this.onZoomIn,
     required this.onZoomOut,
@@ -43,6 +44,7 @@ class ShellSheetPanelComponent extends StatelessWidget {
   final ValueChanged<bool> onNoteNames;
   final ValueChanged<bool> onHorizontal;
   final ValueChanged<bool> onFollow;
+  final ValueChanged<bool> onHideMuted;
   final ValueChanged<bool> onTrace;
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
@@ -95,6 +97,7 @@ class ShellSheetPanelComponent extends StatelessWidget {
                 onNoteNames: onNoteNames,
                 onHorizontal: onHorizontal,
                 onFollow: onFollow,
+                onHideMuted: onHideMuted,
                 onTrace: onTrace,
                 onZoomIn: onZoomIn,
                 onZoomOut: onZoomOut,

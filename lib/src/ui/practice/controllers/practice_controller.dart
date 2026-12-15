@@ -44,7 +44,7 @@ class PracticeController {
     final state = playAlongController.store.state;
 
     if (state is PlayAlongStoreSuccessState && soundController.store.matching) {
-      final firstPlayed = state.song.instruments
+      final firstPlayed = state.song.pitchedInstruments
           .where((instrument) => state.parts.contains(instrument.part))
           .firstOrNull;
 

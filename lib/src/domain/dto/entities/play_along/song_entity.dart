@@ -18,13 +18,23 @@ class SongEntity {
 
   List<ScoreInstrumentEntity> get instruments => [
     for (final part in parts)
-      if (isPitched(part))
-        ScoreInstrumentEntity(
-          part: part,
-          name: partName(part),
-          program: programs[part],
-        ),
+      ScoreInstrumentEntity(
+        part: part,
+        name: partName(part),
+        program: programs[part],
+        percussion: !isPitched(part),
+      ),
   ];
+
+  List<ScoreInstrumentEntity> get pitchedInstruments => [
+    for (final instrument in instruments)
+      if (!instrument.percussion) instrument,
+  ];
+
+  Set<String> get percussionParts => {
+    for (final part in parts)
+      if (!isPitched(part)) part,
+  };
 
   bool isTwoHanded(String part) =>
       score.staves.where((staff) => staff.part == part).length > 1;

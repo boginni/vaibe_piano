@@ -23,6 +23,7 @@ class NoteLanesComponent extends StatelessWidget {
     required this.noteNames,
     required this.label,
     required this.pianoSpan,
+    this.hiddenParts = const {},
     this.song,
   });
 
@@ -40,6 +41,7 @@ class NoteLanesComponent extends StatelessWidget {
   final LaneLabelEnum label;
   final PlayAlongStoreSuccessState? song;
   final PianoSpanEntity Function(double width) pianoSpan;
+  final Set<String> hiddenParts;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +52,7 @@ class NoteLanesComponent extends StatelessWidget {
       noteNames: noteNames,
       label: label,
       pianoSpan: pianoSpan,
+      hiddenParts: hiddenParts,
       song: song,
     );
 

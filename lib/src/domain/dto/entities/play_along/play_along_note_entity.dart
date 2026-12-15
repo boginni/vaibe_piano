@@ -6,6 +6,7 @@ class PlayAlongNoteEntity {
     required this.end,
     this.right = true,
     this.left = true,
+    this.percussion = false,
   });
 
   final String part;
@@ -14,4 +15,7 @@ class PlayAlongNoteEntity {
   final double end;
   final bool right;
   final bool left;
+
+  /// A drum's note: [note] is the General MIDI drum it sounds, not a key.
+  final bool percussion;
 }

@@ -595,5 +595,15 @@
   "could_not_get_the_recommended_soundfonts": "Não foi possível obter as SoundFonts recomendadas.",
   "could_not_open_the_browser": "Não foi possível abrir o navegador.",
   "an_octave_lower": "Uma oitava abaixo",
-  "an_octave_higher": "Uma oitava acima"
+  "an_octave_higher": "Uma oitava acima",
+  "hide_on_the_sheet": "Ocultar na partitura (continua tocando)",
+  "show_on_the_sheet": "Mostrar na partitura",
+  "hide_the_instruments_switched_off": "Ocultar os instrumentos desligados",
+  "the_ones_switched_off_in_playback_leave_the_sheet_and_the_falling_notes": "Os desligados no painel de reprodução saem da partitura e das notas que caem.",
+  "effect_style": "Estilo dos efeitos",
+  "glow": "Brilho",
+  "fire": "Fogo",
+  "cyber": "Cyber",
+  "shapes": "Formas",
+  "each_follows_the_sound_its_reverb_resonance_and_release_whether_it_holds_or_dies_away_and_the_note_held_and_let_go": "Cada um segue o som: a reverberação, a ressonância e o release, se ele se sustenta como um órgão ou se apaga como um piano, e a nota enquanto segura e ao ser solta."
 }

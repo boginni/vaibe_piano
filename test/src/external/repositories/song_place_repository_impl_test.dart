@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/practice_mode_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_place_entity.dart';
 import 'package:vaibe_piano/src/external/datasources/song_places_datasource.dart';
 import 'package:vaibe_piano/src/external/repositories/song_place_repository_impl.dart';
@@ -38,6 +39,11 @@ void main() {
         zoom: 1.75,
         horizontal: true,
         leftHandHidden: true,
+        hiddenParts: {'P2'},
+        mode: PracticeModeEnum.live,
+        accompaniment: true,
+        restartOnMistakes: true,
+        mutedParts: {'P3'},
       );
       const plain = SongPlaceEntity(
         quarters: 0,
@@ -83,6 +89,7 @@ void main() {
         (read.horizontal, read.rightHandHidden, read.leftHandHidden),
         (false, false, false),
       );
+      expect(read.hiddenParts, isEmpty);
     },
   );
 }

@@ -514,7 +514,7 @@ void main() {
       find.widgetWithText(SynthTrackCardWidget, 'Piano'),
       findsOneWidget,
     );
-    expect(find.widgetWithText(SynthTrackCardWidget, 'Drums'), findsNothing);
+    expect(find.widgetWithText(SynthTrackCardWidget, 'Drums'), findsOneWidget);
     expect(find.text('6 notes'), findsOneWidget);
 
     await openPractice(tester, find.widgetWithText(CheckboxListTile, 'Piano'));
@@ -751,7 +751,7 @@ void main() {
     await tap(find.byTooltip('Close'));
     expect(controls, findsNothing);
 
-    await tap(find.text('Sound controls'));
+    await tap(find.text('Sound controls').first);
     expect(canChange(), isTrue);
     expect(
       tester.getBottomLeft(find.text('Presets')).dy,

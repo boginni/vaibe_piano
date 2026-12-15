@@ -34,7 +34,11 @@ class ShellPlaybackPage extends StatelessWidget {
         instruments: instruments,
         soundStore: sound.store,
         songStore: playAlong.store,
-        onMuted: (channel, muted) => sound.setMuted(channel, muted: muted),
+        hiddenParts: playAlong.viewStore.state.hiddenParts,
+        onShowPart: (part, shown) =>
+            playAlong.viewController.showPart(part, shown: shown),
+        onMuted: (channel, muted) =>
+            controller.songController.setMuted(channel, muted: muted),
         onVolume: (channel, volume) => sound.setControl(
           channel,
           SoundControlEnum.volume,

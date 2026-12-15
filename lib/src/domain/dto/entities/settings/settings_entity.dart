@@ -1,4 +1,5 @@
 import 'language_enum.dart';
+import 'note_effect_style_enum.dart';
 import 'note_naming_enum.dart';
 import 'theme_mode_enum.dart';
 
@@ -10,6 +11,7 @@ class SettingsEntity {
     this.themeMode = ThemeModeEnum.system,
     this.language = LanguageEnum.system,
     this.effects = true,
+    this.effectStyle = NoteEffectStyleEnum.glow,
     this.computerKeyboard = true,
     this.onePanel = false,
     this.fastStart = false,
@@ -33,6 +35,8 @@ class SettingsEntity {
   /// Whether light is drawn where each note is played.
   final bool effects;
 
+  final NoteEffectStyleEnum effectStyle;
+
   /// Whether the computer's keys play notes.
   final bool computerKeyboard;
 
@@ -55,6 +59,7 @@ class SettingsEntity {
     ThemeModeEnum? themeMode,
     LanguageEnum? language,
     bool? effects,
+    NoteEffectStyleEnum? effectStyle,
     bool? computerKeyboard,
     bool? onePanel,
     bool? fastStart,
@@ -67,6 +72,7 @@ class SettingsEntity {
     themeMode: themeMode ?? this.themeMode,
     language: language ?? this.language,
     effects: effects ?? this.effects,
+    effectStyle: effectStyle ?? this.effectStyle,
     computerKeyboard: computerKeyboard ?? this.computerKeyboard,
     onePanel: onePanel ?? this.onePanel,
     fastStart: fastStart ?? this.fastStart,
@@ -83,6 +89,7 @@ class SettingsEntity {
       other.themeMode == themeMode &&
       other.language == language &&
       other.effects == effects &&
+      other.effectStyle == effectStyle &&
       other.computerKeyboard == computerKeyboard &&
       other.onePanel == onePanel &&
       other.fastStart == fastStart &&
@@ -97,6 +104,7 @@ class SettingsEntity {
     themeMode,
     language,
     effects,
+    effectStyle,
     computerKeyboard,
     onePanel,
     fastStart,

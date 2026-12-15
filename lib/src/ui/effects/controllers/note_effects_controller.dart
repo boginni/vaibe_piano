@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import '../../../domain/dto/entities/settings/note_effect_style_enum.dart';
+import '../../../domain/dto/entities/sound/sound_character_entity.dart';
 import 'note_effect_enum.dart';
 import 'note_effects_store.dart';
 
@@ -19,11 +21,19 @@ class NoteEffectsController {
 
   void setEnabled(bool on) => store.enabled = on;
 
+  void setStyle(NoteEffectStyleEnum style) => store.style = switch (style) {
+    NoteEffectStyleEnum.glow => NoteEffectEnum.glow,
+    NoteEffectStyleEnum.fire => NoteEffectEnum.fire,
+    NoteEffectStyleEnum.cyber => NoteEffectEnum.cyber,
+    NoteEffectStyleEnum.shapes => NoteEffectEnum.shapes,
+  };
+
   void noteOn(
     int note, {
     required double strength,
     String? part,
     bool wrong = false,
+    SoundCharacterEntity sound = const SoundCharacterEntity(),
   }) {
     if (!store.enabled) {
       return;
@@ -38,11 +48,12 @@ class NoteEffectsController {
 
     effects.add(
       NoteEffectItemStore(
-        effect: wrong ? NoteEffectEnum.wrong : NoteEffectEnum.struck,
+        effect: wrong ? NoteEffectEnum.wrong : store.style,
         note: note,
         part: part,
         strength: strength,
         start: now,
+        sound: sound,
       ),
     );
 

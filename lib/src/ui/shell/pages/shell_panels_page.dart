@@ -72,6 +72,7 @@ class ShellPanelsPage extends StatelessWidget {
           onNoteNames: playAlong.viewController.setNoteNames,
           onHorizontal: playAlong.viewController.setHorizontal,
           onFollow: playAlong.viewController.setFollow,
+          onHideMuted: playAlong.viewController.setHideMuted,
           onTrace: playAlong.traceController.setTrace,
           onZoomIn: playAlong.viewController.zoomIn,
           onZoomOut: playAlong.viewController.zoomOut,

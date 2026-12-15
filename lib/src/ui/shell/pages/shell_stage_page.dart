@@ -27,7 +27,11 @@ class ShellStagePage extends StatelessWidget {
     final microphone = controller.microphoneInputController;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([shell, controller.pianoStore]),
+      listenable: Listenable.merge([
+        shell,
+        controller.pianoStore,
+        playAlong.viewStore,
+      ]),
       builder: (context, child) {
         return ShellLayoutComponent(
           layout: shell.view.layout,
@@ -51,6 +55,7 @@ class ShellStagePage extends StatelessWidget {
             onAdvance: controller.songController.advance,
             onCloseSong: controller.songController.closeSong,
             pianoSpan: controller.pianoStore.spanAt,
+            hiddenParts: playAlong.viewStore.state.hiddenOnSheet,
             songControls: PlayAlongSessionControlsComponent(
               store: playAlong.session,
               onPause: controller.songController.togglePause,

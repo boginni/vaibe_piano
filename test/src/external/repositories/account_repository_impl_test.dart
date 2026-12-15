@@ -1,6 +1,6 @@
 import 'package:feature_auth/feature_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
+import 'package:feature_auth_sandbox/feature_auth_sandbox.dart';
 import 'package:vaibe_piano/src/external/stores/account_watch_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/account/account_entity.dart';
 import 'package:vaibe_piano/src/external/repositories/account_repository_impl.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
+import 'package:feature_auth_sandbox/feature_auth_sandbox.dart';
 
 class SandboxMessagesStore extends ChangeNotifier {
   SandboxMessagesStore();

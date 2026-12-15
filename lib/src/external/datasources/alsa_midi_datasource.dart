@@ -1,133 +1,82 @@
 import 'dart:async';
-
-import 'package:platform_io/platform_io.dart';
+import 'dart:isolate';
 
 import '../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
-import '../dto/models/midi_device_model.dart';
 import '../dto/models/midi_event_model.dart';
+import '../dto/models/alsa_sequencer_bindings_model.dart';
+import 'alsa_sequencer_datasource.dart';
+import 'alsa_sequencer_reader.dart';
 import 'midi_datasource.dart';
 
+/// MIDI on Linux, from the ALSA sequencer: the messages as bytes, as WinMM
+/// gives them, with their channel, and the devices from its announce port
+/// (System:Announce, 0:1), never polled.
 class AlsaMidiDatasource implements MidiDatasource {
-  const AlsaMidiDatasource(
-    this.processes, {
-    this.environment = const {'LC_ALL': 'C'},
-  });
+  const AlsaMidiDatasource(this.loadBindings);
 
-  final ProcessDatasource processes;
-  final Map<String, String> environment;
+  /// Called when MIDI is first used, so a computer without `libasound` gets
+  /// a failure to list the devices, not a crash on start.
+  final AlsaSequencerBindingsModel Function() loadBindings;
 
   @override
-  Future<List<MidiDeviceEntity>> listDevices() async {
-    final result = await processes.run(
-      'aconnect',
-      ['-i'],
-      environment: environment,
-    );
+  Future<List<MidiDeviceEntity>> listDevices() async =>
+      AlsaSequencerDatasource(loadBindings()).listInputs();
 
-    if (result.exitCode != 0) {
-      throw LocalProcessException(
-        'aconnect',
-        ['-i'],
-        result.stderr.trim(),
-        result.exitCode,
-      );
-    }
-
-    return MidiDeviceModel.listFromAconnect(result.stdout);
-  }
-
-  /// Polling with aconnect forks the app every few seconds, and a fork of a
-  /// process holding a SoundFont's samples stalls the audio thread long
-  /// enough to be heard on a held note. The sequencer's announce port
-  /// (System:Announce, 0:1) says when a client or port comes or goes instead.
   @override
-  Stream<void> deviceChanges() {
-    StartedProcessEntity? process;
-    late final StreamController<void> controller;
+  Stream<void> deviceChanges() => _readInIsolate(
+    const AlsaSequencerReader(sources: ['0:1'], announce: true),
+  ).map((_) {});
+
+  @override
+  Stream<MidiEvent> events(String deviceId) =>
+      _readInIsolate(AlsaSequencerReader(sources: [deviceId]))
+          .map(
+            (message) => MidiEventModel.fromShortMessage(message as int).event,
+          )
+          .where((event) => event != null)
+          .cast<MidiEvent>();
+
+  Stream<Object> _readInIsolate(AlsaSequencerReader reader) {
+    final messages = ReceivePort();
+
+    SendPort? stop;
+
+    late final StreamController<Object> controller;
 
     Future<void> start() async {
       try {
-        final startedProcess = process = await processes.start(
-          'aseqdump',
-          ['-p', '0:1'],
-          environment: environment,
+        await Isolate.spawn(
+          reader.read,
+          messages.sendPort,
+          onExit: messages.sendPort,
         );
-
-        unawaited(startedProcess.stderr.drain<void>());
-        await startedProcess.outputLines
-            .where(MidiDeviceModel.isDeviceChange)
-            .forEach((_) => controller.add(null));
-
-        await startedProcess.exitCode;
-      } on LocalProcessException catch (e, s) {
-        controller.addError(e, s);
-      }
-
-      if (!controller.isClosed) {
-        await controller.close();
-      }
-    }
-
-    controller = StreamController<void>(
-      onListen: start,
-      onCancel: () => process?.kill(),
-    );
-
-    return controller.stream;
-  }
-
-  @override
-  Stream<MidiEvent> events(String deviceId) {
-    StartedProcessEntity? process;
-    late final StreamController<MidiEvent> controller;
-
-    Future<void> start() async {
-      try {
-        final startedProcess = process = await processes.start(
-          'aseqdump',
-          ['-p', deviceId],
-          environment: environment,
-        );
-        final stderr = startedProcess.errorText;
-
-        startedProcess.outputLines.listen((line) {
-          final event = MidiEventModel.fromAseqdumpLine(line).event;
-
-          if (event != null) {
-            controller.add(event);
-          }
-        });
-
-        final exitCode = await startedProcess.exitCode;
-
-        if (controller.isClosed) {
-          return;
-        }
-
-        final message = (await stderr).trim();
-
-        if (exitCode != 0 && message.isNotEmpty) {
-          controller.addError(
-            LocalProcessException(
-              'aseqdump',
-              ['-p', deviceId],
-              message,
-              exitCode,
-            ),
-          );
-        }
-
-        await controller.close();
-      } on LocalProcessException catch (e, s) {
+      } catch (e, s) {
         controller.addError(e, s);
         await controller.close();
+        messages.close();
+
+        return;
       }
+
+      messages.listen((message) {
+        switch (message) {
+          case final SendPort port:
+            stop = port;
+          case final Exception error:
+            controller.addError(error);
+          case null:
+            messages.close();
+            unawaited(controller.close());
+          case final Object value:
+            controller.add(value);
+        }
+      });
     }
 
-    controller = StreamController<MidiEvent>(
+    controller = StreamController<Object>(
       onListen: start,
-      onCancel: () => process?.kill(),
+      onCancel: () => stop?.send(null),
     );
 
     return controller.stream;

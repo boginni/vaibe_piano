@@ -1,7 +1,7 @@
 import 'package:custom_go_router/custom_go_router.dart';
 import 'package:feature_auth/feature_auth.dart';
 import 'package:flutter/widgets.dart';
-import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
+import 'package:feature_auth_sandbox/feature_auth_sandbox.dart';
 
 import '../../app/app_dependencies.dart';
 import '../app_auth_settings.dart';
