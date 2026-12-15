@@ -58,6 +58,7 @@ class SplashRoute extends AppRoute {
           ),
           soundChoiceController: SoundChoiceController(
             AppDependencies.get(),
+            AppDependencies.get(),
             store: AppDependencies.get(),
           ),
         ),

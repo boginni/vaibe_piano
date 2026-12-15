@@ -5,7 +5,6 @@ import 'package:error_handler_with_result/error_handler_with_result.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
 import '../../../domain/dto/entities/sound/opened_sound_font_entity.dart';
-import '../../../domain/dto/entities/sound/sound_choice_entity.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/dto/entities/sound/sound_font_entity.dart';
@@ -42,7 +41,7 @@ class SoundController {
     await _startAudio();
 
     await Future.wait([
-      _restoreSavedSound(),
+      soundChoiceController.restore(),
       _loadSoundFonts(),
       soundPresetsController.init(),
     ]);
@@ -65,43 +64,6 @@ class SoundController {
     );
   }
 
-  Future<void> _restoreSavedSound() async {
-    final savedSoundResult = await soundChoiceController.restore();
-
-    if (savedSoundResult.isFailure) {
-      _showFailure(savedSoundResult.failure);
-    }
-
-    final savedSound = savedSoundResult.success;
-
-    if (savedSound != null) {
-      _restoreControls(savedSound);
-    }
-  }
-
-  void _restoreControls(SoundChoiceEntity savedSound) {
-    final successState = store.successState;
-
-    if (successState == null) {
-      return;
-    }
-
-    for (final MapEntry(key: control, :value) in savedSound.controls.entries) {
-      synthRepository.perform(
-        successState.playerChannel,
-        ControlChangeEvent(control, value),
-      );
-    }
-
-    store.updateChannel(
-      successState.playerChannel,
-      (player) => player.copyWith(
-        controls: {...player.controls, ...savedSound.controls},
-        preset: savedSound.preset,
-      ),
-    );
-  }
-
   Future<void> _loadSoundFonts() async {
     final soundFontsResult = await soundRepository.listSoundFontsByLastUsed();
 
@@ -117,25 +79,28 @@ class SoundController {
   }
 
   Future<void> openLastUsedSoundFont() async {
-    final lastUsedSoundFont = store.successState?.lastUsedSoundFont;
+    final inUseResult = await soundRepository.soundFontInUse();
 
-    if (lastUsedSoundFont != null) {
-      await openSoundFont(lastUsedSoundFont);
+    if (inUseResult.isFailure) {
+      _showFailure(inUseResult.failure);
+    }
+
+    final soundFontInUse = inUseResult.success;
+
+    if (soundFontInUse != null) {
+      await openSoundFont(soundFontInUse);
     }
   }
 
-  Future<void> pickAndOpenSoundFont({required String label}) async {
+  /// Picked, not opened: it is shown before it is added.
+  Future<SoundFontEntity?> pickSoundFont({required String label}) async {
     final pickResult = await soundRepository.pickSoundFontFile(label: label);
 
     if (pickResult.isFailure) {
       _showFailure(pickResult.failure);
     }
 
-    final pickedSoundFont = pickResult.success;
-
-    if (pickedSoundFont != null) {
-      await openSoundFont(pickedSoundFont);
-    }
+    return pickResult.success;
   }
 
   Future<void> openSoundFont(SoundFontEntity soundFont) async {
@@ -151,6 +116,35 @@ class SoundController {
 
     await _loadSoundFonts();
     await _useSoundsOf(openResult.success);
+  }
+
+  /// Only the synth piano is left: every channel goes back to the built-in
+  /// sound.
+  Future<void> closeSoundFont() async {
+    final successState = store.successState;
+
+    if (successState == null || successState.openSoundFont == null) {
+      return;
+    }
+
+    final closeResult = await soundRepository.closeSoundFont();
+
+    if (closeResult.isFailure) {
+      _showFailure(closeResult.failure);
+    }
+
+    final defaults = closeResult.success;
+
+    store.soundToRestore = null;
+    store.state = successState.copyWith(
+      sounds: defaults.sounds,
+      openSoundFont: null,
+    );
+
+    await Future.wait([
+      for (final channel in successState.channels.keys)
+        _switchChannelSound(channel, defaults.playerSound),
+    ]);
   }
 
   Future<void> _useSoundsOf(OpenedSoundFontEntity openedSoundFont) async {

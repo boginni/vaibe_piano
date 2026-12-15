@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:media_playback_components/media_playback_components.dart';
 
+import '../../../domain/dto/entities/shell/opened_file_kind_enum.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../devices/controllers/audio_output_controller.dart';
@@ -35,6 +36,7 @@ import 'shell_free_play_controller.dart';
 import 'shell_hot_keys_controller.dart';
 import 'shell_layout_controller.dart';
 import 'shell_open_with_controller.dart';
+import 'shell_sound_font_controller.dart';
 import 'shell_performance_controller.dart';
 import 'shell_song_controller.dart';
 import 'shell_store.dart';
@@ -70,6 +72,7 @@ class ShellController {
     required this.songController,
     required this.hotKeysController,
     required this.openWithController,
+    required this.soundFontController,
     this.pointerVelocity = 0.75,
   });
 
@@ -102,12 +105,14 @@ class ShellController {
   final ShellSongController songController;
   final ShellHotKeysController hotKeysController;
   final ShellOpenWithController openWithController;
+  final ShellSoundFontController soundFontController;
 
   /// The computer keyboard and the mouse don't say how hard a key is struck.
   final double pointerVelocity;
 
-  /// What loads without being waited for never holds up playing. A file the
-  /// app was started to open is opened in place of the latest song.
+  /// What loads without being waited for never holds up playing. A song the
+  /// app was started to open is opened in place of the latest one; a
+  /// SoundFont is shown once the app is ready.
   Future<void> init({
     required List<String> letterNames,
     required List<String> solfegeNames,
@@ -116,6 +121,9 @@ class ShellController {
 
     final launchResult = await openWithController.launchFile();
     final launchFile = launchResult.isFailure ? null : launchResult.success;
+    final launchSong = launchFile?.kind == OpenedFileKindEnum.song
+        ? launchFile
+        : null;
 
     unawaited(accountController.init());
 
@@ -133,7 +141,7 @@ class ShellController {
       playAlongController.init(
         letterNames: letterNames,
         solfegeNames: solfegeNames,
-        reopenLast: launchFile == null,
+        reopenLast: launchSong == null,
       ),
       layoutController.load(),
       _initSettings(),
@@ -142,10 +150,14 @@ class ShellController {
 
     songController.tellMetronome();
 
-    if (launchFile == null) {
+    if (launchSong == null) {
       await songController.followSongOpen(keepSound: true);
     } else {
-      await openWithController.open(launchFile);
+      await openWithController.open(launchSong);
+    }
+
+    if (launchFile != null && launchSong == null) {
+      unawaited(openWithController.open(launchFile));
     }
 
     openWithController.watch();
@@ -211,6 +223,8 @@ class ShellController {
     accountController.close();
 
     openWithController.stopWatching();
+
+    unawaited(soundFontController.closePreview());
 
     midiInputController.stopWatching();
 

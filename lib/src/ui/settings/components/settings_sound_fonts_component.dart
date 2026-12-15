@@ -7,17 +7,20 @@ import '../../app/extensions/failure_extensions.dart';
 import '../../sound/controllers/sound_store.dart';
 import 'settings_section_component.dart';
 
-/// The place of the progress bar is always kept, so that nothing moves.
+/// The synth piano, always ticked, and at most one SoundFont beside it. The
+/// place of the progress bar is always kept, so that nothing moves.
 class SettingsSoundFontsComponent extends StatelessWidget {
   const SettingsSoundFontsComponent({
     super.key,
     required this.store,
     required this.onUse,
+    required this.onLetGo,
     required this.onChoose,
   });
 
   final SoundStore store;
   final ValueChanged<SoundFontEntity> onUse;
+  final VoidCallback onLetGo;
   final VoidCallback onChoose;
 
   @override
@@ -53,37 +56,34 @@ class SettingsSoundFontsComponent extends StatelessWidget {
                     ? const LinearProgressIndicator()
                     : null,
               ),
-              if (ready != null &&
-                  ready.openSoundFont == null &&
-                  ready.soundFonts.isNotEmpty)
-                Text(
-                  l10n.the_soundfont_isnt_loaded_only_the_synth_piano_is_there,
-                ),
-              RadioGroup<SoundFontEntity>(
-                groupValue: ready?.openSoundFont,
-                onChanged: (soundFont) {
-                  if (soundFont != null && !store.openingSoundFont) {
-                    onUse(soundFont);
-                  }
-                },
-                child: Column(
-                  children: [
-                    for (final soundFont
-                        in ready?.soundFonts ?? const <SoundFontEntity>[])
-                      RadioListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        value: soundFont,
-                        title: Text(soundFont.name),
-                        subtitle: Text(
-                          soundFont.path,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                ),
+              CheckboxListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: true,
+                onChanged: null,
+                title: Text(l10n.built_in_synth_piano),
+                subtitle: Text(l10n.always_there_beside_the_soundfont_ticked),
               ),
+              for (final soundFont
+                  in ready?.soundFonts ?? const <SoundFontEntity>[])
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: soundFont == ready?.openSoundFont,
+                  onChanged: store.openingSoundFont
+                      ? null
+                      : (ticked) => ticked ?? false
+                            ? onUse(soundFont)
+                            : onLetGo(),
+                  title: Text(soundFont.name),
+                  subtitle: Text(
+                    soundFont.path,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               if (failure != null)
                 Text(
                   failure.message(context),
@@ -96,8 +96,8 @@ class SettingsSoundFontsComponent extends StatelessWidget {
                   onPressed: ready == null || store.openingSoundFont
                       ? null
                       : onChoose,
-                  icon: const Icon(Icons.folder_open),
-                  label: Text(l10n.choose_a_soundfont),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.add_a_soundfont),
                 ),
               ),
             ],

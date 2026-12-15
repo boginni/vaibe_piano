@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_preview_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/sound_font_preview_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/open_with_repository.dart';
 import 'package:metronome/metronome.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/account/account_entity.dart';
@@ -111,9 +114,25 @@ class FakeSoundRepository implements SoundRepository {
   SoundEntity? defaultSound;
   final List<SoundFontEntity> opened = [];
 
+  SoundFontEntity? inUse;
+
   void lastUsedSoundFontHas(Result<List<SoundEntity>> sounds) {
     soundFonts = const [SoundFontEntity('/fonts/last_used.sf2')];
+    inUse = soundFonts.first;
     soundsOfSoundFont = sounds;
+  }
+
+  @override
+  Future<Result<SoundFontEntity?>> soundFontInUse() async =>
+      Result.success(inUse);
+
+  int closedSoundFonts = 0;
+
+  @override
+  Future<Result<DefaultSoundSettingsEntity>> closeSoundFont() async {
+    closedSoundFonts++;
+    inUse = null;
+    return defaultSettings;
   }
 
   @override
@@ -123,6 +142,7 @@ class FakeSoundRepository implements SoundRepository {
     opened.add(soundFont);
     if (soundsOfSoundFont.isSuccess) {
       soundFonts = [soundFont, ...soundFonts.where((s) => s != soundFont)];
+      inUse = soundFont;
     }
     return soundsOfSoundFont.isFailure
         ? Result.failure(soundsOfSoundFont.failure)
@@ -846,15 +866,15 @@ class FakeAppInfoRepository implements AppInfoRepository {
 }
 
 class FakeOpenWithRepository implements OpenWithRepository {
-  Result<String?> launched = const Result.success(null);
-  void Function(String path)? onFile;
+  Result<OpenedFileEntity?> launched = const Result.success(null);
+  void Function(OpenedFileEntity file)? onFile;
 
   @override
-  Future<Result<String?>> launchFile() async => launched;
+  Future<Result<OpenedFileEntity?>> launchFile() async => launched;
 
   @override
   void watch({
-    required void Function(String path) onFile,
+    required void Function(OpenedFileEntity file) onFile,
     required void Function(Failure failure) onFailure,
   }) => this.onFile = onFile;
 
@@ -862,5 +882,43 @@ class FakeOpenWithRepository implements OpenWithRepository {
   void stopWatching() => onFile = null;
 
   /// As a file manager's "Open with" does while the app runs.
-  void send(String path) => onFile?.call(path);
+  void send(OpenedFileEntity file) => onFile?.call(file);
+}
+
+class FakeSoundFontPreviewRepository implements SoundFontPreviewRepository {
+  Result<List<SoundEntity>> sounds = const Result.success([]);
+  Result<void> prepared = const Result.success();
+  final List<SoundFontEntity> opened = [];
+  final List<SoundEntity> preparedSounds = [];
+  int closes = 0;
+
+  /// Held until completed, to let go of a sound before it is ready.
+  Completer<void>? preparing;
+
+  @override
+  Future<Result<SoundFontPreviewEntity>> open(SoundFontEntity soundFont) async {
+    opened.add(soundFont);
+    return sounds.isFailure
+        ? Result.failure(sounds.failure)
+        : Result.success(
+            SoundFontPreviewEntity(
+              soundFont: soundFont,
+              sizeInBytes: 3 * 1024 * 1024,
+              sounds: sounds.success,
+            ),
+          );
+  }
+
+  @override
+  Future<Result<void>> prepare(SoundEntity sound) async {
+    preparedSounds.add(sound);
+    await preparing?.future;
+    return prepared;
+  }
+
+  @override
+  Future<Result<void>> close() async {
+    closes++;
+    return const Result.success();
+  }
 }

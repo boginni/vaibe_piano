@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
 import 'package:vaibe_piano/src/ui/auth/sandbox/app_sandbox_message_component.dart';
+import 'package:vaibe_piano/src/ui/auth/sandbox/sandbox_messages_controller.dart';
+import 'package:vaibe_piano/src/ui/auth/sandbox/sandbox_messages_store.dart';
 
 void main() {
   testWidgets('given a page waiting for a code '
       'when the server would email one, then another '
       'then the latest shows, and no other kind of email', (tester) async {
-    final inbox = SandboxInboxController(store: SandboxInboxStore());
+    final inbox = SandboxMessagesController(store: SandboxMessagesStore());
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppL10n.localizationsDelegates,

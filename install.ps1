@@ -17,19 +17,24 @@ $installDir = Join-Path $env:LOCALAPPDATA "Programs\$appName"
 $shortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$appName.lnk"
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\VaibePiano'
 $exe = Join-Path $installDir 'vaibe_piano.exe'
-# "Open with": a ProgID offered for MusicXML files, and the app's own entry,
-# which also lists the plain .xml a MusicXML score may be saved as.
+# "Open with": a ProgID offered for MusicXML files and one for SoundFonts,
+# and the app's own entry, which also lists the plain .xml a MusicXML score
+# may be saved as.
 $classes = 'HKCU:\Software\Classes'
-$progId = 'VaibePiano.Score'
+$progIds = [ordered]@{
+    'VaibePiano.Score'     = @{ Name = 'MusicXML score'; Types = @('.mxl', '.musicxml') }
+    'VaibePiano.SoundFont' = @{ Name = 'SoundFont'; Types = @('.sf2') }
+}
 $appKey = "$classes\Applications\vaibe_piano.exe"
-$scoreTypes = @('.mxl', '.musicxml')
-$supportedTypes = @('.mxl', '.musicxml', '.xml')
+$supportedTypes = @('.mxl', '.musicxml', '.xml', '.sf2')
 
 function Remove-OpenWith {
-    Remove-Item "$classes\$progId" -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item $appKey -Recurse -Force -ErrorAction SilentlyContinue
-    foreach ($type in $scoreTypes) {
-        Remove-ItemProperty "$classes\$type\OpenWithProgids" -Name $progId -ErrorAction SilentlyContinue
+    foreach ($progId in $progIds.Keys) {
+        Remove-Item "$classes\$progId" -Recurse -Force -ErrorAction SilentlyContinue
+        foreach ($type in $progIds[$progId].Types) {
+            Remove-ItemProperty "$classes\$type\OpenWithProgids" -Name $progId -ErrorAction SilentlyContinue
+        }
     }
 }
 
@@ -104,14 +109,16 @@ foreach ($name in $entry.Keys) {
 
 Remove-OpenWith
 $command = "`"$exe`" `"%1`""
-New-Item "$classes\$progId\shell\open\command" -Force | Out-Null
-Set-Item "$classes\$progId" -Value 'MusicXML score'
-Set-Item "$classes\$progId\shell\open\command" -Value $command
-New-Item "$classes\$progId\DefaultIcon" -Force | Out-Null
-Set-Item "$classes\$progId\DefaultIcon" -Value "$exe,0"
-foreach ($type in $scoreTypes) {
-    New-Item "$classes\$type\OpenWithProgids" -Force | Out-Null
-    New-ItemProperty "$classes\$type\OpenWithProgids" -Name $progId -Value '' -PropertyType String -Force | Out-Null
+foreach ($progId in $progIds.Keys) {
+    New-Item "$classes\$progId\shell\open\command" -Force | Out-Null
+    Set-Item "$classes\$progId" -Value $progIds[$progId].Name
+    Set-Item "$classes\$progId\shell\open\command" -Value $command
+    New-Item "$classes\$progId\DefaultIcon" -Force | Out-Null
+    Set-Item "$classes\$progId\DefaultIcon" -Value "$exe,0"
+    foreach ($type in $progIds[$progId].Types) {
+        New-Item "$classes\$type\OpenWithProgids" -Force | Out-Null
+        New-ItemProperty "$classes\$type\OpenWithProgids" -Name $progId -Value '' -PropertyType String -Force | Out-Null
+    }
 }
 New-Item "$appKey\shell\open\command" -Force | Out-Null
 Set-Item "$appKey\shell\open\command" -Value $command

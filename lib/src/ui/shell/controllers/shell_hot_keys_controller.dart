@@ -3,7 +3,6 @@ import 'dart:async';
 import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_enum.dart';
 import '../../../domain/dto/entities/midi_shortcuts/midi_shortcut_slot_entity.dart';
 import '../../../domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
-import '../../../domain/dto/entities/sound/sound_font_entity.dart';
 import '../../metronome/controllers/metronome_controller.dart';
 import '../../midi_shortcuts/controllers/midi_shortcuts_controller.dart';
 import '../../sound/controllers/sound_controller.dart';
@@ -144,16 +143,6 @@ class ShellHotKeysController {
       sound: player?.current,
       preset: player?.preset,
     );
-    await preloadSounds();
-  }
-
-  Future<void> pickAndOpenSoundFont({required String label}) async {
-    await soundController.pickAndOpenSoundFont(label: label);
-    await preloadSounds();
-  }
-
-  Future<void> openSoundFont(SoundFontEntity soundFont) async {
-    await soundController.openSoundFont(soundFont);
     await preloadSounds();
   }
 }

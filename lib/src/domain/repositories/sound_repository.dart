@@ -12,11 +12,17 @@ abstract interface class SoundRepository {
 
   Future<Result<List<SoundFontEntity>>> listSoundFontsByLastUsed();
 
+  /// The one opened at start, or null when only the synth piano is wanted.
+  Future<Result<SoundFontEntity?>> soundFontInUse();
+
   Future<Result<SoundFontEntity?>> pickSoundFontFile({required String label});
 
   Future<Result<OpenedSoundFontEntity>> openSoundFont(
     SoundFontEntity soundFont,
   );
+
+  /// Only the built-in sounds are left, which the channels go back to.
+  Future<Result<DefaultSoundSettingsEntity>> closeSoundFont();
 
   Future<Result<void>> selectSound(
     SynthChannelEntity channel,

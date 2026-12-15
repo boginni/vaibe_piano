@@ -1,4 +1,7 @@
 import 'package:media_playback_components/media_playback_components.dart';
+import 'package:vaibe_piano/src/ui/shell/controllers/shell_sound_font_controller.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_controller.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_store.dart';
 import 'package:vaibe_piano/src/domain/repositories/open_with_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/screen_view_repository.dart';
 import 'package:vaibe_piano/src/ui/levels/controllers/levels_controller.dart';
@@ -62,6 +65,7 @@ ShellController shellControllerFixture(
   required AboutController aboutController,
   required MediaPlayerController previewPlayer,
   OpenWithRepository? openWith,
+  SoundFontPreviewController? soundFontPreviewController,
 }) {
   final layoutController = ShellLayoutController(
     views,
@@ -111,6 +115,18 @@ ShellController shellControllerFixture(
     songController: songController,
   );
 
+  final soundFontController = ShellSoundFontController(
+    soundController: soundController,
+    previewController:
+        soundFontPreviewController ??
+        SoundFontPreviewController(
+          FakeSoundFontPreviewRepository(),
+          FakeSynthRepository(),
+          store: SoundFontPreviewStore(),
+        ),
+    hotKeysController: hotKeysController,
+  );
+
   return ShellController(
     store: store,
     heldNotesStore: heldNotesStore,
@@ -143,6 +159,8 @@ ShellController shellControllerFixture(
     openWithController: ShellOpenWithController(
       openWith ?? FakeOpenWithRepository(),
       songController: songController,
+      soundFontController: soundFontController,
     ),
+    soundFontController: soundFontController,
   );
 }

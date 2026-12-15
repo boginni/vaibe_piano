@@ -16,7 +16,14 @@ Vaibe Piano is a desktop virtual piano.
 - **Sound:** a SoundFont (`.sf2`, e.g. FluidR3) the player chooses from the sound
   menu and that is kept between runs (`SoundFontFileDatasource`, `shared_preferences`,
   with the last 10 used offered again under "Recent SoundFonts", each copied to
-  the app's data folder when chosen, so the original can go),
+  the app's data folder when chosen, so the original can go). One SoundFont
+  at a time, beside the synth piano, which is always there: Settings → Sound
+  ticks one, and unticking it leaves the synth piano alone
+  (`SoundController.closeSoundFont`) and none opened at the next start. A new
+  one, picked or opened with the app, is shown first, apart from the one in
+  use (`SoundFontPreviewRepository`, `SoundFontPreviewController`, a dialog put
+  up by `ShellPage`): its sounds by family, each heard while held on
+  `SynthChannelEntity.preview`, and "Add and use" (`ShellSoundFontController`),
   recorded key by key by music_lib's `music_synth` (`SoundFontKeySampler`, the synth
   piano `SimpleKeySampler`) and played live through `flutter_soloud`. A General
   MIDI SoundFont's presets are grouped by family; one whose names don't match
@@ -46,15 +53,17 @@ Vaibe Piano is a desktop virtual piano.
   isn't sandboxed, so recent songs reopen by path.
 - **Open with:** a score opened with the app from a file manager (`.mxl`,
   `.musicxml`, `.xml`) opens in it (`OpenWithRepository`,
-  `ShellOpenWithController`). Started that way, the app always starts quickly
+  `ShellOpenWithController`); a SoundFont (`.sf2`, `OpenedFileKindEnum`) is
+  shown, to be added, and the song stays. Started that way, the app always starts quickly
   (`SplashController`) and opens that file in place of the song left open; while
   it runs, no second copy starts: the file goes to it, and opens as a recent song
   does, letting go of the one open. The runners keep the files over the
   `vaibe_piano/open_with` channel (`launchFiles`, `watch`, `openFiles`):
   GApplication's single instance on Linux (release builds), a mutex and
-  `WM_COPYDATA` on Windows, an open-documents Apple Event on macOS. `install.sh`
-  installs MusicXML's MIME types (`linux/packaging`), `install.ps1` the
-  registry's Open With entries, `Info.plist` the document types.
+  `WM_COPYDATA` on Windows, an open-documents Apple Event on macOS.
+  `install.sh` installs MusicXML's and SoundFonts' MIME types
+  (`linux/packaging`), `install.ps1` the registry's Open With entries,
+  `Info.plist` the document types.
 
 Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`, `sustain`,
 `pitch bend`, `control change`, `sound`, `input`, `metronome`, `step`). There is no
@@ -82,7 +91,7 @@ comments and prompts:
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
 dart analyze                    # the same, plus our own linters (../feature_support_lib)
-flutter test                    # 446 tests, all passing today
+flutter test                    # 469 tests, all passing today
 flutter run -d linux
 flutter build web               # or flutter run -d chrome
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files

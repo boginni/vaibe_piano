@@ -42,6 +42,10 @@ class SoundFontFileDatasource {
   Future<String?> read() =>
       preferences.getString(PreferenceKeyEnum.soundFontPath.key);
 
+  /// Kept among the recent ones; only none is opened at start.
+  Future<void> forget() =>
+      preferences.remove(PreferenceKeyEnum.soundFontPath.key);
+
   /// Where SoundFonts are picked from, not where the copies are kept.
   Future<String?> _pickedFrom() async {
     final folder = await preferences.getString(

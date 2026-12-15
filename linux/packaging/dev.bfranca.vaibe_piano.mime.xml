@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MusicXML, which shared-mime-info doesn't know: without it a .mxl is a zip
-     and a .musicxml plain XML, and Vaibe Piano isn't offered to open them.
+<!-- MusicXML and SoundFonts, which shared-mime-info doesn't know: without it
+     a .mxl is a zip, a .musicxml plain XML and a .sf2 a RIFF file, and Vaibe
+     Piano isn't offered to open them.
      Installed by install.sh into ~/.local/share/mime/packages. -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/vnd.recordare.musicxml">
@@ -14,5 +15,10 @@
     <glob pattern="*.musicxml"/>
     <root-XML namespaceURI="" localName="score-partwise"/>
     <root-XML namespaceURI="" localName="score-timewise"/>
+  </mime-type>
+  <mime-type type="audio/x-soundfont">
+    <comment>SoundFont</comment>
+    <sub-class-of type="application/x-riff"/>
+    <glob pattern="*.sf2"/>
   </mime-type>
 </mime-info>

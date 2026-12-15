@@ -25,6 +25,10 @@ import '../../domain/repositories/app_info_repository.dart';
 import '../../domain/repositories/local_files_repository.dart';
 import '../../domain/repositories/open_with_repository.dart';
 import '../../external/datasources/open_with_datasource.dart';
+import '../../external/datasources/previewed_sound_font_datasource.dart';
+import '../../external/repositories/sound_font_preview_repository_impl.dart';
+import '../../external/stores/previewed_sound_font_store.dart';
+import '../../domain/repositories/sound_font_preview_repository.dart';
 import '../../external/repositories/open_with_repository_impl.dart';
 import '../../external/stores/open_with_watch_store.dart';
 import '../../external/datasources/app_info_datasource.dart';
@@ -132,6 +136,8 @@ import '../../external/repositories/song_repository_impl.dart';
 import '../../external/repositories/sound_repository_impl.dart';
 import 'app_routes.dart';
 import 'extensions/picker_texts_extensions.dart';
+import '../auth/sandbox/sandbox_messages_controller.dart';
+import '../auth/sandbox/sandbox_messages_store.dart';
 
 class AppDependencies {
   static final GetIt _app = GetIt.asNewInstance();
@@ -153,10 +159,12 @@ class AppDependencies {
   /// - `LoadedSoundsStore`: shared by the repository and what loads the sounds.
   /// - `MicrophoneListeningStore`: shared by the repository and the listener.
   /// - `SoundChoiceRepository`: holds the choice waiting to be saved.
-  /// - `SandboxInboxController`: the emails and codes of the offline server.
+  /// - `SandboxMessagesController`: the emails and codes of the offline server.
   /// - `AuthAdapter`: the session's stream and token refresh live in it.
   /// - `OpenWithRepository`: holds the subscription to the files sent to the
   ///   app while it runs.
+  /// - `PreviewedSoundFontStore`: the SoundFont shown before it is added and
+  ///   the sounds heard from it, shared by its repository and datasource.
   ///
   /// The previews' synth is looked up when a song is played: the file picker it
   /// needs is the one the previews' player is in.
@@ -271,6 +279,13 @@ class AppDependencies {
 
     i.registerLazySingleton(
       () => SoundFontDatasource(i.get(), store: OpenSoundFontStore()),
+    );
+    i.registerLazySingleton(PreviewedSoundFontStore.new);
+    i.registerFactory(
+      () => PreviewedSoundFontDatasource(i.get(), i.get(), store: i.get()),
+    );
+    i.registerLazySingleton<SoundFontPreviewRepository>(
+      () => SoundFontPreviewRepositoryImpl(i.get(), i.get(), store: i.get()),
     );
     i.registerFactory(
       () => SoundFontFileDatasource(
@@ -421,7 +436,7 @@ class AppDependencies {
     );
 
     i.registerLazySingleton(
-      () => SandboxInboxController(store: SandboxInboxStore()),
+      () => SandboxMessagesController(store: SandboxMessagesStore()),
     );
 
     i.registerFactory(
@@ -446,7 +461,7 @@ class AppDependencies {
         ),
       ),
       store: SandboxAuthStore(),
-      onMessageSent: i.get<SandboxInboxController>().receive,
+      onMessageSent: i.get<SandboxMessagesController>().receive,
       responseDelay: const Duration(milliseconds: 500),
     ),
   );

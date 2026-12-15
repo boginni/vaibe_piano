@@ -64,6 +64,7 @@ void main() {
       ),
       soundChoiceController: SoundChoiceController(
         choices = FakeSoundChoiceRepository(),
+        synth,
         store: store,
       ),
     );
@@ -162,7 +163,7 @@ void main() {
 
   test(
     'given the synth piano ready '
-    'when a SoundFont is chosen '
+    'when a SoundFont is picked and opened '
     'then its sounds replace the list, the player gets the first one and '
     'each instrument the one closest to it',
     () async {
@@ -176,7 +177,8 @@ void main() {
           SoundEntity.synthPiano,
         ]),
       );
-      await controller.pickAndOpenSoundFont(label: 'SoundFonts');
+      final picked = await controller.pickSoundFont(label: 'SoundFonts');
+      await controller.openSoundFont(picked!);
 
       expect(sound.pickLabels, ['SoundFonts']);
       expect(ready().sounds, [organ, SoundEntity.synthPiano]);
@@ -199,7 +201,9 @@ void main() {
   test('given SoundFonts used before '
       'when an earlier one is picked again '
       'then it is opened, its sounds listed and it moves first', () async {
-    sound.soundFonts = [jeux, fluid];
+    sound
+      ..soundFonts = [jeux, fluid]
+      ..inUse = jeux;
     await startWithLastUsedSoundFont();
     sound.soundsOfSoundFont = const Result.success([
       organ,
@@ -219,9 +223,8 @@ void main() {
       'then that sound is loaded again from it', () async {
     sound.lastUsedSoundFontHas(const Result.success([organ]));
     await startWithLastUsedSoundFont();
-    sound.picked = const Result.success(jeux);
 
-    await controller.pickAndOpenSoundFont(label: 'SoundFonts');
+    await controller.openSoundFont(jeux);
 
     expect(sound.selected, [SoundEntity.synthPiano, organ, organ]);
     expect(ready().channel(input).loadingSound, isNull);
@@ -229,17 +232,17 @@ void main() {
 
   test('given a sound ready '
       'when choosing a SoundFont is cancelled '
-      'then nothing changes', () async {
+      'then none is picked and nothing changes', () async {
     await startWithLastUsedSoundFont();
 
-    await controller.pickAndOpenSoundFont(label: 'SoundFonts');
+    expect(await controller.pickSoundFont(label: 'SoundFonts'), isNull);
 
     expect(ready().sounds, [SoundEntity.synthPiano]);
     expect(sound.selected, [SoundEntity.synthPiano]);
   });
 
   test('given a sound ready '
-      'when the chosen SoundFont cannot be read '
+      'when picking a SoundFont fails '
       'then the sounds stay and the failure is shown', () async {
     await startWithLastUsedSoundFont();
     sound.picked = const Result.failure(
@@ -247,7 +250,7 @@ void main() {
     );
 
     await expectLater(
-      controller.pickAndOpenSoundFont(label: 'SoundFonts'),
+      controller.pickSoundFont(label: 'SoundFonts'),
       throwsA(isA<SoundFontFailure>()),
     );
 
@@ -434,6 +437,49 @@ void main() {
       expect(controller.controls(input)[SoundControlEnum.delay], 0.2);
     },
   );
+
+  test('given SoundFonts used before, none ticked '
+      'when the sounds start '
+      'then none is opened and only the synth piano is there', () async {
+    sound.soundFonts = [jeux, fluid];
+
+    await startWithLastUsedSoundFont();
+
+    expect(sound.opened, isEmpty);
+    expect(ready().openSoundFont, isNull);
+    expect(ready().sounds, [SoundEntity.synthPiano]);
+  });
+
+  test('given a SoundFont open, its sounds on the player and an instrument '
+      'when it is let go of '
+      'then only the synth piano is left, on every channel', () async {
+    sound.lastUsedSoundFontHas(
+      const Result.success([organ, strings, SoundEntity.synthPiano]),
+    );
+    await startWithLastUsedSoundFont();
+    await controller.setUpSongInstruments(const [violin]);
+    sound.matches['Violin'] = strings;
+
+    await controller.closeSoundFont();
+
+    expect(sound.closedSoundFonts, 1);
+    expect(sound.inUse, isNull);
+    expect(ready().openSoundFont, isNull);
+    expect(ready().soundFonts, isNotEmpty);
+    expect(ready().sounds, [SoundEntity.synthPiano]);
+    expect(ready().channel(input).sound, SoundEntity.synthPiano);
+    expect(ready().channel(song).sound, SoundEntity.synthPiano);
+  });
+
+  test('given only the synth piano '
+      'when the SoundFont is let go of '
+      'then nothing happens', () async {
+    await startWithLastUsedSoundFont();
+
+    await controller.closeSoundFont();
+
+    expect(sound.closedSoundFonts, 0);
+  });
 
   group('given a sound and a preset left in the last run', () {
     setUp(() {

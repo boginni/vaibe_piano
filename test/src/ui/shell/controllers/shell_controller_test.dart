@@ -4,6 +4,11 @@ import 'dart:ui' show FragmentProgram;
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_playback_components/media_playback_components.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_entity.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_controller.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_store.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_kind_enum.dart';
 import 'package:vaibe_piano/src/ui/account/controllers/account_controller.dart';
 import 'package:vaibe_piano/src/ui/levels/controllers/levels_controller.dart';
 import 'package:vaibe_piano/src/ui/levels/controllers/levels_store.dart';
@@ -100,6 +105,7 @@ void main() {
   late HeldNotesStore heldNotes;
   late FakeSongRepository songs;
   late FakeOpenWithRepository openWith;
+  late FakeSoundFontPreviewRepository soundFontPreview;
   late ShellController controller;
 
   setUp(() {
@@ -124,6 +130,7 @@ void main() {
       ),
       soundChoiceController: SoundChoiceController(
         FakeSoundChoiceRepository(),
+        synth,
         store: store,
       ),
     );
@@ -155,6 +162,11 @@ void main() {
         store: NoteEffectsStore(),
       ),
       openWith: openWith = FakeOpenWithRepository(),
+      soundFontPreviewController: SoundFontPreviewController(
+        soundFontPreview = FakeSoundFontPreviewRepository(),
+        synth,
+        store: SoundFontPreviewStore(),
+      ),
       previewPlayer: MediaPlayerController(
         store: MediaPlayerStore(),
         engines: const [],
@@ -899,7 +911,12 @@ void main() {
         openedAt: DateTime(2026),
       ),
     ];
-    openWith.launched = const Result.success('/scores/minuet.mxl');
+    openWith.launched = const Result.success(
+      OpenedFileEntity(
+        path: '/scores/minuet.mxl',
+        kind: OpenedFileKindEnum.song,
+      ),
+    );
 
     await init();
 
@@ -916,7 +933,12 @@ void main() {
     await init();
     await controller.songController.openRecentSong('/scores/first.mxl');
 
-    openWith.send('/scores/second.mxl');
+    openWith.send(
+      const OpenedFileEntity(
+        path: '/scores/second.mxl',
+        kind: OpenedFileKindEnum.song,
+      ),
+    );
     await pumpEventQueue();
 
     expect(songs.loaded, ['/scores/first.mxl', '/scores/second.mxl']);
@@ -925,5 +947,80 @@ void main() {
           .path,
       '/scores/second.mxl',
     );
+  });
+
+  test('given a song left open, and the app started to open a SoundFont '
+      'when it initializes '
+      'then the song left open comes back and the SoundFont is shown, '
+      'not added yet', () async {
+    songs.recentSongs = [
+      RecentSongEntity(
+        path: '/scores/left_open.mxl',
+        title: 'Left open',
+        openedAt: DateTime(2026),
+      ),
+    ];
+    openWith.launched = const Result.success(
+      OpenedFileEntity(
+        path: '/downloads/jeux14.sf2',
+        kind: OpenedFileKindEnum.soundFont,
+      ),
+    );
+
+    await init();
+    await pumpEventQueue();
+
+    expect(songs.loaded, ['/scores/left_open.mxl']);
+    expect(soundFontPreview.opened, [
+      const SoundFontEntity('/downloads/jeux14.sf2'),
+    ]);
+    expect(sound.opened, isEmpty);
+  });
+
+  test('given a song open '
+      'when a SoundFont is opened with the app while it runs, then added '
+      'then the song stays, and the SoundFont is used once added', () async {
+    await init();
+    await controller.songController.openRecentSong('/scores/first.mxl');
+
+    openWith.send(
+      const OpenedFileEntity(
+        path: '/downloads/jeux14.sf2',
+        kind: OpenedFileKindEnum.soundFont,
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(
+      controller.soundFontController.previewController.store.state,
+      isA<SoundFontPreviewStoreSuccessState>(),
+    );
+    expect(sound.opened, isEmpty);
+
+    await controller.soundFontController.add();
+
+    expect(songs.loaded, ['/scores/first.mxl']);
+    expect(soundFontPreview.closes, 1);
+    expect(sound.opened, [const SoundFontEntity('/downloads/jeux14.sf2')]);
+    expect(
+      controller.soundFontController.previewController.store.state,
+      isA<SoundFontPreviewStoreInitialState>(),
+    );
+  });
+
+  test('given the sounds ready '
+      'when a SoundFont is picked '
+      'then it is shown before it is added', () async {
+    await init();
+    sound.picked = const Result.success(
+      SoundFontEntity('/downloads/jeux14.sf2'),
+    );
+
+    await controller.soundFontController.choose(label: 'SoundFonts');
+
+    expect(soundFontPreview.opened, [
+      const SoundFontEntity('/downloads/jeux14.sf2'),
+    ]);
+    expect(sound.opened, isEmpty);
   });
 }

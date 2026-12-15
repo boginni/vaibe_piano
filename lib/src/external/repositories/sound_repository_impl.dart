@@ -79,6 +79,34 @@ class SoundRepositoryImpl implements SoundRepository {
   }
 
   @override
+  Future<Result<SoundFontEntity?>> soundFontInUse() async {
+    try {
+      final path = await soundFontFile.read();
+
+      return Result.success(path == null ? null : SoundFontEntity(path));
+    } catch (e, s) {
+      return Result.failure(SoundFontFailure(e, s));
+    }
+  }
+
+  /// The sounds already playing go on until their channels let go of them.
+  @override
+  Future<Result<DefaultSoundSettingsEntity>> closeSoundFont() async {
+    try {
+      await soundFontFile.forget();
+      await soundFont.close();
+    } catch (e, s) {
+      return Result.failure(SoundFontFailure(e, s));
+    }
+
+    store
+      ..soundFontSounds = const SoundFontSoundsModel.none()
+      ..soundFontsOpened += 1;
+
+    return Result.success(await soundDefaults.getDefaultSoundSettings());
+  }
+
+  @override
   Future<Result<SoundFontEntity?>> pickSoundFontFile({
     required String label,
   }) async {

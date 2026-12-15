@@ -46,10 +46,10 @@ class ShellPlaybackPage extends StatelessWidget {
             channel: channel,
             onSelect: (choice) => sound.selectSound(channel, choice),
             onChooseSoundFont: () =>
-                controller.hotKeysController.pickAndOpenSoundFont(
+                controller.soundFontController.choose(
                   label: l10n.soundfonts,
                 ),
-            onUseSoundFont: controller.hotKeysController.openSoundFont,
+            onUseSoundFont: controller.soundFontController.use,
           );
         },
         soundControls: (channel, title) {

@@ -157,6 +157,15 @@ class _Font implements SoundFontDatasource, SoundFontFileDatasource {
   @override
   Future<void> discard(String path) async => discarded.add(path);
 
+  int forgotten = 0;
+  int closed = 0;
+
+  @override
+  Future<void> forget() async => forgotten++;
+
+  @override
+  Future<void> close() async => closed++;
+
   @override
   Future<void> write(String path, {required String from}) async =>
       written.add((path, from));
@@ -449,5 +458,39 @@ void main() {
     expect(used.failure, isA<SoundFontFailure>());
     expect(file.discarded, ['/app/soundfonts/song.sf2']);
     expect(file.written, isEmpty);
+  });
+
+  test('given a SoundFont chosen before '
+      'when the one in use is asked for '
+      'then it is the one kept', () async {
+    final repository = _withFont(const []);
+
+    expect(
+      (await repository.soundFontInUse()).success,
+      const SoundFontEntity('font.sf2'),
+    );
+  });
+
+  test('given a SoundFont open '
+      'when it is let go of '
+      'then it is closed, not opened at the next start, and only the '
+      'built-in sounds are left', () async {
+    final file = _Font([_preset(0, 19, 'Church Organ')]);
+    final repository = _withFont(const [], file: file);
+    await repository.openSoundFont(font);
+
+    final defaults = (await repository.closeSoundFont()).success;
+
+    expect(file.closed, 1);
+    expect(file.forgotten, 1);
+    expect(defaults.sounds, [SoundEntity.synthPiano]);
+    expect(defaults.playerSound, SoundEntity.synthPiano);
+    expect(
+      repository.chooseSoundForInstrument(
+        const ScoreInstrumentEntity(part: 'P1', name: 'Organ', program: 19),
+        playerSound: SoundEntity.synthPiano,
+      ),
+      SoundEntity.synthPiano,
+    );
   });
 }

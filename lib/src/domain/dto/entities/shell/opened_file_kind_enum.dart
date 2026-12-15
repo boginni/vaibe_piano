@@ -1,0 +1,1 @@
+enum OpenedFileKindEnum { song, soundFont }

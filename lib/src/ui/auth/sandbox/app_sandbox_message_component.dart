@@ -6,6 +6,7 @@ import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
 
 import '../../app/extensions/context_extensions.dart';
 import '../routes/auth_action_route.dart';
+import 'sandbox_messages_store.dart';
 
 /// The latest email of a kind the offline auth server would have sent.
 class AppSandboxMessageComponent extends StatelessWidget {
@@ -15,7 +16,7 @@ class AppSandboxMessageComponent extends StatelessWidget {
     required this.kind,
   });
 
-  final SandboxInboxStore store;
+  final SandboxMessagesStore store;
   final SandboxMessageKindEnum kind;
 
   /// Pushed, not replaced: two links share one path and need two pages.
