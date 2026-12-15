@@ -25,6 +25,7 @@ class FallingNotesComponent extends StatelessWidget {
     required this.noteNames,
     required this.label,
     required this.pianoSpan,
+    this.hiddenParts = const {},
     this.song,
     this.ahead = 8,
     this.behind = 4,
@@ -47,6 +48,9 @@ class FallingNotesComponent extends StatelessWidget {
 
   /// The piano's keys shown at a width: the lanes are theirs.
   final PianoSpanEntity Function(double width) pianoSpan;
+
+  /// The song's instruments left off the song view.
+  final Set<String> hiddenParts;
 
   double get _aheadHere => violin ? ahead / 2 : ahead;
   double get _behindHere => violin ? behind / 2 : behind;
@@ -117,7 +121,10 @@ class FallingNotesComponent extends StatelessWidget {
 
         return [
           for (final note in song.notes)
-            if (note.end > now && note.start < now + _aheadHere)
+            if (note.end > now &&
+                note.start < now + _aheadHere &&
+                !note.percussion &&
+                !hiddenParts.contains(note.part))
               FallingNoteRecord(
                 note: note.note,
                 start: note.start,

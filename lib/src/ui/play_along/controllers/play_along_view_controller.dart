@@ -37,6 +37,30 @@ class PlayAlongViewController {
     );
   }
 
+  /// Shows or hides one of the song's instruments in the song view; it
+  /// still plays.
+  void showPart(String part, {required bool shown}) => update(
+    (s) => s.copyWith(
+      hiddenParts: shown
+          ? ({...s.hiddenParts}..remove(part))
+          : {...s.hiddenParts, part},
+    ),
+  );
+
+  void setHideMuted(bool on) => update((s) => s.copyWith(hideMuted: on));
+
+  /// Follows the instruments switched off in playback.
+  void setMutedParts(Set<String> parts) {
+    final view = viewStore.state;
+
+    if (parts.length == view.mutedParts.length &&
+        parts.containsAll(view.mutedParts)) {
+      return;
+    }
+
+    update((s) => s.copyWith(mutedParts: parts));
+  }
+
   void setHorizontal(bool on) => update((s) => s.copyWith(horizontal: on));
 
   void setFollow(bool on) => update((s) => s.copyWith(follow: on));
@@ -81,6 +105,7 @@ class PlayAlongViewController {
     staffSpace: view.staffSpace,
     horizontal: view.horizontal,
     follow: view.follow,
+    hiddenParts: view.hiddenOnSheet,
     hiddenStaves: score == null
         ? const {}
         : _hiddenStaves(score, view.hiddenHands),
@@ -124,7 +149,12 @@ class PlayAlongViewController {
     hands: PlayAlongHandsEnum.both,
     speed: 1,
     hiddenHands: const {},
+    hiddenParts: const {},
   );
+
+  /// A song opened afresh: its parts share names with the last one's.
+  void showAllParts() =>
+      viewStore.state = viewStore.state.copyWith(hiddenParts: const {});
 
   void usePlace(SongPlaceEntity place) =>
       viewStore.state = viewStore.state.copyWith(
@@ -139,5 +169,9 @@ class PlayAlongViewController {
           if (place.rightHandHidden) PlayAlongHandsEnum.right,
           if (place.leftHandHidden) PlayAlongHandsEnum.left,
         },
+        hiddenParts: place.hiddenParts,
+        mode: place.mode,
+        accompaniment: place.accompaniment,
+        restartOnMistakes: place.restartOnMistakes,
       );
 }

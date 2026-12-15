@@ -1,4 +1,4 @@
-import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
+import 'package:feature_auth_sandbox/feature_auth_sandbox.dart';
 
 import 'sandbox_messages_store.dart';
 

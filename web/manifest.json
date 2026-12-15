@@ -3,10 +3,10 @@
     "short_name": "Vaibe Piano",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#4F378B",
+    "theme_color": "#4F378B",
+    "description": "A virtual piano: play with a MIDI keyboard, the computer keyboard or the mouse, and practise songs that wait for your notes.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

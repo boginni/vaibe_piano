@@ -2,7 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:custom_go_router/custom_go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart' hide ShellRoute;
-import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
+import 'package:feature_auth_sandbox/feature_auth_sandbox.dart';
 
 import '../../app/extensions/context_extensions.dart';
 import '../routes/auth_action_route.dart';

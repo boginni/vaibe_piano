@@ -2,10 +2,12 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/settings/language_enum.dart';
+import '../../../domain/dto/entities/settings/note_effect_style_enum.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../../domain/dto/entities/settings/settings_entity.dart';
 import '../../../domain/dto/entities/settings/theme_mode_enum.dart';
 import '../../app/extensions/context_extensions.dart';
+import 'settings_effects_component.dart';
 import 'settings_row_component.dart';
 
 class SettingsSuccessComponent extends StatelessWidget {
@@ -16,6 +18,7 @@ class SettingsSuccessComponent extends StatelessWidget {
     required this.onLanguage,
     required this.onNaming,
     required this.onEffects,
+    required this.onEffectStyle,
     required this.onOnePanel,
     required this.onFastStart,
     required this.onKeepOpen,
@@ -26,6 +29,7 @@ class SettingsSuccessComponent extends StatelessWidget {
   final ValueChanged<LanguageEnum> onLanguage;
   final ValueChanged<NoteNamingEnum> onNaming;
   final ValueChanged<bool> onEffects;
+  final ValueChanged<NoteEffectStyleEnum> onEffectStyle;
   final ValueChanged<bool> onOnePanel;
   final ValueChanged<bool> onFastStart;
   final ValueChanged<bool> onKeepOpen;
@@ -100,12 +104,12 @@ class SettingsSuccessComponent extends StatelessWidget {
         ),
         Text(l10n.everywhere_a_note_is_shown, style: hint),
         const SizedBox(height: 8),
-        SettingsRowComponent(
-          title: l10n.effects,
-          explanation:
-              l10n.light_where_each_note_is_played_and_red_for_a_wrong_one,
-          child: Switch(value: settings.effects, onChanged: onEffects),
+        SettingsEffectsComponent(
+          settings: settings,
+          onEffects: onEffects,
+          onEffectStyle: onEffectStyle,
         ),
+        const SizedBox(height: 8),
         SettingsRowComponent(
           title: l10n.one_panel_at_a_time,
           explanation: l10n

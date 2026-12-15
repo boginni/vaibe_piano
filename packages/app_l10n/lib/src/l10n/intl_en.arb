@@ -737,5 +737,15 @@
   "could_not_get_the_recommended_soundfonts": "Could not get the recommended SoundFonts.",
   "could_not_open_the_browser": "Could not open the browser.",
   "an_octave_lower": "An octave lower",
-  "an_octave_higher": "An octave higher"
+  "an_octave_higher": "An octave higher",
+  "hide_on_the_sheet": "Hide on the sheet (it still plays)",
+  "show_on_the_sheet": "Show on the sheet",
+  "hide_the_instruments_switched_off": "Hide the instruments switched off",
+  "the_ones_switched_off_in_playback_leave_the_sheet_and_the_falling_notes": "The ones switched off in the playback panel leave the sheet and the falling notes.",
+  "effect_style": "Effect style",
+  "glow": "Glow",
+  "fire": "Fire",
+  "cyber": "Cyber",
+  "shapes": "Shapes",
+  "each_follows_the_sound_its_reverb_resonance_and_release_whether_it_holds_or_dies_away_and_the_note_held_and_let_go": "Each follows the sound: its reverb, resonance and release, whether it holds like an organ or dies away like a piano, and the note while held and once let go."
 }

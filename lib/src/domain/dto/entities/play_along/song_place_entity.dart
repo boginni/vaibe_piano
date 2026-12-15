@@ -1,4 +1,5 @@
 import 'play_along_hands_enum.dart';
+import 'practice_mode_enum.dart';
 
 class SongPlaceEntity {
   const SongPlaceEntity({
@@ -15,6 +16,11 @@ class SongPlaceEntity {
     this.trace = true,
     this.rightHandHidden = false,
     this.leftHandHidden = false,
+    this.hiddenParts = const {},
+    this.mode = PracticeModeEnum.wait,
+    this.accompaniment = false,
+    this.restartOnMistakes = false,
+    this.mutedParts = const {},
   });
 
   final double quarters;
@@ -32,6 +38,13 @@ class SongPlaceEntity {
   final bool trace;
   final bool rightHandHidden;
   final bool leftHandHidden;
+  final Set<String> hiddenParts;
+  final PracticeModeEnum mode;
+  final bool accompaniment;
+  final bool restartOnMistakes;
+
+  /// The instruments switched off in the playback panel.
+  final Set<String> mutedParts;
 
   @override
   bool operator ==(Object other) =>
@@ -49,7 +62,14 @@ class SongPlaceEntity {
       other.follow == follow &&
       other.trace == trace &&
       other.rightHandHidden == rightHandHidden &&
-      other.leftHandHidden == leftHandHidden;
+      other.leftHandHidden == leftHandHidden &&
+      other.hiddenParts.length == hiddenParts.length &&
+      other.hiddenParts.containsAll(hiddenParts) &&
+      other.mode == mode &&
+      other.accompaniment == accompaniment &&
+      other.restartOnMistakes == restartOnMistakes &&
+      other.mutedParts.length == mutedParts.length &&
+      other.mutedParts.containsAll(mutedParts);
 
   @override
   int get hashCode => Object.hash(
@@ -66,5 +86,10 @@ class SongPlaceEntity {
     trace,
     rightHandHidden,
     leftHandHidden,
+    Object.hashAllUnordered(hiddenParts),
+    mode,
+    accompaniment,
+    restartOnMistakes,
+    Object.hashAllUnordered(mutedParts),
   );
 }

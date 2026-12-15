@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
+import '../../../domain/dto/entities/sound/sound_character_entity.dart';
 import '../../../domain/dto/entities/sound/sound_choice_entity.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../../../domain/dto/entities/sound/sound_entity.dart';
@@ -26,6 +27,18 @@ class SoundStore extends ChangeNotifier
     final SoundStoreSuccessState successState => successState,
     _ => null,
   };
+
+  /// Read on the notes' path, for what follows the sound.
+  SoundCharacterEntity characterOf(SynthChannelEntity channel) {
+    final channelState = successState?.channels[channel];
+
+    return channelState == null
+        ? const SoundCharacterEntity()
+        : SoundCharacterEntity(
+            controls: channelState.controls,
+            family: channelState.sound.family,
+          );
+  }
 
   set state(SoundStoreState value) {
     if (identical(value, _state)) {

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:music_synth/music_synth.dart';
@@ -9,7 +11,7 @@ import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../controllers/sound_store.dart';
-import 'sound_instrument_card_component.dart';
+import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 
 class SoundInstrumentCardsComponent extends StatelessWidget {
   const SoundInstrumentCardsComponent({
@@ -21,6 +23,8 @@ class SoundInstrumentCardsComponent extends StatelessWidget {
     required this.onVolume,
     required this.soundMenu,
     required this.soundControls,
+    required this.hiddenParts,
+    required this.onShowPart,
   });
 
   final List<ScoreInstrumentEntity> instruments;
@@ -30,6 +34,10 @@ class SoundInstrumentCardsComponent extends StatelessWidget {
   final void Function(SynthChannelEntity channel, double volume) onVolume;
   final Widget Function(SynthChannelEntity channel) soundMenu;
   final Widget Function(SynthChannelEntity channel, String title) soundControls;
+
+  /// The instruments the player chose not to see in the song view.
+  final Set<String> hiddenParts;
+  final void Function(String part, bool shown) onShowPart;
 
   @override
   Widget build(BuildContext context) {
@@ -49,8 +57,8 @@ class SoundInstrumentCardsComponent extends StatelessWidget {
       original: '',
       originalTooltip: '',
       instrument: l10n.instrument,
-      hideOnSheet: '',
-      showOnSheet: '',
+      hideOnSheet: l10n.hide_on_the_sheet,
+      showOnSheet: l10n.show_on_the_sheet,
       xNotes: l10n.x_notes,
     );
 
@@ -66,28 +74,67 @@ class SoundInstrumentCardsComponent extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            for (var i = 0; i < instruments.length; i++)
-              if (state.channels[SynthChannelEntity.part(instruments[i].part)]
-                  case final channelState?)
-                SoundInstrumentCardComponent(
-                  texts: texts,
-                  name: instruments[i].name.isEmpty
-                      ? l10n.instrument_x(i + 1)
-                      : instruments[i].name,
-                  color: colors.of(i),
-                  notes: song.song.noteCount(instruments[i].part),
-                  channel: SynthChannelEntity.part(instruments[i].part),
-                  channelState: channelState,
-                  onMuted: onMuted,
-                  onVolume: onVolume,
-                  soundMenu: soundMenu,
-                  soundControls: soundControls,
-                ),
+        final channels = {
+          for (final instrument in instruments)
+            SynthChannelEntity.part(instrument.part):
+                ?state.channels[SynthChannelEntity.part(instrument.part)],
+        };
+
+        final names = {
+          for (var i = 0; i < instruments.length; i++)
+            SynthChannelEntity.part(instruments[i].part)
+                .id: instruments[i].name.isEmpty
+                ? l10n.instrument_x(i + 1)
+                : instruments[i].name,
+        };
+
+        final byId = {for (final channel in channels.keys) channel.id: channel};
+
+        return SynthMixerComponent(
+          tracks: [
+            for (final MapEntry(key: channel, value: channelState)
+                in channels.entries)
+              MixTrackEntity(
+                id: channel.id,
+                name: names[channel.id]!,
+                notes: Float64List(0),
+                source: channelState.muted
+                    ? TrackSourceEnum.off
+                    : TrackSourceEnum.synth,
+                volume: channelState.controls[SoundControlEnum.volume]!,
+                loading: channelState.loadingSound != null,
+              ),
           ],
+          instruments: const [],
+          texts: texts,
+          names: names,
+          colors: {
+            for (var i = 0; i < instruments.length; i++)
+              SynthChannelEntity.part(instruments[i].part).id: colors.of(i),
+          },
+          notes: {
+            for (final instrument in instruments)
+              SynthChannelEntity.part(instrument.part).id: song.song.noteCount(
+                instrument.part,
+              ),
+          },
+          shown: {
+            for (final instrument in instruments)
+              SynthChannelEntity.part(instrument.part).id: !hiddenParts
+                  .contains(instrument.part),
+          },
+          onShow: (id, shown) => onShowPart(byId[id]!.part!, shown),
+          instrumentPickers: {
+            for (final channel in channels.keys) channel.id: soundMenu(channel),
+          },
+          actions: {
+            for (final channel in channels.keys)
+              channel.id: soundControls(channel, names[channel.id]!),
+          },
+          onSource: (id, source) =>
+              onMuted(byId[id]!, source == TrackSourceEnum.off),
+          onVolume: (id, volume) => onVolume(byId[id]!, volume),
+          onInstrument: (_, _) {},
         );
       },
     );

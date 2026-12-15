@@ -34,6 +34,9 @@ final class PlayAlongViewStoreState {
     this.follow = true,
     this.trace = true,
     this.hiddenHands = const {},
+    this.hiddenParts = const {},
+    this.hideMuted = true,
+    this.mutedParts = const {},
     this.fingeringExplanation = true,
     this.letterNames = const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
     this.solfegeNames = const ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
@@ -72,12 +75,27 @@ final class PlayAlongViewStoreState {
 
   final Set<PlayAlongHandsEnum> hiddenHands;
 
+  /// The song's instruments the player chose not to see; they still play.
+  final Set<String> hiddenParts;
+
+  /// Whether the instruments switched off in playback are left off the song
+  /// view too.
+  final bool hideMuted;
+
+  /// The instruments switched off in playback, as the sound has them.
+  final Set<String> mutedParts;
+
   final bool fingeringExplanation;
 
   final List<String> letterNames;
   final List<String> solfegeNames;
 
   double get zoom => zooms[zoomIndex];
+
+  Set<String> get hiddenOnSheet => {
+    ...hiddenParts,
+    if (hideMuted) ...mutedParts,
+  };
 
   static int zoomIndexOf(double zoom) {
     var bestIndex = defaultZoomIndex;
@@ -118,6 +136,9 @@ final class PlayAlongViewStoreState {
     bool? follow,
     bool? trace,
     Set<PlayAlongHandsEnum>? hiddenHands,
+    Set<String>? hiddenParts,
+    bool? hideMuted,
+    Set<String>? mutedParts,
     bool? fingeringExplanation,
     List<String>? letterNames,
     List<String>? solfegeNames,
@@ -136,6 +157,9 @@ final class PlayAlongViewStoreState {
       follow: follow ?? this.follow,
       trace: trace ?? this.trace,
       hiddenHands: hiddenHands ?? this.hiddenHands,
+      hiddenParts: hiddenParts ?? this.hiddenParts,
+      hideMuted: hideMuted ?? this.hideMuted,
+      mutedParts: mutedParts ?? this.mutedParts,
       fingeringExplanation: fingeringExplanation ?? this.fingeringExplanation,
       letterNames: letterNames ?? this.letterNames,
       solfegeNames: solfegeNames ?? this.solfegeNames,

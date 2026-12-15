@@ -1,3 +1,5 @@
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
+import '../../sound/controllers/sound_store.dart';
 import '../../instrument_view/piano/controllers/piano_controller.dart';
 
 import 'dart:async';
@@ -52,15 +54,43 @@ class ShellSongController {
   }
 
   Future<void> _useSongInstruments({required bool keepSound}) async {
-    await soundController.setUpSongInstruments(
-      switch (playAlongController.store.state) {
-        PlayAlongStoreSuccessState(:final song) => song.instruments,
-        _ => const [],
-      },
-    );
+    final songState = playAlongController.store.state;
+
+    await soundController.setUpSongInstruments(switch (songState) {
+      PlayAlongStoreSuccessState(:final song) => song.instruments,
+      _ => const [],
+    });
+
     await (keepSound
         ? practiceController.matchInstrumentToPlayer()
         : practiceController.matchPlayerToInstrument());
+
+    if (songState case PlayAlongStoreSuccessState(:final savedPlace?)) {
+      for (final part in savedPlace.mutedParts) {
+        soundController.setMuted(SynthChannelEntity.part(part), muted: true);
+      }
+    }
+
+    _followMutedParts();
+  }
+
+  /// Off in playback, and off the song view too while that is chosen.
+  void setMuted(SynthChannelEntity channel, {required bool muted}) {
+    soundController.setMuted(channel, muted: muted);
+    _followMutedParts();
+  }
+
+  void _followMutedParts() {
+    playAlongController.viewController.setMutedParts(
+      switch (soundController.store.state) {
+        SoundStoreSuccessState(:final channels) => {
+          for (final MapEntry(key: channel, value: channelState)
+              in channels.entries)
+            if (channelState.muted && channel.part != null) channel.part!,
+        },
+        _ => const {},
+      },
+    );
   }
 
   Future<void> openSong({required String label}) =>

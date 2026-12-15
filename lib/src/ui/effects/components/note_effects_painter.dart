@@ -31,6 +31,7 @@ class NoteEffectsPainter extends CustomPainter {
 
       final end = entry.end;
       final color = widget.color(entry);
+      final sound = entry.sound;
 
       shader
         ..setFloat(0, extent)
@@ -41,7 +42,14 @@ class NoteEffectsPainter extends CustomPainter {
         ..setFloat(5, color.r)
         ..setFloat(6, color.g)
         ..setFloat(7, color.b)
-        ..setFloat(8, color.a);
+        ..setFloat(8, color.a)
+        ..setFloat(9, sound.reverb)
+        ..setFloat(10, sound.resonance)
+        ..setFloat(11, sound.sustain)
+        ..setFloat(12, sound.afterRelease)
+        ..setFloat(13, sound.brightness)
+        ..setFloat(14, sound.wobble)
+        ..setFloat(15, entry.note / 127);
 
       canvas
         ..save()

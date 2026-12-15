@@ -53,7 +53,7 @@ class PracticeYourPartsComponent extends StatelessWidget {
           _ => const <SynthChannelEntity, SoundChannelState>{},
         };
 
-        final instruments = song.instruments;
+        final instruments = song.pitchedInstruments;
         final twoHanded = [
           for (final i in instruments)
             if (state.parts.contains(i.part) && song.isTwoHanded(i.part))

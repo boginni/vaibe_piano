@@ -1,3 +1,5 @@
+import 'drum_notation_model.dart';
+
 import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/play_along/play_along_hands_enum.dart';
@@ -113,8 +115,10 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
   }
 
   static int midi(ScoreNoteEntity note, ClefEnum clef) =>
-      (note.octave + 1) * 12 +
-      _semitones[note.step] +
-      note.alter -
-      (clef == ClefEnum.bass8vb ? 12 : 0);
+      clef == ClefEnum.percussion
+      ? DrumNotationModel(note).midiNote
+      : (note.octave + 1) * 12 +
+            _semitones[note.step] +
+            note.alter -
+            (clef == ClefEnum.bass8vb ? 12 : 0);
 }

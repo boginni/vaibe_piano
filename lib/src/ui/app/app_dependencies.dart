@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 
 import 'package:feature_auth/feature_auth.dart';
 import 'package:feature_custom_file_picker/feature_custom_file_picker.dart';
-import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
+import 'package:feature_auth_sandbox/feature_auth_sandbox.dart';
 import 'package:feature_file_picker/feature_file_picker.dart';
 import 'package:media_file_picker/media_file_picker.dart';
 import 'package:media_playback_components/media_playback_components.dart';

@@ -22,8 +22,8 @@ $exe = Join-Path $installDir 'vaibe_piano.exe'
 # may be saved as.
 $classes = 'HKCU:\Software\Classes'
 $progIds = [ordered]@{
-    'VaibePiano.Score'     = @{ Name = 'MusicXML score'; Types = @('.mxl', '.musicxml') }
-    'VaibePiano.SoundFont' = @{ Name = 'SoundFont'; Types = @('.sf2') }
+    'VaibePiano.Score'     = @{ Name = 'MusicXML score'; Types = @('.mxl', '.musicxml'); Icon = 'score.ico' }
+    'VaibePiano.SoundFont' = @{ Name = 'SoundFont'; Types = @('.sf2'); Icon = 'soundfont.ico' }
 }
 $appKey = "$classes\Applications\vaibe_piano.exe"
 $supportedTypes = @('.mxl', '.musicxml', '.xml', '.sf2')
@@ -34,8 +34,20 @@ function Remove-OpenWith {
         Remove-Item "$classes\$progId" -Recurse -Force -ErrorAction SilentlyContinue
         foreach ($type in $progIds[$progId].Types) {
             Remove-ItemProperty "$classes\$type\OpenWithProgids" -Name $progId -ErrorAction SilentlyContinue
+            if ((Get-Item "$classes\$type" -ErrorAction SilentlyContinue).GetValue('') -eq $progId) {
+                Set-Item "$classes\$type" -Value ''
+            }
         }
     }
+}
+
+# Explorer redraws the files' icons once told the associations changed.
+function Send-AssociationsChanged {
+    Add-Type -Namespace VaibePiano -Name Shell -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("shell32.dll")]
+public static extern void SHChangeNotify(int eventId, uint flags, System.IntPtr item1, System.IntPtr item2);
+'@
+    [VaibePiano.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
 }
 
 if ($Uninstall) {
@@ -46,6 +58,7 @@ if ($Uninstall) {
     Remove-Item $shortcut -Force -ErrorAction SilentlyContinue
     Remove-Item $uninstallKey -Recurse -Force -ErrorAction SilentlyContinue
     Remove-OpenWith
+    Send-AssociationsChanged
     Write-Host "$appName uninstalled."
     exit 0
 }
@@ -74,6 +87,8 @@ $staging = "$installDir.new"
 Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
 New-Item $staging -ItemType Directory -Force | Out-Null
 Copy-Item (Join-Path $bundle '*') $staging -Recurse -Force
+# The scores' and SoundFonts' icons (tool/make_file_icons.py draws them).
+Copy-Item (Join-Path $projectDir 'windows\packaging\icons') (Join-Path $staging 'file_icons') -Recurse -Force
 # Kept with the app, so Settings > Apps can uninstall it.
 Copy-Item $PSCommandPath (Join-Path $staging 'uninstall.ps1') -Force
 Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -114,10 +129,14 @@ foreach ($progId in $progIds.Keys) {
     Set-Item "$classes\$progId" -Value $progIds[$progId].Name
     Set-Item "$classes\$progId\shell\open\command" -Value $command
     New-Item "$classes\$progId\DefaultIcon" -Force | Out-Null
-    Set-Item "$classes\$progId\DefaultIcon" -Value "$exe,0"
+    Set-Item "$classes\$progId\DefaultIcon" -Value (Join-Path $installDir "file_icons\$($progIds[$progId].Icon)")
     foreach ($type in $progIds[$progId].Types) {
         New-Item "$classes\$type\OpenWithProgids" -Force | Out-Null
         New-ItemProperty "$classes\$type\OpenWithProgids" -Name $progId -Value '' -PropertyType String -Force | Out-Null
+        # The default, with its icon, unless another program is already.
+        if (-not (Get-Item "$classes\$type").GetValue('')) {
+            Set-Item "$classes\$type" -Value $progId
+        }
     }
 }
 New-Item "$appKey\shell\open\command" -Force | Out-Null
@@ -127,5 +146,7 @@ New-Item "$appKey\SupportedTypes" -Force | Out-Null
 foreach ($type in $supportedTypes) {
     New-ItemProperty "$appKey\SupportedTypes" -Name $type -Value '' -PropertyType String -Force | Out-Null
 }
+
+Send-AssociationsChanged
 
 Write-Host "$appName installed to $installDir"

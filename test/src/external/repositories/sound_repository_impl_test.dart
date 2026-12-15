@@ -389,6 +389,43 @@ void main() {
     },
   );
 
+  test(
+    'given a SoundFont with a drum kit '
+    'when a drum part chooses its sound '
+    'then it gets the kit, and the synth piano with no kit',
+    () async {
+      final repository = _withFont([
+        _preset(0, 0, 'Yamaha Grand Piano'),
+        const SynthInstrumentEntity(
+          program: 0,
+          name: 'Standard',
+          bank: 128,
+          percussion: true,
+        ),
+      ]);
+      const drums = ScoreInstrumentEntity(
+        part: 'P6',
+        name: 'Drums',
+        percussion: true,
+      );
+
+      await repository.openSoundFont(font);
+
+      final kit = repository.chooseSoundForInstrument(
+        drums,
+        playerSound: SoundEntity.synthPiano,
+      );
+
+      expect((kit.name, kit.family), ('Standard', SoundFamilyEnum.drumKits));
+      expect(
+        _withFont([
+          _preset(0, 0, 'Yamaha Grand Piano'),
+        ]).chooseSoundForInstrument(drums, playerSound: SoundEntity.synthPiano),
+        SoundEntity.synthPiano,
+      );
+    },
+  );
+
   test('given a SoundFont whose numbers are not General MIDI, as an organ font '
       'when its sounds are listed '
       'then they are grouped by bank in its order and a song part gets the '

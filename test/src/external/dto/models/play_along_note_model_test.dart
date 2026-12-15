@@ -7,11 +7,11 @@ void main() {
   test(
     'given a grand staff with a chord tied over the bar line '
     'when its notes to hear are made '
-    'then each sounds from its strike to the end of its ties, drums left out',
+    'then each sounds from its strike to the end of its ties',
     () {
       final notes = PlayAlongNoteModel.fromScore(
         songFixture().score,
-        parts: {'piano', 'drums'},
+        parts: {'piano'},
       );
 
       expect(
@@ -26,6 +26,26 @@ void main() {
         },
       );
       expect([for (final n in notes) n.start], [0, 0, 1, 2, 2, 4]);
+      expect(notes.any((n) => n.percussion), isFalse);
+    },
+  );
+
+  test(
+    'given a drum part with a note on the bottom space '
+    'when its notes to hear are made '
+    'then it sounds as the bass drum, marked as a drum',
+    () {
+      final notes = PlayAlongNoteModel.fromScore(
+        songFixture().score,
+        parts: {'drums'},
+      );
+
+      expect(
+        [
+          for (final n in notes) (n.note, n.start, n.end, n.percussion),
+        ],
+        [(36, 0.0, 1.0, true)],
+      );
     },
   );
 

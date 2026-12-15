@@ -1,11 +1,18 @@
-# Builds the app for Linux, Windows and macOS, only when started by hand:
-# Actions > Build > Run workflow.
+# Builds the app for Linux, Windows, macOS and Android, only when started by
+# hand: Actions > Build > Run workflow.
 #
-#   run on a branch        the three builds, as artifacts of the run
+#   run on a branch        the four builds, as artifacts of the run
 #   run on a tag (v1.0.0)  the same, published as a GitHub release
 #
 # The shared packages are path dependencies (../music_lib...), so their
 # repositories are checked out beside this one, each at its default branch.
+#
+# Android reads these secrets, all optional:
+#   GOOGLE_SERVICES_JSON            android/app/google-services.json, as is
+#   ANDROID_KEYSTORE_BASE64         the release key (base64 of the .jks)
+#   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Without the key the APK is signed with a debug key made for the run: it
+# installs, but each new one has to replace the last by uninstalling it.
 name: Build
 
 on:
@@ -32,6 +39,8 @@ jobs:
             runner: windows-latest
           - name: macos
             runner: macos-latest
+          - name: android
+            runner: ubuntu-24.04
     defaults:
       run:
         shell: bash
@@ -53,6 +62,12 @@ jobs:
           repository: ${{ github.repository_owner }}/feature_support_lib
           path: feature_support_lib
 
+      - uses: actions/setup-java@v5
+        if: matrix.name == 'android'
+        with:
+          distribution: temurin
+          java-version: 17
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -60,7 +75,7 @@ jobs:
           cache: true
 
       - name: Install the Linux build tools
-        if: runner.os == 'Linux'
+        if: matrix.name == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake lld llvm ninja-build pkg-config \
@@ -70,7 +85,7 @@ jobs:
       - run: mkdir -p dist
 
       - name: Build for Linux
-        if: runner.os == 'Linux'
+        if: matrix.name == 'linux'
         run: |
           flutter build linux --release
           cp -a build/linux/x64/release/bundle build/vaibe_piano
@@ -97,6 +112,25 @@ jobs:
         run: |
           ./install_macos.sh --dmg
           mv "build/Vaibe Piano.dmg" dist/vaibe_piano-macos.dmg
+
+      - name: Build for Android
+        if: matrix.name == 'android'
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          VAIBE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VAIBE_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          VAIBE_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          fi
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export VAIBE_ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks"
+          fi
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk dist/vaibe_piano-android.apk
 
       - uses: actions/upload-artifact@v7
         with:

@@ -40,11 +40,16 @@ Vaibe Piano is a desktop virtual piano.
   the synth piano, the computer keyboard, the mouse, levels and picked songs, MIDI by
   the browser's Web MIDI, `WebMidiDatasource`; no SoundFont, side outputs, exports
   or local folders there). MIDI comes, behind `MidiDatasource`
-  (`forThisPlatform`, picked by a conditional import), from the ALSA sequencer through the `aconnect`/`aseqdump`
-  command-line tools on Linux (devices found again when the sequencer's
-  announce port, 0:1, says one came or went, `MidiDatasource.deviceChanges`,
-  not by polling `aconnect`: a fork of the app every few seconds was heard
-  as a glitch on a held note; polled every 2 s where there is no such port), from WinMM through FFI (`win32`) on Windows, and from
+  (`forThisPlatform`, picked by a conditional import), from the ALSA sequencer
+  through `libasound` and FFI on Linux (`AlsaSequencerDatasource`, its
+  functions in `AlsaSequencerBindingsModel`, loaded when MIDI is first used;
+  each reading in an isolate of its own waiting on `poll`,
+  `AlsaSequencerReader`, its events turned into WinMM's short messages,
+  channel and all, `AlsaSequencerEventModel`; no command-line tool, no text
+  parsed; devices found again when the sequencer's announce port, 0:1, says
+  one came or went, `MidiDatasource.deviceChanges`, never polled: a fork of
+  the app every few seconds was heard as a glitch on a held note; polled
+  every 2 s where there is no such port), from WinMM through FFI (`win32`) on Windows, and from
   the runner on macOS, iOS and Android (`RunnerMidiDatasource`: CoreMIDI in
   `macos/Runner/CoreMidiInput.swift` and its copy in `ios/Runner`, Android's MIDI
   API in `AndroidMidiInput.kt`, each as WinMM short messages over the
@@ -77,7 +82,12 @@ Vaibe Piano is a desktop virtual piano.
   GApplication's single instance on Linux (release builds), a mutex and
   `WM_COPYDATA` on Windows, an open-documents Apple Event on macOS.
   `install.sh` installs MusicXML's and SoundFonts' MIME types
-  (`linux/packaging`), `install.ps1` the registry's Open With entries,
+  (`linux/packaging`) and makes the app their default (`xdg-mime default`;
+  a `.xml` is plain XML to the desktop, so the app is only offered for it), `install.ps1` the registry's Open With entries,
+  each type with its icon (the app's, a staff for a score, a wave for a
+  SoundFont, drawn by `tool/make_file_icons.py`: `linux/packaging/icons`,
+  `windows/packaging/icons`, `macos/Runner/FileIcons`), the default where no
+  other program is,
   `Info.plist` the document types.
 
 Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`, `sustain`,
@@ -106,7 +116,7 @@ comments and prompts:
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
 dart analyze                    # the same, plus our own linters (../feature_support_lib)
-flutter test                    # 491 tests, all passing today
+flutter test                    # 503 tests, all passing today
 flutter run -d linux
 flutter build web               # or flutter run -d chrome
 flutter build apk               # Android; iOS: flutter build ios, on a Mac
@@ -117,7 +127,16 @@ flutter run -d macos
 ./install_macos.sh              # build and install into ~/Applications
 ./install_macos.sh --dmg        # build/Vaibe Piano.dmg, to install on another Mac
 ./install_macos.sh --uninstall
+flutter build web && firebase deploy --only hosting --project vaibe-piano
+                                # the web app, at vaibe-piano-online.web.app
 ```
+
+Releases: `.github/workflows/build.yml`, started by hand (Actions > Build > Run
+workflow), builds Linux, Windows, macOS and Android; run on a `v` tag, it
+publishes them as a GitHub release, which the landing page's `releases.json`
+links to. It checks out `music_lib`, `feature_lib` and `feature_support_lib` at
+their default branches, so push those first. The Android APK is signed with the
+`ANDROID_KEYSTORE_*` secrets, or a key made for the run without them.
 
 Verify every change with `dart analyze` (`flutter analyze` doesn't run our
 linters) and the tests; say when a change isn't
@@ -151,7 +170,7 @@ pattern, the hand-written code it names as the reference (`ui/projects`, `ui/his
 ```
 lib/main.dart                      bootstrap only
 lib/src/domain/                    entities, params, repository interfaces, failures. Pure Dart.
-lib/src/external/                  datasources (aconnect/aseqdump, WinMM, SoLoud, SoundFont), repository impls,
+lib/src/external/                  datasources (the ALSA sequencer, WinMM, SoLoud, SoundFont), repository impls,
                                    stores/ (what they keep in memory), audio/ (what turns notes and sound into each other)
 lib/src/ui/                        app/ (composition root, routes), one folder per feature
 packages/                          workspace packages, each exportable as is
@@ -168,7 +187,7 @@ test/src/                          mirrors lib/src/
   one used across features with no home of its own (`midi_event.dart`,
   `note_name.dart`) stays at the root of `entities/`. Their tests mirror it.
 - `external` implements domain contracts and is the only layer touching SDKs and I/O:
-  `Process` (aconnect/aseqdump), WinMM (`win32`), `flutter_soloud`, `music_synth`'s samplers, files.
+  the ALSA sequencer (`libasound`), WinMM (`win32`), `flutter_soloud`, `music_synth`'s samplers, files.
   Static or singleton SDK calls (`SoLoud.instance`) go behind a class.
 - `dart:io` is imported by `feature_support_lib`'s `platform_io` alone
   (`avoid_dart_io`): datasources receive its `FileSystemDatasource`,
@@ -492,9 +511,18 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   by the terms above. The **playback panel** on the left
   (`ShellStore.playbackPanelOpen`, open by default, only with a song open):
   the song (`PlayAlongSongDetailsComponent`), its speed (`PlayAlongSpeedComponent`)
-  and a card per instrument of the song (`music_synth`'s `SynthTrackCardWidget`):
+  and a card per instrument of the song, drums too, in `music_synth`'s
+  `SynthMixerComponent`, the list music_transcriber's mixer is (without its
+  whole-mix sound switch, each card given its own sound menu,
+  `instrumentPickers`):
   its note count, on or muted (`SoundChannelState.muted`,
-  `SoundController.setMuted`: playback and accompaniment don't sound it), its sound
+  `ShellSongController.setMuted`: playback and accompaniment don't sound it,
+  and, while "Hide the instruments switched off" is on in the sheet panel,
+  the default, the song view leaves it out, `PlayAlongViewStoreState.mutedParts`),
+  an eye that hides it from the sheet and the falling notes while it still
+  plays, lighting no key and starting no effect
+  (`ShellPerformanceController.performAll`) (`PlayAlongViewController.showPart`, `hiddenParts`, `sheet_music`'s
+  `ScoreViewOptionsEntity.hiddenParts`, as music_transcriber's mixer), its sound
   from the same menu as yours (the card's `instrumentPicker`), its volume, and a
   button that opens its presets and controls in a dialog
   (`SoundChannelControlsButtonComponent`), the card being too narrow for them. A
@@ -692,12 +720,18 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   itself only sounds (`_performAll`).
 - Synth channels (`SynthChannelEntity`: `input`, and `part(id)` per instrument of
   the song): the player and each of the song's instruments (`SongEntity.instruments`,
-  the parts with pitches, `ScoreInstrumentEntity`) sound on their own channel, with its
+  `ScoreInstrumentEntity`) sound on their own channel, with its
   own sound, controls, presets, sustain and voices (`SoloudKeysChannel`, a mixing bus
   each), so the same note can sound on several. `SoundController.setUpSongInstruments`
   follows the song open (`ShellController`), each instrument on the sound
   closest to it (`SoundRepository.chooseSoundForInstrument`: the score's `midi-program`, else its
-  name through `music_synth`'s `GeneralMidiInstrumentEnum.ofName`), else on the player's. What the song plays
+  name through `music_synth`'s `GeneralMidiInstrumentEnum.ofName`; a drum part,
+  `ScoreInstrumentEntity.percussion`, the SoundFont's first drum kit), else on
+  the player's. A drum part plays in playback and accompaniment, each note
+  the General MIDI drum written at its place on the percussion staff
+  (`DrumNotationModel`, `PlayAlongNoteEntity.percussion`), but is never
+  yours to practise (`SongEntity.pitchedInstruments`), never on the falling
+  notes, and lights no key. What the song plays
   comes as `SongEventEntity` (part and event). Channels on the same sound share one
   load (`LoadedSoundsDatasource`), freed once none plays it. With a song open the
   player's sound can match the first instrument they play
@@ -761,8 +795,10 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   controller, or a program with its bank, as a piano's organ button) can be given
   an action (`MidiShortcutEnum`) or a sound (`SoundShortcutEntity`: an
   instrument, a preset, or both), learnt from the next thing pressed and kept with
-  `shared_preferences`. Bank, volume and expression controllers are never hot
-  keys. `ShellController` asks `MidiShortcutsController.handle` before sounding a
+  `shared_preferences`. A program's bank is the one last picked on its own
+  channel (`MidiShortcutsStore.controllers`, by channel and number): a
+  keyboard's layer or left hand picks banks on channels of their own. Bank,
+  volume and expression controllers are never hot keys. `ShellController` asks `MidiShortcutsController.handle` before sounding a
   MIDI event (a map lookup, on the hot path): a hot key never sounds; the mouse
   and computer keyboard still play that key.
 - Speed (in `PlayAlongViewStore`) paces both listening and the cursor.
@@ -788,10 +824,20 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - Note effects (`ui/effects`): light where a note is played and another, in the
   error color, for a wrong one, drawn by fragment shaders (`shaders/*.frag`, the
   pubspec's `shaders:`) over the instrument view
-  (`ShellNoteEffectsComponent` places them). The notes' path only records the
-  effect; its layer sleeps while there are none; until the shaders load, or with
-  "Effects" off in the settings, nothing is drawn. A new effect is a shader with
-  the same uniforms and a `NoteEffectEnum` value.
+  (`ShellNoteEffectsComponent` places them). The style is a setting
+  (`SettingsEntity.effectStyle`, `NoteEffectStyleEnum`: glow, fire, cyber,
+  shapes), each its own shader. Every effect follows the sound of the channel
+  that played it, read as it is struck (`SoundStore.characterOf`,
+  `SoundCharacterEntity`): the reverb (a larger room: echo rings, smoke, more
+  frames or shapes), the resonance (sharper, faster), the brightness, the
+  chorus or modulation (sway), how the sound's family sustains (an organ's
+  holds steady while held, a piano's dies away, a drum's is a hit) and how long
+  it rings on once let go (`afterRelease`: the Release control and the reverb's
+  tail), which is how long the effect lasts after the key is up. The notes'
+  path only records the effect; its layer sleeps while there are none; until
+  the shaders load, or with "Effects" off in the settings, nothing is drawn. A
+  new effect is a shader taking the same uniforms in the same order, using
+  them all (`note_glow.frag` lists them), and a `NoteEffectEnum` value.
 - The metronome is a panel under the song bar (`ShellStore.metronomeOpen`),
   shut by default; its button shows a dot while it runs. What is seldom changed
   (beats, sound, rhythm, accent) is in the settings' Metronome section.
@@ -809,9 +855,12 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   SoundFonts; its texts are in `picker_texts_extensions.dart`.
 - Where practice was left (`SongPlaceRepository`): per song file, the step waited on,
   the loop, the parts, the hands, the speed, whether note names show, the zoom, one line or
-  many, following the cursor and the hidden hands, kept with `shared_preferences` (all but the first three
-  sit in `PlayAlongViewStore`, set from
-  the place when a song opens). Opening a song goes on from there, and the play-along
+  many, following the cursor, the hidden hands and the hidden instruments, the
+  practice mode, accompaniment and restarting on mistakes, kept with
+  `shared_preferences` (all but the first three sit in `PlayAlongViewStore`, set
+  from the place when a song opens), and the instruments switched off in the
+  playback panel (`SongPlaceEntity.mutedParts`, put back on their channels by
+  `ShellSongController` once the song's sounds are set up). Opening a song goes on from there, and the play-along
   opens the latest recent song when it starts, unless it was closed by hand
   (`SongRepository.closed`, `wasOpen`). It is kept from
   `PlayAlongPlaybackController.advance` (a frame, never the notes' path) when practice moves
@@ -896,7 +945,7 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
 
 - Mirror `lib/` under `test/src/`. Name tests `given ... when ... then ...`. Shared
   fakes live in `test/src/fakes/`.
-- The sustain rules, the MIDI parsers (aseqdump lines, WinMM short messages), the
+- The sustain rules, the MIDI parsers (ALSA sequencer events, short messages), the
   metronome step, the note recorder, the play-along rules, the score-to-steps model,
   the song formats, the selection formats and the fingering lines are pure logic:
   keep them fully unit-tested through every move.
@@ -945,9 +994,6 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
 
 The refactor to this architecture is done. Left for the user to decide:
 - `app_design_system`, with `PianoKeyboardWidget` as its first widget.
-- Releasing notes and stopping `aseqdump` on exit relies on
-  `AppLifecycleListener.onExitRequested`: a killed process can still leave an
-  `aseqdump` running.
 - MusicXML loses some notation to `sheet_music`'s model: one voice per staff, one bar
   length, one key and no tuplets. Letting the model have voices and per-bar time and key
   signatures would remove the workarounds in `MusicXmlSongModel`, but it changes the

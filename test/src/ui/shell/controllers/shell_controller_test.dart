@@ -4,6 +4,9 @@ import 'dart:ui' show FragmentProgram;
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_playback_components/media_playback_components.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/practice_mode_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_place_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_entity.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_store.dart';
@@ -49,6 +52,9 @@ import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_controller.dar
 import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_store.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/settings/note_effect_style_enum.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
+import 'package:vaibe_piano/src/ui/effects/controllers/note_effect_enum.dart';
 import 'package:vaibe_piano/src/ui/effects/controllers/note_effects_controller.dart';
 import 'package:vaibe_piano/src/ui/effects/controllers/note_effects_store.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_controller.dart';
@@ -104,6 +110,7 @@ void main() {
   late NoteTrailStore trail;
   late HeldNotesStore heldNotes;
   late FakeSongRepository songs;
+  late FakeSongPlaceRepository songPlaces;
   late FakeOpenWithRepository openWith;
   late FakeSoundFontPreviewRepository soundFontPreview;
   late ShellController controller;
@@ -139,7 +146,7 @@ void main() {
       playAlong,
       FakeSelectionExportRepository(),
       FakeFingeringRepository(),
-      FakeSongPlaceRepository(),
+      songPlaces = FakeSongPlaceRepository(),
       FakeSessionExportRepository(),
       store: PlayAlongStore(),
       cursor: PlayAlongCursorStore(),
@@ -381,6 +388,124 @@ void main() {
 
       expect((synth.performed.last as NoteOffEvent).note, 60);
       expect(held().notes, isEmpty);
+    },
+  );
+
+  test(
+    'given a song with drums, its piano hidden from the song view '
+    'when it is listened to '
+    'then both sound, but neither lights a key nor starts an effect',
+    () async {
+      playAlong.notes = const [
+        PlayAlongNoteEntity(part: 'piano', note: 60, start: 0, end: 8),
+        PlayAlongNoteEntity(
+          part: 'drums',
+          note: 36,
+          start: 0,
+          end: 8,
+          percussion: true,
+        ),
+      ];
+      await init();
+      await controller.playAlongController.load('/songs/sheet.json');
+      controller.playAlongController.viewController.showPart(
+        'piano',
+        shown: false,
+      );
+
+      unawaited(controller.songController.toggleListening());
+      controller.songController.advance(const Duration(milliseconds: 100));
+
+      expect(
+        {
+          for (final event in synth.performed.whereType<NoteOnEvent>())
+            event.note,
+        },
+        {60, 36},
+      );
+      expect(held().notes, isEmpty);
+      expect(controller.noteEffectsController.store.effects, isEmpty);
+    },
+  );
+
+  test(
+    'given the fire effect picked and the reverb up on your sound '
+    'when you play a note '
+    'then it burns, lasting as long as that sound rings on, and is kept',
+    () async {
+      await init();
+      controller.soundController.setControl(
+        SynthChannelEntity.input,
+        SoundControlEnum.reverb,
+        1,
+      );
+
+      await controller.setEffectStyle(NoteEffectStyleEnum.fire);
+      controller.play(const NoteOnEvent(60, 0.8));
+
+      final effect = controller.noteEffectsController.store.effects.single;
+
+      expect(effect.effect, NoteEffectEnum.fire);
+      expect(effect.sound.reverb, 1);
+      expect(effect.sound.afterRelease, greaterThan(1));
+      expect(
+        settingsRepository.saved.last.effectStyle,
+        NoteEffectStyleEnum.fire,
+      );
+    },
+  );
+
+  test(
+    'given a song left live, with its drums switched off '
+    'when it is opened again '
+    'then it is live again and the drums are still off',
+    () async {
+      songPlaces.places['/songs/sheet.json'] = const SongPlaceEntity(
+        quarters: 0,
+        loopStart: null,
+        loopEnd: null,
+        parts: {'piano'},
+        hands: PlayAlongHandsEnum.both,
+        speed: 1,
+        noteNames: false,
+        zoom: 1,
+        mode: PracticeModeEnum.live,
+        mutedParts: {'drums'},
+      );
+      await init();
+      await controller.songController.openRecentSong('/songs/sheet.json');
+
+      final view = controller.playAlongController.viewStore.state;
+
+      expect(view.mode, PracticeModeEnum.live);
+      expect(view.mutedParts, {'drums'});
+      expect(
+        ready().channels[const SynthChannelEntity.part('drums')]!.muted,
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'given a song open '
+    'when one of its instruments is switched off in playback, then on '
+    'then the song view leaves it out, then has it back',
+    () async {
+      await init();
+      await controller.songController.openRecentSong('/songs/sheet.json');
+      final view = controller.playAlongController.viewStore;
+      final part = switch (controller.soundController.store.state) {
+        SoundStoreSuccessState(:final channels) => channels.keys.firstWhere(
+          (channel) => channel.part != null,
+        ),
+        _ => throw StateError('No sound'),
+      };
+
+      controller.songController.setMuted(part, muted: true);
+      expect(view.state.hiddenOnSheet, {part.part});
+
+      controller.songController.setMuted(part, muted: false);
+      expect(view.state.hiddenOnSheet, isEmpty);
     },
   );
 

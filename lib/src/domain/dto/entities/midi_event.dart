@@ -42,17 +42,24 @@ class PitchBendEvent extends MidiEvent {
 
 /// A controller the app gives no meaning to: a button, or another pedal.
 class ControllerChangeEvent extends MidiEvent {
-  const ControllerChangeEvent(this.number, this.value)
+  const ControllerChangeEvent(this.number, this.value, {this.channel = 0})
     : assert(value >= 0 && value <= 127, 'A controller is from 0 to 127');
 
   final int number;
 
   final int value;
+
+  /// 0 to 15.
+  final int channel;
 }
 
 /// A sound picked on the keyboard itself.
 class ProgramChangeEvent extends MidiEvent {
-  const ProgramChangeEvent(this.program);
+  const ProgramChangeEvent(this.program, {this.channel = 0});
 
   final int program;
+
+  /// 0 to 15: a keyboard's parts (a layer, the left hand) each have their
+  /// own, and their own bank.
+  final int channel;
 }

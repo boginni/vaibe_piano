@@ -1,3 +1,6 @@
+import '../../../domain/dto/entities/settings/note_effect_style_enum.dart';
+import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
+
 import 'dart:async';
 
 import 'package:media_playback_components/media_playback_components.dart';
@@ -182,12 +185,19 @@ class ShellController {
       settingsController.settings.naming,
     );
     soundController.setReverbAdded(settingsController.settings.reverbAdded);
-    noteEffectsController.setEnabled(settingsController.settings.effects);
+    noteEffectsController
+      ..setEnabled(settingsController.settings.effects)
+      ..setStyle(settingsController.settings.effectStyle);
   }
 
   Future<void> setEffects(bool on) async {
     noteEffectsController.setEnabled(on);
     await settingsController.setEffects(on);
+  }
+
+  Future<void> setEffectStyle(NoteEffectStyleEnum style) async {
+    noteEffectsController.setStyle(style);
+    await settingsController.setEffectStyle(style);
   }
 
   Future<void> setReverbAdded(bool added) async {
@@ -252,6 +262,7 @@ class ShellController {
           note,
           strength: velocity,
           wrong: _isWrong(note),
+          sound: soundController.store.characterOf(SynthChannelEntity.input),
         );
       case NoteOffEvent(:final note):
         noteEffectsController.noteOff(note);

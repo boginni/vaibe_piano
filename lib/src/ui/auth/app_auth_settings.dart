@@ -1,5 +1,5 @@
 import 'package:feature_auth/feature_auth.dart';
-import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
+import 'package:feature_auth_sandbox/feature_auth_sandbox.dart';
 
 import '../app/extensions/auth_texts_extensions.dart';
 import 'app_auth_navigator.dart';

@@ -13,6 +13,7 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
     required this.onHorizontal,
     required this.onFollow,
     required this.onTrace,
+    required this.onHideMuted,
     required this.onZoomIn,
     required this.onZoomOut,
     required this.onResetZoom,
@@ -23,6 +24,7 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
   final ValueChanged<bool> onNoteNames;
   final ValueChanged<bool> onHorizontal;
   final ValueChanged<bool> onFollow;
+  final ValueChanged<bool> onHideMuted;
   final ValueChanged<bool> onTrace;
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
@@ -69,6 +71,14 @@ class PlayAlongViewOptionsComponent extends StatelessWidget {
               tooltip: l10n.the_sheet_scrolls_to_keep_the_cursor_in_sight,
               selected: view.follow,
               onSelected: onFollow,
+            ),
+            FilterChip(
+              avatar: const Icon(Icons.visibility_off_outlined),
+              label: Text(l10n.hide_the_instruments_switched_off),
+              tooltip: l10n
+                  .the_ones_switched_off_in_playback_leave_the_sheet_and_the_falling_notes,
+              selected: view.hideMuted,
+              onSelected: onHideMuted,
             ),
             FilterChip(
               avatar: const Icon(Icons.gesture),

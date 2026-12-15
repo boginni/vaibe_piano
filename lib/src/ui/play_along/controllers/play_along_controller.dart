@@ -170,6 +170,8 @@ class PlayAlongController {
 
     if (place != null) {
       viewController.usePlace(place);
+    } else {
+      viewController.showAllParts();
     }
 
     viewController.showScore(song);
@@ -253,6 +255,11 @@ class PlayAlongController {
         leftHandHidden: viewStore.state.hiddenHands.contains(
           PlayAlongHandsEnum.left,
         ),
+        hiddenParts: viewStore.state.hiddenParts,
+        mode: viewStore.state.mode,
+        accompaniment: viewStore.state.accompaniment,
+        restartOnMistakes: viewStore.state.restartOnMistakes,
+        mutedParts: viewStore.state.mutedParts,
       );
 
   void _keepWhenMoved(PlayAlongStoreSuccessState state) {
@@ -281,6 +288,13 @@ class PlayAlongController {
         savedPlace.trace == place.trace &&
         savedPlace.rightHandHidden == place.rightHandHidden &&
         savedPlace.leftHandHidden == place.leftHandHidden &&
+        savedPlace.hiddenParts.length == place.hiddenParts.length &&
+        savedPlace.hiddenParts.containsAll(place.hiddenParts) &&
+        savedPlace.mode == place.mode &&
+        savedPlace.accompaniment == place.accompaniment &&
+        savedPlace.restartOnMistakes == place.restartOnMistakes &&
+        savedPlace.mutedParts.length == place.mutedParts.length &&
+        savedPlace.mutedParts.containsAll(place.mutedParts) &&
         bar(savedPlace.quarters) == bar(place.quarters)) {
       return;
     }

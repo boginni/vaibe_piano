@@ -36,6 +36,7 @@ class SongViewComponent extends StatelessWidget {
     required this.blankSheet,
     required this.songControls,
     required this.pianoSpan,
+    this.hiddenParts = const {},
     this.violinLanesWidth = 240,
   });
 
@@ -58,6 +59,9 @@ class SongViewComponent extends StatelessWidget {
 
   final Widget songControls;
   final PianoSpanEntity Function(double width) pianoSpan;
+
+  /// The song's instruments left off the falling notes, as off the sheet.
+  final Set<String> hiddenParts;
   final double violinLanesWidth;
 
   @override
@@ -76,6 +80,7 @@ class SongViewComponent extends StatelessWidget {
           noteNames: noteNames,
           label: view.laneLabel,
           pianoSpan: pianoSpan,
+          hiddenParts: hiddenParts,
           song: song is PlayAlongStoreSuccessState ? song : null,
         );
 

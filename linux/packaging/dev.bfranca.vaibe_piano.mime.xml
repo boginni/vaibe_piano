@@ -6,11 +6,13 @@
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/vnd.recordare.musicxml">
     <comment>MusicXML score (compressed)</comment>
+    <icon name="dev.bfranca.vaibe_piano-score"/>
     <sub-class-of type="application/zip"/>
     <glob pattern="*.mxl"/>
   </mime-type>
   <mime-type type="application/vnd.recordare.musicxml+xml">
     <comment>MusicXML score</comment>
+    <icon name="dev.bfranca.vaibe_piano-score"/>
     <sub-class-of type="application/xml"/>
     <glob pattern="*.musicxml"/>
     <root-XML namespaceURI="" localName="score-partwise"/>
@@ -18,6 +20,7 @@
   </mime-type>
   <mime-type type="audio/x-soundfont">
     <comment>SoundFont</comment>
+    <icon name="dev.bfranca.vaibe_piano-soundfont"/>
     <sub-class-of type="application/x-riff"/>
     <glob pattern="*.sf2"/>
   </mime-type>

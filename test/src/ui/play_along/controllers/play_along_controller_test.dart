@@ -323,6 +323,39 @@ void main() {
     },
   );
 
+  test(
+    'given a song with a piano and drums '
+    'when the drums are hidden, then shown again '
+    'then the sheet leaves them out, then has them back, and the song '
+    'keeps the choice',
+    () async {
+      await controller.load('/songs/sheet.json');
+
+      controller.viewController.showPart('drums', shown: false);
+      expect(sheet.options.hiddenParts, {'drums'});
+      expect(view.state.hiddenParts, {'drums'});
+
+      controller.viewController.showPart('drums', shown: true);
+      expect(sheet.options.hiddenParts, isEmpty);
+    },
+  );
+
+  test(
+    'given the drums switched off in playback '
+    'when hiding the instruments switched off is on, then off '
+    'then the sheet leaves the drums out, then shows them',
+    () async {
+      await controller.load('/songs/sheet.json');
+
+      controller.viewController.setMutedParts({'drums'});
+      expect(view.state.hideMuted, isTrue);
+      expect(sheet.options.hiddenParts, {'drums'});
+
+      controller.viewController.setHideMuted(false);
+      expect(sheet.options.hiddenParts, isEmpty);
+    },
+  );
+
   void run(int milliseconds) {
     for (var t = 0; t < milliseconds; t += 10) {
       controller.advance(const Duration(milliseconds: 10));
@@ -355,9 +388,11 @@ void main() {
       expect(sounds(controller.advance(const Duration(milliseconds: 250))), {
         '+60',
         '+48',
+        '+36',
       });
       expect(sounds(controller.advance(const Duration(milliseconds: 500))), {
         '-60',
+        '-36',
         '+62',
       });
       expect(sounds(controller.advance(const Duration(milliseconds: 500))), {
@@ -403,7 +438,7 @@ void main() {
       controller.runController.seek(Duration.zero);
 
       final events = controller.advance(const Duration(milliseconds: 100));
-      expect(sounds(events), {'-64', '-67', '+60', '-48', '+48'});
+      expect(sounds(events), {'-64', '-67', '+60', '-48', '+48', '+36'});
       expect(
         events.indexWhere((e) => e.event is NoteOffEvent && note(e) == 48),
         lessThan(
@@ -426,6 +461,7 @@ void main() {
       expect(sounds(controller.advance(const Duration(seconds: 2))), {
         '-60',
         '-48',
+        '-36',
         '-62',
         '-64',
         '-67',
@@ -651,6 +687,7 @@ void main() {
       expect(sounds(controller.advance(const Duration(milliseconds: 10))), {
         '+60',
         '+48',
+        '+36',
       });
     },
   );
@@ -658,7 +695,7 @@ void main() {
   test(
     'given a flute you do not play and accompaniment on '
     'when the piano plays its first notes '
-    'then the song plays the flute, never your notes',
+    'then the song plays the flute and the drums, never your notes',
     () async {
       final song = songFixture();
       songs.song = Result.success(
@@ -715,6 +752,7 @@ void main() {
 
       expect(sounds(controller.advance(const Duration(milliseconds: 100))), {
         '+72',
+        '+36',
       });
     },
   );
@@ -734,11 +772,13 @@ void main() {
 
       expect(sounds(controller.advance(const Duration(milliseconds: 100))), {
         '+48',
+        '+36',
       });
 
       controller.viewController.setAccompaniment(false);
       expect(sounds(controller.advance(const Duration(milliseconds: 10))), {
         '-48',
+        '-36',
       });
     },
   );

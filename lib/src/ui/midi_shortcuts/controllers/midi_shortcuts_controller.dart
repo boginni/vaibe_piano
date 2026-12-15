@@ -88,12 +88,10 @@ class MidiShortcutsController {
         trigger: MidiTriggerEntity.note(note),
         isPressed: false,
       ),
-      ControllerChangeEvent(:final number, :final value) => _controllerPress(
-        number,
-        value,
-      ),
-      ProgramChangeEvent(:final program) => TriggerPressRecord(
-        trigger: MidiTriggerEntity.program(program, bank: _bankPicked),
+      ControllerChangeEvent(:final number, :final value, :final channel) =>
+        _controllerPress(number, value, channel),
+      ProgramChangeEvent(:final program, :final channel) => TriggerPressRecord(
+        trigger: MidiTriggerEntity.program(program, bank: _bankOn(channel)),
         isPressed: true,
       ),
       SustainPedalEvent() || ControlChangeEvent() || PitchBendEvent() => null,
@@ -156,10 +154,11 @@ class MidiShortcutsController {
   }
 
   /// Some buttons send 127 then 0, others the same value at each press.
-  TriggerPressRecord? _controllerPress(int number, int value) {
-    final previousValue = store.controllers[number];
+  TriggerPressRecord? _controllerPress(int number, int value, int channel) {
+    final key = channel << 7 | number;
+    final previousValue = store.controllers[key];
 
-    store.controllers[number] = value;
+    store.controllers[key] = value;
 
     if (MidiReservedControllerEnum.isReserved(number)) {
       return null;
@@ -175,9 +174,15 @@ class MidiShortcutsController {
     );
   }
 
-  int get _bankPicked =>
-      (store.controllers[MidiReservedControllerEnum.bank.number] ?? 0) << 7 |
-      (store.controllers[MidiReservedControllerEnum.bankFine.number] ?? 0);
+  /// The bank last picked on the program's own channel.
+  int _bankOn(int channel) =>
+      (store.controllers[channel << 7 |
+                  MidiReservedControllerEnum.bank.number] ??
+              0) <<
+          7 |
+      (store.controllers[channel << 7 |
+              MidiReservedControllerEnum.bankFine.number] ??
+          0);
 
   Future<void> _changeShortcuts(
     MidiShortcutsEntity shortcuts, {

@@ -1,7 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sandbox_auth_adapter/sandbox_auth_adapter.dart';
+import 'package:feature_auth_sandbox/feature_auth_sandbox.dart';
 import 'package:vaibe_piano/src/ui/auth/sandbox/app_sandbox_message_component.dart';
 import 'package:vaibe_piano/src/ui/auth/sandbox/sandbox_messages_controller.dart';
 import 'package:vaibe_piano/src/ui/auth/sandbox/sandbox_messages_store.dart';
