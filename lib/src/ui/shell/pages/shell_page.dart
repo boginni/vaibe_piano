@@ -17,6 +17,7 @@ import '../../levels/components/levels_dialog_component.dart';
 import '../../sound/components/sound_font_preview_dialog_component.dart';
 import '../../app/extensions/note_naming_extensions.dart';
 import 'settings/shell_settings_page.dart';
+import '../components/shell_frame_component.dart';
 import '../components/shell_status_bar_component.dart';
 import '../controllers/shell_controller.dart';
 import 'shell_panels_page.dart';
@@ -199,9 +200,7 @@ class _ShellPageState extends State<ShellPage> {
 
   /// On a tab, or where it was left.
   Future<void> openSettings([SettingsTabEnum? tab]) async {
-    if (tab != null) {
-      controller.showSettingsTab(tab);
-    }
+    controller.showSettingsTab(tab ?? controller.store.settingsTab);
 
     await showDialog<void>(
       context: context,
@@ -249,34 +248,33 @@ class _ShellPageState extends State<ShellPage> {
             child: Column(
               children: [
                 Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ShellPlaybackPage(
-                        controller: controller,
-                      ),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            ShellPanelsPage(
-                              controller: controller,
-                              onOpenLevels: openLevels,
-                              onOpenSettings: openSettings,
-                            ),
-                            Expanded(
-                              child: ShellStagePage(
-                                controller: controller,
-                                noteNames: noteNames,
-                              ),
-                            ),
-                          ],
+                  child: ShellFrameComponent(
+                    playbackPanel: ShellPlaybackPage(
+                      controller: controller,
+                    ),
+                    center: Column(
+                      children: [
+                        ShellPanelsPage(
+                          controller: controller,
+                          onOpenLevels: openLevels,
+                          onOpenSettings: openSettings,
                         ),
-                      ),
-                      ShellPracticePage(
-                        controller: controller,
-                        onOpenLevels: openLevels,
-                      ),
-                    ],
+                        Expanded(
+                          child: ShellStagePage(
+                            controller: controller,
+                            noteNames: noteNames,
+                          ),
+                        ),
+                      ],
+                    ),
+                    shellStore: controller.store,
+                    songStore: playAlong.store,
+                    onCloseSidePanels:
+                        controller.layoutController.closeSidePanels,
+                    practicePanel: ShellPracticePage(
+                      controller: controller,
+                      onOpenLevels: openLevels,
+                    ),
                   ),
                 ),
                 const Divider(height: 1),

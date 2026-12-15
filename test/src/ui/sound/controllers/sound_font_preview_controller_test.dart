@@ -42,21 +42,24 @@ void main() {
     );
   });
 
-  test('given no preview '
-      'when a SoundFont is opened '
-      'then its sounds and size are shown, and its dialog is put up once', () async {
-    expect(controller.takeDialog(), isFalse);
+  test(
+    'given no preview '
+    'when a SoundFont is opened '
+    'then its sounds and size are shown, and its dialog is put up once',
+    () async {
+      expect(controller.takeDialog(), isFalse);
 
-    await controller.open(fluid);
+      await controller.open(fluid);
 
-    final state = store.state as SoundFontPreviewStoreSuccessState;
+      final state = store.state as SoundFontPreviewStoreSuccessState;
 
-    expect(state.preview.sounds, [organ]);
-    expect(state.preview.sizeInBytes, 3 * 1024 * 1024);
-    expect(store.soundFont, fluid);
-    expect(controller.takeDialog(), isTrue);
-    expect(controller.takeDialog(), isFalse);
-  });
+      expect(state.preview.sounds, [organ]);
+      expect(state.preview.sizeInBytes, 3 * 1024 * 1024);
+      expect(store.soundFont, fluid);
+      expect(controller.takeDialog(), isTrue);
+      expect(controller.takeDialog(), isFalse);
+    },
+  );
 
   test('given a SoundFont that cannot be read '
       'when it is opened '
@@ -121,26 +124,29 @@ void main() {
     expect(synth.performedBy(preview), isEmpty);
   });
 
-  test('given a sound that cannot be rendered '
-      'when it is held '
-      'then nothing sounds and the failure is shown under the sounds', () async {
-    await controller.open(fluid);
-    repository.prepared = const Result.failure(
-      SoundLoadFailure(organ, 'no samples', StackTrace.empty),
-    );
+  test(
+    'given a sound that cannot be rendered '
+    'when it is held '
+    'then nothing sounds and the failure is shown under the sounds',
+    () async {
+      await controller.open(fluid);
+      repository.prepared = const Result.failure(
+        SoundLoadFailure(organ, 'no samples', StackTrace.empty),
+      );
 
-    await expectLater(
-      controller.startHearing(organ),
-      throwsA(isA<SoundLoadFailure>()),
-    );
+      await expectLater(
+        controller.startHearing(organ),
+        throwsA(isA<SoundLoadFailure>()),
+      );
 
-    expect(synth.performedBy(preview), isEmpty);
-    expect(store.hearing, isNull);
-    expect(
-      (store.state as SoundFontPreviewStoreSuccessState).failure,
-      isA<SoundLoadFailure>(),
-    );
-  });
+      expect(synth.performedBy(preview), isEmpty);
+      expect(store.hearing, isNull);
+      expect(
+        (store.state as SoundFontPreviewStoreSuccessState).failure,
+        isA<SoundLoadFailure>(),
+      );
+    },
+  );
 
   test('given a preview shown '
       'when it is closed '

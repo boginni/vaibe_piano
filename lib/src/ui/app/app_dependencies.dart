@@ -2,6 +2,8 @@ import '../settings/controllers/settings_store.dart';
 import '../sound/controllers/sound_store.dart';
 import '../sound_presets/controllers/sound_presets_store.dart';
 
+import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'package:feature_auth/feature_auth.dart';
@@ -25,6 +27,12 @@ import '../../domain/repositories/app_info_repository.dart';
 import '../../domain/repositories/local_files_repository.dart';
 import '../../domain/repositories/open_with_repository.dart';
 import '../../external/datasources/open_with_datasource.dart';
+import '../../external/datasources/recommended_sound_fonts_datasource.dart';
+import '../../external/datasources/browser_datasource.dart';
+import '../../external/repositories/recommended_sound_fonts_repository_impl.dart';
+import '../../external/repositories/browser_repository_impl.dart';
+import '../../domain/repositories/recommended_sound_fonts_repository.dart';
+import '../../domain/repositories/browser_repository.dart';
 import '../../external/datasources/previewed_sound_font_datasource.dart';
 import '../../external/repositories/sound_font_preview_repository_impl.dart';
 import '../../external/stores/previewed_sound_font_store.dart';
@@ -210,7 +218,7 @@ class AppDependencies {
     i.registerLazySingleton(SoundPresetsStore.new);
 
     i.registerLazySingleton<FilePicker>(
-      () => i.get<HostPlatformDatasource>().platform == HostPlatformEnum.web
+      () => !i.get<HostPlatformDatasource>().platform.isDesktop
           ? const FileSelectorFilePicker()
           : CustomFilePicker(
               navigatorKey: i.get<AppRoutes>().navigatorKey,
@@ -265,7 +273,25 @@ class AppDependencies {
         i.get(),
       ),
     );
-    i.registerFactory(() => SessionExportDatasource(i.get(), i.get()));
+    i.registerFactory(
+      () => SessionExportDatasource(
+        i.get(),
+        i.get(),
+        () async => (await getApplicationDocumentsDirectory()).path,
+      ),
+    );
+    i.registerFactory(
+      () => RecommendedSoundFontsDatasource(
+        http.Client(),
+        rootBundle,
+        readsLocalCopy: kDebugMode,
+      ),
+    );
+    i.registerFactory<RecommendedSoundFontsRepository>(
+      () => RecommendedSoundFontsRepositoryImpl(i.get()),
+    );
+    i.registerFactory(() => const BrowserDatasource());
+    i.registerFactory<BrowserRepository>(() => BrowserRepositoryImpl(i.get()));
     i.registerFactory<LocalFilesRepository>(
       () => LocalFilesRepositoryImpl(i.get(), i.get(), i.get()),
     );

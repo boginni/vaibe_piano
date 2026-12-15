@@ -116,6 +116,12 @@ class _AppWidgetState extends State<AppWidget> {
           supportedLocales: AppL10n.supportedLocales,
           localizationsDelegates: AppL10n.localizationsDelegates,
           routerConfig: widget.controller.appRoutes.routes,
+          builder: (context, child) {
+            return ColoredBox(
+              color: Theme.of(context).colorScheme.surface,
+              child: SafeArea(child: child ?? const SizedBox.shrink()),
+            );
+          },
         );
       },
     );

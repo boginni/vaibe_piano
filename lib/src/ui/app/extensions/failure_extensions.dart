@@ -26,6 +26,8 @@ import '../../../domain/failures/local_files_failure.dart';
 import '../../../domain/failures/open_with_failure.dart';
 import '../../../domain/failures/sound_font_copy_failure.dart';
 import '../../../domain/failures/sound_font_failure.dart';
+import '../../../domain/failures/recommended_sound_fonts_failure.dart';
+import '../../../domain/failures/browser_failure.dart';
 import 'sound_extensions.dart';
 
 extension FailureL10n on Failure {
@@ -36,6 +38,11 @@ extension FailureL10n on Failure {
       AudioEngineFailure() => l10n.could_not_start_the_audio,
       AppInfoFailure() => l10n.could_not_read_the_version,
       LocalFilesFailure() => l10n.could_not_open_the_apps_folder,
+      RecommendedSoundFontsFailure(isOffline: true) =>
+        l10n.you_are_offline_the_recommended_soundfonts_come_from_the_internet,
+      RecommendedSoundFontsFailure() =>
+        l10n.could_not_get_the_recommended_soundfonts,
+      BrowserFailure() => l10n.could_not_open_the_browser,
       SoundFontCopyFailure() =>
         l10n.could_not_copy_the_soundfont_to_the_apps_folder,
       SoundFontFailure() =>

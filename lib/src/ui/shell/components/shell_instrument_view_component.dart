@@ -22,6 +22,8 @@ class ShellInstrumentViewComponent extends StatelessWidget {
     required this.onNoteDown,
     required this.onNoteUp,
     required this.noteNames,
+    required this.onMoveSpan,
+    required this.onShowSpanAround,
   });
 
   final InstrumentViewEnum view;
@@ -33,6 +35,8 @@ class ShellInstrumentViewComponent extends StatelessWidget {
   final ValueChanged<int> onNoteDown;
   final ValueChanged<int> onNoteUp;
   final List<String> noteNames;
+  final ValueChanged<int> onMoveSpan;
+  final ValueChanged<int> onShowSpanAround;
 
   static Map<int, Color> _noteColors(
     BuildContext context,
@@ -90,6 +94,8 @@ class ShellInstrumentViewComponent extends StatelessWidget {
           onNoteDown: onNoteDown,
           onNoteUp: onNoteUp,
           noteNames: noteNames,
+          onMoveSpan: onMoveSpan,
+          onShowSpanAround: onShowSpanAround,
         );
       },
     );

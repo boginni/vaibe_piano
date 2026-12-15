@@ -17,7 +17,7 @@ class PlayAlongSessionControlsComponent extends StatelessWidget {
   final PlayAlongSessionStore store;
   final VoidCallback onPause;
   final VoidCallback onExport;
-  final VoidCallback onOpenExports;
+  final VoidCallback? onOpenExports;
   final VoidCallback onClear;
 
   @override

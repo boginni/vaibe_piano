@@ -1,6 +1,11 @@
+import 'package:vaibe_piano/src/ui/instrument_view/components/instrument_view_component.dart';
+import 'package:vaibe_piano/src/ui/shell/components/shell_frame_component.dart';
+
 import 'dart:async';
 import 'dart:ui' show FragmentProgram;
 
+import 'package:vaibe_piano/src/ui/recommended_sound_fonts/controllers/recommended_sound_fonts_controller.dart';
+import 'package:vaibe_piano/src/ui/recommended_sound_fonts/controllers/recommended_sound_fonts_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_kind_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_entity.dart';
@@ -96,6 +101,7 @@ void main() {
   late FakeSoundRepository sounds;
   late FakeOpenWithRepository openWith;
   late FakeSoundFontPreviewRepository soundFontPreview;
+  late FakeBrowserRepository browser;
   late FakeSoundChoiceRepository choices;
   late FakeScoreAttemptRepository attempts;
   late FakeMetronomeRepository metronome;
@@ -112,6 +118,8 @@ void main() {
   Future<void> pumpPage(
     WidgetTester tester, {
     NoteNamingEnum naming = NoteNamingEnum.letters,
+    Size size = const Size(1600, 900),
+    bool touchSized = false,
   }) async {
     synth = FakeSynthRepository();
     sounds = FakeSoundRepository();
@@ -155,7 +163,7 @@ void main() {
         playback: ScorePlaybackStore(),
       ),
     );
-    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -188,7 +196,7 @@ void main() {
               ),
             ),
             noteTrailStore: NoteTrailStore(),
-            pianoStore: PianoStore(),
+            pianoStore: PianoStore(touchSized: touchSized),
             violinStore: ViolinStore(),
             soundController: sound,
             microphoneInputController: MicrophoneInputController(
@@ -246,6 +254,11 @@ void main() {
               soundFontPreview = FakeSoundFontPreviewRepository(),
               synth,
               store: SoundFontPreviewStore(),
+            ),
+            recommendedSoundFontsController: RecommendedSoundFontsController(
+              FakeRecommendedSoundFontsRepository(),
+              browser = FakeBrowserRepository(),
+              store: RecommendedSoundFontsStore(),
             ),
           ),
         ),
@@ -1107,5 +1120,86 @@ void main() {
     expect(find.text('Add and use'), findsNothing);
     expect(sounds.opened, [const SoundFontEntity('/downloads/jeux14.sf2')]);
     expect(soundFontPreview.closes, greaterThanOrEqualTo(1));
+  });
+
+  testWidgets('given the settings '
+      'when Sound is picked '
+      'then the recommended SoundFonts show, and one opens its website', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Sound'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('GeneralUser GS'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+
+    expect(find.text('Recommended SoundFonts'), findsOneWidget);
+    expect(find.text('A light General MIDI SoundFont.'), findsOneWidget);
+
+    await tester.tap(find.text('GeneralUser GS'));
+    await tester.pumpAndSettle();
+
+    expect(browser.opened, ['https://example.com/generaluser']);
+  });
+
+  testWidgets('given a phone held sideways '
+      'when the shell shows, a song opens and the panel beside it is tapped '
+      'then two octaves of keys show, nothing overflows, the playback panel '
+      'covers the song and the tap closes it', (tester) async {
+    await pumpPage(tester, size: const Size(640, 360), touchSized: true);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(tester.takeException(), isNull);
+    expect(find.byTooltip('An octave higher'), findsOneWidget);
+
+    songs
+      ..picked = const Result.success('/songs/sheet.json')
+      ..song = Result.success(songFixture());
+    await tester.tap(find.byTooltip('Open a song'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(find.byType(ShellFrameComponent)).width,
+      640,
+    );
+    expect(find.byTooltip('Close the playback panel'), findsOneWidget);
+
+    await tester.tapAt(const Offset(600, 200));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byTooltip('Close the playback panel'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('given a phone held sideways '
+      'when the arrow under the keys is tapped '
+      'then the keys an octave higher show', (tester) async {
+    await pumpPage(tester, size: const Size(780, 360), touchSized: true);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final store = tester
+        .widget<InstrumentViewComponent>(find.byType(InstrumentViewComponent))
+        .pianoStore;
+    final before = store.span;
+
+    await tester.tap(find.byTooltip('An octave higher'));
+    await tester.pump();
+
+    expect(store.span, before.movedBy(7));
+  });
+
+  testWidgets('given a computer '
+      'when the shell shows '
+      'then all 88 keys show, with no keys to move', (tester) async {
+    await pumpPage(tester);
+
+    expect(find.byTooltip('An octave higher'), findsNothing);
   });
 }

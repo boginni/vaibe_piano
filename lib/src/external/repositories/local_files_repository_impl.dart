@@ -26,7 +26,7 @@ class LocalFilesRepositoryImpl implements LocalFilesRepository {
 
   @override
   Future<Result<Map<LocalFolderEnum, String>>> folders() async {
-    if (!files.hasFolders) {
+    if (!files.hasFolders || !fileManager.canOpenFolders) {
       return const Result.success({});
     }
 
@@ -34,7 +34,7 @@ class LocalFilesRepositoryImpl implements LocalFilesRepository {
       return Result.success({
         LocalFolderEnum.data: await files.data(),
         LocalFolderEnum.soundFonts: await files.soundFonts(),
-        LocalFolderEnum.exports: exports.folder,
+        LocalFolderEnum.exports: await exports.folder(),
       });
     } catch (e, s) {
       return Result.failure(LocalFilesFailure(e, s));
@@ -47,7 +47,7 @@ class LocalFilesRepositoryImpl implements LocalFilesRepository {
       final path = switch (folder) {
         LocalFolderEnum.data => await files.data(),
         LocalFolderEnum.soundFonts => await files.soundFonts(),
-        LocalFolderEnum.exports => exports.folder,
+        LocalFolderEnum.exports => await exports.folder(),
       };
 
       await fileManager.open(path);

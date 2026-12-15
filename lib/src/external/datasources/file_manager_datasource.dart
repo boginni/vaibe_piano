@@ -7,6 +7,9 @@ class FileManagerDatasource {
   final FileSystemDatasource files;
   final ProcessDatasource processes;
 
+  /// Only a computer has a file manager to show a folder in.
+  bool get canOpenFolders => host.platform.isDesktop;
+
   /// Made first if nothing was kept in it yet. The exit code says nothing on
   /// Windows: explorer exits with 1 even when it opened the folder.
   Future<void> open(String folder) async {

@@ -1,3 +1,7 @@
+import 'package:flutter/foundation.dart';
+
+import '../instrument_view/piano/controllers/piano_controller.dart';
+
 import 'dart:ui' show FragmentProgram;
 
 import 'package:custom_go_router/custom_go_router.dart';
@@ -8,6 +12,8 @@ import '../about/controllers/about_controller.dart';
 import '../sound/controllers/sound_font_preview_controller.dart';
 import '../sound/controllers/sound_font_preview_store.dart';
 import 'controllers/shell_sound_font_controller.dart';
+import '../recommended_sound_fonts/controllers/recommended_sound_fonts_controller.dart';
+import '../recommended_sound_fonts/controllers/recommended_sound_fonts_store.dart';
 import '../about/controllers/about_store.dart';
 import '../account/controllers/account_controller.dart';
 import '../account/controllers/account_store.dart';
@@ -91,7 +97,7 @@ class ShellRouteConfig extends AppRouteConfig {
 class ShellRoute extends AppRoute {
   ShellRoute();
 
-  late final store = ShellStore();
+  late final store = ShellStore()..playbackPanelOpen = !_isTouchPlatform;
   late final settingsStore = AppDependencies.get<SettingsStore>();
   late final accountStore = AccountStore();
   late final localFilesStore = LocalFilesStore();
@@ -100,7 +106,13 @@ class ShellRoute extends AppRoute {
   late final keysHeldStore = KeysHeldStore();
   late final noteTrailStore = NoteTrailStore();
   late final noteEffectsStore = NoteEffectsStore();
-  late final pianoStore = PianoStore();
+  bool get _isTouchPlatform => switch (defaultTargetPlatform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
+
+  late final pianoStore = PianoStore(touchSized: _isTouchPlatform);
+  late final pianoController = PianoController(store: pianoStore);
   late final violinStore = ViolinStore();
   late final soundStore = AppDependencies.get<SoundStore>();
   late final midiShortcutsStore = MidiShortcutsStore();
@@ -282,6 +294,12 @@ class ShellRoute extends AppRoute {
     store: noteEffectsStore,
   );
 
+  late final recommendedSoundFontsController = RecommendedSoundFontsController(
+    AppDependencies.get(),
+    AppDependencies.get(),
+    store: RecommendedSoundFontsStore(),
+  );
+
   late final localFilesController = LocalFilesController(
     AppDependencies.get(),
     store: localFilesStore,
@@ -329,6 +347,7 @@ class ShellRoute extends AppRoute {
     metronomeController: metronomeController,
     scoringController: scoringController,
     levelsController: levelsController,
+    pianoController: pianoController,
   );
 
   late final soundFontController = ShellSoundFontController(
@@ -386,6 +405,7 @@ class ShellRoute extends AppRoute {
         blankSheetController: blankSheetController,
         noteEffectsController: noteEffectsController,
         localFilesController: localFilesController,
+        recommendedSoundFontsController: recommendedSoundFontsController,
         aboutController: aboutController,
         previewPlayer: AppDependencies.get(),
         layoutController: layoutController,

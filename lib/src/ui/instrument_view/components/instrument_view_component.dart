@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
 import '../piano/components/piano_keyboard_widget.dart';
+import '../piano/components/piano_span_strip_widget.dart';
 import '../piano/controllers/piano_store.dart';
 import '../violin/components/violin_fingerboard_widget.dart';
 import '../violin/controllers/violin_store.dart';
@@ -20,6 +21,8 @@ class InstrumentViewComponent extends StatelessWidget {
     required this.onNoteDown,
     required this.onNoteUp,
     required this.noteNames,
+    required this.onMoveSpan,
+    required this.onShowSpanAround,
   });
 
   final InstrumentViewEnum view;
@@ -33,25 +36,50 @@ class InstrumentViewComponent extends StatelessWidget {
   final ValueChanged<int> onNoteDown;
   final ValueChanged<int> onNoteUp;
   final List<String> noteNames;
+  final ValueChanged<int> onMoveSpan;
+  final ValueChanged<int> onShowSpanAround;
 
   @override
   Widget build(BuildContext context) {
     return switch (view) {
-      InstrumentViewEnum.piano => LayoutBuilder(
-        builder: (context, constraints) {
-          return SizedBox(
-            height: (constraints.maxWidth / 52 * 6).clamp(120.0, 280.0),
-            child: PianoKeyboardWidget(
-              store: pianoStore,
-              pressedNotes: notes,
-              expectedNotes: expectedNotes,
-              wrongNotes: wrongNotes,
-              fingers: fingers,
-              noteColors: noteColors,
-              onKeyDown: onNoteDown,
-              onKeyUp: onNoteUp,
-              noteNames: noteNames,
-            ),
+      InstrumentViewEnum.piano => ListenableBuilder(
+        listenable: pianoStore,
+        builder: (context, child) {
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final keyboard = PianoKeyboardWidget(
+                store: pianoStore,
+                span: pianoStore.spanAt(width),
+                pressedNotes: notes,
+                expectedNotes: expectedNotes,
+                wrongNotes: wrongNotes,
+                fingers: fingers,
+                noteColors: noteColors,
+                onKeyDown: onNoteDown,
+                onKeyUp: onNoteUp,
+                noteNames: noteNames,
+              );
+
+              if (!pianoStore.isSpanShownAt(width)) {
+                return SizedBox(
+                  height: (width / 52 * 6).clamp(120.0, 280.0),
+                  child: keyboard,
+                );
+              }
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(height: 140, child: keyboard),
+                  PianoSpanStripWidget(
+                    span: pianoStore.span,
+                    onMove: onMoveSpan,
+                    onShowAround: onShowSpanAround,
+                  ),
+                ],
+              );
+            },
           );
         },
       ),

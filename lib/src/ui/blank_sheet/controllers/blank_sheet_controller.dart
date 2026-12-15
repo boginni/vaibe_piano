@@ -210,6 +210,8 @@ class BlankSheetController {
     store.exported = result.success;
   }
 
+  bool get canOpenExports => exportRepository.canOpenFolder;
+
   Future<void> openExports() async {
     store.failure = null;
     final result = await exportRepository.openFolder();

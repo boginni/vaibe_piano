@@ -1,3 +1,5 @@
+import '../../instrument_view/piano/controllers/piano_controller.dart';
+
 import 'dart:async';
 
 import '../../metronome/controllers/metronome_controller.dart';
@@ -24,6 +26,7 @@ class ShellSongController {
     required this.metronomeController,
     required this.scoringController,
     required this.levelsController,
+    required this.pianoController,
   });
 
   final ShellStore store;
@@ -35,6 +38,7 @@ class ShellSongController {
   final MetronomeController metronomeController;
   final ScoringController scoringController;
   final LevelsController levelsController;
+  final PianoController pianoController;
 
   /// What follows the song open: the instruments' sounds and its scores.
   Future<void> followSongOpen({bool keepSound = false}) async {
@@ -118,6 +122,12 @@ class ShellSongController {
       playAlongController.traceController.sounding(
         performanceController.keysSounding(),
       );
+    }
+
+    if (playAlongController.store.state case PlayAlongStoreSuccessState(
+      :final step?,
+    )) {
+      pianoController.followNotes(step.notes);
     }
 
     final endQuarters = playAlongController.cursor.quarters;

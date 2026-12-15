@@ -6,6 +6,9 @@ abstract interface class SessionExportRepository {
   /// Writes the session as text to a new file; its path.
   Future<Result<String>> export(PlayedSessionEntity session);
 
+  /// Whether there is a file manager to show it in: only on a computer.
+  bool get canOpenFolder;
+
   /// Shows the folder the exports go to.
   Future<Result<void>> openFolder();
 }

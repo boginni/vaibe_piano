@@ -1,4 +1,7 @@
+import 'package:vaibe_piano/src/ui/instrument_view/piano/controllers/piano_controller.dart';
 import 'package:media_playback_components/media_playback_components.dart';
+import 'package:vaibe_piano/src/ui/recommended_sound_fonts/controllers/recommended_sound_fonts_controller.dart';
+import 'package:vaibe_piano/src/ui/recommended_sound_fonts/controllers/recommended_sound_fonts_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_sound_font_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_store.dart';
@@ -66,6 +69,7 @@ ShellController shellControllerFixture(
   required MediaPlayerController previewPlayer,
   OpenWithRepository? openWith,
   SoundFontPreviewController? soundFontPreviewController,
+  RecommendedSoundFontsController? recommendedSoundFontsController,
 }) {
   final layoutController = ShellLayoutController(
     views,
@@ -104,6 +108,7 @@ ShellController shellControllerFixture(
     metronomeController: metronomeController,
     scoringController: scoringController,
     levelsController: levelsController,
+    pianoController: PianoController(store: pianoStore),
   );
 
   final hotKeysController = ShellHotKeysController(
@@ -149,6 +154,13 @@ ShellController shellControllerFixture(
     blankSheetController: blankSheetController,
     noteEffectsController: noteEffectsController,
     localFilesController: localFilesController,
+    recommendedSoundFontsController:
+        recommendedSoundFontsController ??
+        RecommendedSoundFontsController(
+          FakeRecommendedSoundFontsRepository(),
+          FakeBrowserRepository(),
+          store: RecommendedSoundFontsStore(),
+        ),
     aboutController: aboutController,
     previewPlayer: previewPlayer,
     layoutController: layoutController,

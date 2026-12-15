@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../domain/dto/entities/instrument_view/piano_span_entity.dart';
+
 import '../controllers/piano_store.dart';
 import 'piano_key_layout.dart';
 import 'piano_keyboard_painter.dart';
@@ -8,6 +10,7 @@ class PianoKeyboardWidget extends StatelessWidget {
   const PianoKeyboardWidget({
     super.key,
     required this.store,
+    this.span = PianoSpanEntity.full,
     required this.pressedNotes,
     this.expectedNotes = const {},
     this.wrongNotes = const {},
@@ -19,6 +22,9 @@ class PianoKeyboardWidget extends StatelessWidget {
   });
 
   final PianoStore store;
+
+  /// The keys drawn, sharing the width.
+  final PianoSpanEntity span;
   final Set<int> pressedNotes;
   final Map<int, Color> noteColors;
   final Set<int> expectedNotes;
@@ -29,7 +35,10 @@ class PianoKeyboardWidget extends StatelessWidget {
   final List<String> noteNames;
 
   void _trackPointer(PointerEvent event, Size size) {
-    final note = PianoKeyLayout(size).noteAt(event.localPosition);
+    final note = PianoKeyLayout(
+      size,
+      span: span,
+    ).noteAt(event.localPosition);
 
     final previousNote = store.pointerNotes[event.pointer];
 
@@ -82,6 +91,7 @@ class PianoKeyboardWidget extends StatelessWidget {
               accent: scheme.primary,
               expected: scheme.tertiary,
               wrong: scheme.error,
+              span: span,
             ),
           ),
         );
