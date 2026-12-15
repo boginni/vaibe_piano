@@ -61,7 +61,10 @@ class LocalFilesComponent extends StatelessWidget {
           spacing: 8,
           children: [
             Text(l10n.what_the_app_keeps_on_this_computer, style: hint),
-            for (final folder in LocalFolderEnum.values)
+            if (store.folders.isEmpty && failure == null)
+              Text(l10n.a_browser_keeps_no_files_of_the_app, style: hint),
+            for (final MapEntry(key: folder, value: path)
+                in store.folders.entries)
               if (_folderTexts(context, folder) case final texts)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -72,7 +75,7 @@ class LocalFilesComponent extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(texts.explanation),
-                      Text(store.folders[folder] ?? '', style: hint),
+                      Text(path, style: hint),
                     ],
                   ),
                   trailing: OutlinedButton.icon(

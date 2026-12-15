@@ -1,7 +1,27 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:platform_io/platform_io.dart';
 import 'package:vaibe_piano/src/external/datasources/local_files_datasource.dart';
+
+class _Host implements HostPlatformDatasource {
+  const _Host(this.platform);
+
+  @override
+  final HostPlatformEnum platform;
+
+  @override
+  Map<String, String> get environment => const {};
+
+  @override
+  String get pathSeparator => '/';
+
+  @override
+  String? get homeFolder => null;
+
+  @override
+  String? get temporaryFolder => null;
+}
 
 void main() {
   late Directory share;
@@ -10,13 +30,16 @@ void main() {
   tearDown(() => share.deleteSync(recursive: true));
 
   // As path_provider_linux picks it.
-  Future<Directory> support() async {
+  Future<String> support() async {
     final own = Directory('${share.path}/dev.bfranca.vaibe_piano');
-    return own.existsSync() ? own : Directory('${share.path}/vaibe_piano');
+    return own.existsSync() ? own.path : '${share.path}/vaibe_piano';
   }
 
-  LocalFilesDatasource datasource({bool linux = true}) =>
-      LocalFilesDatasource(support, linux: linux);
+  LocalFilesDatasource datasource({bool linux = true}) => LocalFilesDatasource(
+    support,
+    FileSystemDatasource.forThisPlatform(),
+    _Host(linux ? HostPlatformEnum.linux : HostPlatformEnum.macos),
+  );
 
   File file(String path, String text) => File('${share.path}/$path')
     ..createSync(recursive: true)
@@ -33,7 +56,7 @@ void main() {
       await datasource().prepare();
 
       final kept = File(
-        '${(await support()).path}/shared_preferences.json',
+        '${await support()}/shared_preferences.json',
       );
       expect(kept.path, contains('dev.bfranca.vaibe_piano'));
       expect(kept.readAsStringSync(), '{"a":1}');
@@ -52,7 +75,7 @@ void main() {
 
     await datasource().prepare();
 
-    expect((await support()).path, endsWith('dev.bfranca.vaibe_piano'));
+    expect(await support(), endsWith('dev.bfranca.vaibe_piano'));
   });
 
   test('given another system than Linux '
@@ -62,7 +85,7 @@ void main() {
 
     await datasource(linux: false).prepare();
 
-    expect((await support()).path, endsWith('/vaibe_piano'));
+    expect(await support(), endsWith('/vaibe_piano'));
   });
 
   test(
@@ -78,14 +101,14 @@ void main() {
       final itself = await files.keepSoundFont(first.path);
       original.deleteSync();
 
-      expect(first.path, '${(await files.soundFonts()).path}/Grand.sf2');
+      expect(first.path, '${await files.soundFonts()}/Grand.sf2');
       expect(
         (first.isNewCopy, again.isNewCopy, itself.isNewCopy),
         (true, false, false),
       );
       expect({first.path, again.path, itself.path}, hasLength(1));
       expect(File(first.path).readAsStringSync(), 'sound');
-      expect((await files.soundFonts()).listSync(), hasLength(1));
+      expect(Directory(await files.soundFonts()).listSync(), hasLength(1));
     },
   );
 
@@ -112,10 +135,10 @@ void main() {
 
     await expectLater(
       files.keepSoundFont('${share.path}/gone.sf2'),
-      throwsA(isA<FileSystemException>()),
+      throwsA(isA<LocalFileException>()),
     );
 
-    final folder = await files.soundFonts();
+    final folder = Directory(await files.soundFonts());
     expect(folder.existsSync() ? folder.listSync() : const [], isEmpty);
   });
 }

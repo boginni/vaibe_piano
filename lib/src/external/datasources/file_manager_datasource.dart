@@ -1,26 +1,33 @@
-import 'dart:io';
+import 'package:platform_io/platform_io.dart';
 
 class FileManagerDatasource {
-  const FileManagerDatasource();
+  const FileManagerDatasource(this.host, this.files, this.processes);
+
+  final HostPlatformDatasource host;
+  final FileSystemDatasource files;
+  final ProcessDatasource processes;
 
   /// Made first if nothing was kept in it yet. The exit code says nothing on
   /// Windows: explorer exits with 1 even when it opened the folder.
-  Future<void> open(Directory folder) async {
-    await folder.create(recursive: true);
-    final command = Platform.isWindows
-        ? 'explorer'
-        : Platform.isMacOS
-        ? 'open'
-        : 'xdg-open';
-    final result = await Process.run(command, [folder.path]);
+  Future<void> open(String folder) async {
+    await files.createFolder(folder);
 
-    final hasFailed = result.exitCode != 0 && !Platform.isWindows;
+    final isWindows = host.platform == HostPlatformEnum.windows;
+    final command = switch (host.platform) {
+      HostPlatformEnum.windows => 'explorer',
+      HostPlatformEnum.macos => 'open',
+      _ => 'xdg-open',
+    };
+
+    final result = await processes.run(command, [folder]);
+
+    final hasFailed = result.exitCode != 0 && !isWindows;
 
     if (hasFailed) {
-      throw ProcessException(
+      throw LocalProcessException(
         command,
-        [folder.path],
-        '${result.stderr}',
+        [folder],
+        result.stderr,
         result.exitCode,
       );
     }

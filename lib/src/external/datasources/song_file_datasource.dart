@@ -1,12 +1,13 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:feature_file_picker/feature_file_picker.dart';
+import 'package:platform_io/platform_io.dart';
 
 class SongFileDatasource {
-  const SongFileDatasource(this.picker);
+  const SongFileDatasource(this.picker, this.files);
 
   final FilePicker picker;
+  final FileSystemDatasource files;
 
   Future<String?> pick({
     required String label,
@@ -21,9 +22,9 @@ class SongFileDatasource {
     return file?.path;
   }
 
-  Future<Uint8List> read(String path) => File(path).readAsBytes();
+  Future<Uint8List> read(String path) => files.readBytes(path);
 
-  bool exists(String path) => File(path).existsSync();
+  bool exists(String path) => files.fileExists(path);
 
-  bool folderExists(String path) => Directory(path).existsSync();
+  bool folderExists(String path) => files.folderExists(path);
 }

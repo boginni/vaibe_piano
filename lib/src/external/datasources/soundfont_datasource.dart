@@ -1,13 +1,14 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:music_synth/music_synth.dart';
+import 'package:platform_io/platform_io.dart';
 
 import '../stores/open_sound_font_store.dart';
 
 class SoundFontDatasource {
-  const SoundFontDatasource({required this.store});
+  const SoundFontDatasource(this.fileSystem, {required this.store});
 
+  final FileSystemDatasource fileSystem;
   final OpenSoundFontStore store;
 
   Future<List<SynthInstrumentEntity>> open(String path) async {
@@ -17,7 +18,7 @@ class SoundFontDatasource {
 
     final sampler = SoundFontKeySampler(
       loadSoundFont: () async =>
-          ByteData.sublistView(await File(path).readAsBytes()),
+          ByteData.sublistView(await fileSystem.readBytes(path)),
     );
 
     final List<SynthInstrumentEntity> instruments;

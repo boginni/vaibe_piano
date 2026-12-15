@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:feature_file_picker/feature_file_picker.dart';
+import 'package:platform_io/platform_io.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../dto/enums/preference_key_enum.dart';
@@ -11,13 +10,15 @@ class SoundFontFileDatasource {
   const SoundFontFileDatasource(
     this.preferences,
     this.picker,
-    this.files, {
+    this.files,
+    this.fileSystem, {
     this.recentLimit = 10,
   });
 
   final SharedPreferencesAsync preferences;
   final FilePicker picker;
   final LocalFilesDatasource files;
+  final FileSystemDatasource fileSystem;
   final int recentLimit;
 
   Future<String?> pick({required String label}) async {
@@ -31,7 +32,7 @@ class SoundFontFileDatasource {
     if (file != null) {
       await preferences.setString(
         PreferenceKeyEnum.soundFontFolder.key,
-        File(file.path).parent.path,
+        fileSystem.parentOf(file.path),
       );
     }
 
@@ -47,16 +48,24 @@ class SoundFontFileDatasource {
       PreferenceKeyEnum.soundFontFolder.key,
     );
 
-    if (folder != null && Directory(folder).existsSync()) {
+    if (folder != null && fileSystem.folderExists(folder)) {
       return folder;
     }
 
-    return _folderOf(await read());
+    final path = await read();
+
+    if (path == null) {
+      return null;
+    }
+
+    final pathFolder = fileSystem.parentOf(path);
+
+    return fileSystem.folderExists(pathFolder) ? pathFolder : null;
   }
 
   Future<KeptSoundFontRecord> keep(String path) => files.keepSoundFont(path);
 
-  Future<void> discard(String path) => File(path).delete();
+  Future<void> discard(String path) => fileSystem.deleteFile(path);
 
   /// In place of the file it is a copy of.
   Future<void> write(String path, {required String from}) async {
@@ -81,16 +90,6 @@ class SoundFontFileDatasource {
       if (currentPath != null && !recentPaths.contains(currentPath))
         currentPath,
       ...recentPaths,
-    ].where((path) => File(path).existsSync()).toList();
-  }
-
-  static String? _folderOf(String? path) {
-    if (path == null) {
-      return null;
-    }
-
-    final folder = File(path).parent.path;
-
-    return Directory(folder).existsSync() ? folder : null;
+    ].where(fileSystem.fileExists).toList();
   }
 }

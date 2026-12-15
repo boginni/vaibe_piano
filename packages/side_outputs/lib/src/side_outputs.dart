@@ -3,19 +3,8 @@ import 'dart:isolate';
 
 import 'package:ffi/ffi.dart';
 
+import 'side_output_exception.dart';
 import 'side_outputs_bindings.dart';
-
-class SideOutputException implements Exception {
-  const SideOutputException(this.name, this.code);
-
-  final String? name;
-
-  // miniaudio's error, or 1 when no device has that name.
-  final int code;
-
-  @override
-  String toString() => 'SideOutputException: ${name ?? 'default'}: $code';
-}
 
 // Output devices besides the one an audio engine plays on, and the taps that
 // send them part of its mix. A tap is a filter callback: put it last on a

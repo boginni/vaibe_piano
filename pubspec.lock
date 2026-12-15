@@ -98,10 +98,9 @@ packages:
   dart_melty_soundfont:
     dependency: transitive
     description:
-      name: dart_melty_soundfont
-      sha256: ed961db658b588da49ae1d9e21ebb3b725677f2d78721a80c5e47cddde72a5d0
-      url: "https://pub.dev"
-    source: hosted
+      path: "../music_lib/third_party/dart_melty_soundfont"
+      relative: true
+    source: path
     version: "2.0.0"
   error_handler_with_result:
     dependency: "direct main"
@@ -578,6 +577,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.2.0"
+  platform_io:
+    dependency: "direct main"
+    description:
+      path: "../feature_support_lib/packages/platform_io"
+      relative: true
+    source: path
+    version: "0.1.0"
   plugin_platform_interface:
     dependency: transitive
     description:
@@ -830,7 +836,7 @@ packages:
     source: hosted
     version: "15.4.0"
   web:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: web
       sha256: e119e82ac4795c7925103b7cf3768191f33941b99e7ccffbd6c645201d9f606b

@@ -17,6 +17,21 @@ $installDir = Join-Path $env:LOCALAPPDATA "Programs\$appName"
 $shortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$appName.lnk"
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\VaibePiano'
 $exe = Join-Path $installDir 'vaibe_piano.exe'
+# "Open with": a ProgID offered for MusicXML files, and the app's own entry,
+# which also lists the plain .xml a MusicXML score may be saved as.
+$classes = 'HKCU:\Software\Classes'
+$progId = 'VaibePiano.Score'
+$appKey = "$classes\Applications\vaibe_piano.exe"
+$scoreTypes = @('.mxl', '.musicxml')
+$supportedTypes = @('.mxl', '.musicxml', '.xml')
+
+function Remove-OpenWith {
+    Remove-Item "$classes\$progId" -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $appKey -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($type in $scoreTypes) {
+        Remove-ItemProperty "$classes\$type\OpenWithProgids" -Name $progId -ErrorAction SilentlyContinue
+    }
+}
 
 if ($Uninstall) {
     if (Get-Process vaibe_piano -ErrorAction SilentlyContinue) {
@@ -25,6 +40,7 @@ if ($Uninstall) {
     Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item $shortcut -Force -ErrorAction SilentlyContinue
     Remove-Item $uninstallKey -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-OpenWith
     Write-Host "$appName uninstalled."
     exit 0
 }
@@ -89,6 +105,25 @@ $entry = @{
 foreach ($name in $entry.Keys) {
     $type = if ($entry[$name] -is [int]) { 'DWord' } else { 'String' }
     New-ItemProperty $uninstallKey -Name $name -Value $entry[$name] -PropertyType $type -Force | Out-Null
+}
+
+Remove-OpenWith
+$command = "`"$exe`" `"%1`""
+New-Item "$classes\$progId\shell\open\command" -Force | Out-Null
+Set-Item "$classes\$progId" -Value 'MusicXML score'
+Set-Item "$classes\$progId\shell\open\command" -Value $command
+New-Item "$classes\$progId\DefaultIcon" -Force | Out-Null
+Set-Item "$classes\$progId\DefaultIcon" -Value "$exe,0"
+foreach ($type in $scoreTypes) {
+    New-Item "$classes\$type\OpenWithProgids" -Force | Out-Null
+    New-ItemProperty "$classes\$type\OpenWithProgids" -Name $progId -Value '' -PropertyType String -Force | Out-Null
+}
+New-Item "$appKey\shell\open\command" -Force | Out-Null
+Set-Item "$appKey\shell\open\command" -Value $command
+New-ItemProperty $appKey -Name FriendlyAppName -Value $appName -PropertyType String -Force | Out-Null
+New-Item "$appKey\SupportedTypes" -Force | Out-Null
+foreach ($type in $supportedTypes) {
+    New-ItemProperty "$appKey\SupportedTypes" -Name $type -Value '' -PropertyType String -Force | Out-Null
 }
 
 Write-Host "$appName installed to $installDir"

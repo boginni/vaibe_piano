@@ -34,6 +34,7 @@ import 'note_trail_store.dart';
 import 'shell_free_play_controller.dart';
 import 'shell_hot_keys_controller.dart';
 import 'shell_layout_controller.dart';
+import 'shell_open_with_controller.dart';
 import 'shell_performance_controller.dart';
 import 'shell_song_controller.dart';
 import 'shell_store.dart';
@@ -68,6 +69,7 @@ class ShellController {
     required this.freePlayController,
     required this.songController,
     required this.hotKeysController,
+    required this.openWithController,
     this.pointerVelocity = 0.75,
   });
 
@@ -99,16 +101,21 @@ class ShellController {
   final ShellFreePlayController freePlayController;
   final ShellSongController songController;
   final ShellHotKeysController hotKeysController;
+  final ShellOpenWithController openWithController;
 
   /// The computer keyboard and the mouse don't say how hard a key is struck.
   final double pointerVelocity;
 
-  /// What loads without being waited for never holds up playing.
+  /// What loads without being waited for never holds up playing. A file the
+  /// app was started to open is opened in place of the latest song.
   Future<void> init({
     required List<String> letterNames,
     required List<String> solfegeNames,
   }) async {
     noteTrailStore.clock.start();
+
+    final launchResult = await openWithController.launchFile();
+    final launchFile = launchResult.isFailure ? null : launchResult.success;
 
     unawaited(accountController.init());
 
@@ -126,6 +133,7 @@ class ShellController {
       playAlongController.init(
         letterNames: letterNames,
         solfegeNames: solfegeNames,
+        reopenLast: launchFile == null,
       ),
       layoutController.load(),
       _initSettings(),
@@ -133,12 +141,23 @@ class ShellController {
     ]);
 
     songController.tellMetronome();
-    await songController.followSongOpen(keepSound: true);
+
+    if (launchFile == null) {
+      await songController.followSongOpen(keepSound: true);
+    } else {
+      await openWithController.open(launchFile);
+    }
+
+    openWithController.watch();
     unawaited(hotKeysController.preloadSounds());
     freePlayController.open();
 
     if (settingsController.settings.microphone) {
       await _setListening(true);
+    }
+
+    if (launchResult.isFailure) {
+      launchResult.failure.throwError();
     }
   }
 
@@ -190,6 +209,8 @@ class ShellController {
 
   void dispose() {
     accountController.close();
+
+    openWithController.stopWatching();
 
     midiInputController.stopWatching();
 

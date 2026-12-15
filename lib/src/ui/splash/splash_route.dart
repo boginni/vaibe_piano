@@ -42,6 +42,7 @@ class SplashRoute extends AppRoute {
     return SplashPage(
       controller: SplashController(
         AppDependencies.get(),
+        AppDependencies.get(),
         store: store,
         settingsController: SettingsController(
           AppDependencies.get(),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:feature_file_picker/feature_file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:platform_io/platform_io.dart';
 import 'package:vaibe_piano/src/external/datasources/levels_datasource.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vaibe_piano/src/domain/failures/song_failure.dart';
@@ -17,6 +18,9 @@ import '../../fixtures/music_xml_fixture.dart';
 class _FakeSongFileDatasource implements SongFileDatasource {
   @override
   FilePicker get picker => throw UnimplementedError();
+
+  @override
+  FileSystemDatasource get files => throw UnimplementedError();
 
   List<String>? offered;
   String? openedIn;

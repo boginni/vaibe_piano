@@ -1,4 +1,5 @@
 import 'package:media_playback_components/media_playback_components.dart';
+import 'package:vaibe_piano/src/domain/repositories/open_with_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/screen_view_repository.dart';
 import 'package:vaibe_piano/src/ui/levels/controllers/levels_controller.dart';
 import 'package:vaibe_piano/src/ui/scoring/controllers/scoring_controller.dart';
@@ -21,6 +22,10 @@ import 'package:vaibe_piano/src/ui/shell/controllers/shell_song_controller.dart'
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_free_play_controller.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_hot_keys_controller.dart';
+import 'package:vaibe_piano/src/ui/shell/controllers/shell_open_with_controller.dart';
+
+import '../fakes/fake_repositories.dart';
+
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_controller.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_controller.dart';
 import 'package:vaibe_piano/src/ui/instrument_view/piano/controllers/piano_store.dart';
@@ -56,6 +61,7 @@ ShellController shellControllerFixture(
   required LocalFilesController localFilesController,
   required AboutController aboutController,
   required MediaPlayerController previewPlayer,
+  OpenWithRepository? openWith,
 }) {
   final layoutController = ShellLayoutController(
     views,
@@ -134,5 +140,9 @@ ShellController shellControllerFixture(
     freePlayController: freePlayController,
     songController: songController,
     hotKeysController: hotKeysController,
+    openWithController: ShellOpenWithController(
+      openWith ?? FakeOpenWithRepository(),
+      songController: songController,
+    ),
   );
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:vaibe_piano/src/domain/repositories/open_with_repository.dart';
 import 'package:metronome/metronome.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/account/account_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/levels/level_entity.dart';
@@ -842,4 +843,24 @@ class FakeAppInfoRepository implements AppInfoRepository {
   @override
   Future<Result<AppInfoEntity>> read() async =>
       const Result.success(AppInfoEntity(version: '1.2.3', build: '4'));
+}
+
+class FakeOpenWithRepository implements OpenWithRepository {
+  Result<String?> launched = const Result.success(null);
+  void Function(String path)? onFile;
+
+  @override
+  Future<Result<String?>> launchFile() async => launched;
+
+  @override
+  void watch({
+    required void Function(String path) onFile,
+    required void Function(Failure failure) onFailure,
+  }) => this.onFile = onFile;
+
+  @override
+  void stopWatching() => onFile = null;
+
+  /// As a file manager's "Open with" does while the app runs.
+  void send(String path) => onFile?.call(path);
 }

@@ -62,6 +62,7 @@ import 'controllers/shell_controller.dart';
 import 'controllers/shell_free_play_controller.dart';
 import 'controllers/shell_hot_keys_controller.dart';
 import 'controllers/shell_layout_controller.dart';
+import 'controllers/shell_open_with_controller.dart';
 import 'controllers/shell_performance_controller.dart';
 import 'controllers/shell_song_controller.dart';
 import 'controllers/shell_store.dart';
@@ -326,6 +327,11 @@ class ShellRoute extends AppRoute {
     levelsController: levelsController,
   );
 
+  late final openWithController = ShellOpenWithController(
+    AppDependencies.get(),
+    songController: songController,
+  );
+
   late final hotKeysController = ShellHotKeysController(
     midiShortcutsController: midiShortcutsController,
     soundController: soundController,
@@ -372,6 +378,7 @@ class ShellRoute extends AppRoute {
         freePlayController: freePlayController,
         songController: songController,
         hotKeysController: hotKeysController,
+        openWithController: openWithController,
       ),
     );
   }

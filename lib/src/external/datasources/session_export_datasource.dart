@@ -1,28 +1,32 @@
-import 'dart:io';
+import 'package:platform_io/platform_io.dart';
 
 /// Files go in "Vaibe Piano exports" in the home folder, where they are easy
 /// to find and to hand on.
 class SessionExportDatasource {
-  const SessionExportDatasource();
+  const SessionExportDatasource(this.host, this.files);
 
-  Directory get folder {
-    final home =
-        Platform.environment['HOME'] ??
-        Platform.environment['USERPROFILE'] ??
-        Directory.systemTemp.path;
+  final HostPlatformDatasource host;
+  final FileSystemDatasource files;
 
-    return Directory('$home${Platform.pathSeparator}Vaibe Piano exports');
+  String get folder {
+    final home = host.homeFolder ?? host.temporaryFolder;
+
+    if (home == null) {
+      throw const LocalFileException('There is no folder to export to');
+    }
+
+    return files.join(home, 'Vaibe Piano exports');
   }
 
   Future<String> write(String name, String text) async {
     final folder = this.folder;
 
-    await folder.create(recursive: true);
+    await files.createFolder(folder);
 
-    final file = File('${folder.path}${Platform.pathSeparator}$name');
+    final path = files.join(folder, name);
 
-    await file.writeAsString(text);
+    await files.writeString(path, text);
 
-    return file.path;
+    return path;
   }
 }

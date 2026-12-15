@@ -29,8 +29,11 @@ Vaibe Piano is a desktop virtual piano.
   Sound section, `AudioOutputsEntity`, `AudioOutputChoiceDatasource`), a metronome, recording of held notes, and a
   play-along: a score waits on each note or chord until it is played. Scores come from
   MusicXML (`.mxl`, `.musicxml`, `.xml`) or music_transcriber's `sheet.json`.
-- **Platform:** Linux, Windows and macOS desktop. MIDI comes, behind `MidiDatasource`
-  (`forThisPlatform`), from the ALSA sequencer through the `aconnect`/`aseqdump`
+- **Platform:** Linux, Windows and macOS desktop, and the web (`flutter build web`:
+  the synth piano, the computer keyboard, the mouse, levels and picked songs, MIDI by
+  the browser's Web MIDI, `WebMidiDatasource`; no SoundFont, side outputs, exports
+  or local folders there). MIDI comes, behind `MidiDatasource`
+  (`forThisPlatform`, picked by a conditional import), from the ALSA sequencer through the `aconnect`/`aseqdump`
   command-line tools on Linux (devices found again when the sequencer's
   announce port, 0:1, says one came or went, `MidiDatasource.deviceChanges`,
   not by polling `aconnect`: a fork of the app every few seconds was heard
@@ -41,6 +44,17 @@ Vaibe Piano is a desktop virtual piano.
   (`flutter build windows`), the macOS one on a Mac; `install.sh` is Linux only,
   `install_macos.sh` installs into `~/Applications` or makes a `.dmg`. The macOS app
   isn't sandboxed, so recent songs reopen by path.
+- **Open with:** a score opened with the app from a file manager (`.mxl`,
+  `.musicxml`, `.xml`) opens in it (`OpenWithRepository`,
+  `ShellOpenWithController`). Started that way, the app always starts quickly
+  (`SplashController`) and opens that file in place of the song left open; while
+  it runs, no second copy starts: the file goes to it, and opens as a recent song
+  does, letting go of the one open. The runners keep the files over the
+  `vaibe_piano/open_with` channel (`launchFiles`, `watch`, `openFiles`):
+  GApplication's single instance on Linux (release builds), a mutex and
+  `WM_COPYDATA` on Windows, an open-documents Apple Event on macOS. `install.sh`
+  installs MusicXML's MIME types (`linux/packaging`), `install.ps1` the
+  registry's Open With entries, `Info.plist` the document types.
 
 Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`, `sustain`,
 `pitch bend`, `control change`, `sound`, `input`, `metronome`, `step`). There is no
@@ -68,8 +82,9 @@ comments and prompts:
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
 dart analyze                    # the same, plus our own linters (../feature_support_lib)
-flutter test                    # 440 tests, all passing today
+flutter test                    # 446 tests, all passing today
 flutter run -d linux
+flutter build web               # or flutter run -d chrome
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
 ./install.sh                    # build and install into ~/.local (app menu entry)
 ./install.sh --uninstall
@@ -130,8 +145,13 @@ test/src/                          mirrors lib/src/
 - `external` implements domain contracts and is the only layer touching SDKs and I/O:
   `Process` (aconnect/aseqdump), WinMM (`win32`), `flutter_soloud`, `music_synth`'s samplers, files.
   Static or singleton SDK calls (`SoLoud.instance`) go behind a class.
-- `dart:io` and platform specifics (ALSA, PipeWire, WinMM) live only in `external/`
-  datasources. Paths may use `/` or `\`.
+- `dart:io` is imported by `feature_support_lib`'s `platform_io` alone
+  (`avoid_dart_io`): datasources receive its `FileSystemDatasource`,
+  `ProcessDatasource`, `HostPlatformDatasource` and `BackgroundWorkDatasource`,
+  which work on the web too. What can't be built for every platform (WinMM's FFI,
+  Web MIDI, `side_outputs`' FFI) is picked by a conditional import. Platform
+  specifics (ALSA, PipeWire, WinMM) live only in `external/` datasources. Paths
+  may use `/` or `\`.
 - Constructor parameters are interface types, never `*Impl`.
 
 ### Repository chain
@@ -817,7 +837,8 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
   rather than change). After changing an API, run `flutter analyze` and the tests in
   music_lib and in every app that depends on it (music_transcriber uses
   `music_synth`, violin_app `pitch_detection`).
-- `error_handler_with_result` (`Result<T>`, the `Failure` hierarchy),
+- `platform_io` (files, processes, the platform, background work; the only
+  `dart:io`), `error_handler_with_result` (`Result<T>`, the `Failure` hierarchy),
   `custom_go_router` (typed routes), `feature_file_picker`,
   `feature_custom_file_picker` and `architecture_lints` (a path under `plugins:` in
   `analysis_options.yaml`, not a dependency) come the same way from `../feature_support_lib`;

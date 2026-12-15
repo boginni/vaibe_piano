@@ -91,6 +91,9 @@
       }
     }
   },
+  "midi_devices_are_not_allowed_allow_them_to_play_a_midi_keyboard": "MIDI devices are not allowed. Allow them to play a MIDI keyboard.",
+  "a_browser_keeps_no_files_of_the_app": "A browser keeps no files of the app: what it saves stays in the browser.",
+  "could_not_take_the_file_given_to_the_app": "Could not take the file given to the app",
   "could_not_list_the_midi_devices": "Could not list the MIDI devices. Is alsa-utils installed?",
   "unknown_error": "Unknown error",
   "open_a_song": "Open a song",

@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
+
+import 'package:platform_io/platform_io.dart';
 
 import '../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
@@ -9,28 +9,32 @@ import '../dto/models/midi_event_model.dart';
 import 'midi_datasource.dart';
 
 class AlsaMidiDatasource implements MidiDatasource {
-  const AlsaMidiDatasource({this.environment = const {'LC_ALL': 'C'}});
+  const AlsaMidiDatasource(
+    this.processes, {
+    this.environment = const {'LC_ALL': 'C'},
+  });
 
+  final ProcessDatasource processes;
   final Map<String, String> environment;
 
   @override
   Future<List<MidiDeviceEntity>> listDevices() async {
-    final result = await Process.run(
+    final result = await processes.run(
       'aconnect',
       ['-i'],
       environment: environment,
     );
 
     if (result.exitCode != 0) {
-      throw ProcessException(
+      throw LocalProcessException(
         'aconnect',
         ['-i'],
-        '${result.stderr}'.trim(),
+        result.stderr.trim(),
         result.exitCode,
       );
     }
 
-    return MidiDeviceModel.listFromAconnect(result.stdout as String);
+    return MidiDeviceModel.listFromAconnect(result.stdout);
   }
 
   /// Polling with aconnect forks the app every few seconds, and a fork of a
@@ -39,26 +43,24 @@ class AlsaMidiDatasource implements MidiDatasource {
   /// (System:Announce, 0:1) says when a client or port comes or goes instead.
   @override
   Stream<void> deviceChanges() {
-    Process? process;
+    StartedProcessEntity? process;
     late final StreamController<void> controller;
 
     Future<void> start() async {
       try {
-        final startedProcess = process = await Process.start(
+        final startedProcess = process = await processes.start(
           'aseqdump',
           ['-p', '0:1'],
           environment: environment,
         );
 
         unawaited(startedProcess.stderr.drain<void>());
-        await startedProcess.stdout
-            .transform(systemEncoding.decoder)
-            .transform(const LineSplitter())
+        await startedProcess.outputLines
             .where(MidiDeviceModel.isDeviceChange)
             .forEach((_) => controller.add(null));
 
         await startedProcess.exitCode;
-      } on ProcessException catch (e, s) {
+      } on LocalProcessException catch (e, s) {
         controller.addError(e, s);
       }
 
@@ -77,30 +79,25 @@ class AlsaMidiDatasource implements MidiDatasource {
 
   @override
   Stream<MidiEvent> events(String deviceId) {
-    Process? process;
+    StartedProcessEntity? process;
     late final StreamController<MidiEvent> controller;
 
     Future<void> start() async {
       try {
-        final startedProcess = process = await Process.start(
+        final startedProcess = process = await processes.start(
           'aseqdump',
           ['-p', deviceId],
           environment: environment,
         );
-        final stderr = startedProcess.stderr
-            .transform(systemEncoding.decoder)
-            .join();
+        final stderr = startedProcess.errorText;
 
-        startedProcess.stdout
-            .transform(systemEncoding.decoder)
-            .transform(const LineSplitter())
-            .listen((line) {
-              final event = MidiEventModel.fromAseqdumpLine(line).event;
+        startedProcess.outputLines.listen((line) {
+          final event = MidiEventModel.fromAseqdumpLine(line).event;
 
-              if (event != null) {
-                controller.add(event);
-              }
-            });
+          if (event != null) {
+            controller.add(event);
+          }
+        });
 
         final exitCode = await startedProcess.exitCode;
 
@@ -112,12 +109,17 @@ class AlsaMidiDatasource implements MidiDatasource {
 
         if (exitCode != 0 && message.isNotEmpty) {
           controller.addError(
-            ProcessException('aseqdump', ['-p', deviceId], message, exitCode),
+            LocalProcessException(
+              'aseqdump',
+              ['-p', deviceId],
+              message,
+              exitCode,
+            ),
           );
         }
 
         await controller.close();
-      } on ProcessException catch (e, s) {
+      } on LocalProcessException catch (e, s) {
         controller.addError(e, s);
         await controller.close();
       }

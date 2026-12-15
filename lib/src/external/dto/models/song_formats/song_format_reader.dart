@@ -1,9 +1,9 @@
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:media_playback_components/media_playback_components.dart';
 import 'package:music_synth/music_synth.dart';
+import 'package:platform_io/platform_io.dart';
 
 import '../../../../domain/dto/entities/play_along/song_entity.dart';
 import '../play_along_note_model.dart';
@@ -11,10 +11,11 @@ import 'song_format.dart';
 
 /// Lets a song be heard from its file, without opening it as a score.
 class SongFormatReader implements SongReader {
-  const SongFormatReader(this.readFile, this.formats);
+  const SongFormatReader(this.readFile, this.formats, this.background);
 
   final Future<Uint8List> Function(String path) readFile;
   final List<SongFormat> formats;
+  final BackgroundWorkDatasource background;
 
   @override
   bool supports(MediaEntity media) => _formatOf(media) != null;
@@ -31,11 +32,11 @@ class SongFormatReader implements SongReader {
   SongFormat? _formatOf(MediaEntity media) =>
       formats.where((f) => f.extensions.contains(media.extension)).firstOrNull;
 
-  static Future<SynthSongEntity> _readNotes(
+  Future<SynthSongEntity> _readNotes(
     SongFormat format,
     Uint8List bytes,
     String name,
-  ) => Isolate.run(() => toSynth(format.read(bytes, fileName: name)));
+  ) => background.run(() => toSynth(format.read(bytes, fileName: name)));
 
   static SynthSongEntity toSynth(SongEntity song) {
     final notes = {

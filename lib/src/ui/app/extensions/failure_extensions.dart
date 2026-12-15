@@ -23,6 +23,7 @@ import '../../../domain/failures/midi_input_failure.dart';
 import '../../../domain/failures/song_failure.dart';
 import '../../../domain/failures/app_info_failure.dart';
 import '../../../domain/failures/local_files_failure.dart';
+import '../../../domain/failures/open_with_failure.dart';
 import '../../../domain/failures/sound_font_copy_failure.dart';
 import '../../../domain/failures/sound_font_failure.dart';
 import 'sound_extensions.dart';
@@ -47,6 +48,9 @@ extension FailureL10n on Failure {
         output?.name ?? l10n.system_default,
       ),
       MidiDevicesUnavailableFailure() => l10n.could_not_list_the_midi_devices,
+      OpenWithFailure() => l10n.could_not_take_the_file_given_to_the_app,
+      MidiAccessDeniedFailure() =>
+        l10n.midi_devices_are_not_allowed_allow_them_to_play_a_midi_keyboard,
       MidiDeviceFailure(:final device) => l10n.could_not_read_x(device.name),
       SongPickFailure() => l10n.could_not_open_the_file_dialog,
       RecentSongsFailure() => l10n.could_not_read_the_recent_songs,

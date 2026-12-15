@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_playback_components/media_playback_components.dart';
 import 'package:music_synth/music_synth.dart';
+import 'package:platform_io/platform_io.dart';
 import 'package:vaibe_piano/src/external/dto/models/song_formats/music_xml_song_format.dart';
 import 'package:vaibe_piano/src/external/dto/models/song_formats/song_format_reader.dart';
 
@@ -13,6 +14,7 @@ void main() {
   final reader = SongFormatReader(
     (_) async => utf8.encode(musicXmlFixture()),
     const [MusicXmlSongFormat()],
+    BackgroundWorkDatasource.forThisPlatform(),
   );
 
   test('given a file no format reads then it can not be previewed', () {
