@@ -9,6 +9,7 @@ import '../../domain/dto/entities/midi_event.dart';
 import '../dto/models/midi_event_model.dart';
 import 'midi_access_denied_exception.dart';
 import 'midi_datasource.dart';
+import 'midi_unsupported_exception.dart';
 
 /// The browser's Web MIDI. Access is asked each time: the browser asks the
 /// player once and remembers the answer. A message is packed as WinMM packs
@@ -106,6 +107,10 @@ class WebMidiDatasource implements MidiDatasource {
   }
 
   static Future<web.MIDIAccess> _requestedAccess() async {
+    if (!web.window.navigator.has('requestMIDIAccess')) {
+      throw const MidiUnsupportedException();
+    }
+
     try {
       return await web.window.navigator.requestMIDIAccess().toDart;
     } catch (e) {

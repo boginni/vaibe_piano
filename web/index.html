@@ -61,6 +61,21 @@
     }
     body.dark #loading .bar::after { background: #D0BCFF; }
     #loading.gone { opacity: 0; pointer-events: none; }
+    /* On a phone or tablet, offered the app before anything heavy loads. */
+    #loading.asking .bar { display: none; }
+    #ask { display: none; flex-direction: column; align-items: center; gap: 12px;
+      max-width: 320px; padding: 0 24px; text-align: center; }
+    #loading.asking #ask { display: flex; }
+    #ask p { margin: 0 0 8px; font-size: 16px; line-height: 1.45; opacity: 0.85; }
+    #ask a, #ask button {
+      box-sizing: border-box; width: 100%; padding: 12px 20px; border-radius: 20px;
+      font: 500 15px Roboto, "Segoe UI", system-ui, sans-serif; text-decoration: none;
+      cursor: pointer;
+    }
+    #ask a { background: #6750A4; color: #FFFFFF; border: none; }
+    body.dark #ask a { background: #D0BCFF; color: #381E72; }
+    #ask button { background: none; color: #6750A4; border: 1px solid #79747E; }
+    body.dark #ask button { color: #D0BCFF; border-color: #938F99; }
     @keyframes loading-slide {
       from { left: -35%; }
       to { left: 100%; }
@@ -90,6 +105,11 @@
     <img src="icons/Icon-192.png" alt="">
     <div class="name">Vaibe Piano</div>
     <div class="bar"></div>
+    <div id="ask">
+      <p id="ask-text">On a phone or tablet, Vaibe Piano plays best as an app. In the browser it is slow to open and may make no sound.</p>
+      <a id="ask-app" href="https://vaibe-piano.web.app/">Get the app</a>
+      <button id="ask-go" type="button">Continue in the browser</button>
+    </div>
   </div>
   <script>
     if (document.documentElement.className === 'dark') document.body.classList.add('dark');
@@ -108,7 +128,47 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="assets/packages/flutter_soloud/web/init_soloud.js" defer></script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    (function () {
+      function start() {
+        ['assets/packages/flutter_soloud/web/init_soloud.js', 'flutter_bootstrap.js']
+          .forEach(function (src) {
+            var script = document.createElement('script');
+            script.src = src;
+            script.async = false;
+            document.body.appendChild(script);
+          });
+      }
+      var touchMac = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+      var mobile = /Android|iPhone|iPad|iPod|Mobile/.test(navigator.userAgent) || touchMac;
+      if (!mobile) {
+        start();
+        return;
+      }
+      var texts = {
+        pt: ['No celular ou tablet, o Vaibe Piano funciona melhor como app. No navegador ele demora a abrir e pode ficar sem som.', 'Baixar o app', 'Continuar no navegador'],
+        es: ['En un móvil o tableta, Vaibe Piano funciona mejor como app. En el navegador tarda en abrir y puede no tener sonido.', 'Descargar la app', 'Seguir en el navegador'],
+        fr: ['Sur un téléphone ou une tablette, Vaibe Piano fonctionne mieux en application. Dans le navigateur, il est lent à s’ouvrir et peut rester muet.', 'Télécharger l’application', 'Continuer dans le navigateur'],
+        de: ['Auf Handy oder Tablet läuft Vaibe Piano am besten als App. Im Browser startet es langsam und bleibt vielleicht stumm.', 'App herunterladen', 'Im Browser fortfahren'],
+        ru: ['На телефоне или планшете Vaibe Piano лучше работает как приложение. В браузере он долго открывается и может остаться без звука.', 'Скачать приложение', 'Продолжить в браузере'],
+        ja: ['スマートフォンやタブレットでは、Vaibe Piano はアプリでの利用がおすすめです。ブラウザでは起動が遅く、音が出ないこともあります。', 'アプリを入手', 'ブラウザで続ける'],
+        ko: ['휴대폰이나 태블릿에서는 Vaibe Piano를 앱으로 쓰는 것이 가장 좋습니다. 브라우저에서는 열리는 데 오래 걸리고 소리가 나지 않을 수 있습니다.', '앱 받기', '브라우저에서 계속'],
+        zh: ['在手机或平板上，Vaibe Piano 以应用形式使用效果最好。在浏览器中打开较慢，也可能没有声音。', '获取应用', '继续使用浏览器'],
+        hi: ['फ़ोन या टैबलेट पर Vaibe Piano ऐप के रूप में सबसे अच्छा चलता है। ब्राउज़र में यह धीरे खुलता है और हो सकता है इसमें आवाज़ न आए।', 'ऐप पाएँ', 'ब्राउज़र में जारी रखें']
+      }[(navigator.language || 'en').slice(0, 2).toLowerCase()];
+      if (texts) {
+        document.documentElement.lang = navigator.language;
+        document.getElementById('ask-text').textContent = texts[0];
+        document.getElementById('ask-app').textContent = texts[1];
+        document.getElementById('ask-go').textContent = texts[2];
+      }
+      var loading = document.getElementById('loading');
+      loading.classList.add('asking');
+      document.getElementById('ask-go').addEventListener('click', function () {
+        loading.classList.remove('asking');
+        start();
+      });
+    })();
+  </script>
 </body>
 </html>
