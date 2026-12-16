@@ -2,15 +2,22 @@ import Cocoa
 import FlutterMacOS
 
 // "Open with" for OpenWithDatasource. macOS runs one copy of the app and
-// sends it an open-documents Apple Event for each file opened with it, also
-// those it starts with. Files that come before Dart first asks for them
-// ("launchFiles") are the launch files; later ones are held until Dart
-// listens ("watch"), then sent as "openFiles". An Apple Event handler, not
-// the app delegate, so FlutterAppDelegate's own URL handling stays as it is.
+// sends it the files opened with it, also those it starts with, through
+// AppDelegate's application(_:open:), which resolves them to paths (they come
+// as bookmarks, not file URLs). The ones it starts with arrive just before
+// the app finishes launching, which can be after Dart first asks for them
+// ("launchFiles"), so that answer waits for didFinishLaunchingNotification
+// (AppDelegate's applicationDidFinishLaunching isn't called). AppKit may
+// hand the same launch file over twice: it is kept once. Later ones
+// are held until Dart listens ("watch"), then sent as "openFiles".
 final class OpenWithInput: NSObject {
+  static var current: OpenWithInput?
+
   private var channel: FlutterMethodChannel?
   private var launchFiles: [String] = []
   private var pendingFiles: [String] = []
+  private var launchFinished = false
+  private var launchAnswer: FlutterResult?
   private var launchAsked = false
   private var dartWatching = false
 
@@ -22,8 +29,11 @@ final class OpenWithInput: NSObject {
     channel.setMethodCallHandler { call, result in
       switch call.method {
       case "launchFiles":
-        input.launchAsked = true
-        result(input.launchFiles)
+        if input.launchFinished {
+          input.answerLaunchFiles(result)
+        } else {
+          input.launchAnswer = result
+        }
       case "watch":
         input.dartWatching = true
         result(nil)
@@ -33,25 +43,23 @@ final class OpenWithInput: NSObject {
       }
     }
     input.channel = channel
-    NSAppleEventManager.shared().setEventHandler(
-      input,
-      andSelector: #selector(handleOpenDocuments(_:withReplyEvent:)),
-      forEventClass: AEEventClass(kCoreEventClass),
-      andEventID: AEEventID(kAEOpenDocuments))
+    current = input
+    NotificationCenter.default.addObserver(
+      input, selector: #selector(finishLaunching),
+      name: NSApplication.didFinishLaunchingNotification, object: nil)
   }
 
-  @objc private func handleOpenDocuments(
-    _ event: NSAppleEventDescriptor, withReplyEvent reply: NSAppleEventDescriptor
-  ) {
-    guard let list = event.paramDescriptor(forKeyword: keyDirectObject) else { return }
-    var paths: [String] = []
-    for index in stride(from: 1, through: list.numberOfItems, by: 1) {
-      if let text = list.atIndex(index)?.coerce(toDescriptorType: typeFileURL)?.stringValue,
-        let url = URL(string: text), url.isFileURL
-      {
-        paths.append(url.path)
-      }
+  @objc private func finishLaunching() {
+    launchFinished = true
+    if let answer = launchAnswer {
+      launchAnswer = nil
+      answerLaunchFiles(answer)
     }
+  }
+
+  func open(_ paths: [String]) {
+    let known = Set(launchFiles + pendingFiles)
+    let paths = paths.filter { !known.contains($0) }
     if paths.isEmpty { return }
 
     if launchAsked {
@@ -61,6 +69,12 @@ final class OpenWithInput: NSObject {
     } else {
       launchFiles.append(contentsOf: paths)
     }
+  }
+
+  private func answerLaunchFiles(_ result: FlutterResult) {
+    launchAsked = true
+    result(launchFiles)
+    launchFiles.removeAll()
   }
 
   private func sendPendingFiles() {
