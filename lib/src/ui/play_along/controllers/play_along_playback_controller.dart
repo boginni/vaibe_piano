@@ -143,7 +143,11 @@ class PlayAlongPlaybackController {
         }
 
         events.add(
-          SongEventEntity(note.part, NoteOnEvent(note.note, playbackVelocity)),
+          SongEventEntity(
+            note.part,
+            NoteOnEvent(note.note, playbackVelocity),
+            hand: note.hand,
+          ),
         );
 
         cursor.heard[key] = NoteSpanRecord(start: note.start, end: note.end);

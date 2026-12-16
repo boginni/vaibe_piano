@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/play_along/note_hand_enum.dart';
+
 @immutable
 class InstrumentColors extends ThemeExtension<InstrumentColors> {
   const InstrumentColors(this.colors);
@@ -29,6 +31,21 @@ class InstrumentColors extends ThemeExtension<InstrumentColors> {
   final List<Color> colors;
 
   Color of(int index) => colors[index % colors.length];
+
+  /// The instrument's color for a hand: a lighter tint for the right, a
+  /// deeper shade for the left, as is for a one-staff part.
+  Color ofHand(int index, NoteHandEnum hand) {
+    final color = HSLColor.fromColor(of(index));
+    final shift = switch (hand) {
+      NoteHandEnum.either => 0.0,
+      NoteHandEnum.right => 0.12,
+      NoteHandEnum.left => -0.12,
+    };
+
+    return color
+        .withLightness((color.lightness + shift).clamp(0.15, 0.9))
+        .toColor();
+  }
 
   @override
   InstrumentColors copyWith({List<Color>? colors}) =>

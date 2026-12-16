@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import '../../../domain/dto/entities/play_along/note_hand_enum.dart';
 import '../../../domain/dto/entities/settings/note_effect_pace_enum.dart';
 import '../../../domain/dto/entities/settings/note_effect_style_enum.dart';
 import '../../../domain/dto/entities/sound/sound_character_entity.dart';
@@ -43,6 +44,7 @@ class NoteEffectsController {
     int note, {
     required double strength,
     String? part,
+    NoteHandEnum hand = NoteHandEnum.either,
     bool wrong = false,
     SoundCharacterEntity sound = const SoundCharacterEntity(),
   }) {
@@ -64,6 +66,7 @@ class NoteEffectsController {
         effect: effect,
         note: note,
         part: part,
+        hand: hand,
         strength: strength,
         start: now,
         sound: sound,

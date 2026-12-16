@@ -14,13 +14,15 @@ uniform float uFade;
 uniform float uBrightness;
 uniform float uWobble;
 uniform float uSeed;
+uniform float uLeftHand; // 1 for a song's left hand: the style's sibling
 
 out vec4 fragColor;
 
 void main() {
   vec2 p = (FlutterFragCoord().xy - uSize * 0.5) / (uSize.y * 0.5);
-  // It shudders, and settles.
-  p.x += sin(uAge * 70.0) * (0.06 + 0.02 * uResonance) * exp(-uAge * 7.0);
+  // It shudders, first toward its hand's side, and settles.
+  p.x += sin(uAge * 70.0) * (1.0 - 2.0 * uLeftHand) * (0.06 + 0.02 * uResonance) *
+         exp(-uAge * 7.0);
   float d = length(p);
   float gone = uReleased < 0.0 ? 0.0 : clamp(uReleased / uFade, 0.0, 1.0);
   float let_go = 1.0 - gone;

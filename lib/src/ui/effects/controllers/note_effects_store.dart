@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/dto/entities/play_along/note_hand_enum.dart';
 import '../../../domain/dto/entities/settings/note_effect_pace_enum.dart';
 import '../../../domain/dto/entities/sound/sound_character_entity.dart';
 import 'note_effect_enum.dart';
@@ -94,6 +95,7 @@ class NoteEffectItemStore {
     required this.effect,
     required this.note,
     required this.part,
+    required this.hand,
     required this.strength,
     required this.start,
     required this.sound,
@@ -108,6 +110,9 @@ class NoteEffectItemStore {
 
   /// The song's instrument that played it, null for the player.
   final String? part;
+
+  /// Drawn as the style's left-hand sibling when [NoteHandEnum.left].
+  final NoteHandEnum hand;
   final double strength;
   final double start;
 

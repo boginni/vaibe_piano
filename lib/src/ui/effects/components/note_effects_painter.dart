@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/play_along/note_hand_enum.dart';
 import 'note_effects_widget.dart';
 
 class NoteEffectsPainter extends CustomPainter {
@@ -50,7 +51,8 @@ class NoteEffectsPainter extends CustomPainter {
         ..setFloat(12, sound.afterRelease)
         ..setFloat(13, sound.brightness)
         ..setFloat(14, sound.wobble)
-        ..setFloat(15, pace.seedOf(entry.note));
+        ..setFloat(15, pace.seedOf(entry.note))
+        ..setFloat(16, entry.hand == NoteHandEnum.left ? 1 : 0);
 
       canvas
         ..save()

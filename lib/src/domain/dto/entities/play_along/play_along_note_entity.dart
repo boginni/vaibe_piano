@@ -1,3 +1,5 @@
+import 'note_hand_enum.dart';
+
 class PlayAlongNoteEntity {
   const PlayAlongNoteEntity({
     required this.part,
@@ -18,4 +20,12 @@ class PlayAlongNoteEntity {
 
   /// A drum's note: [note] is the General MIDI drum it sounds, not a key.
   final bool percussion;
+
+  NoteHandEnum get hand {
+    if (right == left) {
+      return NoteHandEnum.either;
+    }
+
+    return right ? NoteHandEnum.right : NoteHandEnum.left;
+  }
 }

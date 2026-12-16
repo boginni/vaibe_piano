@@ -77,7 +77,7 @@ class ShellNoteEffectsComponent extends StatelessWidget {
         _ => -1,
       };
 
-      return index < 0 ? scheme.primary : colors.of(index);
+      return index < 0 ? scheme.primary : colors.ofHand(index, entry.hand);
     }
 
     return Stack(

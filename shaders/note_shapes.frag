@@ -14,6 +14,7 @@ uniform float uFade;
 uniform float uBrightness;
 uniform float uWobble;
 uniform float uSeed;
+uniform float uLeftHand; // 1 for a song's left hand: the style's sibling
 
 out vec4 fragColor;
 
@@ -42,14 +43,16 @@ float drawn(float d, float hard) {
 void main() {
   vec2 p = (FlutterFragCoord().xy - uSize * 0.5) / (uSize.y * 0.5);
   float gone = uReleased < 0.0 ? 0.0 : clamp(uReleased / uFade, 0.0, 1.0);
-  float hard = clamp(uResonance * 0.5, 0.0, 1.0);
+  // The left hand's are mirrored, turning the other way, and hollow.
+  float mirror = 1.0 - 2.0 * uLeftHand;
+  float hard = mix(clamp(uResonance * 0.5, 0.0, 1.0), 1.0, uLeftHand);
   float held = mix(exp(-uAge * 0.9), 1.0, uSustain);
 
   // The note's own polygon turns slowly around the key.
   float own_sides = 3.0 + mod(floor(uSeed * 127.0), 4.0);
   float anchor_size = (0.1 + 0.06 * uStrength) * (1.0 + 0.1 * sin(uAge * 4.0)) *
                       (1.0 - 0.6 * gone);
-  float anchor = drawn(polygon(turn(p, uAge * 0.7), own_sides, anchor_size), hard) *
+  float anchor = drawn(polygon(turn(p, uAge * 0.7 * mirror), own_sides, anchor_size), hard) *
                  (0.4 + 0.6 * held) * (1.0 - gone);
 
   // Shapes thrown out on the strike settle into an orbit while it sounds: a
@@ -66,9 +69,10 @@ void main() {
   for (int i = 0; i < 6; i++) {
     float n = float(i);
     float on = step(n, count - 1.0);
-    float direction = mod(n, 2.0) * 2.0 - 1.0;
+    float direction = (mod(n, 2.0) * 2.0 - 1.0) * mirror;
     float spin = uAge * (0.8 + 1.5 * uWobble) * direction;
-    float angle = n * TAU / count + spin + gone * 3.0 * direction;
+    float angle = n * TAU / count + spin + uAge * 0.6 * uLeftHand * mirror +
+                  gone * 3.0 * direction;
     vec2 at = vec2(cos(angle), sin(angle)) * orbit;
     float sides = 3.0 + mod(floor(uSeed * 127.0) + n, 4.0);
     float size = 0.07 * (0.7 + 0.6 * uStrength) * (0.4 + 0.6 * held) * (1.0 - gone);
