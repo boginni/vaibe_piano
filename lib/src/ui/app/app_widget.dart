@@ -8,21 +8,17 @@ import 'package:flutter/material.dart';
 import '../../domain/dto/entities/settings/settings_entity.dart';
 import '../../domain/dto/entities/settings/theme_mode_enum.dart';
 import '../settings/controllers/settings_store.dart';
-import 'components/app_quit_dialog_component.dart';
 import 'controllers/app_controller.dart';
-import 'controllers/app_store.dart';
 
 class AppWidget extends StatefulWidget {
   const AppWidget({
     super.key,
     required this.controller,
     required this.settingsStore,
-    required this.store,
   });
 
   final AppController controller;
   final SettingsStore settingsStore;
-  final AppStore store;
 
   @override
   State<AppWidget> createState() => _AppWidgetState();
@@ -48,46 +44,8 @@ class _AppWidgetState extends State<AppWidget> {
     _ => const SettingsEntity(),
   };
 
-  /// Everything plays on while it asks.
-  Future<bool> confirmQuit() async {
-    final navigator = widget.controller.appRoutes.navigatorKey.currentContext;
-
-    if (!settings.keepOpen || navigator == null) {
-      return true;
-    }
-
-    if (widget.store.askingToQuit) {
-      return false;
-    }
-
-    widget.store.askingToQuit = true;
-    widget.controller.setDontAskAgain(false);
-
-    try {
-      final quit =
-          await showDialog<bool>(
-            context: navigator,
-            builder: (context) {
-              return AppQuitDialogComponent(
-                store: widget.store,
-                onDontAskAgain: widget.controller.setDontAskAgain,
-              );
-            },
-          ) ??
-          false;
-
-      if (quit) {
-        await widget.controller.quitConfirmed();
-      }
-
-      return quit;
-    } finally {
-      widget.store.askingToQuit = false;
-    }
-  }
-
   Future<AppExitResponse> onExitRequested() async {
-    if (!await confirmQuit()) {
+    if (await widget.controller.hideInsteadOfQuitting()) {
       return AppExitResponse.cancel;
     }
 

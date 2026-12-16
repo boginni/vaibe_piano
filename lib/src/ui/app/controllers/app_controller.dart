@@ -2,38 +2,40 @@ import '../../../domain/repositories/metronome_repository.dart';
 import '../../../domain/repositories/midi_input_repository.dart';
 import '../../../domain/repositories/synth_repository.dart';
 import '../../../domain/repositories/sound_repository.dart';
-import '../../settings/controllers/settings_controller.dart';
+import '../../../domain/repositories/tray_repository.dart';
 import '../app_routes.dart';
-import 'app_store.dart';
 
 class AppController {
   const AppController(
     this.synthRepository,
     this.midiInputRepository,
     this.metronomeRepository,
-    this.soundRepository, {
+    this.soundRepository,
+    this.trayRepository, {
     required this.appRoutes,
-    required this.store,
-    required this.settingsController,
   });
 
   final SynthRepository synthRepository;
   final MidiInputRepository midiInputRepository;
   final MetronomeRepository metronomeRepository;
   final SoundRepository soundRepository;
+  final TrayRepository trayRepository;
   final AppRoutes appRoutes;
-  final AppStore store;
-  final SettingsController settingsController;
 
-  void setDontAskAgain(bool on) {
-    store.dontAskAgain = on;
-  }
-
-  /// Quitting with "Don't ask again" ticked: the next close quits at once.
-  Future<void> quitConfirmed() async {
-    if (store.dontAskAgain) {
-      await settingsController.setKeepOpen(false);
+  /// Kept running ("Keep open"), closing the window only hides it: what is
+  /// playing goes on, and the tray icon brings it back.
+  Future<bool> hideInsteadOfQuitting() async {
+    if (!trayRepository.hidesOnExitRequest) {
+      return false;
     }
+
+    final hideResult = await trayRepository.hideWindow();
+
+    if (hideResult.isFailure) {
+      hideResult.failure.throwError();
+    }
+
+    return true;
   }
 
   Future<void> close() async {

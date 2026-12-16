@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:media_playback_components/media_playback_components.dart';
 
+import '../../../domain/dto/entities/app/tray_menu_entity.dart';
 import '../../../domain/dto/entities/shell/opened_file_kind_enum.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
@@ -40,6 +41,7 @@ import 'shell_free_play_controller.dart';
 import 'shell_hot_keys_controller.dart';
 import 'shell_layout_controller.dart';
 import 'shell_open_with_controller.dart';
+import 'shell_tray_controller.dart';
 import 'shell_sound_font_controller.dart';
 import '../../recommended_sound_fonts/controllers/recommended_sound_fonts_controller.dart';
 import 'shell_performance_controller.dart';
@@ -79,6 +81,7 @@ class ShellController {
     required this.hotKeysController,
     required this.openWithController,
     required this.soundFontController,
+    required this.trayController,
     this.pointerVelocity = 0.75,
   });
 
@@ -113,6 +116,7 @@ class ShellController {
   final ShellHotKeysController hotKeysController;
   final ShellOpenWithController openWithController;
   final ShellSoundFontController soundFontController;
+  final ShellTrayController trayController;
 
   /// The computer keyboard and the mouse don't say how hard a key is struck.
   final double pointerVelocity;
@@ -123,6 +127,7 @@ class ShellController {
   Future<void> init({
     required List<String> letterNames,
     required List<String> solfegeNames,
+    required TrayMenuEntity trayMenu,
   }) async {
     noteTrailStore.clock.start();
 
@@ -168,6 +173,11 @@ class ShellController {
     }
 
     openWithController.watch();
+
+    if (settingsController.settings.keepOpen) {
+      unawaited(trayController.follow(keepOpen: true, menu: trayMenu));
+    }
+
     unawaited(hotKeysController.preloadSounds());
     freePlayController.open();
 
@@ -190,6 +200,11 @@ class ShellController {
       ..setEnabled(settingsController.settings.effects)
       ..setStyle(settingsController.settings.effectStyle)
       ..setPace(settingsController.settings.effectPace);
+  }
+
+  Future<void> setKeepOpen(bool on, {required TrayMenuEntity trayMenu}) async {
+    await settingsController.setKeepOpen(on);
+    await trayController.follow(keepOpen: on, menu: trayMenu);
   }
 
   Future<void> setEffects(bool on) async {

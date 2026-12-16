@@ -9,8 +9,6 @@ import 'package:vaibe_piano/src/domain/dto/entities/settings/settings_entity.dar
 import 'package:vaibe_piano/src/ui/app/app_routes.dart';
 import 'package:vaibe_piano/src/ui/app/app_widget.dart';
 import 'package:vaibe_piano/src/ui/app/controllers/app_controller.dart';
-import 'package:vaibe_piano/src/ui/app/controllers/app_store.dart';
-import 'package:vaibe_piano/src/ui/settings/controllers/settings_controller.dart';
 import 'package:vaibe_piano/src/ui/settings/controllers/settings_store.dart';
 
 import '../../fakes/fake_repositories.dart';
@@ -41,30 +39,25 @@ class _Sound extends FakeSoundRepository {
 
 void main() {
   late _Sound sound;
-  late FakeSettingsRepository settings;
+  late FakeTrayRepository tray;
 
   Future<void> pumpApp(WidgetTester tester, {required bool keepOpen}) async {
     sound = _Sound();
-    settings = FakeSettingsRepository();
-    final store = AppStore();
-    final settingsStore = SettingsStore()
-      ..state = SettingsStoreState.success(SettingsEntity(keepOpen: keepOpen));
+    tray = FakeTrayRepository()..hidingOnExit = keepOpen;
 
     await tester.pumpWidget(
       AppWidget(
-        store: store,
-        settingsStore: settingsStore,
+        settingsStore: SettingsStore()
+          ..state = SettingsStoreState.success(
+            SettingsEntity(keepOpen: keepOpen),
+          ),
         controller: AppController(
           FakeSynthRepository(),
           FakeMidiInputRepository(),
           FakeMetronomeRepository(),
           sound,
+          tray,
           appRoutes: _Routes(),
-          store: store,
-          settingsController: SettingsController(
-            settings,
-            store: settingsStore,
-          ),
         ),
       ),
     );
@@ -73,74 +66,25 @@ void main() {
 
   testWidgets('given the window closes as usual '
       'when it is closed '
-      'then it goes without a word', (tester) async {
+      'then the app quits, letting go of the sound', (tester) async {
     await pumpApp(tester, keepOpen: false);
 
     final response = await tester.binding.handleRequestAppExit();
 
     expect(response, AppExitResponse.exit);
     expect(sound.stopped, isTrue);
+    expect(tray.hides, 0);
   });
 
-  testWidgets('given the app kept open '
-      'when the window is closed by accident, twice, then on purpose '
-      'then it asks once and plays on, and quits only when told', (
-    tester,
-  ) async {
+  testWidgets('given the app kept running in the background '
+      'when its window is closed '
+      'then the window only hides and what plays goes on', (tester) async {
     await pumpApp(tester, keepOpen: true);
 
-    final first = tester.binding.handleRequestAppExit();
-    await tester.pumpAndSettle();
-    expect(find.text('Quit Vaibe Piano?'), findsOneWidget);
-    expect(
-      await tester.binding.handleRequestAppExit(),
-      AppExitResponse.cancel,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Quit Vaibe Piano?'), findsOneWidget);
-    await tester.tap(find.text('Keep open'));
-    await tester.pumpAndSettle();
-    expect(await first, AppExitResponse.cancel);
+    final response = await tester.binding.handleRequestAppExit();
+
+    expect(response, AppExitResponse.cancel);
+    expect(tray.hides, 1);
     expect(sound.stopped, isFalse);
-
-    final second = tester.binding.handleRequestAppExit();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Quit'));
-    await tester.pumpAndSettle();
-    expect(await second, AppExitResponse.exit);
-    expect(sound.stopped, isTrue);
-  });
-
-  testWidgets('given the app kept open '
-      'when the player quits with "Don\'t ask again" ticked '
-      'then it quits and the next close asks nothing', (tester) async {
-    await pumpApp(tester, keepOpen: true);
-
-    final first = tester.binding.handleRequestAppExit();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text("Don't ask again"));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Quit'));
-    await tester.pumpAndSettle();
-
-    expect(await first, AppExitResponse.exit);
-    expect(settings.saved.single.keepOpen, isFalse);
-    expect(await tester.binding.handleRequestAppExit(), AppExitResponse.exit);
-  });
-
-  testWidgets('given "Don\'t ask again" ticked '
-      'when the player keeps the app open '
-      'then the setting stays as it was', (tester) async {
-    await pumpApp(tester, keepOpen: true);
-
-    final first = tester.binding.handleRequestAppExit();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text("Don't ask again"));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Keep open'));
-    await tester.pumpAndSettle();
-
-    expect(await first, AppExitResponse.cancel);
-    expect(settings.saved, isEmpty);
   });
 }

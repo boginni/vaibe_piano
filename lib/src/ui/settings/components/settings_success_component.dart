@@ -127,9 +127,9 @@ class SettingsSuccessComponent extends StatelessWidget {
           child: Switch(value: settings.fastStart, onChanged: onFastStart),
         ),
         SettingsRowComponent(
-          title: l10n.keep_open,
-          explanation: l10n
-              .closing_the_window_asks_first_so_the_music_doesnt_stop_by_accident,
+          title: l10n.keep_running_in_the_background,
+          explanation:
+              l10n.closing_the_window_hides_it_and_what_is_playing_goes_on,
           child: Switch(value: settings.keepOpen, onChanged: onKeepOpen),
         ),
       ],

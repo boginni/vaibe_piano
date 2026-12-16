@@ -2,6 +2,7 @@ import '../settings/controllers/settings_store.dart';
 import '../sound/controllers/sound_store.dart';
 import '../sound_presets/controllers/sound_presets_store.dart';
 
+import 'package:app_assets/app_assets.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +27,10 @@ import '../../domain/repositories/account_repository.dart';
 import '../../domain/repositories/app_info_repository.dart';
 import '../../domain/repositories/local_files_repository.dart';
 import '../../domain/repositories/open_with_repository.dart';
+import '../../domain/repositories/tray_repository.dart';
+import '../../external/datasources/tray_datasource.dart';
+import '../../external/repositories/tray_repository_impl.dart';
+import '../../external/stores/tray_store.dart';
 import '../../external/datasources/open_with_datasource.dart';
 import '../../external/datasources/recommended_sound_fonts_datasource.dart';
 import '../../external/datasources/browser_datasource.dart';
@@ -173,6 +178,8 @@ class AppDependencies {
   ///   app while it runs.
   /// - `PreviewedSoundFontStore`: the SoundFont shown before it is added and
   ///   the sounds heard from it, shared by its repository and datasource.
+  /// - `TrayRepository`: the tray icon and the window's close listener are
+  ///   the process's, one of each.
   ///
   /// The previews' synth is looked up when a song is played: the file picker it
   /// needs is the one the previews' player is in.
@@ -294,6 +301,14 @@ class AppDependencies {
     i.registerFactory<BrowserRepository>(() => BrowserRepositoryImpl(i.get()));
     i.registerFactory<LocalFilesRepository>(
       () => LocalFilesRepositoryImpl(i.get(), i.get(), i.get()),
+    );
+    i.registerLazySingleton<TrayRepository>(
+      () => TrayRepositoryImpl(
+        TrayDatasource.forThisPlatform(),
+        i.get(),
+        store: TrayStore(),
+        iconAsset: AppAssetsImages.trayIconPng,
+      ),
     );
     i.registerFactory(() => OpenWithDatasource(i.get()));
     i.registerLazySingleton<OpenWithRepository>(

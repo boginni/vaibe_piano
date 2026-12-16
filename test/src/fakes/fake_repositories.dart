@@ -9,6 +9,8 @@ import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_entity.dar
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_font_preview_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/sound_font_preview_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/open_with_repository.dart';
+import 'package:vaibe_piano/src/domain/repositories/tray_repository.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/app/tray_menu_entity.dart';
 import 'package:metronome/metronome.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/account/account_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/levels/level_entity.dart';
@@ -890,6 +892,37 @@ class FakeOpenWithRepository implements OpenWithRepository {
 
   /// As a file manager's "Open with" does while the app runs.
   void send(OpenedFileEntity file) => onFile?.call(file);
+}
+
+class FakeTrayRepository implements TrayRepository {
+  final List<TrayMenuEntity> kept = [];
+  int stops = 0;
+  int hides = 0;
+  bool hidingOnExit = false;
+
+  @override
+  Future<Result<void>> keepRunning(TrayMenuEntity menu) async {
+    kept.add(menu);
+
+    return const Result.success();
+  }
+
+  @override
+  Future<Result<void>> stopKeepingRunning() async {
+    stops++;
+
+    return const Result.success();
+  }
+
+  @override
+  bool get hidesOnExitRequest => hidingOnExit;
+
+  @override
+  Future<Result<void>> hideWindow() async {
+    hides++;
+
+    return const Result.success();
+  }
 }
 
 class FakeSoundFontPreviewRepository implements SoundFontPreviewRepository {

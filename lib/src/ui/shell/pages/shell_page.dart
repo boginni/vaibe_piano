@@ -16,6 +16,7 @@ import '../../settings/controllers/settings_tab_enum.dart';
 import '../../levels/components/levels_dialog_component.dart';
 import '../../sound/components/sound_font_preview_dialog_component.dart';
 import '../../app/extensions/note_naming_extensions.dart';
+import '../../../domain/dto/entities/app/tray_menu_entity.dart';
 import 'settings/shell_settings_page.dart';
 import '../components/shell_frame_component.dart';
 import '../components/shell_status_bar_component.dart';
@@ -72,6 +73,11 @@ class _ShellPageState extends State<ShellPage> {
     await controller.init(
       letterNames: l10n.c_d_e_f_g_a_b.split(','),
       solfegeNames: l10n.do_re_mi_fa_sol_la_si.split(','),
+      trayMenu: TrayMenuEntity(
+        tooltip: l10n.vaibe_piano,
+        open: l10n.open_vaibe_piano,
+        quit: l10n.quit_vaibe_piano,
+      ),
     );
   }
 

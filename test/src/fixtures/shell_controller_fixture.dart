@@ -3,6 +3,8 @@ import 'package:media_playback_components/media_playback_components.dart';
 import 'package:vaibe_piano/src/ui/recommended_sound_fonts/controllers/recommended_sound_fonts_controller.dart';
 import 'package:vaibe_piano/src/ui/recommended_sound_fonts/controllers/recommended_sound_fonts_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/shell_sound_font_controller.dart';
+import 'package:vaibe_piano/src/ui/shell/controllers/shell_tray_controller.dart';
+import 'package:vaibe_piano/src/domain/repositories/tray_repository.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_font_preview_store.dart';
 import 'package:vaibe_piano/src/domain/repositories/open_with_repository.dart';
@@ -68,6 +70,7 @@ ShellController shellControllerFixture(
   required AboutController aboutController,
   required MediaPlayerController previewPlayer,
   OpenWithRepository? openWith,
+  TrayRepository? tray,
   SoundFontPreviewController? soundFontPreviewController,
   RecommendedSoundFontsController? recommendedSoundFontsController,
 }) {
@@ -174,5 +177,6 @@ ShellController shellControllerFixture(
       soundFontController: soundFontController,
     ),
     soundFontController: soundFontController,
+    trayController: ShellTrayController(tray ?? FakeTrayRepository()),
   );
 }
