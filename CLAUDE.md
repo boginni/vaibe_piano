@@ -833,7 +833,11 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   chorus or modulation (sway), how the sound's family sustains (an organ's
   holds steady while held, a piano's dies away, a drum's is a hit) and how long
   it rings on once let go (`afterRelease`: the Release control and the reverb's
-  tail), which is how long the effect lasts after the key is up. The notes'
+  tail), which is how long the effect lasts after the key is up. A song's
+  left-hand note (`SongEventEntity.hand`, `NoteHandEnum`) draws each style's
+  sibling (`uLeftHand`): glow a moon, fire coals, cyber a radar, shapes
+  mirrored and hollow; the hands are a lighter and a deeper shade of the
+  instrument's color everywhere it shows (`InstrumentColors.ofHand`). The notes'
   path only records the effect; its layer sleeps while there are none; until
   the shaders load, or with "Effects" off in the settings, nothing is drawn. A
   new effect is a shader taking the same uniforms in the same order, using

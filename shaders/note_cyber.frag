@@ -14,6 +14,7 @@ uniform float uFade;
 uniform float uBrightness;
 uniform float uWobble;
 uniform float uSeed;
+uniform float uLeftHand; // 1 for a song's left hand: the style's sibling
 
 out vec4 fragColor;
 
@@ -39,8 +40,79 @@ float frame(vec2 p, float age, float size) {
   return line + 0.35 * exp(-abs(d) * 14.0);
 }
 
+// The left hand's: a radar. A beam sweeps round, its trail fading behind it;
+// rings spread from the key on the strike, more in a larger room; blips
+// light where the beam has just passed. Let go, it breaks into pixels.
+vec4 radar(vec2 p) {
+  const float TAU = 6.2831853;
+  float gone = uReleased < 0.0 ? 0.0 : clamp(uReleased / uFade, 0.0, 1.0);
+  float held = mix(exp(-uAge * 1.2), 1.0, uSustain);
+  float d = length(p);
+  float reach = (0.36 + 0.12 * uStrength) * (1.0 + 0.5 * gone);
+  float inside = 1.0 - smoothstep(reach - 0.01, reach + 0.01, d);
+
+  // The scope: its rim, two rings inside and a faint cross.
+  float lines = exp(-abs(d - reach) * 140.0) * 0.8 +
+                exp(-abs(d - reach * 0.66) * 160.0) * 0.25 +
+                exp(-abs(d - reach * 0.33) * 160.0) * 0.25;
+  vec2 cross_lines = exp(-abs(p) * 260.0) * inside * 0.18;
+  float scope = (lines + cross_lines.x + cross_lines.y) * (0.6 + 0.4 * held);
+
+  // The beam, and the trail it leaves.
+  float turn_rate = 2.2 + 3.0 * uResonance + 1.5 * uWobble * sin(uAge * 2.0);
+  float beam_angle = uAge * turn_rate + uSeed * TAU;
+  float behind = mod(beam_angle - atan(p.y, p.x), TAU);
+  float trail = exp(-behind * (1.6 + 1.6 * uResonance)) * inside * 0.75 *
+                (0.35 + 0.65 * held);
+  float beam = exp(-behind * 40.0) * inside * (0.5 + 0.5 * held);
+
+  // Rings out from the key on the strike, one more for each echo of the room.
+  float pings = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float n = float(i);
+    float on = n < 1.0 ? 1.0 : clamp(uReverb * 1.2 - (n - 1.0) * 0.4, 0.0, 1.0);
+    float age = uAge - n * 0.18;
+    float from_ping = (d - age * 0.9) * 50.0;
+    pings += step(0.0, age) * on * exp(-from_ping * from_ping) * exp(-age * 3.0) *
+             inside / (1.0 + n);
+  }
+
+  // Blips, lit as the beam passes them.
+  float blips = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float k = float(i) + uSeed * 71.0;
+    float on = step(float(i), 2.0 + uStrength * 4.0);
+    float angle = hash(k * 3.7) * TAU;
+    float r = reach * (0.2 + 0.75 * hash(k * 9.1));
+    vec2 at = vec2(cos(angle), sin(angle)) * r;
+    float since = mod(beam_angle - angle, TAU);
+    vec2 off = p - at;
+    blips += on * (exp(-dot(off, off) * 1500.0) * 1.6 + exp(-dot(off, off) * 200.0) * 0.25) *
+             exp(-since * 0.9);
+  }
+  blips *= 0.4 + 0.6 * held;
+
+  vec3 cyan = vec3(0.1, 1.0, 0.95);
+  vec3 tint = mix(uColor.rgb, vec3(1.0), 0.25 * uBrightness);
+  vec3 color = (scope + trail) * tint + (beam + pings) * mix(tint, cyan, 0.6) +
+               blips * vec3(1.0);
+  float a = clamp((scope + trail + beam + pings) * (0.6 + 0.4 * uStrength) + blips,
+                  0.0, 1.0);
+
+  float pixel = hash2(floor(p * 28.0) + uSeed * 13.0);
+  a *= 1.0 - smoothstep(pixel - 0.05, pixel + 0.05, gone * 1.1);
+
+  float edge = 1.0 - smoothstep(0.75, 1.0, d);
+  a *= edge;
+  return vec4(min(color, vec3(1.0)) * a, a);
+}
+
 void main() {
   vec2 p = (FlutterFragCoord().xy - uSize * 0.5) / (uSize.y * 0.5);
+  if (uLeftHand > 0.5) {
+    fragColor = radar(p);
+    return;
+  }
   float gone = uReleased < 0.0 ? 0.0 : clamp(uReleased / uFade, 0.0, 1.0);
   float held = mix(exp(-uAge * 1.3), 1.0, uSustain);
 

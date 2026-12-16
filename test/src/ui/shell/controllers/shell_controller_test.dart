@@ -4,6 +4,8 @@ import 'dart:ui' show FragmentProgram;
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_playback_components/media_playback_components.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_event_entity.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_hand_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_hands_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/practice_mode_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_place_entity.dart';
@@ -452,6 +454,28 @@ void main() {
       expect(
         settingsRepository.saved.last.effectStyle,
         NoteEffectStyleEnum.fire,
+      );
+    },
+  );
+
+  test(
+    'given a song playing a note in its left hand '
+    'when it sounds '
+    'then the key and the effect both know that hand',
+    () async {
+      await init();
+
+      controller.performanceController.performAll(const [
+        SongEventEntity('P1', NoteOnEvent(48, 1), hand: NoteHandEnum.left),
+      ]);
+
+      expect(
+        controller.noteEffectsController.store.effects.single.hand,
+        NoteHandEnum.left,
+      );
+      expect(
+        controller.performanceController.heldNotesStore.state.hands,
+        {48: NoteHandEnum.left},
       );
     },
   );

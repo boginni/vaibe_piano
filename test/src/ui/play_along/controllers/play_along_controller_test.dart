@@ -1,3 +1,4 @@
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_hand_enum.dart';
 import 'package:vaibe_piano/src/external/stores/play_along_progress_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/scoring/score_attempt_entity.dart';
 
@@ -403,6 +404,30 @@ void main() {
       expect(sounds(controller.advance(const Duration(seconds: 1))), {
         '-48',
         '+43',
+      });
+    },
+  );
+
+  test(
+    'given a piano on two staves and drums '
+    'when the song is listened to '
+    'then each note it starts carries its hand: the top staff the right, '
+    'the other the left, a one-staff part either',
+    () async {
+      await controller.load('/songs/sheet.json');
+      controller.playbackController.listen();
+
+      final hands = {
+        for (final event in controller.advance(
+          const Duration(milliseconds: 250),
+        ))
+          note(event): event.hand,
+      };
+
+      expect(hands, {
+        60: NoteHandEnum.right,
+        48: NoteHandEnum.left,
+        36: NoteHandEnum.either,
       });
     },
   );

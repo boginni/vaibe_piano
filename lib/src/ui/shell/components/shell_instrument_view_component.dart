@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
+import '../../../domain/dto/entities/play_along/note_hand_enum.dart';
 import '../../../domain/dto/entities/play_along/score_instrument_entity.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../instrument_view/components/instrument_view_component.dart';
@@ -41,9 +42,9 @@ class ShellInstrumentViewComponent extends StatelessWidget {
   static Map<int, Color> _noteColors(
     BuildContext context,
     List<ScoreInstrumentEntity> instruments,
-    Map<int, String> parts,
+    HeldNotesStoreState held,
   ) {
-    if (parts.isEmpty) {
+    if (held.parts.isEmpty) {
       return const {};
     }
 
@@ -53,8 +54,9 @@ class ShellInstrumentViewComponent extends StatelessWidget {
     };
 
     return {
-      for (final MapEntry(:key, :value) in parts.entries)
-        if (index[value] case final i?) key: colors.of(i),
+      for (final MapEntry(:key, :value) in held.parts.entries)
+        if (index[value] case final i?)
+          key: colors.ofHand(i, held.hands[key] ?? NoteHandEnum.either),
     };
   }
 
@@ -87,7 +89,7 @@ class ShellInstrumentViewComponent extends StatelessWidget {
             PlayAlongStoreSuccessState(song: final openSong) => _noteColors(
               context,
               openSong.instruments,
-              heldNotesStore.state.parts,
+              heldNotesStore.state,
             ),
             _ => const {},
           },

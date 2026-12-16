@@ -48,14 +48,18 @@ class ShellPerformanceController {
         ...song.percussionParts,
     };
 
-    for (final SongEventEntity(:part, :event) in events) {
+    for (final SongEventEntity(:part, :event, :hand) in events) {
       soundController.perform(SynthChannelEntity.part(part), event);
 
       if (event is NoteOnEvent && unlitParts.contains(part)) {
         continue;
       }
 
-      heldNotesStore.state = heldNotesStore.state.after(event, part: part);
+      heldNotesStore.state = heldNotesStore.state.after(
+        event,
+        part: part,
+        hand: hand,
+      );
 
       _updateTrail(event, part);
 
@@ -65,6 +69,7 @@ class ShellPerformanceController {
             note,
             strength: velocity,
             part: part,
+            hand: hand,
             sound: soundController.store.characterOf(
               SynthChannelEntity.part(part),
             ),

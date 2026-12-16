@@ -100,7 +100,7 @@ class FallingNotesComponent extends StatelessWidget {
 
     Color color(PlayAlongNoteEntity note) {
       if (song.listening || !song.parts.contains(note.part)) {
-        return colors.of(index[note.part] ?? 0);
+        return colors.ofHand(index[note.part] ?? 0, note.hand);
       }
 
       if (song.live.missed.contains(
