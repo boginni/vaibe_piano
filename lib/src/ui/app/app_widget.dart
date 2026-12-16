@@ -61,15 +61,26 @@ class _AppWidgetState extends State<AppWidget> {
     }
 
     widget.store.askingToQuit = true;
+    widget.controller.setDontAskAgain(false);
 
     try {
-      return await showDialog<bool>(
+      final quit =
+          await showDialog<bool>(
             context: navigator,
             builder: (context) {
-              return const AppQuitDialogComponent();
+              return AppQuitDialogComponent(
+                store: widget.store,
+                onDontAskAgain: widget.controller.setDontAskAgain,
+              );
             },
           ) ??
           false;
+
+      if (quit) {
+        await widget.controller.quitConfirmed();
+      }
+
+      return quit;
     } finally {
       widget.store.askingToQuit = false;
     }

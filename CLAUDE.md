@@ -80,7 +80,8 @@ Vaibe Piano is a desktop virtual piano.
   does, letting go of the one open. The runners keep the files over the
   `vaibe_piano/open_with` channel (`launchFiles`, `watch`, `openFiles`):
   GApplication's single instance on Linux (release builds), a mutex and
-  `WM_COPYDATA` on Windows, an open-documents Apple Event on macOS.
+  `WM_COPYDATA` on Windows, `AppDelegate`'s `application(_:open:)` on macOS
+  (the launch's files answered once it has finished launching).
   `install.sh` installs MusicXML's and SoundFonts' MIME types
   (`linux/packaging`) and makes the app their default (`xdg-mime default`;
   a `.xml` is plain XML to the desktop, so the app is only offered for it), `install.ps1` the registry's Open With entries,
@@ -393,7 +394,8 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   Every start is on the built-in sound (`SoundController.init`); the SoundFont is
   opened after it as one picked from the menu is (`openLastUsedSoundFont`). "Keep open"
   (`keepOpen`): closing the window asks first (`AppWidget.confirmQuit`), everything
-  playing on while it does.
+  playing on while it does; quitting with "Don't ask again" ticked turns it off
+  (`AppController.quitConfirmed`).
 - **Recommended SoundFonts** (`ui/recommended_sound_fonts`,
   `RecommendedSoundFontsRepository`): where to get SoundFonts, a tile each
   (the website's icon, a title, a description in the player's language)

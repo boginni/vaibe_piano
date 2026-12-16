@@ -546,6 +546,8 @@
   "quit_vaibe_piano": "Sair do Vaibe Piano?",
   "what_is_playing_goes_on_until_you_quit": "O que está tocando continua até você sair.",
   "quit": "Sair",
+  "dont_ask_again": "Não perguntar de novo",
+  "you_can_turn_it_back_on_in_settings_general": "Você pode reativar em Configurações, Geral.",
   "devices": "Dispositivos",
   "what_is_switched_on_can_be_played_all_at_the_same_time": "O que está ligado pode ser tocado, tudo ao mesmo tempo.",
   "midi_keyboard": "Teclado MIDI",

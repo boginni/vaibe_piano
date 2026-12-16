@@ -66,4 +66,11 @@ cp -R "$built_app" "$staging"
 rm -rf "$app"
 mv "$staging" "$app"
 
+# The build's copy registers itself with Launch Services too, so Spotlight,
+# Launchpad and "Open With" would show two Vaibe Pianos and might open a
+# file with the build's copy. Only the installed one stays registered.
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+"$lsregister" -u "$built_app" 2>/dev/null || true
+"$lsregister" -f "$app" 2>/dev/null || true
+
 echo "$app_name installed to $app"

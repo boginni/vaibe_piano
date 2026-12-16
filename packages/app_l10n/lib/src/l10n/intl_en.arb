@@ -672,6 +672,8 @@
   "quit_vaibe_piano": "Quit Vaibe Piano?",
   "what_is_playing_goes_on_until_you_quit": "What is playing goes on until you quit.",
   "quit": "Quit",
+  "dont_ask_again": "Don't ask again",
+  "you_can_turn_it_back_on_in_settings_general": "You can turn it back on in Settings, General.",
   "devices": "Devices",
   "what_is_switched_on_can_be_played_all_at_the_same_time": "What is switched on can be played, all at the same time.",
   "midi_keyboard": "MIDI keyboard",
