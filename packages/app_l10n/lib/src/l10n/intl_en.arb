@@ -750,5 +750,6 @@
   "each_follows_the_sound_its_reverb_resonance_and_release_whether_it_holds_or_dies_away_and_the_note_held_and_let_go": "Each follows the sound: its reverb, resonance and release, whether it holds like an organ or dies away like a piano, and the note while held and once let go.",
   "effect_pace": "Effect pace",
   "every_note_alike": "Every note alike",
-  "by_pitch": "By pitch"
+  "by_pitch": "By pitch",
+  "this_browser_cant_read_midi_keyboards_none_can_on_iphone_or_ipad": "This browser can't read MIDI keyboards; none can on iPhone or iPad. Use Chrome or Edge on a computer, or the app."
 }

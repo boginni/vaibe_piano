@@ -7,6 +7,7 @@ import '../../domain/dto/entities/devices/midi_input_status_entity.dart';
 import '../../domain/failures/midi_input_failure.dart';
 import '../../domain/repositories/midi_input_repository.dart';
 import '../datasources/midi_access_denied_exception.dart';
+import '../datasources/midi_unsupported_exception.dart';
 import '../datasources/midi_datasource.dart';
 import '../datasources/midi_device_scan_datasource.dart';
 import '../stores/midi_connection_store.dart';
@@ -57,11 +58,11 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
           store.tellStatus();
         }
       },
-      onError: (e, s) => onFailure(
-        e is MidiAccessDeniedException
-            ? MidiAccessDeniedFailure(e, s)
-            : MidiDevicesUnavailableFailure(e, s),
-      ),
+      onError: (e, s) => onFailure(switch (e) {
+        MidiUnsupportedException() => MidiUnsupportedFailure(e, s),
+        MidiAccessDeniedException() => MidiAccessDeniedFailure(e, s),
+        _ => MidiDevicesUnavailableFailure(e, s),
+      }),
     );
   }
 

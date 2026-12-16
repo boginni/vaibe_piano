@@ -56,6 +56,8 @@ extension FailureL10n on Failure {
       ),
       MidiDevicesUnavailableFailure() => l10n.could_not_list_the_midi_devices,
       OpenWithFailure() => l10n.could_not_take_the_file_given_to_the_app,
+      MidiUnsupportedFailure() =>
+        l10n.this_browser_cant_read_midi_keyboards_none_can_on_iphone_or_ipad,
       MidiAccessDeniedFailure() =>
         l10n.midi_devices_are_not_allowed_allow_them_to_play_a_midi_keyboard,
       MidiDeviceFailure(:final device) => l10n.could_not_read_x(device.name),

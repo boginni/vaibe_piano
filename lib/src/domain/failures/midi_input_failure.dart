@@ -27,6 +27,19 @@ class MidiAccessDeniedFailure extends Failure {
   String toString() => 'MidiAccessDeniedFailure: $error';
 }
 
+/// The browser can't read MIDI devices at all.
+class MidiUnsupportedFailure extends Failure {
+  const MidiUnsupportedFailure(this.error, super.stackTrace);
+
+  final Object error;
+
+  @override
+  bool get isFatal => false;
+
+  @override
+  String toString() => 'MidiUnsupportedFailure: $error';
+}
+
 class MidiDeviceFailure extends Failure {
   const MidiDeviceFailure(this.device, this.error, super.stackTrace);
 
