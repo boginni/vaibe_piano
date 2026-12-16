@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:feature_file_picker/feature_file_picker.dart';
 import 'package:platform_io/platform_io.dart';
 
+import '../dto/models/song_path_model.dart';
+
 class SongFileDatasource {
   const SongFileDatasource(this.picker, this.files);
 
@@ -19,7 +21,11 @@ class SongFileDatasource {
       initialDirectory: initialDirectory,
     );
 
-    return file?.path;
+    if (file == null) {
+      return null;
+    }
+
+    return SongPathModel.picked(file.path, name: file.name).path;
   }
 
   Future<Uint8List> read(String path) => files.readBytes(path);

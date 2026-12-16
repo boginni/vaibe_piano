@@ -116,6 +116,20 @@ void main() {
   );
 
   test(
+    'given a score picked in a browser, a blob URL with its name after it '
+    'when it loads '
+    'then its format is found by that name, and it is not kept to reopen',
+    () async {
+      final result = await repository.load(
+        'blob:https://vaibe-piano-online.web.app/3f2a#Minuet.musicxml',
+      );
+
+      expect(result.success.title, 'Minuet');
+      expect(await recentPaths(), isEmpty);
+    },
+  );
+
+  test(
     'given a file no format reads '
     'when it loads '
     'then it fails with its path',

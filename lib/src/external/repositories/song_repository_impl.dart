@@ -8,6 +8,7 @@ import '../../domain/repositories/song_repository.dart';
 import '../datasources/levels_datasource.dart';
 import '../datasources/recent_songs_datasource.dart';
 import '../datasources/song_file_datasource.dart';
+import '../dto/models/song_path_model.dart';
 import '../dto/models/recent_song_model.dart';
 import '../dto/models/song_formats/song_format.dart';
 
@@ -53,7 +54,7 @@ class SongRepositoryImpl implements SongRepository {
 
   @override
   Future<Result<SongEntity>> load(String path) async {
-    final name = path.split(RegExp(r'[/\\]')).last;
+    final name = SongPathModel(path).fileName;
     final SongEntity song;
 
     if (!files.exists(path)) {
@@ -71,6 +72,10 @@ class SongRepositoryImpl implements SongRepository {
       ).read(await files.read(path), fileName: name);
     } catch (e, s) {
       return Result.failure(SongLoadFailure(path, e, s));
+    }
+
+    if (!SongPathModel(path).canReopen) {
+      return Result.success(song);
     }
 
     try {

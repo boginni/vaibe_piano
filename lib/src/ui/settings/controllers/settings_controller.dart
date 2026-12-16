@@ -1,3 +1,4 @@
+import '../../../domain/dto/entities/settings/note_effect_pace_enum.dart';
 import '../../../domain/dto/entities/settings/note_effect_style_enum.dart';
 import '../../../domain/dto/entities/settings/language_enum.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
@@ -56,6 +57,9 @@ class SettingsController {
 
   Future<void> setEffectStyle(NoteEffectStyleEnum style) =>
       _saveSettings(settings.copyWith(effectStyle: style));
+
+  Future<void> setEffectPace(NoteEffectPaceEnum pace) =>
+      _saveSettings(settings.copyWith(effectPace: pace));
 
   Future<void> setComputerKeyboard(bool on) =>
       _saveSettings(settings.copyWith(computerKeyboard: on));

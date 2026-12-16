@@ -605,5 +605,8 @@
   "fire": "Fogo",
   "cyber": "Cyber",
   "shapes": "Formas",
-  "each_follows_the_sound_its_reverb_resonance_and_release_whether_it_holds_or_dies_away_and_the_note_held_and_let_go": "Cada um segue o som: a reverberação, a ressonância e o release, se ele se sustenta como um órgão ou se apaga como um piano, e a nota enquanto segura e ao ser solta."
+  "each_follows_the_sound_its_reverb_resonance_and_release_whether_it_holds_or_dies_away_and_the_note_held_and_let_go": "Cada um segue o som: a reverberação, a ressonância e o release, se ele se sustenta como um órgão ou se apaga como um piano, e a nota enquanto segura e ao ser solta.",
+  "effect_pace": "Ritmo dos efeitos",
+  "every_note_alike": "Todas as notas iguais",
+  "by_pitch": "Pela altura"
 }

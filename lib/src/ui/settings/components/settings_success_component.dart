@@ -2,6 +2,7 @@ import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/settings/language_enum.dart';
+import '../../../domain/dto/entities/settings/note_effect_pace_enum.dart';
 import '../../../domain/dto/entities/settings/note_effect_style_enum.dart';
 import '../../../domain/dto/entities/settings/note_naming_enum.dart';
 import '../../../domain/dto/entities/settings/settings_entity.dart';
@@ -19,6 +20,7 @@ class SettingsSuccessComponent extends StatelessWidget {
     required this.onNaming,
     required this.onEffects,
     required this.onEffectStyle,
+    required this.onEffectPace,
     required this.onOnePanel,
     required this.onFastStart,
     required this.onKeepOpen,
@@ -30,6 +32,7 @@ class SettingsSuccessComponent extends StatelessWidget {
   final ValueChanged<NoteNamingEnum> onNaming;
   final ValueChanged<bool> onEffects;
   final ValueChanged<NoteEffectStyleEnum> onEffectStyle;
+  final ValueChanged<NoteEffectPaceEnum> onEffectPace;
   final ValueChanged<bool> onOnePanel;
   final ValueChanged<bool> onFastStart;
   final ValueChanged<bool> onKeepOpen;
@@ -108,6 +111,7 @@ class SettingsSuccessComponent extends StatelessWidget {
           settings: settings,
           onEffects: onEffects,
           onEffectStyle: onEffectStyle,
+          onEffectPace: onEffectPace,
         ),
         const SizedBox(height: 8),
         SettingsRowComponent(

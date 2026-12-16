@@ -1,3 +1,4 @@
+import '../../../domain/dto/entities/settings/note_effect_pace_enum.dart';
 import '../../../domain/dto/entities/settings/note_effect_style_enum.dart';
 import '../../../domain/dto/entities/sound/synth_channel_entity.dart';
 
@@ -187,7 +188,8 @@ class ShellController {
     soundController.setReverbAdded(settingsController.settings.reverbAdded);
     noteEffectsController
       ..setEnabled(settingsController.settings.effects)
-      ..setStyle(settingsController.settings.effectStyle);
+      ..setStyle(settingsController.settings.effectStyle)
+      ..setPace(settingsController.settings.effectPace);
   }
 
   Future<void> setEffects(bool on) async {
@@ -198,6 +200,11 @@ class ShellController {
   Future<void> setEffectStyle(NoteEffectStyleEnum style) async {
     noteEffectsController.setStyle(style);
     await settingsController.setEffectStyle(style);
+  }
+
+  Future<void> setEffectPace(NoteEffectPaceEnum pace) async {
+    noteEffectsController.setPace(pace);
+    await settingsController.setEffectPace(pace);
   }
 
   Future<void> setReverbAdded(bool added) async {

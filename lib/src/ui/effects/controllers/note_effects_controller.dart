@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import '../../../domain/dto/entities/settings/note_effect_pace_enum.dart';
 import '../../../domain/dto/entities/settings/note_effect_style_enum.dart';
 import '../../../domain/dto/entities/sound/sound_character_entity.dart';
 import 'note_effect_enum.dart';
@@ -13,10 +14,18 @@ class NoteEffectsController {
 
   Future<void> init() async {
     store.clock.start();
-    store.shaders = {
-      for (final effect in NoteEffectEnum.values)
-        effect: (await load(effect.shader)).fragmentShader(),
-    };
+    final shaders = <NoteEffectEnum, List<FragmentShader>>{};
+
+    for (final effect in NoteEffectEnum.values) {
+      final program = await load(effect.shader);
+
+      shaders[effect] = [
+        for (var i = 0; i < NoteEffectsStore.most; i++)
+          program.fragmentShader(),
+      ];
+    }
+
+    store.useShaders(shaders);
   }
 
   void setEnabled(bool on) => store.enabled = on;
@@ -27,6 +36,8 @@ class NoteEffectsController {
     NoteEffectStyleEnum.cyber => NoteEffectEnum.cyber,
     NoteEffectStyleEnum.shapes => NoteEffectEnum.shapes,
   };
+
+  void setPace(NoteEffectPaceEnum pace) => store.pace = pace;
 
   void noteOn(
     int note, {
@@ -40,20 +51,23 @@ class NoteEffectsController {
     }
 
     final now = store.now;
-    final effects = store.effects..removeWhere((e) => e.over(now));
+    final effect = wrong ? NoteEffectEnum.wrong : store.style;
 
-    if (effects.length == NoteEffectsStore.most) {
-      effects.removeAt(0);
+    store.removeOver(now);
+
+    if (store.effects.length == NoteEffectsStore.most) {
+      store.removeOldest();
     }
 
-    effects.add(
+    store.effects.add(
       NoteEffectItemStore(
-        effect: wrong ? NoteEffectEnum.wrong : store.style,
+        effect: effect,
         note: note,
         part: part,
         strength: strength,
         start: now,
         sound: sound,
+        shader: store.takeShader(effect),
       ),
     );
 

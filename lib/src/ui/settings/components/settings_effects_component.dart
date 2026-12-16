@@ -1,6 +1,7 @@
 import 'package:app_l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 
+import '../../../domain/dto/entities/settings/note_effect_pace_enum.dart';
 import '../../../domain/dto/entities/settings/note_effect_style_enum.dart';
 import '../../../domain/dto/entities/settings/settings_entity.dart';
 import '../../app/extensions/context_extensions.dart';
@@ -12,11 +13,13 @@ class SettingsEffectsComponent extends StatelessWidget {
     required this.settings,
     required this.onEffects,
     required this.onEffectStyle,
+    required this.onEffectPace,
   });
 
   final SettingsEntity settings;
   final ValueChanged<bool> onEffects;
   final ValueChanged<NoteEffectStyleEnum> onEffectStyle;
+  final ValueChanged<NoteEffectPaceEnum> onEffectPace;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +67,26 @@ class SettingsEffectsComponent extends StatelessWidget {
           selected: {settings.effectStyle},
           onSelectionChanged: settings.effects
               ? (s) => onEffectStyle(s.first)
+              : null,
+        ),
+        Text(l10n.effect_pace, style: label),
+        SegmentedButton<NoteEffectPaceEnum>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+              value: NoteEffectPaceEnum.together,
+              icon: const Icon(Icons.drag_handle),
+              label: Text(l10n.every_note_alike),
+            ),
+            ButtonSegment(
+              value: NoteEffectPaceEnum.pitch,
+              icon: const Icon(Icons.graphic_eq),
+              label: Text(l10n.by_pitch),
+            ),
+          ],
+          selected: {settings.effectPace},
+          onSelectionChanged: settings.effects
+              ? (s) => onEffectPace(s.first)
               : null,
         ),
         Text(
