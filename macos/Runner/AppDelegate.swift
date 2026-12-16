@@ -15,6 +15,17 @@ class AppDelegate: FlutterAppDelegate {
     }
   }
 
+  // Kept running with the window hidden ("Keep open"), a click on the Dock
+  // icon brings it back.
+  override func applicationShouldHandleReopen(
+    _ sender: NSApplication, hasVisibleWindows flag: Bool
+  ) -> Bool {
+    if !flag {
+      mainFlutterWindow?.makeKeyAndOrderFront(nil)
+    }
+    return true
+  }
+
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
     return true
   }

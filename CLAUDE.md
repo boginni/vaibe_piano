@@ -392,10 +392,15 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   doesn't read the SoundFont, so only the synth piano is there until one is picked;
   the player's sound is remembered meanwhile (`SoundStore.soundToRestore`).
   Every start is on the built-in sound (`SoundController.init`); the SoundFont is
-  opened after it as one picked from the menu is (`openLastUsedSoundFont`). "Keep open"
-  (`keepOpen`): closing the window asks first (`AppWidget.confirmQuit`), everything
-  playing on while it does; quitting with "Don't ask again" ticked turns it off
-  (`AppController.quitConfirmed`).
+  opened after it as one picked from the menu is (`openLastUsedSoundFont`). "Keep
+  running in the background" (`keepOpen`, desktops only): an icon in the menu
+  bar or the system tray (`TrayRepository`, `ShellTrayController`, through
+  `tray_manager` and `window_manager` on nativeapi, `NativeTrayDatasource`,
+  none on the web or phones) opens the window again or quits; closing the
+  window only hides it, everything playing on (`AppController.hideInsteadOfQuitting`).
+  On macOS a click on the icon opens its menu, Cmd+Q still quits and the Dock
+  icon brings the window back; elsewhere a click opens the window and the menu
+  is on the right button. On Linux the build needs `libx11-dev` and `libxi-dev`.
 - **Recommended SoundFonts** (`ui/recommended_sound_fonts`,
   `RecommendedSoundFontsRepository`): where to get SoundFonts, a tile each
   (the website's icon, a title, a description in the player's language)

@@ -1,3 +1,5 @@
+import 'package:vaibe_piano/src/domain/dto/entities/app/tray_menu_entity.dart';
+
 import 'dart:async';
 import 'dart:ui' show FragmentProgram;
 
@@ -115,6 +117,7 @@ void main() {
   late FakeSongRepository songs;
   late FakeSongPlaceRepository songPlaces;
   late FakeOpenWithRepository openWith;
+  late FakeTrayRepository tray;
   late FakeSoundFontPreviewRepository soundFontPreview;
   late ShellController controller;
 
@@ -172,6 +175,7 @@ void main() {
         store: NoteEffectsStore(),
       ),
       openWith: openWith = FakeOpenWithRepository(),
+      tray: tray = FakeTrayRepository(),
       soundFontPreviewController: SoundFontPreviewController(
         soundFontPreview = FakeSoundFontPreviewRepository(),
         synth,
@@ -245,10 +249,51 @@ void main() {
     );
   });
 
+  const trayMenu = TrayMenuEntity(
+    tooltip: 'Vaibe Piano',
+    open: 'Open Vaibe Piano',
+    quit: 'Quit Vaibe Piano',
+  );
+
   Future<void> init() => controller.init(
     letterNames: const ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
     solfegeNames: const ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
+    trayMenu: trayMenu,
   );
+
+  group('keep open', () {
+    test('given it was kept on '
+        'when the app starts '
+        'then the tray icon goes up', () async {
+      settingsRepository.loaded = const Result.success(
+        SettingsEntity(keepOpen: true),
+      );
+
+      await init();
+      await pumpEventQueue();
+
+      expect(tray.kept.single.open, 'Open Vaibe Piano');
+    });
+
+    test(
+      'given it was off '
+      'when the app starts, then it is switched on and off '
+      'then the icon goes up only once switched on, and down again',
+      () async {
+        await init();
+        await pumpEventQueue();
+        expect(tray.kept, isEmpty);
+
+        await controller.setKeepOpen(true, trayMenu: trayMenu);
+        expect(tray.kept, hasLength(1));
+        expect(settingsRepository.saved.last.keepOpen, isTrue);
+
+        await controller.setKeepOpen(false, trayMenu: trayMenu);
+        expect(tray.stops, 1);
+        expect(settingsRepository.saved.last.keepOpen, isFalse);
+      },
+    );
+  });
 
   SoundStoreSuccessState ready() => store.state as SoundStoreSuccessState;
 
