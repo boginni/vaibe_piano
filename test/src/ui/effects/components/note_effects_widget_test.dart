@@ -92,4 +92,26 @@ void main() {
     expect(store.effects, isEmpty);
     await tester.pumpAndSettle();
   });
+
+  testWidgets('given a note held '
+      'when others are struck, more than can show at once '
+      'then each draws with a shader of its own, freed once it is over', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    for (var note = 0; note < NoteEffectsStore.most + 4; note++) {
+      controller.noteOn(40 + note, strength: 1);
+    }
+
+    final shaders = [for (final effect in store.effects) effect.shader];
+
+    expect(store.effects, hasLength(NoteEffectsStore.most));
+    expect(shaders, everyElement(isNotNull));
+    expect(shaders.toSet(), hasLength(NoteEffectsStore.most));
+
+    controller.setEnabled(false);
+    expect(store.takeShader(NoteEffectEnum.glow), isNotNull);
+    await tester.pumpAndSettle();
+  });
 }

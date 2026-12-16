@@ -31,8 +31,75 @@
 
   <title>Vaibe Piano</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* Shown while Flutter loads, in the app's theme; gone at its first frame. */
+    html, body { margin: 0; height: 100%; }
+    body { background: #FEF7FF; }
+    body.dark { background: #141218; }
+    #loading {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px;
+      background: #FEF7FF; color: #1D1B20;
+      font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+      transition: opacity 250ms ease-out;
+    }
+    body.dark #loading { background: #141218; color: #E6E0E9; }
+    #loading img { width: 72px; height: 72px; }
+    #loading .name { font-size: 28px; letter-spacing: 0.2px; }
+    #loading .bar {
+      position: relative; overflow: hidden;
+      width: 240px; height: 4px; border-radius: 2px;
+      background: #E8DEF8;
+    }
+    body.dark #loading .bar { background: #4A4458; }
+    #loading .bar::after {
+      content: ""; position: absolute; top: 0; bottom: 0; width: 35%;
+      border-radius: 2px; background: #6750A4;
+      animation: loading-slide 1.2s ease-in-out infinite;
+    }
+    body.dark #loading .bar::after { background: #D0BCFF; }
+    #loading.gone { opacity: 0; pointer-events: none; }
+    @keyframes loading-slide {
+      from { left: -35%; }
+      to { left: 100%; }
+    }
+  </style>
+  <script>
+    (function () {
+      var mode = 'system';
+      try {
+        var saved = localStorage.getItem('flutter.settings');
+        var settings = JSON.parse(saved);
+        if (typeof settings === 'string') settings = JSON.parse(settings);
+        if (settings && settings.theme_mode) mode = settings.theme_mode;
+      } catch (e) {}
+      var dark = mode === 'dark' ||
+        (mode === 'system' && window.matchMedia &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.className = dark ? 'dark' : '';
+      document.addEventListener('DOMContentLoaded', function () {
+        if (dark) document.body.classList.add('dark');
+      });
+    })();
+  </script>
 </head>
 <body>
+  <div id="loading" aria-label="Loading Vaibe Piano">
+    <img src="icons/Icon-192.png" alt="">
+    <div class="name">Vaibe Piano</div>
+    <div class="bar"></div>
+  </div>
+  <script>
+    if (document.documentElement.className === 'dark') document.body.classList.add('dark');
+    window.addEventListener('flutter-first-frame', function () {
+      var loading = document.getElementById('loading');
+      if (!loading) return;
+      loading.classList.add('gone');
+      setTimeout(function () { loading.remove(); }, 300);
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

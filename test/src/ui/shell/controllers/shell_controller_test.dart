@@ -52,6 +52,7 @@ import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_controller.dar
 import 'package:vaibe_piano/src/ui/devices/controllers/midi_input_store.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_controller.dart';
 import 'package:vaibe_piano/src/ui/metronome/controllers/metronome_store.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/settings/note_effect_pace_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/settings/note_effect_style_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
 import 'package:vaibe_piano/src/ui/effects/controllers/note_effect_enum.dart';
@@ -451,6 +452,26 @@ void main() {
       expect(
         settingsRepository.saved.last.effectStyle,
         NoteEffectStyleEnum.fire,
+      );
+    },
+  );
+
+  test(
+    'given the effects set to move by pitch '
+    'when it is picked '
+    'then the effects move so and it is kept',
+    () async {
+      await init();
+
+      await controller.setEffectPace(NoteEffectPaceEnum.pitch);
+
+      expect(
+        controller.noteEffectsController.store.pace,
+        NoteEffectPaceEnum.pitch,
+      );
+      expect(
+        settingsRepository.saved.last.effectPace,
+        NoteEffectPaceEnum.pitch,
       );
     },
   );
