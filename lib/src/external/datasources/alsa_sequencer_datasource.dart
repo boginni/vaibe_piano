@@ -168,8 +168,10 @@ class AlsaSequencerDatasource {
     while (bindings.queryNextClient(sequencer, client) >= 0) {
       final clientId = bindings.clientInfoClient(client);
 
-      if (bindings.clientInfoCard(client) < 0 ||
-          clientId == bindings.clientId(sequencer)) {
+      final isSoftwareClient = bindings.clientInfoCard(client) < 0;
+      final isOwnClient = clientId == bindings.clientId(sequencer);
+
+      if (isSoftwareClient || isOwnClient) {
         continue;
       }
 
@@ -182,7 +184,10 @@ class AlsaSequencerDatasource {
         final capability = bindings.portInfoCapability(port);
         const readable = 1 << 0 | 1 << 5;
 
-        if (capability & readable != readable || capability & 1 << 7 != 0) {
+        final isReadable = capability & readable == readable;
+        final isPrivate = capability & 1 << 7 != 0;
+
+        if (isReadable == false || isPrivate) {
           continue;
         }
 

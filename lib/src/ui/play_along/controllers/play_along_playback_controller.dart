@@ -113,7 +113,7 @@ class PlayAlongPlaybackController {
 
     _letGo(events, cursor.quarters, all: isHeard == null);
 
-    if (!cursor.moving) {
+    if (cursor.moving == false) {
       return events;
     }
 
@@ -132,7 +132,11 @@ class PlayAlongPlaybackController {
           break;
         }
 
-        if (note.start < startQuarters || !isHeard(note)) {
+        if (note.start < startQuarters) {
+          continue;
+        }
+
+        if (isHeard(note) == false) {
           continue;
         }
 
@@ -156,7 +160,9 @@ class PlayAlongPlaybackController {
 
     cursor.update(quarters: endQuarters);
 
-    if (scoringController.isLive && !state.listening) {
+    final isLivePractice = scoringController.isLive && state.listening == false;
+
+    if (isLivePractice) {
       scoringController.judgePassed(endQuarters);
     }
 
@@ -164,9 +170,10 @@ class PlayAlongPlaybackController {
       return events;
     }
 
-    final result = scoringController.isLive && !state.listening
-        ? scoringController.finishRun()
-        : null;
+    final result = isLivePractice ? scoringController.finishRun() : null;
+    final hasLoopToComeRound =
+        state.loopEnd != null &&
+        (scoringController.isLive || state.step == null);
 
     if (state.listening) {
       events.addAll(_releaseHeard());
@@ -176,8 +183,7 @@ class PlayAlongPlaybackController {
       }
 
       runController.startFrom(state.from);
-    } else if (state.loopEnd != null &&
-        (scoringController.isLive || state.step == null)) {
+    } else if (hasLoopToComeRound) {
       runController.startFrom(state.from);
     }
 
@@ -210,14 +216,14 @@ class PlayAlongPlaybackController {
       return (_) => true;
     }
 
-    if (!viewStore.state.accompaniment) {
+    if (viewStore.state.accompaniment == false) {
       return null;
     }
 
     final yours = state.parts;
     final Set<String> otherParts = {
       for (final instrument in state.song.instruments)
-        if (!yours.contains(instrument.part)) instrument.part,
+        if (yours.contains(instrument.part) == false) instrument.part,
     };
 
     bool otherHand(PlayAlongNoteEntity note) => switch (viewStore.state.hands) {

@@ -128,7 +128,7 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     final sound = settings.tickSound;
     final drums = sound == MetronomeTickSoundEnum.drumKit;
 
-    if (!settings.rhythm.sounds(tick.part)) {
+    if (settings.rhythm.sounds(tick.part) == false) {
       return;
     }
 

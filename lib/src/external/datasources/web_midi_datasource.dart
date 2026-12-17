@@ -107,7 +107,7 @@ class WebMidiDatasource implements MidiDatasource {
   }
 
   static Future<web.MIDIAccess> _requestedAccess() async {
-    if (!web.window.navigator.has('requestMIDIAccess')) {
+    if (web.window.navigator.has('requestMIDIAccess') == false) {
       throw const MidiUnsupportedException();
     }
 

@@ -180,7 +180,7 @@ class SoundStoreSuccessState extends SoundStoreState {
       copyWith(
         channels: {
           for (final MapEntry(:key, :value) in channels.entries)
-            if (!gone.contains(key)) key: value,
+            if (gone.contains(key) == false) key: value,
         },
       );
 

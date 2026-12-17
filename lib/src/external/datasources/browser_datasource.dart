@@ -9,7 +9,7 @@ class BrowserDatasource {
       mode: LaunchMode.externalApplication,
     );
 
-    if (!opened) {
+    if (opened == false) {
       throw StateError('No browser opened $url');
     }
   }

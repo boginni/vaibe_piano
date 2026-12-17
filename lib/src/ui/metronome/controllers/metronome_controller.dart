@@ -79,7 +79,7 @@ class MetronomeController {
         ..countingIn = null
         ..currentBeat = null;
 
-      if (store.running && !store.following) {
+      if (store.running && store.following == false) {
         start();
       }
     }
@@ -126,7 +126,13 @@ class MetronomeController {
     repository.start(
       settings,
       onBeat: (beat) {
-        if (beat == 0 && bars++ > 0) {
+        if (beat != 0) {
+          return;
+        }
+
+        final hasPlayedBar = bars++ > 0;
+
+        if (hasPlayedBar) {
           stopPreview();
         }
       },
@@ -167,7 +173,7 @@ class MetronomeController {
 
   /// The music went from one place to another, in beats.
   void musicMoved(double startQuarters, double endQuarters) {
-    if (!store.following) {
+    if (store.following == false) {
       return;
     }
 

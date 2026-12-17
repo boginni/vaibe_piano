@@ -46,7 +46,9 @@ class FallingNotesPainter extends CustomPainter {
           ? size.height - (now - end) * perUnit
           : size.height - (span.start - now) * perUnit;
 
-      if (bottom < 0 || top > size.height || bottom <= top) {
+      final hasNothingToDraw = bottom < 0 || top > size.height || bottom <= top;
+
+      if (hasNothingToDraw) {
         continue;
       }
 
@@ -82,7 +84,9 @@ class FallingNotesPainter extends CustomPainter {
 
       final label = span.label;
 
-      if (label != null && rect.height > 14 && rect.width > 8) {
+      final fitsLabel = rect.height > 14 && rect.width > 8;
+
+      if (label != null && fitsLabel) {
         _paintLabel(canvas, rect, label, span.color, faded: span.faded);
       }
     }

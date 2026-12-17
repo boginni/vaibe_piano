@@ -55,7 +55,7 @@ class ShellViewPanelComponent extends StatelessWidget {
               onInstrumentView: onInstrumentView,
               hasSong: hasSong,
             ),
-            if (!hasSong)
+            if (hasSong == false)
               ShellFreePlayPickerComponent(
                 view: view.freePlayView,
                 notes: view.blankSheetNotes,

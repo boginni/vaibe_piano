@@ -77,7 +77,7 @@ class SheetWritingRepositoryImpl implements SheetWritingRepository {
         () => [],
       );
 
-      if (!notes.contains(playedNote.note)) {
+      if (notes.contains(playedNote.note) == false) {
         notes.add(playedNote.note);
       }
     }
@@ -90,8 +90,11 @@ class SheetWritingRepositoryImpl implements SheetWritingRepository {
       for (final laterNote in laterNotes) {
         final laterStart = round(laterNote.start);
 
-        if (laterStart > start + WrittenChordModel.sameTime &&
-            WrittenChordModel.staffOf(score, laterNote.note) == staff) {
+        final cutsThisChord =
+            laterStart > start + WrittenChordModel.sameTime &&
+            WrittenChordModel.staffOf(score, laterNote.note) == staff;
+
+        if (cutsThisChord) {
           notesEnd = math.min(notesEnd, laterStart);
         }
       }

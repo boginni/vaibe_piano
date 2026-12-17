@@ -332,7 +332,12 @@ class ShellController {
   }
 
   void _playMidi(MidiEvent event) {
-    if (!midiShortcutsController.handle(event, hotKeysController.run)) {
+    final isHotKey = midiShortcutsController.handle(
+      event,
+      hotKeysController.run,
+    );
+
+    if (isHotKey == false) {
       _playKey(event);
     }
   }
@@ -354,7 +359,12 @@ class ShellController {
   }
 
   void _playMicrophone(MidiEvent event) {
-    if (!midiShortcutsController.handle(event, hotKeysController.run)) {
+    final isHotKey = midiShortcutsController.handle(
+      event,
+      hotKeysController.run,
+    );
+
+    if (isHotKey == false) {
       play(event, sound: false);
     }
   }
@@ -394,7 +404,7 @@ class ShellController {
   }
 
   Future<void> setComputerKeyboard(bool on) async {
-    if (!on) {
+    if (on == false) {
       performanceController.releaseAll();
     }
 

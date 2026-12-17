@@ -17,7 +17,7 @@ class PianoController {
 
   /// Called every frame: the span stays put while it shows them all.
   void followNotes(Iterable<int> notes) {
-    if (!store.touchSized) {
+    if (store.touchSized == false) {
       return;
     }
 

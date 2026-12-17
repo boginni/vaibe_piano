@@ -48,7 +48,7 @@ class NoteEffectsController {
     bool wrong = false,
     SoundCharacterEntity sound = const SoundCharacterEntity(),
   }) {
-    if (!store.enabled) {
+    if (store.enabled == false) {
       return;
     }
 

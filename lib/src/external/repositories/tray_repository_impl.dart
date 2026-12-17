@@ -25,7 +25,7 @@ class TrayRepositoryImpl implements TrayRepository {
   @override
   Future<Result<void>> keepRunning(TrayMenuEntity menu) async {
     try {
-      if (!datasource.isSupported) {
+      if (datasource.isSupported == false) {
         return const Result.success();
       }
 

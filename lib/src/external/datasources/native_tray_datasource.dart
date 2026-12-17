@@ -31,33 +31,36 @@ class NativeTrayDatasource implements TrayDatasource {
     final icon = TrayIcon.create();
     final image = ImageAsset.fromAsset(iconAsset);
     final nativeMenu = Menu.create();
-    final open = MenuItem.createWithLabelAndType(
+    final openMenuItem = MenuItem.createWithLabelAndType(
       menu.open,
       MenuItemType.normal,
     );
-    final quit = MenuItem.createWithLabelAndType(
+    final quitMenuItem = MenuItem.createWithLabelAndType(
       menu.quit,
       MenuItemType.normal,
     );
 
-    if (icon == null || nativeMenu == null || open == null || quit == null) {
+    final hasMissingPart =
+        icon == null || nativeMenu == null || openMenuItem == null || quitMenuItem == null;
+
+    if (hasMissingPart) {
       throw StateError('The tray icon could not be made');
     }
 
-    open.addListener((event) {
+    openMenuItem.addListener((event) {
       if (event is MenuItemClickedEvent) {
         onOpen();
       }
     });
-    quit.addListener((event) {
+    quitMenuItem.addListener((event) {
       if (event is MenuItemClickedEvent) {
         onQuit();
       }
     });
     nativeMenu
-      ..addItem(open)
+      ..addItem(openMenuItem)
       ..addSeparator()
-      ..addItem(quit);
+      ..addItem(quitMenuItem);
 
     if (image != null) {
       icon.icon = image;
@@ -77,7 +80,7 @@ class NativeTrayDatasource implements TrayDatasource {
       ..icon = icon
       ..image = image
       ..menu = nativeMenu
-      ..items = [open, quit]
+      ..items = [openMenuItem, quitMenuItem]
       ..iconListener = menuOnClick
           ? null
           : icon.addListener((event) {

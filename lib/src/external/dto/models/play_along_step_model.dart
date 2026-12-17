@@ -29,7 +29,11 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
     for (var i = 0; i < score.staves.length; i++) {
       final staff = score.staves[i];
 
-      if (!parts.contains(staff.part) || staff.clef == ClefEnum.percussion) {
+      final isLeftOut =
+          parts.contains(staff.part) == false ||
+          staff.clef == ClefEnum.percussion;
+
+      if (isLeftOut) {
         continue;
       }
 
@@ -42,7 +46,7 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
           }
 
           for (final note in element.notes) {
-            if (!note.tiedFromBefore) {
+            if (note.tiedFromBefore == false) {
               if (note.fingering case final finger?) {
                 (fingers[element.start] ??= {})[midi(note, staff.clef)] =
                     finger;

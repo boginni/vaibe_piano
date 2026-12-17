@@ -25,14 +25,18 @@ final class HeldNoteModel {
     final neededLength = end - start - margin;
     final heldLength = quarters - start;
 
-    if (neededLength > 0 && heldLength < neededLength - 1e-6) {
+    final isLetGoEarly = neededLength > 0 && heldLength < neededLength - 1e-6;
+
+    if (isLetGoEarly) {
       return NoteHoldEntity(
         heldShare: math.max(0, heldLength / neededLength),
         letGo: LetGoEnum.early,
       );
     }
 
-    return quarters.isFinite && quarters > end + margin + 1e-6
+    final isLetGoLate = quarters.isFinite && quarters > end + margin + 1e-6;
+
+    return isLetGoLate
         ? const NoteHoldEntity(letGo: LetGoEnum.late)
         : const NoteHoldEntity();
   }

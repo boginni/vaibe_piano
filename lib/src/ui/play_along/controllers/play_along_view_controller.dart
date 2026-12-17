@@ -53,8 +53,11 @@ class PlayAlongViewController {
   void setMutedParts(Set<String> parts) {
     final view = viewStore.state;
 
-    if (parts.length == view.mutedParts.length &&
-        parts.containsAll(view.mutedParts)) {
+    final isSameMuted =
+        parts.length == view.mutedParts.length &&
+        parts.containsAll(view.mutedParts);
+
+    if (isSameMuted) {
       return;
     }
 
@@ -126,17 +129,26 @@ class PlayAlongViewController {
     }
 
     final seen = <String>{};
+    final hiddenStaves = <int>{};
 
-    return {
-      for (var i = 0; i < score.staves.length; i++)
-        if (count[score.staves[i].part]! > 1 &&
-            hands.contains(
-              seen.add(score.staves[i].part)
-                  ? PlayAlongHandsEnum.right
-                  : PlayAlongHandsEnum.left,
-            ))
-          i,
-    };
+    for (var i = 0; i < score.staves.length; i++) {
+      final part = score.staves[i].part;
+      final isTwoHanded = count[part]! > 1;
+
+      if (isTwoHanded == false) {
+        continue;
+      }
+
+      final hand = seen.add(part)
+          ? PlayAlongHandsEnum.right
+          : PlayAlongHandsEnum.left;
+
+      if (hands.contains(hand)) {
+        hiddenStaves.add(i);
+      }
+    }
+
+    return hiddenStaves;
   }
 
   void showScore(SongEntity song) => scoreView.load(

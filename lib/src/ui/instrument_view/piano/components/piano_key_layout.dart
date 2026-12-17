@@ -49,7 +49,11 @@ class PianoKeyLayout {
       PianoKeyEntity(note).isBlack ? blackRect(note) : whiteRect(note);
 
   int? noteAt(Offset position) {
-    if (!(Offset.zero & size).contains(position)) return null;
+    final isOnKeyboard = (Offset.zero & size).contains(position);
+
+    if (isOnKeyboard == false) {
+      return null;
+    }
 
     for (final note in blackNotes) {
       if (blackRect(note).contains(position)) {

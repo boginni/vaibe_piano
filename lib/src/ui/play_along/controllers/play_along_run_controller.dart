@@ -235,7 +235,9 @@ class PlayAlongRunController {
 
     final parts = {...state.parts};
 
-    if (!parts.remove(part)) {
+    final wasTicked = parts.remove(part);
+
+    if (wasTicked == false) {
       parts.add(part);
     }
 
@@ -248,7 +250,7 @@ class PlayAlongRunController {
     viewController.update((s) => s.copyWith(hands: hands));
     final state = store.state;
 
-    if (state is PlayAlongStoreSuccessState && !state.listening) {
+    if (state is PlayAlongStoreSuccessState && state.listening == false) {
       startFrom(state.step?.quarters ?? cursor.quarters);
     }
   }
@@ -261,7 +263,7 @@ class PlayAlongRunController {
     viewController.update((s) => s.copyWith(mode: mode));
     final state = store.state;
 
-    if (state is PlayAlongStoreSuccessState && !state.listening) {
+    if (state is PlayAlongStoreSuccessState && state.listening == false) {
       startFrom(state.step?.quarters ?? cursor.quarters);
     }
   }
@@ -270,7 +272,7 @@ class PlayAlongRunController {
     viewController.update((s) => s.copyWith(restartOnMistakes: on));
     final state = store.state;
 
-    if (!on && state is PlayAlongStoreSuccessState) {
+    if (on == false && state is PlayAlongStoreSuccessState) {
       store.state = state.copyWith(wrongNotes: const {});
     }
   }

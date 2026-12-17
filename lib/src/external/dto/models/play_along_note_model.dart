@@ -29,7 +29,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     for (var i = 0; i < score.staves.length; i++) {
       final staff = score.staves[i];
 
-      if (!parts.contains(staff.part)) {
+      if (parts.contains(staff.part) == false) {
         continue;
       }
 
@@ -99,19 +99,21 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     final nextStarts = <int, double>{};
 
     for (final note in notes.reversed) {
-      if ((hands == PlayAlongHandsEnum.right && !note.right) ||
-          (hands == PlayAlongHandsEnum.left && !note.left)) {
+      final isOtherHand =
+          (hands == PlayAlongHandsEnum.right && note.right == false) ||
+          (hands == PlayAlongHandsEnum.left && note.left == false);
+
+      if (isOtherHand) {
         continue;
       }
 
       final key = NoteStartRecord(start: note.start, note: note.note);
       final nextStart = nextStarts[note.note];
+      final isCutByNext = nextStart != null && nextStart > note.start + 1e-6;
 
       ends[key] = math.max(
         ends[key] ?? 0,
-        nextStart != null && nextStart > note.start + 1e-6
-            ? math.min(note.end, nextStart)
-            : note.end,
+        isCutByNext ? math.min(note.end, nextStart) : note.end,
       );
 
       nextStarts[note.note] = note.start;

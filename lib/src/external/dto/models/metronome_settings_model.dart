@@ -54,8 +54,11 @@ class MetronomeSettingsModel extends MetronomeSettingsEntity {
     );
   }
 
-  static int? _optionOrNull(Object? value, List<int> options) =>
-      value is int && options.contains(value) ? value : null;
+  static int? _optionOrNull(Object? value, List<int> options) {
+    final isOption = value is int && options.contains(value);
+
+    return isOption ? value : null;
+  }
 
   static Map<String, dynamic> toJson(MetronomeSettingsEntity settings) => {
     'bpm': settings.bpm,

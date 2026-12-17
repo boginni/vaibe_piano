@@ -108,13 +108,16 @@ class MusicXmlPartModel {
             final chord = el.getElement('chord') != null;
             final onset = chord ? lastOnset : position;
 
-            if (!chord) {
+            if (chord == false) {
               lastOnset = position;
               position += duration;
               reached = math.max(reached, position);
             }
 
-            if (el.getElement('cue') != null || el.getElement('rest') != null) {
+            final isCueOrRest =
+                el.getElement('cue') != null || el.getElement('rest') != null;
+
+            if (isCueOrRest) {
               continue;
             }
 
@@ -218,7 +221,9 @@ class MusicXmlPartModel {
     final stepIndex = step == null ? -1 : _steps.indexOf(step.trim());
     final octaveNumber = int.tryParse(octave ?? '');
 
-    if (stepIndex < 0 || octaveNumber == null || duration <= 0) {
+    final isUnreadable = stepIndex < 0 || octaveNumber == null || duration <= 0;
+
+    if (isUnreadable) {
       return null;
     }
 

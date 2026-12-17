@@ -56,7 +56,7 @@ class NoteLanesComponent extends StatelessWidget {
       song: song,
     );
 
-    if (!violin) {
+    if (violin == false) {
       return lanes;
     }
 

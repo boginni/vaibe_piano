@@ -61,7 +61,11 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   void notePlayed(int note) {
     final step = store.steps.elementAtOrNull(store.waitedStep);
 
-    if (step == null || !step.notes.contains(note)) {
+    if (step == null) {
+      return;
+    }
+
+    if (step.notes.contains(note) == false) {
       return;
     }
 
@@ -76,7 +80,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       PlayAlongHandsEnum.left => store.struckNotes.length == step.notes.length,
     };
 
-    if (!done) {
+    if (done == false) {
       return;
     }
 
@@ -137,7 +141,10 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
       final key = NoteStartRecord(start: step.quarters, note: note);
 
-      if (!step.notes.contains(note) || store.judgedNotes.contains(key)) {
+      final hasNothingToJudge =
+          step.notes.contains(note) == false || store.judgedNotes.contains(key);
+
+      if (hasNothingToJudge) {
         continue;
       }
 
@@ -256,8 +263,14 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   List<NoteStartRecord> pass(double quarters, {required double window}) {
     final missed = <NoteStartRecord>[];
 
-    while (store.firstDueStep < store.steps.length &&
-        store.steps[store.firstDueStep].quarters + window < quarters) {
+    while (store.firstDueStep < store.steps.length) {
+      final dueStep = store.steps[store.firstDueStep];
+      final hasWindowPassed = dueStep.quarters + window < quarters;
+
+      if (hasWindowPassed == false) {
+        break;
+      }
+
       store.firstDueStep++;
     }
 
@@ -265,14 +278,29 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       for (final note in store.steps[i].notes) {
         final key = NoteStartRecord(start: store.steps[i].quarters, note: note);
 
-        if (store.endOf(key) < quarters && store.judgedNotes.add(key)) {
+        final hasEnded = store.endOf(key) < quarters;
+
+        if (hasEnded == false) {
+          continue;
+        }
+
+        final isNewlyJudged = store.judgedNotes.add(key);
+
+        if (isNewlyJudged) {
           missed.add(key);
         }
       }
     }
 
-    while (store.firstUnjudgedStep < store.firstDueStep &&
-        store.isJudged(store.steps[store.firstUnjudgedStep])) {
+    while (store.firstUnjudgedStep < store.firstDueStep) {
+      final isStepJudged = store.isJudged(
+        store.steps[store.firstUnjudgedStep],
+      );
+
+      if (isStepJudged == false) {
+        break;
+      }
+
       store.firstUnjudgedStep++;
     }
 
@@ -317,7 +345,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   @override
   PlayAlongStepEntity? upcoming() {
     for (var i = store.firstDueStep; i < store.steps.length; i++) {
-      if (!store.isJudged(store.steps[i])) {
+      if (store.isJudged(store.steps[i]) == false) {
         return store.steps[i];
       }
     }

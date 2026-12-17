@@ -71,7 +71,8 @@ class ScoringAttemptsComponent extends StatelessWidget {
       ),
       if (attempt.letGoEarly > 0) l10n.x_let_go_too_early(attempt.letGoEarly),
       if (attempt.letGoLate > 0) l10n.x_let_go_too_late(attempt.letGoLate),
-      if (!attempt.whole) l10n.bars_x_to_y(attempt.firstBar, attempt.lastBar),
+      if (attempt.whole == false)
+        l10n.bars_x_to_y(attempt.firstBar, attempt.lastBar),
       if (attempt.speed != 1) l10n.x_percent((attempt.speed * 100).round()),
       ?switch (attempt.hands) {
         PlayAlongHandsEnum.left => l10n.left_hand,

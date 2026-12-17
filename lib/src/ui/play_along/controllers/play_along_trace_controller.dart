@@ -49,7 +49,8 @@ class PlayAlongTraceController {
     final recentPitches = [...traces.recent]..sort();
     final index = playAlongRepository.primaryPitch(
       [for (final pitch in pitches) pitch.exactNote],
-      expectedNotes: state is PlayAlongStoreSuccessState && !state.listening
+      expectedNotes:
+          state is PlayAlongStoreSuccessState && state.listening == false
           ? state.step?.notes ?? const {}
           : const {},
       recentPitch: recentPitches.isEmpty
@@ -85,9 +86,13 @@ class PlayAlongTraceController {
   void sounding(List<HeardPitchEntity> pitches) {
     final state = store.state;
 
-    if (state is! PlayAlongStoreSuccessState ||
-        !_isTracing(state) ||
-        session.paused) {
+    if (state is! PlayAlongStoreSuccessState) {
+      return;
+    }
+
+    final isTracing = _isTracing(state) && session.paused == false;
+
+    if (isTracing == false) {
       return;
     }
 

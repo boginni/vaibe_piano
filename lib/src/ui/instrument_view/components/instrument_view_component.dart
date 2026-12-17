@@ -61,7 +61,7 @@ class InstrumentViewComponent extends StatelessWidget {
                 noteNames: noteNames,
               );
 
-              if (!pianoStore.isSpanShownAt(width)) {
+              if (pianoStore.isSpanShownAt(width) == false) {
                 return SizedBox(
                   height: (width / 52 * 6).clamp(120.0, 280.0),
                   child: keyboard,

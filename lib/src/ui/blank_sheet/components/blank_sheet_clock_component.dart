@@ -39,10 +39,10 @@ class _BlankSheetClockComponentState extends State<BlankSheetClockComponent>
   }
 
   void _followRunning() {
-    if (widget.running && !_ticker.isActive) {
+    if (widget.running && _ticker.isActive == false) {
       _last.value = Duration.zero;
       _ticker.start();
-    } else if (!widget.running && _ticker.isActive) {
+    } else if (widget.running == false && _ticker.isActive) {
       _ticker.stop();
     }
   }

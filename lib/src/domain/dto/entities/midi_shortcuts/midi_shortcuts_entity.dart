@@ -13,21 +13,25 @@ class MidiShortcutsEntity {
   MidiShortcutsEntity setting(
     MidiShortcutSlotEntity slot,
     MidiTriggerEntity? trigger,
-  ) => MidiShortcutsEntity(
-    actions: {
-      for (final MapEntry(:key, :value) in actions.entries)
-        if (ActionSlotEntity(key) != slot && value != trigger) key: value,
-      if (slot case ActionSlotEntity(:final action)) action: ?trigger,
-    },
-    sounds: [
-      for (final sound in sounds)
-        SoundSlotEntity(sound.id) == slot
-            ? sound.withTrigger(trigger)
-            : trigger != null && sound.trigger == trigger
-            ? sound.withTrigger(null)
-            : sound,
-    ],
-  );
+  ) {
+    final slotAction = slot is ActionSlotEntity ? slot.action : null;
+
+    return MidiShortcutsEntity(
+      actions: {
+        for (final MapEntry(:key, :value) in actions.entries)
+          if (key != slotAction && value != trigger) key: value,
+        if (slot case ActionSlotEntity(:final action)) action: ?trigger,
+      },
+      sounds: [
+        for (final sound in sounds)
+          SoundSlotEntity(sound.id) == slot
+              ? sound.withTrigger(trigger)
+              : trigger != null && sound.trigger == trigger
+              ? sound.withTrigger(null)
+              : sound,
+      ],
+    );
+  }
 
   MidiShortcutsEntity adding(SoundShortcutEntity sound) =>
       MidiShortcutsEntity(actions: actions, sounds: [...sounds, sound]);

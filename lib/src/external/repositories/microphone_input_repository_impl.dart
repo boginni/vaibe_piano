@@ -53,7 +53,9 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
     }
 
     try {
-      if (!await microphone.hasPermission()) {
+      final hasPermission = await microphone.hasPermission();
+
+      if (hasPermission == false) {
         return Result.failure(
           MicrophoneFailure(
             'permission denied',

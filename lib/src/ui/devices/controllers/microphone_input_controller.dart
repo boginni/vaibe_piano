@@ -28,7 +28,7 @@ class MicrophoneInputController {
 
     store.microphones = result.success;
 
-    if (!result.success.contains(store.selected)) {
+    if (result.success.contains(store.selected) == false) {
       store.selected = null;
     }
   }
@@ -111,7 +111,7 @@ class MicrophoneInputController {
         tunerStore.heard = [
           shownPitch,
           for (final pitch in pitches)
-            if (!identical(pitch, shownPitch)) pitch,
+            if (identical(pitch, shownPitch) == false) pitch,
         ];
 
         onPitch?.call(pitches);
@@ -136,7 +136,7 @@ class MicrophoneInputController {
   }
 
   Future<void> stop() async {
-    if (!store.listening) {
+    if (store.listening == false) {
       return;
     }
 

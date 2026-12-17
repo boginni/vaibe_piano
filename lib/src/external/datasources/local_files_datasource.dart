@@ -71,7 +71,7 @@ class LocalFilesDatasource {
   /// from this one. Where files can't be written, as in a browser, the file
   /// is its own copy.
   Future<KeptSoundFontRecord> keepSoundFont(String path) async {
-    if (!files.isWritable) {
+    if (files.isWritable == false) {
       return KeptSoundFontRecord(path: path, isNewCopy: false);
     }
 
@@ -97,9 +97,12 @@ class LocalFilesDatasource {
     for (var i = 2; files.fileExists(copy); i++) {
       final copyStat = files.stat(copy);
 
-      if (copyStat != null &&
+      final isSameCopy =
+          copyStat != null &&
           copyStat.size == stat.size &&
-          _sameTime(copyStat.modified, stat.modified)) {
+          _sameTime(copyStat.modified, stat.modified);
+
+      if (isSameCopy) {
         return KeptSoundFontRecord(path: copy, isNewCopy: false);
       }
 

@@ -51,7 +51,9 @@ class ShellPerformanceController {
     for (final SongEventEntity(:part, :event, :hand) in events) {
       soundController.perform(SynthChannelEntity.part(part), event);
 
-      if (event is NoteOnEvent && unlitParts.contains(part)) {
+      final isUnlitNote = event is NoteOnEvent && unlitParts.contains(part);
+
+      if (isUnlitNote) {
         continue;
       }
 
@@ -105,7 +107,9 @@ class ShellPerformanceController {
         trail.played();
       case NoteOffEvent(:final note):
         for (final entry in trail.notes.reversed) {
-          if (entry.note == note && entry.part == part && entry.end == null) {
+          final isSameKey = entry.note == note && entry.part == part;
+
+          if (isSameKey && entry.end == null) {
             entry.end = trail.now;
 
             break;

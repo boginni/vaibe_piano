@@ -57,7 +57,7 @@ class SongRepositoryImpl implements SongRepository {
     final name = SongPathModel(path).fileName;
     final SongEntity song;
 
-    if (!files.exists(path)) {
+    if (files.exists(path) == false) {
       final forgetResult = await forget(path);
 
       if (forgetResult.isFailure) {
@@ -74,7 +74,7 @@ class SongRepositoryImpl implements SongRepository {
       return Result.failure(SongLoadFailure(path, e, s));
     }
 
-    if (!SongPathModel(path).canReopen) {
+    if (SongPathModel(path).canReopen == false) {
       return Result.success(song);
     }
 

@@ -26,7 +26,9 @@ class LocalFilesRepositoryImpl implements LocalFilesRepository {
 
   @override
   Future<Result<Map<LocalFolderEnum, String>>> folders() async {
-    if (!files.hasFolders || !fileManager.canOpenFolders) {
+    final canShowFolders = files.hasFolders && fileManager.canOpenFolders;
+
+    if (canShowFolders == false) {
       return const Result.success({});
     }
 

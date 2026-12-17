@@ -24,10 +24,12 @@ final class SoundFontSoundsModel {
         final preset = instruments[index];
 
         final otherPreset = instruments[otherIndex];
+        final isOrderedByBank =
+            isGeneralMidi == false && preset.bank != otherPreset.bank;
 
         return preset.percussion != otherPreset.percussion
             ? (preset.percussion ? 1 : -1)
-            : !isGeneralMidi && preset.bank != otherPreset.bank
+            : isOrderedByBank
             ? preset.bank.compareTo(otherPreset.bank)
             : preset.program != otherPreset.program
             ? preset.program.compareTo(otherPreset.program)
@@ -79,7 +81,7 @@ final class SoundFontSoundsModel {
         instrument.program ??
         GeneralMidiInstrumentEnum.ofName(instrument.name)?.program;
 
-    if (program == null || !isGeneralMidi) {
+    if (program == null || isGeneralMidi == false) {
       return null;
     }
 

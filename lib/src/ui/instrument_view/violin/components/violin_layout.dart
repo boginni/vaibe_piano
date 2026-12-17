@@ -71,7 +71,9 @@ class ViolinLayout {
   }
 
   int? noteAt(Offset position) {
-    if (!(Offset.zero & size).contains(position)) {
+    final isOnFingerboard = (Offset.zero & size).contains(position);
+
+    if (isOnFingerboard == false) {
       return null;
     }
 

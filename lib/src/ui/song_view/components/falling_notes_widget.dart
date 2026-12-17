@@ -79,7 +79,7 @@ class _FallingNotesWidgetState extends State<FallingNotesWidget>
   }
 
   void _wakeUp() {
-    if (!_ticker.isActive) {
+    if (_ticker.isActive == false) {
       _ticker.start();
     }
   }

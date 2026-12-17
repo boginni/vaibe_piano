@@ -28,12 +28,12 @@ class SongEntity {
 
   List<ScoreInstrumentEntity> get pitchedInstruments => [
     for (final instrument in instruments)
-      if (!instrument.percussion) instrument,
+      if (instrument.percussion == false) instrument,
   ];
 
   Set<String> get percussionParts => {
     for (final part in parts)
-      if (!isPitched(part)) part,
+      if (isPitched(part) == false) part,
   };
 
   bool isTwoHanded(String part) =>
@@ -54,7 +54,7 @@ class SongEntity {
         for (final bar in staff.measures)
           for (final element in bar)
             for (final note in element.notes)
-              if (!note.tiedFromBefore) note,
+              if (note.tiedFromBefore == false) note,
   ].length;
 
   bool isPitched(String part) => score.staves.any(

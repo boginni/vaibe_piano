@@ -99,7 +99,10 @@ class FallingNotesComponent extends StatelessWidget {
     final error = context.colorScheme.error;
 
     Color color(PlayAlongNoteEntity note) {
-      if (song.listening || !song.parts.contains(note.part)) {
+      final isInInstrumentColor =
+          song.listening || song.parts.contains(note.part) == false;
+
+      if (isInInstrumentColor) {
         return colors.ofHand(index[note.part] ?? 0, note.hand);
       }
 
@@ -109,7 +112,9 @@ class FallingNotesComponent extends StatelessWidget {
         return error;
       }
 
-      return note.left && !note.right ? secondary : primary;
+      final isLeftHandOnly = note.left && note.right == false;
+
+      return isLeftHandOnly ? secondary : primary;
     }
 
     return FallingNotesWidget(
@@ -119,12 +124,18 @@ class FallingNotesComponent extends StatelessWidget {
       notes: () {
         final now = cursor.quarters;
 
+        bool isFallingInView(PlayAlongNoteEntity note) {
+          final isInWindow = note.end > now && note.start < now + _aheadHere;
+          final isShown =
+              note.percussion == false &&
+              hiddenParts.contains(note.part) == false;
+
+          return isInWindow && isShown;
+        }
+
         return [
           for (final note in song.notes)
-            if (note.end > now &&
-                note.start < now + _aheadHere &&
-                !note.percussion &&
-                !hiddenParts.contains(note.part))
+            if (isFallingInView(note))
               FallingNoteRecord(
                 note: note.note,
                 start: note.start,
@@ -154,7 +165,7 @@ class FallingNotesComponent extends StatelessWidget {
   NoteLaneRecord? _pianoLane(int note, double width) {
     final span = pianoSpan(width);
 
-    if (!span.contains(note)) {
+    if (span.contains(note) == false) {
       return null;
     }
 

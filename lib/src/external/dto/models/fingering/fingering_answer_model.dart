@@ -122,7 +122,10 @@ class FingeringAnswerModel {
 
       final each = fingers.split('+');
 
-      if (each.length != item.keys.length || !each.every(_finger.hasMatch)) {
+      final isFingerPerNote =
+          each.length == item.keys.length && each.every(_finger.hasMatch);
+
+      if (isFingerPerNote == false) {
         return null;
       }
 

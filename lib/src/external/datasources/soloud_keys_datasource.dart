@@ -132,7 +132,12 @@ class SoloudKeysChannel {
   void release(int key) {
     final sound = _sound;
 
-    if (sound != null && sound.letRing && !sound._loops.containsKey(key)) {
+    final keepsRinging =
+        sound != null &&
+        sound.letRing &&
+        sound._loops.containsKey(key) == false;
+
+    if (keepsRinging) {
       return;
     }
 
@@ -279,13 +284,13 @@ class SoloudKeysChannel {
 
   void _fadeOut(int key, Duration time) {
     final handle = _voices.remove(key);
+    final isStillSounding =
+        handle != null && _soloud.getIsValidVoiceHandle(handle);
 
-    if (handle == null || !_soloud.getIsValidVoiceHandle(handle)) {
-      return;
+    if (isStillSounding) {
+      _soloud.fadeVolume(handle, 0, time);
+      _soloud.scheduleStop(handle, time);
     }
-
-    _soloud.fadeVolume(handle, 0, time);
-    _soloud.scheduleStop(handle, time);
   }
 }
 

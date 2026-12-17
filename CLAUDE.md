@@ -997,7 +997,8 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
     methods receive become fields (`MergedStaffBarModel`), or it is received in a
     constructor (`PercussionSynthesizer`). An `abstract` class is a `Datasource`, a
     `Repository`, a `Usecase` or a `Format`.
-  - A blank line after every closing `}` that nothing goes on from, and before
+  - A blank line after every closing `}` that nothing goes on from (not
+    after a closure handed to a call, `});`), and before
     every `if`, `for`, `while`, `switch` and `try`. One before the `return` that
     ends a method or a closure, when anything comes before it. One after a local
     variable, unless another variable comes next.

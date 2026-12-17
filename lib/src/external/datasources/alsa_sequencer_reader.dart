@@ -28,7 +28,7 @@ class AlsaSequencerReader {
     final stopped = Completer<void>();
 
     stop.listen((_) {
-      if (!stopped.isCompleted) {
+      if (stopped.isCompleted == false) {
         stopped.complete();
       }
     });

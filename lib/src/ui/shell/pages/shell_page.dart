@@ -181,7 +181,7 @@ class _ShellPageState extends State<ShellPage> {
 
     final preview = soundFonts.previewController;
 
-    if (!preview.takeDialog()) {
+    if (preview.takeDialog() == false) {
       return;
     }
 
@@ -241,7 +241,7 @@ class _ShellPageState extends State<ShellPage> {
 
         return Scaffold(
           onDrawerChanged: (open) {
-            if (!open) {
+            if (open == false) {
               controller.previewPlayer.stop();
             }
           },

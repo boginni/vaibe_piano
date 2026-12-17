@@ -25,7 +25,7 @@ class AppController {
   /// Kept running ("Keep open"), closing the window only hides it: what is
   /// playing goes on, and the tray icon brings it back.
   Future<bool> hideInsteadOfQuitting() async {
-    if (!trayRepository.hidesOnExitRequest) {
+    if (trayRepository.hidesOnExitRequest == false) {
       return false;
     }
 

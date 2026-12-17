@@ -90,6 +90,9 @@ class TextSelectionFormat implements SelectionFormat {
 
     final staves = _labelledStaves(song, selection.parts);
 
+    final selectionStart = selection.from - _sameTime;
+    final selectionEnd = selection.until - _sameTime;
+
     for (var bar = firstBar; bar <= lastBar; bar++) {
       buffer
         ..writeln()
@@ -99,8 +102,7 @@ class TextSelectionFormat implements SelectionFormat {
         final lines = [
           for (final element
               in labelledStaff.staff.measures.elementAtOrNull(bar - 1) ?? [])
-            if (element.start >= selection.from - _sameTime &&
-                element.start < selection.until - _sameTime)
+            if (element.start >= selectionStart && element.start < selectionEnd)
               '    ${_placeText(element.start, beats, withBar: false)}: ${_elementText(element)}',
         ];
 
@@ -129,17 +131,21 @@ class TextSelectionFormat implements SelectionFormat {
 
     for (var i = 0; i < song.score.staves.length; i++) {
       final staff = song.score.staves[i];
+      final isLeftOut =
+          parts.contains(staff.part) == false ||
+          staff.clef == ClefEnum.percussion;
 
-      if (!parts.contains(staff.part) || staff.clef == ClefEnum.percussion) {
+      if (isLeftOut) {
         continue;
       }
 
+      final staffHand = hands[i];
       final label = [
         if (named) staff.name,
-        if (hands[i].right && hands[i].left)
+        if (staffHand.right && staffHand.left)
           'either hand'
         else
-          hands[i].right ? 'right hand' : 'left hand',
+          staffHand.right ? 'right hand' : 'left hand',
         '(${_clefName(staff.clef)} clef)',
       ].join(' ');
 

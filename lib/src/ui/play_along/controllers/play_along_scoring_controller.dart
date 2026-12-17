@@ -19,9 +19,10 @@ class PlayAlongScoringController {
     required this.cursor,
     required this.viewStore,
     required this.session,
+    required this._precision,
   });
 
-  static const _precision = PrecisionEntity();
+  final PrecisionEntity _precision;
 
   final PlayAlongRepository playAlongRepository;
   final PlayAlongStore store;
@@ -56,9 +57,12 @@ class PlayAlongScoringController {
   void _scoreHeld(List<NoteHoldEntity> holds) {
     final state = store.state;
 
-    if (holds.isEmpty ||
+    final hasNothingToScore =
+        holds.isEmpty ||
         state is! PlayAlongStoreSuccessState ||
-        state.result != null) {
+        state.result != null;
+
+    if (hasNothingToScore) {
       return;
     }
 
@@ -82,7 +86,7 @@ class PlayAlongScoringController {
 
     final running = cursor.moving;
 
-    if (played && !running) {
+    if (played && running == false) {
       cursor.update(until: state.stopAfter(cursor.quarters));
     }
 
@@ -95,7 +99,9 @@ class PlayAlongScoringController {
           ? state.live.mistake()
           : null,
       result: played ? null : state.result,
-      wrongNotes: played || !running ? null : {...state.wrongNotes, note},
+      wrongNotes: played || running == false
+          ? null
+          : {...state.wrongNotes, note},
       step: playAlongRepository.upcoming(),
     );
   }
@@ -118,7 +124,9 @@ class PlayAlongScoringController {
 
     final nextStep = playAlongRepository.upcoming();
 
-    if (missed.isEmpty && identical(nextStep, state.step)) {
+    final hasNothingChanged = missed.isEmpty && identical(nextStep, state.step);
+
+    if (hasNothingChanged) {
       return;
     }
 

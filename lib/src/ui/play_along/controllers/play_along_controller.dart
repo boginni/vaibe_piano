@@ -80,10 +80,12 @@ class PlayAlongController {
     await _showRecent();
 
     final lastSong = recentStore.songs.firstOrNull;
-
-    if (!reopenLast ||
+    final hasNothingToReopen =
+        reopenLast == false ||
         lastSong == null ||
-        store.state is! PlayAlongStoreInitialState) {
+        store.state is! PlayAlongStoreInitialState;
+
+    if (hasNothingToReopen) {
       return;
     }
 
@@ -274,28 +276,12 @@ class PlayAlongController {
 
     int bar(double quarters) => (quarters / beats + 1e-6).floor();
 
-    if (savedPlace != null &&
-        savedPlace.loopStart == place.loopStart &&
-        savedPlace.loopEnd == place.loopEnd &&
-        savedPlace.parts.length == place.parts.length &&
-        savedPlace.parts.containsAll(place.parts) &&
-        savedPlace.hands == place.hands &&
-        savedPlace.speed == place.speed &&
-        savedPlace.noteNames == place.noteNames &&
-        savedPlace.zoom == place.zoom &&
-        savedPlace.horizontal == place.horizontal &&
-        savedPlace.follow == place.follow &&
-        savedPlace.trace == place.trace &&
-        savedPlace.rightHandHidden == place.rightHandHidden &&
-        savedPlace.leftHandHidden == place.leftHandHidden &&
-        savedPlace.hiddenParts.length == place.hiddenParts.length &&
-        savedPlace.hiddenParts.containsAll(place.hiddenParts) &&
-        savedPlace.mode == place.mode &&
-        savedPlace.accompaniment == place.accompaniment &&
-        savedPlace.restartOnMistakes == place.restartOnMistakes &&
-        savedPlace.mutedParts.length == place.mutedParts.length &&
-        savedPlace.mutedParts.containsAll(place.mutedParts) &&
-        bar(savedPlace.quarters) == bar(place.quarters)) {
+    final isAlreadyKept =
+        savedPlace != null &&
+        savedPlace.hasSameSettingsAs(place) &&
+        bar(savedPlace.quarters) == bar(place.quarters);
+
+    if (isAlreadyKept) {
       return;
     }
 
@@ -330,30 +316,40 @@ class PlayAlongController {
     }
 
     final state = store.state;
+    final isPractising =
+        state is PlayAlongStoreSuccessState && state.listening == false;
 
-    if (state is PlayAlongStoreSuccessState && !state.listening) {
+    if (isPractising) {
       session
         ..struck[note] = cursor.quarters
         ..started = true;
     }
 
-    if (scoringController.isLive &&
-        state is PlayAlongStoreSuccessState &&
-        !state.listening) {
+    if (scoringController.isLive && isPractising) {
       return scoringController.strike(state, note);
     }
 
-    if (viewStore.state.restartOnMistakes &&
-        state is PlayAlongStoreSuccessState &&
-        !state.listening &&
-        state.step != null &&
-        !state.step!.notes.contains(note) &&
-        !state.justPlayed.contains(note)) {
+    final isMistakeToRestartOn =
+        viewStore.state.restartOnMistakes &&
+        isPractising &&
+        _isWrongNote(state, note);
+
+    if (isMistakeToRestartOn) {
       store.state = state.copyWith(wrongNotes: {...state.wrongNotes, note});
       return;
     }
 
     playAlongRepository.notePlayed(note);
+  }
+
+  /// Neither the step's nor the step's just played: a late or repeated note
+  /// of that moment is no mistake.
+  bool _isWrongNote(PlayAlongStoreSuccessState state, int note) {
+    final step = state.step;
+
+    return step != null &&
+        step.notes.contains(note) == false &&
+        state.justPlayed.contains(note) == false;
   }
 
   /// Whether the song went back, for a mistake, to be tried again.
@@ -372,8 +368,11 @@ class PlayAlongController {
 
     final state = store.state;
 
-    if (state is! PlayAlongStoreSuccessState ||
-        !state.wrongNotes.contains(note)) {
+    if (state is! PlayAlongStoreSuccessState) {
+      return false;
+    }
+
+    if (state.wrongNotes.contains(note) == false) {
       return false;
     }
 

@@ -27,7 +27,7 @@ class SynthChannelPlayer {
   void perform(MidiEvent event) {
     switch (event) {
       case NoteOnEvent(:final note, :final velocity):
-        if (!PianoKeyEntity(note).isOnPiano) {
+        if (PianoKeyEntity(note).isOnPiano == false) {
           return;
         }
 
@@ -35,7 +35,9 @@ class SynthChannelPlayer {
         _sustained.remove(note);
         keys.play(note, _volumeOf(velocity));
       case NoteOffEvent(:final note):
-        if (!_held.remove(note)) {
+        final wasHeld = _held.remove(note);
+
+        if (wasHeld == false) {
           return;
         }
 
@@ -48,7 +50,7 @@ class SynthChannelPlayer {
       case SustainPedalEvent(:final pressed):
         _pedalDown = pressed;
 
-        if (!pressed) {
+        if (pressed == false) {
           _sustained.forEach(keys.release);
 
           _sustained.clear();

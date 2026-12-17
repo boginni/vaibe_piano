@@ -77,7 +77,7 @@ class BlankSheetComponent extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               child!,
-              if (!store.started) Center(child: status),
+              if (store.started == false) Center(child: status),
               Positioned(
                 top: 8,
                 right: 8,

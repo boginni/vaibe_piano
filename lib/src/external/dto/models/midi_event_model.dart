@@ -39,7 +39,7 @@ class MidiEventModel {
   }
 
   static MidiEvent _noteEvent(int number, int velocity, {required bool on}) =>
-      !on || velocity == 0
+      on == false || velocity == 0
       ? NoteOffEvent(number)
       : NoteOnEvent(number, velocity / 127);
 

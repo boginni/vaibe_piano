@@ -50,8 +50,9 @@ class BlankSheetController {
 
   /// Takes the tempo for the next sheet started, unless it has begun.
   void setTempo({required int bpm, required int beatsPerBar}) {
-    if (store.started ||
-        (bpm == store.bpm && beatsPerBar == store.beatsPerBar)) {
+    final isSameTempo = bpm == store.bpm && beatsPerBar == store.beatsPerBar;
+
+    if (store.started || isSameTempo) {
       return;
     }
 
@@ -112,7 +113,7 @@ class BlankSheetController {
       return;
     }
 
-    if (!store.running) {
+    if (store.running == false) {
       _startCursor();
     }
 
@@ -223,7 +224,9 @@ class BlankSheetController {
   }
 
   void sounding(List<HeardPitchEntity> pitches) {
-    if (!store.running || !store.drawDots || pitches.isEmpty) {
+    final isDrawingDots = store.running && store.drawDots;
+
+    if (isDrawingDots == false || pitches.isEmpty) {
       return;
     }
 
@@ -262,7 +265,7 @@ class BlankSheetController {
   void advance(Duration elapsed) {
     final score = store.score;
 
-    if (!store.running || score == null) {
+    if (store.running == false || score == null) {
       return;
     }
 
@@ -272,9 +275,12 @@ class BlankSheetController {
     final bar = store.beatsPerBar;
     var writtenScore = _writeEndedNotes(score);
 
-    if (store.struck.isEmpty &&
-        store.ended.isEmpty &&
-        quarters - store.lastEnd > limits.silentBarsBeforeStopping * bar) {
+    final isSilent = store.struck.isEmpty && store.ended.isEmpty;
+    final isLongSilence =
+        isSilent &&
+        quarters - store.lastEnd > limits.silentBarsBeforeStopping * bar;
+
+    if (isLongSilence) {
       _updateScore(writtenScore, score);
       store.running = false;
       cursor.update(playing: false);
@@ -282,9 +288,9 @@ class BlankSheetController {
       return;
     }
 
-    if (quarters >= limits.barsPerPage * bar &&
-        store.struck.isEmpty &&
-        store.ended.isEmpty) {
+    final isPageFull = quarters >= limits.barsPerPage * bar;
+
+    if (isPageFull && isSilent) {
       _newPage();
       cursor.update(quarters: 0);
 
@@ -305,7 +311,7 @@ class BlankSheetController {
       return score;
     }
 
-    if (!store.writeNotes) {
+    if (store.writeNotes == false) {
       store.ended.clear();
 
       return score;
@@ -326,7 +332,7 @@ class BlankSheetController {
 
     final ready = [
       for (final chordStart in chords.keys)
-        if (!held.contains(chordStart)) chordStart,
+        if (held.contains(chordStart) == false) chordStart,
     ]..sort();
 
     if (ready.isEmpty) {

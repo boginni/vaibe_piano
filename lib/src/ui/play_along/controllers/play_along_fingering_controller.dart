@@ -109,7 +109,7 @@ class PlayAlongFingeringController {
 
     store.state = state.copyWith(song: song);
 
-    if (!state.listening) {
+    if (state.listening == false) {
       runController.startFrom(state.step?.quarters ?? cursor.quarters);
     }
   }

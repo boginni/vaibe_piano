@@ -112,7 +112,7 @@ class MetronomeComponent extends StatelessWidget {
           ],
         ),
         Text(
-          settings.syncWithSong && !hasSong
+          settings.syncWithSong && hasSong == false
               ? l10n.it_will_follow_the_next_song_you_open
               : l10n.the_song_sets_the_tempo_and_the_metronome_starts_and_stops_with_it,
           style: context.textTheme.bodySmall?.copyWith(

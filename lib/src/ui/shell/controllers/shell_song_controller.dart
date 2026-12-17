@@ -144,7 +144,10 @@ class ShellSongController {
     performanceController.performAll(playAlongController.advance(elapsed));
     final result = _result;
 
-    if (result != null && !identical(result, previousResult)) {
+    final isNewResult =
+        result != null && identical(result, previousResult) == false;
+
+    if (isNewResult) {
       unawaited(_keepBest(result));
     }
 
@@ -182,9 +185,12 @@ class ShellSongController {
       return;
     }
 
-    if (state.listening ||
-        metronomeController.store.settings.countIn == 0 ||
-        await _countIn(state.path, playback: true)) {
+    final togglesAtOnce =
+        state.listening || metronomeController.store.settings.countIn == 0;
+    final isReadyToToggle =
+        togglesAtOnce || await _countIn(state.path, playback: true);
+
+    if (isReadyToToggle) {
       performanceController.performAll(
         playAlongController.playbackController.toggleListening(),
       );
@@ -201,7 +207,7 @@ class ShellSongController {
       return;
     }
 
-    if (!state.listening) {
+    if (state.listening == false) {
       playAlongController.runController.startOver();
       await _countIn(state.path);
 
@@ -263,7 +269,7 @@ class ShellSongController {
   Future<void> saveResult() async {
     final state = playAlongController.store.state;
 
-    if (state is! PlayAlongStoreSuccessState || !state.canSaveResult) {
+    if (state is! PlayAlongStoreSuccessState || state.canSaveResult == false) {
       return;
     }
 

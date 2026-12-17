@@ -79,7 +79,7 @@ class OpenWithRepositoryImpl implements OpenWithRepository {
 
   @override
   Future<Result<void>> registerWithSystem() async {
-    if (!registersWithSystem) {
+    if (registersWithSystem == false) {
       return const Result.success(null);
     }
 

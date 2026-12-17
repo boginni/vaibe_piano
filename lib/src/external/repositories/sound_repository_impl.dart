@@ -221,8 +221,11 @@ class SoundRepositoryImpl implements SoundRepository {
     Failure? failure;
 
     for (final MapEntry(key: loadKey, value: sound) in wantedSounds.entries) {
-      if (!store.preloaded.contains(loadKey) ||
-          loadKey != store.loadKeyOf(sound)) {
+      final isStillWanted =
+          store.preloaded.contains(loadKey) &&
+          loadKey == store.loadKeyOf(sound);
+
+      if (isStillWanted == false) {
         continue;
       }
 

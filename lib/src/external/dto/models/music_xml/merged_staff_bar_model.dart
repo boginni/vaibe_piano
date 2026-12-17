@@ -113,9 +113,10 @@ class MergedStaffBarModel {
 
   List<MusicXmlNoteModel> _soundingAt(double time) {
     final byPitch = <SpelledPitchRecord, MusicXmlNoteModel>{};
+    final justAfter = time + _eps;
 
     for (final note in notes) {
-      if (note.onset <= time + _eps && note.end > time + _eps) {
+      if (note.onset <= justAfter && note.end > justAfter) {
         final key = SpelledPitchRecord(
           diatonic: note.diatonic,
           alter: note.alter,
@@ -123,7 +124,9 @@ class MergedStaffBarModel {
 
         final keptNote = byPitch[key];
 
-        if (keptNote == null || (note.onset - time).abs() < _eps) {
+        final startsAtTime = (note.onset - time).abs() < _eps;
+
+        if (keptNote == null || startsAtTime) {
           byPitch[key] = note;
         }
       }
@@ -154,7 +157,7 @@ class MergedStaffBarModel {
     if (startsHere) {
       final currentAlter = alters[note.diatonic] ?? keyAlters[note.step] ?? 0;
 
-      if (!note.tieStop && currentAlter != note.alter) {
+      if (note.tieStop == false && currentAlter != note.alter) {
         accidental = _accidentalSign(note.alter);
       }
 

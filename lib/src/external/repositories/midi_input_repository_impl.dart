@@ -44,15 +44,19 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
 
         final connectedDevice = store.connected;
 
-        if (connectedDevice != null &&
-            !foundDevices.contains(connectedDevice)) {
+        final isConnectionLost =
+            connectedDevice != null &&
+            foundDevices.contains(connectedDevice) == false;
+
+        if (isConnectionLost) {
           store.dropConnection();
           changed = true;
         }
 
-        if (store.connected == null &&
-            store.shouldConnectByItself &&
-            foundDevices.isNotEmpty) {
+        final canConnectByItself =
+            store.connected == null && store.shouldConnectByItself;
+
+        if (canConnectByItself && foundDevices.isNotEmpty) {
           connect(foundDevices.first);
         } else if (changed) {
           store.tellStatus();

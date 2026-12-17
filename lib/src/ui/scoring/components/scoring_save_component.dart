@@ -34,7 +34,7 @@ class ScoringSaveComponent extends StatelessWidget {
       spacing: 4,
       children: [
         FilledButton.tonalIcon(
-          onPressed: song.canSaveResult && !saved ? onSave : null,
+          onPressed: song.canSaveResult && saved == false ? onSave : null,
           icon: Icon(saved ? Icons.check : Icons.save_outlined),
           label: Text(
             best
@@ -51,7 +51,7 @@ class ScoringSaveComponent extends StatelessWidget {
               color: context.colorScheme.error,
             ),
           )
-        else if (result != null && !song.canSaveResult)
+        else if (result != null && song.canSaveResult == false)
           Text(
             l10n.only_a_whole_run_counts_for_a_level,
             style: context.textTheme.bodySmall?.copyWith(

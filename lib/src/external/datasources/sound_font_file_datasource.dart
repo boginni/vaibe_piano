@@ -52,7 +52,9 @@ class SoundFontFileDatasource {
       PreferenceKeyEnum.soundFontFolder.key,
     );
 
-    if (folder != null && fileSystem.folderExists(folder)) {
+    final isFolderKept = folder != null && fileSystem.folderExists(folder);
+
+    if (isFolderKept) {
       return folder;
     }
 
@@ -90,9 +92,11 @@ class SoundFontFileDatasource {
         ) ??
         [];
 
+    final isCurrentNew =
+        currentPath != null && recentPaths.contains(currentPath) == false;
+
     return [
-      if (currentPath != null && !recentPaths.contains(currentPath))
-        currentPath,
+      if (isCurrentNew) currentPath,
       ...recentPaths,
     ].where(fileSystem.fileExists).toList();
   }

@@ -60,12 +60,11 @@ class MidiSongModel {
         )
         .reduce(math.max);
     final bars = math.max(1, (lastEnd / barLength - 1e-6).ceil());
-    final titleTrack =
+    final hasTitleTrack =
         content.trackNames.length > 1 &&
-            content.trackNames.first.isNotEmpty &&
-            !content.notes.any((note) => note.track == 0)
-        ? 0
-        : null;
+        content.trackNames.first.isNotEmpty &&
+        content.notes.every((note) => note.track != 0);
+    final titleTrack = hasTitleTrack ? 0 : null;
     final keyAlters = content.fifths >= 0
         ? {
             for (final step in [3, 0, 4, 1, 5, 2, 6].take(content.fifths))
@@ -158,7 +157,7 @@ class MidiSongModel {
 
       groups.add(group);
 
-      if (!percussion) {
+      if (percussion == false) {
         programs[part] = notes.first.program;
       }
     }

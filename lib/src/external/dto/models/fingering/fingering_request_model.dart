@@ -140,10 +140,13 @@ class FingeringRequestModel {
       final staff = score.staves[i];
 
       final isRightHand = hands[i].right;
-
-      if (!selection.parts.contains(staff.part) ||
+      final isHandAsked = (isRightHand && right) || (hands[i].left && left);
+      final isLeftOut =
+          selection.parts.contains(staff.part) == false ||
           staff.clef == ClefEnum.percussion ||
-          !((isRightHand && right) || (hands[i].left && left))) {
+          isHandAsked == false;
+
+      if (isLeftOut) {
         continue;
       }
 
@@ -173,12 +176,12 @@ class FingeringRequestModel {
     SheetSelectionEntity selection,
   ) {
     final staff = score.staves[staffIndex];
+    final selectionStart = selection.from - _sameTime;
+    final selectionEnd = selection.until - _sameTime;
     final elements = [
       for (final bar in staff.measures)
         for (final el in bar)
-          if (el.start >= selection.from - _sameTime &&
-              el.start < selection.until - _sameTime)
-            el,
+          if (el.start >= selectionStart && el.start < selectionEnd) el,
     ]..sort((a, b) => a.start.compareTo(b.start));
 
     final lines = <FingeringLineModel>[];
@@ -186,7 +189,7 @@ class FingeringRequestModel {
     var i = 0;
 
     while (i < elements.length) {
-      if (!_isStruck(elements[i])) {
+      if (_isStruck(elements[i]) == false) {
         i++;
         continue;
       }
@@ -195,8 +198,17 @@ class FingeringRequestModel {
       final nextBeat = (start + _rounding).floor() + 1;
       final group = <ScoreElementEntity>[];
 
-      while (i < elements.length && elements[i].start < nextBeat - _rounding) {
-        group.add(elements[i++]);
+      final beatEnd = nextBeat - _rounding;
+
+      while (i < elements.length) {
+        final element = elements[i];
+
+        if (element.start >= beatEnd) {
+          break;
+        }
+
+        group.add(element);
+        i++;
       }
 
       while (!_isStruck(group.last)) {
@@ -237,7 +249,7 @@ class FingeringRequestModel {
     for (var i = 0; i < group.length; i++) {
       final el = group[i];
 
-      if (i > 0 && !even) {
+      if (i > 0 && even == false) {
         final gap = el.start - group[i - 1].end;
 
         if (gap > _rounding) {
@@ -247,7 +259,7 @@ class FingeringRequestModel {
 
       final length = even ? '' : '(${_fractionText(el.duration)})';
 
-      if (!_isStruck(el)) {
+      if (_isStruck(el) == false) {
         words.add('r$length');
         continue;
       }
@@ -255,7 +267,7 @@ class FingeringRequestModel {
       final notes =
           [
             for (final note in el.notes)
-              if (!note.tiedFromBefore) note,
+              if (note.tiedFromBefore == false) note,
           ]..sort(
             (a, b) => FingeringScoreModel.writtenPitch(
               a,
@@ -304,8 +316,10 @@ class FingeringRequestModel {
     for (final denominator in _denominators) {
       final numerator = (beats * denominator).round();
 
-      if ((beats - numerator / denominator).abs() < _rounding &&
-          numerator > 0) {
+      final isExactFraction =
+          (beats - numerator / denominator).abs() < _rounding;
+
+      if (isExactFraction && numerator > 0) {
         final divisor = numerator.gcd(denominator);
 
         return denominator ~/ divisor == 1

@@ -28,7 +28,7 @@ class RoutedBus {
   /// A custom filter is the only way to a bus's samples, experimental since
   /// SoLoud 5.3.
   void _sendTo(int? output) {
-    if (!_filtered && output != null) {
+    if (_filtered == false && output != null) {
       _filtered = true;
 
       // ignore: experimental_member_use
@@ -84,8 +84,11 @@ class SoloudRoutesDatasource {
 
   /// To a device by its name, or with null back to the engine's.
   Future<void> send(AudioOutputTargetEnum target, String? device) async {
-    if (store.devices[target] == device &&
-        (device == null || _side.alive(target.index))) {
+    final isAlreadySent =
+        store.devices[target] == device &&
+        (device == null || _side.alive(target.index));
+
+    if (isAlreadySent) {
       return;
     }
 

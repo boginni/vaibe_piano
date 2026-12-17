@@ -119,7 +119,9 @@ class MidiShortcutsController {
     final slot = state.byTrigger[trigger];
 
     if (slot != null && press.isPressed) {
-      if (event is ProgramChangeEvent && _isEcho(trigger)) {
+      final isProgramEcho = event is ProgramChangeEvent && _isEcho(trigger);
+
+      if (isProgramEcho) {
         return true;
       }
 
@@ -135,9 +137,9 @@ class MidiShortcutsController {
   bool _isEcho(MidiTriggerEntity trigger) {
     final since = store.sinceProgram;
 
-    if (since.isRunning &&
-        since.elapsed < echoTime &&
-        trigger != store.program) {
+    final isWithinEchoTime = since.isRunning && since.elapsed < echoTime;
+
+    if (isWithinEchoTime && trigger != store.program) {
       return true;
     }
 

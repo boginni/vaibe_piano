@@ -20,7 +20,9 @@ class SongPathModel {
   String get fileName {
     final fragment = path.indexOf('#');
 
-    if (path.startsWith('blob:') && fragment >= 0) {
+    final isNamedBlob = path.startsWith('blob:') && fragment >= 0;
+
+    if (isNamedBlob) {
       return Uri.decodeComponent(path.substring(fragment + 1));
     }
 

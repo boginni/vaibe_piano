@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../domain/dto/entities/play_along/precision_entity.dart';
 import '../instrument_view/piano/controllers/piano_controller.dart';
 
 import 'dart:ui' show FragmentProgram;
@@ -186,6 +187,7 @@ class ShellRoute extends AppRoute {
     cursor: playAlongCursorStore,
     viewStore: playAlongViewStore,
     session: playAlongSessionStore,
+    precision: const PrecisionEntity(),
   );
 
   late final playAlongRunController = PlayAlongRunController(

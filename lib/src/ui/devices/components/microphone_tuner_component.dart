@@ -106,7 +106,7 @@ class MicrophoneTunerComponent extends StatelessWidget {
                 ),
               ),
             ),
-            if (!compact)
+            if (compact == false)
               Text(
                 verdict,
                 maxLines: 1,

@@ -54,10 +54,13 @@ class PracticeYourPartsComponent extends StatelessWidget {
         };
 
         final instruments = song.pitchedInstruments;
+
+        bool isYourTwoHandedPart(String part) =>
+            state.parts.contains(part) && song.isTwoHanded(part);
+
         final twoHanded = [
           for (final i in instruments)
-            if (state.parts.contains(i.part) && song.isTwoHanded(i.part))
-              i.part,
+            if (isYourTwoHandedPart(i.part)) i.part,
         ];
 
         final hands = PlayAlongHandsComponent(

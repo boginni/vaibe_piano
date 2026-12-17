@@ -49,7 +49,7 @@ class ShellFrameComponent extends StatelessWidget {
                   hasSong && shellStore.playbackPanelOpen ||
                   shellStore.practicePanelOpen;
 
-              if (!anyOpen) {
+              if (anyOpen == false) {
                 return const SizedBox.shrink();
               }
 

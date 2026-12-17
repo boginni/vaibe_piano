@@ -66,7 +66,9 @@ final class PianoSpanEntity {
         if (PianoKeyEntity(note).isOnPiano) note,
     ];
 
-    if (onPiano.isEmpty || onPiano.every(contains)) {
+    final isAlreadyInSight = onPiano.isEmpty || onPiano.every(contains);
+
+    if (isAlreadyInSight) {
       return this;
     }
 

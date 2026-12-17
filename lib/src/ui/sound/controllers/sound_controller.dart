@@ -200,8 +200,11 @@ class SoundController {
   ) async {
     final successState = store.successState;
 
-    if (successState == null ||
-        successState.channels[channel]?.current == sound) {
+    final hasNothingToSwitch =
+        successState == null ||
+        successState.channels[channel]?.current == sound;
+
+    if (hasNothingToSwitch) {
       return;
     }
 
@@ -283,7 +286,7 @@ class SoundController {
     final newChannels = {
       for (final MapEntry(key: channel, value: instrument)
           in neededInstruments.entries)
-        if (!remainingState.channels.containsKey(channel))
+        if (remainingState.channels.containsKey(channel) == false)
           channel: SoundChannelState.initial(
             soundRepository.chooseSoundForInstrument(
               instrument,
@@ -344,7 +347,9 @@ class SoundController {
 
     final target = store.successState?.channels[to];
 
-    if (to == null || source == null || target == null) {
+    final hasNothingToCopy = to == null || source == null || target == null;
+
+    if (hasNothingToCopy) {
       return;
     }
 

@@ -23,13 +23,19 @@ class PlayAlongLiveScoreComponent extends StatelessWidget {
       builder: (context, child) {
         final state = songStore.state;
 
-        if (state is! PlayAlongStoreSuccessState ||
-            state.listening ||
-            (state.result == null &&
-                state.live.judged == 0 &&
-                state.live.wrong == 0) ||
-            (state.level == null &&
-                sheetStore.state.mode != PracticeModeEnum.live)) {
+        if (state is! PlayAlongStoreSuccessState || state.listening) {
+          return const SizedBox.shrink();
+        }
+
+        final hasNothingScored =
+            state.result == null &&
+            state.live.judged == 0 &&
+            state.live.wrong == 0;
+        final isLiveRun =
+            state.level != null ||
+            sheetStore.state.mode == PracticeModeEnum.live;
+
+        if (hasNothingScored || isLiveRun == false) {
           return const SizedBox.shrink();
         }
 

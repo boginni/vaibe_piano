@@ -19,7 +19,10 @@ class MidiFileReaderModel {
   MidiFileContentRecord get content {
     final data = ByteData.sublistView(bytes);
 
-    if (bytes.length < 14 || ascii.decode(bytes.sublist(0, 4)) != 'MThd') {
+    final isMidiFile =
+        bytes.length >= 14 && ascii.decode(bytes.sublist(0, 4)) == 'MThd';
+
+    if (isMidiFile == false) {
       throw const FormatException('Not a MIDI file');
     }
 

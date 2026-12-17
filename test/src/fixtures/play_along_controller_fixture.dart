@@ -1,4 +1,5 @@
 import 'package:sheet_music/sheet_music.dart';
+import 'package:vaibe_piano/src/domain/dto/entities/play_along/precision_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/song_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/play_along_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/selection_export_repository.dart';
@@ -57,6 +58,7 @@ PlayAlongController playAlongControllerFixture(
     cursor: cursor,
     viewStore: viewStore,
     session: session,
+    precision: const PrecisionEntity(),
   );
   final runController = PlayAlongRunController(
     playAlong,

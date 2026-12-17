@@ -41,6 +41,12 @@ class PlayAlongSessionController {
 
     final lastQuarters = times.isEmpty ? 0.0 : times.reduce(math.max);
     final timing = state.song.timing;
+    final expectedNotes = state.notes.where(
+      (note) =>
+          state.parts.contains(note.part) &&
+          note.end > firstQuarters &&
+          note.start <= lastQuarters,
+    );
 
     session.failure = null;
 
@@ -53,15 +59,12 @@ class PlayAlongSessionController {
         notes: [...session.played],
         heard: [...session.heard],
         expected: [
-          for (final note in state.notes)
-            if (state.parts.contains(note.part) &&
-                note.end > firstQuarters &&
-                note.start <= lastQuarters)
-              PlayedNoteEntity(
-                note: note.note,
-                start: note.start,
-                end: note.end,
-              ),
+          for (final note in expectedNotes)
+            PlayedNoteEntity(
+              note: note.note,
+              start: note.start,
+              end: note.end,
+            ),
         ],
       ),
     );

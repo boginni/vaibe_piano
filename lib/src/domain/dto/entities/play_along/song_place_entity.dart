@@ -46,30 +46,34 @@ class SongPlaceEntity {
   /// The instruments switched off in the playback panel.
   final Set<String> mutedParts;
 
+  /// Everything kept but where the cursor is.
+  bool hasSameSettingsAs(SongPlaceEntity otherPlace) =>
+      otherPlace.loopStart == loopStart &&
+      otherPlace.loopEnd == loopEnd &&
+      otherPlace.parts.length == parts.length &&
+      otherPlace.parts.containsAll(parts) &&
+      otherPlace.hands == hands &&
+      otherPlace.speed == speed &&
+      otherPlace.noteNames == noteNames &&
+      otherPlace.zoom == zoom &&
+      otherPlace.horizontal == horizontal &&
+      otherPlace.follow == follow &&
+      otherPlace.trace == trace &&
+      otherPlace.rightHandHidden == rightHandHidden &&
+      otherPlace.leftHandHidden == leftHandHidden &&
+      otherPlace.hiddenParts.length == hiddenParts.length &&
+      otherPlace.hiddenParts.containsAll(hiddenParts) &&
+      otherPlace.mode == mode &&
+      otherPlace.accompaniment == accompaniment &&
+      otherPlace.restartOnMistakes == restartOnMistakes &&
+      otherPlace.mutedParts.length == mutedParts.length &&
+      otherPlace.mutedParts.containsAll(mutedParts);
+
   @override
   bool operator ==(Object other) =>
       other is SongPlaceEntity &&
       other.quarters == quarters &&
-      other.loopStart == loopStart &&
-      other.loopEnd == loopEnd &&
-      other.parts.length == parts.length &&
-      other.parts.containsAll(parts) &&
-      other.hands == hands &&
-      other.speed == speed &&
-      other.noteNames == noteNames &&
-      other.zoom == zoom &&
-      other.horizontal == horizontal &&
-      other.follow == follow &&
-      other.trace == trace &&
-      other.rightHandHidden == rightHandHidden &&
-      other.leftHandHidden == leftHandHidden &&
-      other.hiddenParts.length == hiddenParts.length &&
-      other.hiddenParts.containsAll(hiddenParts) &&
-      other.mode == mode &&
-      other.accompaniment == accompaniment &&
-      other.restartOnMistakes == restartOnMistakes &&
-      other.mutedParts.length == mutedParts.length &&
-      other.mutedParts.containsAll(mutedParts);
+      hasSameSettingsAs(other);
 
   @override
   int get hashCode => Object.hash(

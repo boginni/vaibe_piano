@@ -12,7 +12,7 @@ class PianoKeyEntity {
 
   static final List<int> whiteNotes = [
     for (var note = lowest; note <= highest; note++)
-      if (!PianoKeyEntity(note).isBlack) note,
+      if (PianoKeyEntity(note).isBlack == false) note,
   ];
 
   /// A black key's neighbours: the white key under it and the one over it.
