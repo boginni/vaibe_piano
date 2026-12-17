@@ -133,11 +133,8 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
     }
 
     final downbeat = settings.accent && tick.isDownbeat;
-    final level = downbeat
-        ? levels.accent
-        : tick.isBeat
-        ? levels.beat
-        : levels.betweenBeats;
+    final beatLevel = tick.isBeat ? levels.beat : levels.betweenBeats;
+    final level = downbeat ? levels.accent : beatLevel;
 
     void hit(PercussionEnum voice, [double? loudness]) =>
         percussion.hit(voice, (loudness ?? level) * settings.volume);

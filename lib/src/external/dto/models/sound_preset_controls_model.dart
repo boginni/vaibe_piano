@@ -10,16 +10,21 @@ class SoundPresetControlsModel {
       control: changes[control] ?? control.initial,
   });
 
-  factory SoundPresetControlsModel.fromJson(Map<String, dynamic> json) =>
-      SoundPresetControlsModel.withEveryControl({
-        for (final control in SoundControlEnum.values)
-          if (json[control.name] case final num value)
-            control: value.toDouble(),
-      });
+  factory SoundPresetControlsModel.fromJson(Map<String, dynamic> json) {
+    final savedControls = SoundControlEnum.values.where(
+      (control) => json[control.name] is num,
+    );
+
+    return SoundPresetControlsModel.withEveryControl({
+      for (final control in savedControls)
+        control: (json[control.name] as num).toDouble(),
+    });
+  }
 
   final Map<SoundControlEnum, double> controls;
 
   Map<String, double> toJson() => {
-    for (final MapEntry(:key, :value) in controls.entries) key.name: value,
+    for (final controlSetting in controls.entries)
+      controlSetting.key.name: controlSetting.value,
   };
 }

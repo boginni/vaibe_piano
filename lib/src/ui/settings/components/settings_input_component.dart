@@ -78,6 +78,7 @@ class SettingsInputComponent extends StatelessWidget {
                   value: false,
                   onChanged: null,
                 ),
+
               for (final device in devices)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -91,6 +92,7 @@ class SettingsInputComponent extends StatelessWidget {
                   value: device == connectedDevice,
                   onChanged: (on) => on ? onConnect(device) : onDisconnect(),
                 ),
+
               if (devices.isNotEmpty && midiFailure != null)
                 Text(midiFailure.message(context), style: error),
               SwitchListTile(

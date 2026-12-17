@@ -43,18 +43,22 @@ class MidiEventModel {
       ? NoteOffEvent(number)
       : NoteOnEvent(number, velocity / 127);
 
-  static MidiEvent _controlChange(int number, int value, int channel) {
+  static MidiEvent _controlChange(
+    int number,
+    int controllerValue,
+    int channel,
+  ) {
     if (number == _sustainController) {
-      return SustainPedalEvent(pressed: value >= 64);
+      return SustainPedalEvent(pressed: controllerValue >= 64);
     }
 
     final control = _controls[number];
 
     return control == null
-        ? ControllerChangeEvent(number, value, channel: channel)
-        : ControlChangeEvent(control, value / 127 * control.max);
+        ? ControllerChangeEvent(number, controllerValue, channel: channel)
+        : ControlChangeEvent(control, controllerValue / 127 * control.max);
   }
 
-  static MidiEvent _pitchBendEvent(int value) =>
-      PitchBendEvent(value < 0 ? value / 8192 : value / 8191);
+  static MidiEvent _pitchBendEvent(int bend) =>
+      PitchBendEvent(bend < 0 ? bend / 8192 : bend / 8191);
 }

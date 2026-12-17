@@ -26,11 +26,21 @@ class MetronomeController {
   }
 
   /// While it follows the music, stopping it is letting go of the music.
-  void toggleRunning() => store.following
-      ? setSync(false)
-      : store.running
-      ? stop()
-      : start();
+  void toggleRunning() {
+    if (store.following) {
+      setSync(false);
+
+      return;
+    }
+
+    if (store.running) {
+      stop();
+
+      return;
+    }
+
+    start();
+  }
 
   void start() {
     store

@@ -83,6 +83,7 @@ class MidiSoundShortcutComponent extends StatelessWidget {
                       focusColor: Colors.transparent,
                       items: [
                         DropdownMenuItem(child: Text(l10n.the_preset_stays)),
+
                         for (final preset in presets)
                           DropdownMenuItem(
                             value: preset.id,

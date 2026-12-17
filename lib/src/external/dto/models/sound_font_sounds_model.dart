@@ -24,16 +24,23 @@ final class SoundFontSoundsModel {
         final preset = instruments[index];
 
         final otherPreset = instruments[otherIndex];
+
+        if (preset.percussion != otherPreset.percussion) {
+          return preset.percussion ? 1 : -1;
+        }
+
         final isOrderedByBank =
             isGeneralMidi == false && preset.bank != otherPreset.bank;
 
-        return preset.percussion != otherPreset.percussion
-            ? (preset.percussion ? 1 : -1)
-            : isOrderedByBank
-            ? preset.bank.compareTo(otherPreset.bank)
-            : preset.program != otherPreset.program
-            ? preset.program.compareTo(otherPreset.program)
-            : preset.bank.compareTo(otherPreset.bank);
+        if (isOrderedByBank) {
+          return preset.bank.compareTo(otherPreset.bank);
+        }
+
+        if (preset.program != otherPreset.program) {
+          return preset.program.compareTo(otherPreset.program);
+        }
+
+        return preset.bank.compareTo(otherPreset.bank);
       });
 
     return SoundFontSoundsModel(
@@ -46,19 +53,28 @@ final class SoundFontSoundsModel {
   final bool isGeneralMidi;
 
   List<SoundEntity> get sounds => [
-    for (final MapEntry(key: id, value: preset) in presets.entries)
+    for (final numberedPreset in presets.entries)
       SoundEntity(
-        id: id,
-        name: preset.name,
-        family: preset.percussion
-            ? SoundFamilyEnum.drumKits
-            : isGeneralMidi
-            ? SoundFamilyEnum.ofProgram(preset.program)
-            : SoundFamilyEnum.bank,
-        bank: isGeneralMidi || preset.percussion ? null : preset.bank,
+        id: numberedPreset.key,
+        name: numberedPreset.value.name,
+        family: _familyOf(numberedPreset.value),
+        bank: isGeneralMidi || numberedPreset.value.percussion
+            ? null
+            : numberedPreset.value.bank,
       ),
+
     SoundEntity.synthPiano,
   ];
+
+  SoundFamilyEnum _familyOf(SynthInstrumentEntity preset) {
+    if (preset.percussion) {
+      return SoundFamilyEnum.drumKits;
+    }
+
+    return isGeneralMidi
+        ? SoundFamilyEnum.ofProgram(preset.program)
+        : SoundFamilyEnum.bank;
+  }
 
   /// A drum part sounds on the first drum kit, the standard one in a
   /// General MIDI SoundFont, whatever the font's numbering.
@@ -87,15 +103,15 @@ final class SoundFontSoundsModel {
 
     MapEntry<String, SynthInstrumentEntity>? bestEntry;
 
-    for (final entry in presets.entries) {
-      final preset = entry.value;
+    for (final presetEntry in presets.entries) {
+      final preset = presetEntry.value;
 
       if (preset.percussion || preset.program != program) {
         continue;
       }
 
       if (bestEntry == null || preset.bank < bestEntry.value.bank) {
-        bestEntry = entry;
+        bestEntry = presetEntry;
       }
     }
 

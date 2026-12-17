@@ -96,19 +96,19 @@ class SoloudKeysChannel {
     }
   }
 
-  void play(int key, double volume) {
+  void play(int note, double volume) {
     final sound = _sound;
 
     final bus = _bus;
-    final source = sound?._sources[key];
+    final source = sound?._sources[note];
 
     if (source == null || bus == null) {
       return;
     }
 
-    _fadeOut(key, _retriggerTime);
+    _fadeOut(note, _retriggerTime);
 
-    final loopStart = sound!._loops[key];
+    final loopStart = sound!._loops[note];
     final handle = bus.play(
       source,
       volume: attackTime == Duration.zero ? volume : 0,
@@ -126,22 +126,22 @@ class SoloudKeysChannel {
       _soloud.setRelativePlaySpeed(handle, speed);
     }
 
-    _voices[key] = handle;
+    _voices[note] = handle;
   }
 
-  void release(int key) {
+  void release(int note) {
     final sound = _sound;
 
     final keepsRinging =
         sound != null &&
         sound.letRing &&
-        sound._loops.containsKey(key) == false;
+        sound._loops.containsKey(note) == false;
 
     if (keepsRinging) {
       return;
     }
 
-    _fadeOut(key, releaseFade(sound?._releases[key], releaseScale));
+    _fadeOut(note, releaseFade(sound?._releases[note], releaseScale));
   }
 
   static Duration releaseFade(Duration? release, double scale) => Duration(
@@ -151,8 +151,8 @@ class SoloudKeysChannel {
   );
 
   void releaseAll() {
-    for (final key in _voices.keys.toList()) {
-      _fadeOut(key, _releaseTime);
+    for (final note in _voices.keys.toList()) {
+      _fadeOut(note, _releaseTime);
     }
   }
 
@@ -282,8 +282,8 @@ class SoloudKeysChannel {
     }
   }
 
-  void _fadeOut(int key, Duration time) {
-    final handle = _voices.remove(key);
+  void _fadeOut(int note, Duration time) {
+    final handle = _voices.remove(note);
     final isStillSounding =
         handle != null && _soloud.getIsValidVoiceHandle(handle);
 
@@ -341,15 +341,21 @@ class SoloudKeysDatasource {
     final releases = <int, Duration>{};
 
     try {
-      for (final MapEntry(:key, :value) in samples.entries) {
-        sources[key] = await _soloud.loadMem('key_${load}_$key.wav', value.wav);
+      for (final keySample in samples.entries) {
+        final note = keySample.key;
+        final sample = keySample.value;
 
-        if (value.loopStart case final loopStart?) {
-          loops[key] = loopStart;
+        sources[note] = await _soloud.loadMem(
+          'key_${load}_$note.wav',
+          sample.wav,
+        );
+
+        if (sample.loopStart case final loopStart?) {
+          loops[note] = loopStart;
         }
 
-        if (value.release case final release?) {
-          releases[key] = release;
+        if (sample.release case final release?) {
+          releases[note] = release;
         }
       }
     } catch (_) {

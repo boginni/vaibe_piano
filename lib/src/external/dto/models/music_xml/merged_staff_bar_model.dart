@@ -42,9 +42,9 @@ class MergedStaffBarModel {
     void rest(double restStart, double restEnd) {
       var offset = restStart;
 
-      for (final value in NoteLengthModel(restEnd - restStart).split()) {
-        elements.add(_writtenElement(offset, value, const []));
-        offset += value.quarters;
+      for (final noteValue in NoteLengthModel(restEnd - restStart).split()) {
+        elements.add(_writtenElement(offset, noteValue, const []));
+        offset += noteValue.quarters;
       }
     }
 
@@ -117,17 +117,17 @@ class MergedStaffBarModel {
 
     for (final note in notes) {
       if (note.onset <= justAfter && note.end > justAfter) {
-        final key = SpelledPitchRecord(
+        final spelledPitch = SpelledPitchRecord(
           diatonic: note.diatonic,
           alter: note.alter,
         );
 
-        final keptNote = byPitch[key];
+        final keptNote = byPitch[spelledPitch];
 
         final startsAtTime = (note.onset - time).abs() < _eps;
 
         if (keptNote == null || startsAtTime) {
-          byPitch[key] = note;
+          byPitch[spelledPitch] = note;
         }
       }
     }
@@ -169,13 +169,7 @@ class MergedStaffBarModel {
       octave: note.octave,
       alter: note.alter,
       accidental: accidental,
-      tie: before && after
-          ? TieEnum.continued
-          : before
-          ? TieEnum.stop
-          : after
-          ? TieEnum.start
-          : TieEnum.none,
+      tie: _tieBetween(before: before, after: after),
       cross: note.cross,
     );
   }
@@ -188,16 +182,32 @@ class MergedStaffBarModel {
     _ => 'n',
   };
 
+  TieEnum _tieBetween({required bool before, required bool after}) {
+    if (before && after) {
+      return TieEnum.continued;
+    }
+
+    if (before) {
+      return TieEnum.stop;
+    }
+
+    if (after) {
+      return TieEnum.start;
+    }
+
+    return TieEnum.none;
+  }
+
   ScoreElementEntity _writtenElement(
     double offset,
-    NoteValueRecord value,
+    NoteValueRecord noteValue,
     List<ScoreNoteEntity> notes,
   ) => ScoreElementEntity(
     start: barStart + offset,
     offset: offset,
-    duration: value.quarters,
-    type: value.type,
-    dots: value.dots,
+    duration: noteValue.quarters,
+    type: noteValue.type,
+    dots: noteValue.dots,
     rest: notes.isEmpty,
     notes: notes,
   );

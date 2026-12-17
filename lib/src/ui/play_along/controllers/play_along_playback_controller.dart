@@ -140,9 +140,9 @@ class PlayAlongPlaybackController {
           continue;
         }
 
-        final key = PartNoteRecord(part: note.part, note: note.note);
+        final partNote = PartNoteRecord(part: note.part, note: note.note);
 
-        if (cursor.heard.containsKey(key)) {
+        if (cursor.heard.containsKey(partNote)) {
           events.add(SongEventEntity(note.part, NoteOffEvent(note.note)));
         }
 
@@ -154,7 +154,10 @@ class PlayAlongPlaybackController {
           ),
         );
 
-        cursor.heard[key] = NoteSpanRecord(start: note.start, end: note.end);
+        cursor.heard[partNote] = NoteSpanRecord(
+          start: note.start,
+          end: note.end,
+        );
       }
     }
 
@@ -199,11 +202,11 @@ class PlayAlongPlaybackController {
     List<SongEventEntity> events,
     double quarters, {
     bool all = false,
-  }) => cursor.heard.removeWhere((key, span) {
+  }) => cursor.heard.removeWhere((partNote, span) {
     final over = all || quarters >= span.end || quarters < span.start;
 
     if (over) {
-      events.add(SongEventEntity(key.part, NoteOffEvent(key.note)));
+      events.add(SongEventEntity(partNote.part, NoteOffEvent(partNote.note)));
     }
 
     return over;
@@ -221,10 +224,10 @@ class PlayAlongPlaybackController {
     }
 
     final yours = state.parts;
-    final Set<String> otherParts = {
-      for (final instrument in state.song.instruments)
-        if (yours.contains(instrument.part) == false) instrument.part,
-    };
+    final otherParts = state.song.instruments
+        .map((instrument) => instrument.part)
+        .where((part) => yours.contains(part) == false)
+        .toSet();
 
     bool otherHand(PlayAlongNoteEntity note) => switch (viewStore.state.hands) {
       PlayAlongHandsEnum.right => note.left && !note.right,

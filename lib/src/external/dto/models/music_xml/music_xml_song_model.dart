@@ -38,19 +38,22 @@ class MusicXmlSongModel extends SongEntity {
         ),
     };
 
-    final programs = {
-      for (final partElement in root.findAllElements('score-part'))
-        if (int.tryParse(
-              partElement
-                      .findAllElements('midi-program')
-                      .firstOrNull
-                      ?.innerText
-                      .trim() ??
-                  '',
-            )
-            case final program? when program >= 1 && program <= 128)
-          partElement.getAttribute('id') ?? '': program - 1,
-    };
+    final programs = <String, int>{};
+
+    for (final partElement in root.findAllElements('score-part')) {
+      final programText = partElement
+          .findAllElements('midi-program')
+          .firstOrNull
+          ?.innerText
+          .trim();
+      final program = int.tryParse(programText ?? '');
+      final isGeneralMidiProgram =
+          program != null && program >= 1 && program <= 128;
+
+      if (isGeneralMidiProgram) {
+        programs[partElement.getAttribute('id') ?? ''] = program - 1;
+      }
+    }
 
     final parts = [
       for (final partElement in root.findElements('part'))
@@ -242,6 +245,7 @@ class MusicXmlSongModel extends SongEntity {
     return [
       root.getElement('work')?.getElement('work-title')?.innerText,
       root.getElement('movement-title')?.innerText,
+
       for (final credit in [...titled, ...credits])
         credit.getElement('credit-words')?.innerText,
     ].nonNulls.map((t) => t.trim()).where((t) => t.isNotEmpty).firstOrNull;

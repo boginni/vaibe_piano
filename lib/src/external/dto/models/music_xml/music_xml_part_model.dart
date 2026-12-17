@@ -58,8 +58,9 @@ class MusicXmlPartModel {
 
     final measures = <MusicXmlMeasureModel>[];
 
-    double length(XmlElement el) =>
-        (double.tryParse(el.getElement('duration')?.innerText ?? '') ?? 0) /
+    double length(XmlElement xmlElement) =>
+        (double.tryParse(xmlElement.getElement('duration')?.innerText ?? '') ??
+            0) /
         divisions;
 
     for (final measure in part.findElements('measure')) {
@@ -68,19 +69,24 @@ class MusicXmlPartModel {
       var lastOnset = 0.0;
       final notes = <MusicXmlNoteModel>[];
 
-      for (final el in measure.childElements) {
-        switch (el.name.local) {
+      for (final measureChild in measure.childElements) {
+        switch (measureChild.name.local) {
           case 'attributes':
             divisions =
-                double.tryParse(el.getElement('divisions')?.innerText ?? '') ??
+                double.tryParse(
+                  measureChild.getElement('divisions')?.innerText ?? '',
+                ) ??
                 divisions;
             staves =
-                int.tryParse(el.getElement('staves')?.innerText ?? '') ??
+                int.tryParse(
+                  measureChild.getElement('staves')?.innerText ?? '',
+                ) ??
                 staves;
             fifths ??= int.tryParse(
-              el.getElement('key')?.getElement('fifths')?.innerText ?? '',
+              measureChild.getElement('key')?.getElement('fifths')?.innerText ??
+                  '',
             );
-            final signature = el.getElement('time');
+            final signature = measureChild.getElement('time');
             final beats = signature?.getElement('beats')?.innerText;
             final beatType = signature?.getElement('beat-type')?.innerText;
 
@@ -88,24 +94,24 @@ class MusicXmlPartModel {
               time = NoteLengthModel.ofTimeSignature(beats, beatType).quarters;
             }
 
-            for (final clef in el.findElements('clef')) {
+            for (final clef in measureChild.findElements('clef')) {
               final number = int.tryParse(clef.getAttribute('number') ?? '');
 
               clefs.putIfAbsent(number ?? 1, () => _readClef(clef));
             }
 
           case 'backup':
-            position -= length(el);
+            position -= length(measureChild);
           case 'forward':
-            position += length(el);
+            position += length(measureChild);
             reached = math.max(reached, position);
           case 'note':
-            if (el.getElement('grace') != null) {
+            if (measureChild.getElement('grace') != null) {
               continue;
             }
 
-            final duration = length(el);
-            final chord = el.getElement('chord') != null;
+            final duration = length(measureChild);
+            final chord = measureChild.getElement('chord') != null;
             final onset = chord ? lastOnset : position;
 
             if (chord == false) {
@@ -115,13 +121,18 @@ class MusicXmlPartModel {
             }
 
             final isCueOrRest =
-                el.getElement('cue') != null || el.getElement('rest') != null;
+                measureChild.getElement('cue') != null ||
+                measureChild.getElement('rest') != null;
 
             if (isCueOrRest) {
               continue;
             }
 
-            final note = _readNote(el, onset: onset, duration: duration);
+            final note = _readNote(
+              measureChild,
+              onset: onset,
+              duration: duration,
+            );
 
             if (note != null) {
               notes.add(note);
@@ -157,11 +168,14 @@ class MusicXmlPartModel {
           MusicXmlMeasureModel(
             length: measure.length,
             partial: measure.partial,
-            notes: [
-              for (final note in measure.notes)
-                if (note.staff <= staves)
-                  note.shifted(octaves: staffClefs[note.staff - 1].octavesUp),
-            ],
+            notes: measure.notes
+                .where((note) => note.staff <= staves)
+                .map(
+                  (note) => note.shifted(
+                    octaves: staffClefs[note.staff - 1].octavesUp,
+                  ),
+                )
+                .toList(),
           ),
       ],
     );
@@ -198,13 +212,13 @@ class MusicXmlPartModel {
   }
 
   static MusicXmlNoteModel? _readNote(
-    XmlElement el, {
+    XmlElement noteElement, {
     required double onset,
     required double duration,
   }) {
-    final pitch = el.getElement('pitch');
+    final pitch = noteElement.getElement('pitch');
 
-    final unpitched = el.getElement('unpitched');
+    final unpitched = noteElement.getElement('unpitched');
 
     final String? step;
 
@@ -228,11 +242,13 @@ class MusicXmlPartModel {
     }
 
     final ties = [
-      for (final tie in el.findElements('tie')) tie.getAttribute('type'),
+      for (final tie in noteElement.findElements('tie'))
+        tie.getAttribute('type'),
     ];
 
     return MusicXmlNoteModel(
-      staff: int.tryParse(el.getElement('staff')?.innerText ?? '') ?? 1,
+      staff:
+          int.tryParse(noteElement.getElement('staff')?.innerText ?? '') ?? 1,
       onset: onset,
       duration: duration,
       step: stepIndex,
@@ -242,11 +258,11 @@ class MusicXmlPartModel {
             pitch?.getElement('alter')?.innerText ?? '',
           )?.round() ??
           0,
-      type: el.getElement('type')?.innerText,
-      dots: el.findElements('dot').length,
+      type: noteElement.getElement('type')?.innerText,
+      dots: noteElement.findElements('dot').length,
       tieStart: ties.contains('start'),
       tieStop: ties.contains('stop'),
-      cross: el.getElement('notehead')?.innerText == 'x',
+      cross: noteElement.getElement('notehead')?.innerText == 'x',
     );
   }
 }

@@ -66,14 +66,14 @@ class WrittenChordModel {
     while (position < end - sameTime) {
       final barEnd = ((position / bar).floor() + 1) * bar;
       final remainingLength = math.min(end, barEnd) - position;
-      final value = _values.firstWhere(
+      final noteValue = _values.firstWhere(
         (v) => v.quarters <= remainingLength + sameTime,
         orElse: () => _values.last,
       );
 
-      pieces.add(WrittenPieceRecord(start: position, value: value));
+      pieces.add(WrittenPieceRecord(start: position, value: noteValue));
 
-      position += value.quarters;
+      position += noteValue.quarters;
     }
 
     var writtenScore = score;
@@ -81,14 +81,18 @@ class WrittenChordModel {
     for (var i = 0; i < pieces.length; i++) {
       final pieceStart = pieces[i].start;
 
-      final value = pieces[i].value;
-      final tie = pieces.length == 1
-          ? TieEnum.none
-          : i == 0
-          ? TieEnum.start
-          : i == pieces.length - 1
-          ? TieEnum.stop
-          : TieEnum.continued;
+      final noteValue = pieces[i].value;
+      final TieEnum tie;
+
+      if (pieces.length == 1) {
+        tie = TieEnum.none;
+      } else if (i == 0) {
+        tie = TieEnum.start;
+      } else if (i == pieces.length - 1) {
+        tie = TieEnum.stop;
+      } else {
+        tie = TieEnum.continued;
+      }
 
       final barIndex = (pieceStart / bar + sameTime).floor();
       final barStart = barIndex * bar;
@@ -98,9 +102,9 @@ class WrittenChordModel {
         ScoreElementEntity(
           start: pieceStart,
           offset: pieceStart - barStart,
-          duration: value.quarters,
-          type: value.type,
-          dots: value.dots,
+          duration: noteValue.quarters,
+          type: noteValue.type,
+          dots: noteValue.dots,
           rest: false,
           notes: [
             for (final note in notes)

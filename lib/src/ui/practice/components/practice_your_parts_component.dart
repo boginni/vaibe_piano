@@ -58,15 +58,28 @@ class PracticeYourPartsComponent extends StatelessWidget {
         bool isYourTwoHandedPart(String part) =>
             state.parts.contains(part) && song.isTwoHanded(part);
 
-        final twoHanded = [
-          for (final i in instruments)
-            if (isYourTwoHandedPart(i.part)) i.part,
-        ];
+        final twoHanded = instruments
+            .map((instrument) => instrument.part)
+            .where(isYourTwoHandedPart)
+            .toList();
 
         final hands = PlayAlongHandsComponent(
           hands: view.hands,
           onHands: onHands,
         );
+        final handsUnderFirst = twoHanded.length > 1
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(
+                    l10n.hands_for_every_instrument_with_two_staves,
+                    style: context.textTheme.bodySmall,
+                  ),
+                  hands,
+                ],
+              )
+            : hands;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -99,20 +112,7 @@ class PracticeYourPartsComponent extends StatelessWidget {
                           color: colors.of(i),
                           isYours: state.parts.contains(instruments[i].part),
                           below: twoHanded.firstOrNull == instruments[i].part
-                              ? twoHanded.length > 1
-                                    ? Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        spacing: 6,
-                                        children: [
-                                          Text(
-                                            l10n.hands_for_every_instrument_with_two_staves,
-                                            style: context.textTheme.bodySmall,
-                                          ),
-                                          hands,
-                                        ],
-                                      )
-                                    : hands
+                              ? handsUnderFirst
                               : null,
                         ),
                     ],

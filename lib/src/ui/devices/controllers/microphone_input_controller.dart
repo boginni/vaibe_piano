@@ -108,11 +108,11 @@ class MicrophoneInputController {
 
         final shownPitch = primary?.call(pitches) ?? pitches.first;
 
-        tunerStore.heard = [
-          shownPitch,
-          for (final pitch in pitches)
-            if (identical(pitch, shownPitch) == false) pitch,
-        ];
+        final otherPitches = pitches.where(
+          (pitch) => identical(pitch, shownPitch) == false,
+        );
+
+        tunerStore.heard = [shownPitch, ...otherPitches];
 
         onPitch?.call(pitches);
       },

@@ -17,7 +17,7 @@ class MidiFileReaderModel {
   static const _defaultMicrosecondsPerQuarter = 500000;
 
   MidiFileContentRecord get content {
-    final data = ByteData.sublistView(bytes);
+    final byteView = ByteData.sublistView(bytes);
 
     final isMidiFile =
         bytes.length >= 14 && ascii.decode(bytes.sublist(0, 4)) == 'MThd';
@@ -26,9 +26,9 @@ class MidiFileReaderModel {
       throw const FormatException('Not a MIDI file');
     }
 
-    final headerLength = data.getUint32(4);
-    final trackCount = data.getUint16(10);
-    final division = data.getUint16(12);
+    final headerLength = byteView.getUint32(4);
+    final trackCount = byteView.getUint16(10);
+    final division = byteView.getUint16(12);
 
     if (division & 0x8000 != 0) {
       throw const FormatException(
@@ -52,7 +52,7 @@ class MidiFileReaderModel {
       track++
     ) {
       final chunkType = ascii.decode(bytes.sublist(offset, offset + 4));
-      final chunkLength = data.getUint32(offset + 4);
+      final chunkLength = byteView.getUint32(offset + 4);
       final chunkEnd = (offset + 8 + chunkLength).clamp(0, bytes.length);
 
       if (chunkType != 'MTrk') {
@@ -70,23 +70,23 @@ class MidiFileReaderModel {
       String? trackName;
 
       int readVariableLength() {
-        var value = 0;
+        var quantity = 0;
 
         while (position < chunkEnd) {
           final byte = bytes[position++];
 
-          value = (value << 7) | (byte & 0x7F);
+          quantity = (quantity << 7) | (byte & 0x7F);
 
           if (byte & 0x80 == 0) {
             break;
           }
         }
 
-        return value;
+        return quantity;
       }
 
-      void endNote(int channel, int key) {
-        final starts = held[channel << 7 | key];
+      void endNote(int channel, int noteNumber) {
+        final starts = held[channel << 7 | noteNumber];
 
         if (starts == null || starts.isEmpty) {
           return;
@@ -98,7 +98,7 @@ class MidiFileReaderModel {
           MidiFileNoteRecord(
             track: track,
             channel: channel,
-            key: key,
+            key: noteNumber,
             startTick: start.startTick,
             endTick: tick,
             program: start.program,
@@ -184,7 +184,10 @@ class MidiFileReaderModel {
         }
       }
 
-      for (final MapEntry(key: channelKey, value: starts) in held.entries) {
+      for (final heldNote in held.entries) {
+        final channelKey = heldNote.key;
+        final starts = heldNote.value;
+
         while (starts.isNotEmpty) {
           endNote(channelKey >> 7, channelKey & 0x7F);
         }

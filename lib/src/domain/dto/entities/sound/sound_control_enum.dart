@@ -15,5 +15,5 @@ enum SoundControlEnum {
   final double initial;
   final double max;
 
-  static double volumeGain(double value) => 2 * value;
+  static double volumeGain(double volume) => 2 * volume;
 }

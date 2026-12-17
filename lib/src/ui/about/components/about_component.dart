@@ -42,10 +42,10 @@ class AboutComponent extends StatelessWidget {
                   builder: (context, child) {
                     return Text(
                       switch (store.info) {
-                        final info? => l10n.version_x(
-                          info.build.isEmpty
-                              ? info.version
-                              : '${info.version} (${info.build})',
+                        final appInfo? => l10n.version_x(
+                          appInfo.build.isEmpty
+                              ? appInfo.version
+                              : '${appInfo.version} (${appInfo.build})',
                         ),
                         null => '',
                       },

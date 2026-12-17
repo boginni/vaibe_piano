@@ -41,7 +41,10 @@ class NativeTrayDatasource implements TrayDatasource {
     );
 
     final hasMissingPart =
-        icon == null || nativeMenu == null || openMenuItem == null || quitMenuItem == null;
+        icon == null ||
+        nativeMenu == null ||
+        openMenuItem == null ||
+        quitMenuItem == null;
 
     if (hasMissingPart) {
       throw StateError('The tray icon could not be made');
@@ -109,8 +112,8 @@ class NativeTrayDatasource implements TrayDatasource {
     store.menu?.dispose();
     store.image?.dispose();
 
-    for (final item in store.items) {
-      item.dispose();
+    for (final menuItem in store.items) {
+      menuItem.dispose();
     }
 
     store

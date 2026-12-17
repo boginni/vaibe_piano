@@ -41,10 +41,9 @@ class SoundFontPreviewRepositoryImpl implements SoundFontPreviewRepository {
         SoundFontPreviewEntity(
           soundFont: soundFont,
           sizeInBytes: previewed.sizeOf(soundFont.path),
-          sounds: [
-            for (final sound in sounds.sounds)
-              if (sound != SoundEntity.synthPiano) sound,
-          ],
+          sounds: sounds.sounds
+              .where((sound) => sound != SoundEntity.synthPiano)
+              .toList(),
         ),
       );
     } catch (e, s) {

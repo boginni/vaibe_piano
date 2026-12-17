@@ -250,11 +250,11 @@ class BlankSheetController {
 
     if (added) {
       store.traces.traces = [
-        for (final MapEntry(:key, :value) in store.dots.entries)
+        for (final noteDots in store.dots.entries)
           ScoreTraceEntity(
-            note: key,
+            note: noteDots.key,
             part: store.score?.staves.first.part,
-            points: value,
+            points: noteDots.value,
             placement: ScoreTracePlacementEnum.pitch,
             dots: true,
           ),
@@ -330,18 +330,24 @@ class BlankSheetController {
       chords.putIfAbsent(round(playedNote.start), () => []).add(playedNote);
     }
 
-    final ready = [
-      for (final chordStart in chords.keys)
-        if (held.contains(chordStart) == false) chordStart,
-    ]..sort();
+    final ready =
+        chords.keys
+            .where((chordStart) => held.contains(chordStart) == false)
+            .toList()
+          ..sort();
 
     if (ready.isEmpty) {
       return score;
     }
 
     final laterNotes = [
-      for (final MapEntry(:key, :value) in store.struck.entries)
-        PlayedNoteEntity(note: key, start: value, end: value),
+      for (final struckNote in store.struck.entries)
+        PlayedNoteEntity(
+          note: struckNote.key,
+          start: struckNote.value,
+          end: struckNote.value,
+        ),
+
       ...store.ended,
     ];
     var writtenScore = score;
@@ -351,10 +357,9 @@ class BlankSheetController {
         writtenScore,
         chords[chordStart]!,
         grid: grid,
-        laterNotes: [
-          for (final laterNote in laterNotes)
-            if (round(laterNote.start) > chordStart) laterNote,
-        ],
+        laterNotes: laterNotes
+            .where((laterNote) => round(laterNote.start) > chordStart)
+            .toList(),
       );
       store.ended.removeWhere(
         (playedNote) => round(playedNote.start) == chordStart,

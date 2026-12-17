@@ -28,18 +28,25 @@ class SoundPresetRepositoryImpl implements SoundPresetRepository {
       final editedPresets = await datasource.readBuiltIn();
 
       final names = savedPresets.keys.toList()..sort();
+      final builtIns = await builtInPresets.read();
+
+      SoundPresetEntity withEdits(SoundPresetEntity preset) {
+        final editedControls = editedPresets[preset.builtIn!.name];
+
+        if (editedControls is! Map<String, dynamic>) {
+          return preset;
+        }
+
+        return SoundPresetEntity(
+          builtIn: preset.builtIn,
+          controls: SoundPresetControlsModel.fromJson(editedControls).controls,
+          edited: true,
+        );
+      }
 
       return Result.success([
-        for (final preset in await builtInPresets.read())
-          if (editedPresets[preset.builtIn!.name]
-              case final Map<String, dynamic> controls)
-            SoundPresetEntity(
-              builtIn: preset.builtIn,
-              controls: SoundPresetControlsModel.fromJson(controls).controls,
-              edited: true,
-            )
-          else
-            preset,
+        for (final preset in builtIns) withEdits(preset),
+
         for (final name in names)
           SoundPresetEntity(
             name: name,

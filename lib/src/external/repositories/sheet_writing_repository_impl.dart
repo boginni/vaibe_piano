@@ -84,7 +84,10 @@ class SheetWritingRepositoryImpl implements SheetWritingRepository {
 
     var writtenScore = score;
 
-    for (final MapEntry(key: staff, value: notes) in byStaff.entries) {
+    for (final staffNotes in byStaff.entries) {
+      final staff = staffNotes.key;
+      final notes = staffNotes.value;
+
       var notesEnd = end;
 
       for (final laterNote in laterNotes) {

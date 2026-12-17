@@ -166,8 +166,8 @@ class SoundStoreSuccessState extends SoundStoreState {
 
   SoundStoreSuccessState released() => copyWith(
     channels: {
-      for (final MapEntry(:key, :value) in channels.entries)
-        key: value.released(),
+      for (final channelSound in channels.entries)
+        channelSound.key: channelSound.value.released(),
     },
   );
 
@@ -178,10 +178,8 @@ class SoundStoreSuccessState extends SoundStoreState {
 
   SoundStoreSuccessState withoutChannels(Set<SynthChannelEntity> gone) =>
       copyWith(
-        channels: {
-          for (final MapEntry(:key, :value) in channels.entries)
-            if (gone.contains(key) == false) key: value,
-        },
+        channels: {...channels}
+          ..removeWhere((channel, _) => gone.contains(channel)),
       );
 
   SoundStoreSuccessState copyWith({
@@ -251,8 +249,8 @@ final class SoundChannelState {
     SustainPedalEvent() ||
     ControllerChangeEvent() ||
     ProgramChangeEvent() => this,
-    ControlChangeEvent(:final control, :final value) => copyWith(
-      controls: {...controls, control: value},
+    ControlChangeEvent(:final control, value: final controlValue) => copyWith(
+      controls: {...controls, control: controlValue},
     ),
     PitchBendEvent(:final amount) => copyWith(pitchBend: amount),
   };

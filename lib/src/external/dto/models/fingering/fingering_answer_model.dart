@@ -90,7 +90,7 @@ class FingeringAnswerModel {
     final fingersByNote = <String, String>{};
 
     for (var i = 0; i < line.items.length; i++) {
-      final item = line.items[i];
+      final fingeringItem = line.items[i];
 
       final word = words[i];
       final String fingers;
@@ -107,12 +107,12 @@ class FingeringAnswerModel {
 
           final pitches = parts[0].split('+').map(_readPitch).toList();
 
-          if (pitches.length != item.pitches.length) {
+          if (pitches.length != fingeringItem.pitches.length) {
             return null;
           }
 
           for (var i = 0; i < pitches.length; i++) {
-            if (pitches[i] != item.pitches[i]) {
+            if (pitches[i] != fingeringItem.pitches[i]) {
               return null;
             }
           }
@@ -123,14 +123,15 @@ class FingeringAnswerModel {
       final each = fingers.split('+');
 
       final isFingerPerNote =
-          each.length == item.keys.length && each.every(_finger.hasMatch);
+          each.length == fingeringItem.keys.length &&
+          each.every(_finger.hasMatch);
 
       if (isFingerPerNote == false) {
         return null;
       }
 
-      for (var i = 0; i < item.keys.length; i++) {
-        fingersByNote[item.keys[i]] = each[i];
+      for (var i = 0; i < fingeringItem.keys.length; i++) {
+        fingersByNote[fingeringItem.keys[i]] = each[i];
       }
     }
 

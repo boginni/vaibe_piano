@@ -185,58 +185,58 @@ class AppDependencies {
   ///
   /// The previews' synth is looked up when a song is played: the file picker it
   /// needs is the one the previews' player is in.
-  static void _registerAll(GetIt i) {
-    i.registerLazySingleton(HostPlatformDatasource.forThisPlatform);
-    i.registerLazySingleton(FileSystemDatasource.forThisPlatform);
-    i.registerLazySingleton(ProcessDatasource.forThisPlatform);
-    i.registerLazySingleton(BackgroundWorkDatasource.forThisPlatform);
+  static void _registerAll(GetIt locator) {
+    locator.registerLazySingleton(HostPlatformDatasource.forThisPlatform);
+    locator.registerLazySingleton(FileSystemDatasource.forThisPlatform);
+    locator.registerLazySingleton(ProcessDatasource.forThisPlatform);
+    locator.registerLazySingleton(BackgroundWorkDatasource.forThisPlatform);
 
-    i.registerLazySingleton(
+    locator.registerLazySingleton(
       () => SoloudEngineDatasource(SoLoud.instance, store: SoloudEngineStore()),
     );
 
-    i.registerLazySingleton(
+    locator.registerLazySingleton(
       () => SoloudRoutesDatasource(
         const SideOutputs(),
-        engineVolume: i.get<SoloudEngineDatasource>().globalVolume,
+        engineVolume: locator.get<SoloudEngineDatasource>().globalVolume,
         store: SoloudRoutesStore(),
       ),
     );
 
-    i.registerLazySingleton(
+    locator.registerLazySingleton(
       () => SoloudKeysDatasource(
         SoLoud.instance,
-        i.get(),
+        locator.get(),
         store: SoloudKeysStore(),
       ),
     );
-    i.registerLazySingleton(
+    locator.registerLazySingleton(
       () => SoloudPercussionDatasource(
         SoLoud.instance,
-        i.get(),
+        locator.get(),
         const PercussionSynthesizer(),
         store: SoloudPercussionStore(),
       ),
     );
 
-    i.registerLazySingleton(AppRoutes.new);
+    locator.registerLazySingleton(AppRoutes.new);
 
-    i.registerLazySingleton(SettingsStore.new);
+    locator.registerLazySingleton(SettingsStore.new);
 
-    i.registerLazySingleton(SoundStore.new);
-    i.registerLazySingleton(SoundPresetsStore.new);
+    locator.registerLazySingleton(SoundStore.new);
+    locator.registerLazySingleton(SoundPresetsStore.new);
 
-    i.registerLazySingleton<FilePicker>(
-      () => !i.get<HostPlatformDatasource>().platform.isDesktop
+    locator.registerLazySingleton<FilePicker>(
+      () => !locator.get<HostPlatformDatasource>().platform.isDesktop
           ? const FileSelectorFilePicker()
           : CustomFilePicker(
-              navigatorKey: i.get<AppRoutes>().navigatorKey,
+              navigatorKey: locator.get<AppRoutes>().navigatorKey,
               texts: (context) {
                 return context.filePickerTexts;
               },
               plugins: [
                 MediaFilePickerPlugin(
-                  player: i.get(),
+                  player: locator.get(),
                   texts: (context) {
                     return context.mediaPreviewTexts;
                   },
@@ -245,28 +245,28 @@ class AppDependencies {
             ),
     );
 
-    i.registerLazySingleton(
+    locator.registerLazySingleton(
       () => PreviewSynthDatasource(
-        i.get(),
-        i.get(),
+        locator.get(),
+        locator.get(),
         store: PreviewSynthStore(),
       ),
     );
-    i.registerLazySingleton(
+    locator.registerLazySingleton(
       () => MediaPlayerController(
         store: MediaPlayerStore(),
         engines: [
           SynthMediaEngine(
-            synth: () => i.get<PreviewSynthDatasource>().open(),
+            synth: () => locator.get<PreviewSynthDatasource>().open(),
             player: SongPlayer(PcmPlayer(SoLoudAudioOutput(SoLoud.instance))),
             readers: [
               SongFormatReader(
                 (path) => switch (LevelEntity.fileOf(path)) {
-                  final file? => i.get<LevelsDatasource>().readFile(file),
-                  null => i.get<SongFileDatasource>().read(path),
+                  final file? => locator.get<LevelsDatasource>().readFile(file),
+                  null => locator.get<SongFileDatasource>().read(path),
                 },
                 _songFormats,
-                i.get(),
+                locator.get(),
               ),
             ],
           ),
@@ -274,242 +274,290 @@ class AppDependencies {
       ),
     );
 
-    i.registerFactory(() => FileManagerDatasource(i.get(), i.get(), i.get()));
-    i.registerFactory(
+    locator.registerFactory(
+      () => FileManagerDatasource(locator.get(), locator.get(), locator.get()),
+    );
+    locator.registerFactory(
       () => LocalFilesDatasource(
         () async => (await getApplicationSupportDirectory()).path,
-        i.get(),
-        i.get(),
+        locator.get(),
+        locator.get(),
       ),
     );
-    i.registerFactory(
+    locator.registerFactory(
       () => SessionExportDatasource(
-        i.get(),
-        i.get(),
+        locator.get(),
+        locator.get(),
         () async => (await getApplicationDocumentsDirectory()).path,
       ),
     );
-    i.registerFactory(
+    locator.registerFactory(
       () => RecommendedSoundFontsDatasource(
         http.Client(),
         rootBundle,
         readsLocalCopy: kDebugMode,
       ),
     );
-    i.registerFactory<RecommendedSoundFontsRepository>(
-      () => RecommendedSoundFontsRepositoryImpl(i.get()),
+    locator.registerFactory<RecommendedSoundFontsRepository>(
+      () => RecommendedSoundFontsRepositoryImpl(locator.get()),
     );
-    i.registerFactory(() => const BrowserDatasource());
-    i.registerFactory<BrowserRepository>(() => BrowserRepositoryImpl(i.get()));
-    i.registerFactory<LocalFilesRepository>(
-      () => LocalFilesRepositoryImpl(i.get(), i.get(), i.get()),
+    locator.registerFactory(() => const BrowserDatasource());
+    locator.registerFactory<BrowserRepository>(
+      () => BrowserRepositoryImpl(locator.get()),
     );
-    i.registerLazySingleton<TrayRepository>(
+    locator.registerFactory<LocalFilesRepository>(
+      () =>
+          LocalFilesRepositoryImpl(locator.get(), locator.get(), locator.get()),
+    );
+    locator.registerLazySingleton<TrayRepository>(
       () => TrayRepositoryImpl(
         TrayDatasource.forThisPlatform(),
-        i.get(),
+        locator.get(),
         store: TrayStore(),
         iconAsset: AppAssetsImages.trayIconPng,
       ),
     );
-    i.registerFactory<OpenWithReceiver>(
+    locator.registerFactory<OpenWithReceiver>(
       () => const MethodChannelOpenWithReceiver(),
     );
-    i.registerFactory<OpenWithRegistration>(
+    locator.registerFactory<OpenWithRegistration>(
       () => ScriptOpenWithRegistration(
-        host: i.get(),
-        files: i.get(),
-        processes: i.get(),
+        host: locator.get(),
+        files: locator.get(),
+        processes: locator.get(),
         assetsFolder: AppAssetsOpenWith.folder,
       ),
     );
-    i.registerLazySingleton<OpenWithRepository>(
+    locator.registerLazySingleton<OpenWithRepository>(
       () => OpenWithRepositoryImpl(
-        i.get(),
-        i.get(),
+        locator.get(),
+        locator.get(),
         store: OpenWithWatchStore(),
         registersWithSystem: kReleaseMode,
       ),
     );
-    i.registerFactory<AppInfoRepository>(
+    locator.registerFactory<AppInfoRepository>(
       () => const AppInfoRepositoryImpl(AppInfoDatasource()),
     );
 
-    i.registerLazySingleton(
-      () => SoundFontDatasource(i.get(), store: OpenSoundFontStore()),
+    locator.registerLazySingleton(
+      () => SoundFontDatasource(locator.get(), store: OpenSoundFontStore()),
     );
-    i.registerLazySingleton(PreviewedSoundFontStore.new);
-    i.registerFactory(
-      () => PreviewedSoundFontDatasource(i.get(), i.get(), store: i.get()),
+    locator.registerLazySingleton(PreviewedSoundFontStore.new);
+    locator.registerFactory(
+      () => PreviewedSoundFontDatasource(
+        locator.get(),
+        locator.get(),
+        store: locator.get(),
+      ),
     );
-    i.registerLazySingleton<SoundFontPreviewRepository>(
-      () => SoundFontPreviewRepositoryImpl(i.get(), i.get(), store: i.get()),
+    locator.registerLazySingleton<SoundFontPreviewRepository>(
+      () => SoundFontPreviewRepositoryImpl(
+        locator.get(),
+        locator.get(),
+        store: locator.get(),
+      ),
     );
-    i.registerFactory(
+    locator.registerFactory(
       () => SoundFontFileDatasource(
         SharedPreferencesAsync(),
-        i.get(),
-        i.get(),
-        i.get(),
+        locator.get(),
+        locator.get(),
+        locator.get(),
       ),
     );
 
-    i.registerFactory<KeySampler>(() => const SimpleKeySampler());
+    locator.registerFactory<KeySampler>(() => const SimpleKeySampler());
 
-    i.registerLazySingleton(LoadedSoundsStore.new);
-    i.registerFactory(
-      () => LoadedSoundsDatasource(i.get(), i.get(), i.get(), store: i.get()),
+    locator.registerLazySingleton(LoadedSoundsStore.new);
+    locator.registerFactory(
+      () => LoadedSoundsDatasource(
+        locator.get(),
+        locator.get(),
+        locator.get(),
+        store: locator.get(),
+      ),
     );
-    i.registerFactory(() => const SoundDefaultsDatasource());
-    i.registerLazySingleton<SoundRepository>(
+    locator.registerFactory(() => const SoundDefaultsDatasource());
+    locator.registerLazySingleton<SoundRepository>(
       () => SoundRepositoryImpl(
-        i.get(),
-        i.get(),
-        i.get(),
-        i.get(),
-        i.get(),
-        i.get(),
-        i.get(),
-        store: i.get(),
+        locator.get(),
+        locator.get(),
+        locator.get(),
+        locator.get(),
+        locator.get(),
+        locator.get(),
+        locator.get(),
+        store: locator.get(),
       ),
     );
 
-    i.registerLazySingleton<SynthRepository>(
-      () => SynthRepositoryImpl(i.get(), store: SynthChannelsStore()),
+    locator.registerLazySingleton<SynthRepository>(
+      () => SynthRepositoryImpl(locator.get(), store: SynthChannelsStore()),
     );
 
-    i.registerFactory<AudioOutputRepository>(
-      () => AudioOutputRepositoryImpl(i.get(), i.get(), i.get()),
+    locator.registerFactory<AudioOutputRepository>(
+      () => AudioOutputRepositoryImpl(
+        locator.get(),
+        locator.get(),
+        locator.get(),
+      ),
     );
 
-    i.registerFactory<MidiDatasource>(MidiDatasource.forThisPlatform);
+    locator.registerFactory<MidiDatasource>(MidiDatasource.forThisPlatform);
 
-    i.registerLazySingleton<MidiInputRepository>(
+    locator.registerLazySingleton<MidiInputRepository>(
       () => MidiInputRepositoryImpl(
-        i.get(),
-        MidiDeviceScanDatasource(i.get(), store: MidiDeviceScanStore()),
+        locator.get(),
+        MidiDeviceScanDatasource(locator.get(), store: MidiDeviceScanStore()),
         store: MidiConnectionStore(),
       ),
     );
 
-    i.registerLazySingleton(() => MicrophoneDatasource(AudioRecorder()));
+    locator.registerLazySingleton(() => MicrophoneDatasource(AudioRecorder()));
 
-    i.registerLazySingleton(MicrophoneListeningStore.new);
-    i.registerFactory(
+    locator.registerLazySingleton(MicrophoneListeningStore.new);
+    locator.registerFactory(
       () => MicrophoneNoteListener(
         const PitchDetector(),
         const MultiPitchDetector(),
-        store: i.get(),
-        sampleRate: i.get<MicrophoneDatasource>().sampleRate,
+        store: locator.get(),
+        sampleRate: locator.get<MicrophoneDatasource>().sampleRate,
       ),
     );
-    i.registerLazySingleton<MicrophoneInputRepository>(
+    locator.registerLazySingleton<MicrophoneInputRepository>(
       () => MicrophoneInputRepositoryImpl(
-        i.get(),
-        i.get(),
+        locator.get(),
+        locator.get(),
         PitchSettingsDatasource(SharedPreferencesAsync()),
-        store: i.get(),
+        store: locator.get(),
       ),
     );
 
-    i.registerLazySingleton<MetronomeRepository>(
+    locator.registerLazySingleton<MetronomeRepository>(
       () => MetronomeRepositoryImpl(
-        i.get(),
+        locator.get(),
         MetronomeSettingsDatasource(SharedPreferencesAsync()),
         Metronome(),
         store: MetronomeSettingsStore(),
       ),
     );
 
-    i.registerFactory(() => SongFileDatasource(i.get(), i.get()));
-    i.registerFactory(() => RecentSongsDatasource(SharedPreferencesAsync()));
-    i.registerFactory<SongRepository>(
-      () => SongRepositoryImpl(i.get(), i.get(), i.get(), _songFormats),
+    locator.registerFactory(
+      () => SongFileDatasource(locator.get(), locator.get()),
+    );
+    locator.registerFactory(
+      () => RecentSongsDatasource(SharedPreferencesAsync()),
+    );
+    locator.registerFactory<SongRepository>(
+      () => SongRepositoryImpl(
+        locator.get(),
+        locator.get(),
+        locator.get(),
+        _songFormats,
+      ),
     );
 
-    i.registerFactory(() => LevelsDatasource(rootBundle));
-    i.registerFactory(() => ScoreAttemptsDatasource(SharedPreferencesAsync()));
-    i.registerFactory<LevelRepository>(
-      () => LevelRepositoryImpl(i.get(), i.get()),
+    locator.registerFactory(() => LevelsDatasource(rootBundle));
+    locator.registerFactory(
+      () => ScoreAttemptsDatasource(SharedPreferencesAsync()),
     );
-    i.registerFactory<ScoreAttemptRepository>(
-      () => ScoreAttemptRepositoryImpl(i.get()),
+    locator.registerFactory<LevelRepository>(
+      () => LevelRepositoryImpl(locator.get(), locator.get()),
     );
-
-    i.registerFactory(() => SoundChoiceDatasource(SharedPreferencesAsync()));
-
-    i.registerLazySingleton<SoundChoiceRepository>(
-      () => SoundChoiceRepositoryImpl(i.get(), store: SoundChoiceSaveStore()),
+    locator.registerFactory<ScoreAttemptRepository>(
+      () => ScoreAttemptRepositoryImpl(locator.get()),
     );
 
-    i.registerFactory(() => MidiShortcutsDatasource(SharedPreferencesAsync()));
-    i.registerFactory<MidiShortcutRepository>(
-      () => MidiShortcutRepositoryImpl(i.get()),
+    locator.registerFactory(
+      () => SoundChoiceDatasource(SharedPreferencesAsync()),
     );
 
-    i.registerFactory(() => ScreenViewDatasource(SharedPreferencesAsync()));
-    i.registerFactory(
+    locator.registerLazySingleton<SoundChoiceRepository>(
+      () => SoundChoiceRepositoryImpl(
+        locator.get(),
+        store: SoundChoiceSaveStore(),
+      ),
+    );
+
+    locator.registerFactory(
+      () => MidiShortcutsDatasource(SharedPreferencesAsync()),
+    );
+    locator.registerFactory<MidiShortcutRepository>(
+      () => MidiShortcutRepositoryImpl(locator.get()),
+    );
+
+    locator.registerFactory(
+      () => ScreenViewDatasource(SharedPreferencesAsync()),
+    );
+    locator.registerFactory(
       () => AudioOutputChoiceDatasource(SharedPreferencesAsync()),
     );
-    i.registerFactory<ScreenViewRepository>(
-      () => ScreenViewRepositoryImpl(i.get()),
+    locator.registerFactory<ScreenViewRepository>(
+      () => ScreenViewRepositoryImpl(locator.get()),
     );
 
-    i.registerFactory(() => SettingsDatasource(SharedPreferencesAsync()));
-    i.registerFactory<SettingsRepository>(
-      () => SettingsRepositoryImpl(i.get()),
+    locator.registerFactory(() => SettingsDatasource(SharedPreferencesAsync()));
+    locator.registerFactory<SettingsRepository>(
+      () => SettingsRepositoryImpl(locator.get()),
     );
 
-    i.registerFactory(() => const ClipboardDatasource());
-    i.registerFactory<SelectionExportRepository>(
-      () => SelectionExportRepositoryImpl(i.get(), const [
+    locator.registerFactory(() => const ClipboardDatasource());
+    locator.registerFactory<SelectionExportRepository>(
+      () => SelectionExportRepositoryImpl(locator.get(), const [
         TextSelectionFormat(),
       ]),
     );
 
-    i.registerFactory(() => SongPlacesDatasource(SharedPreferencesAsync()));
-    i.registerFactory<SongPlaceRepository>(
-      () => SongPlaceRepositoryImpl(i.get()),
+    locator.registerFactory(
+      () => SongPlacesDatasource(SharedPreferencesAsync()),
+    );
+    locator.registerFactory<SongPlaceRepository>(
+      () => SongPlaceRepositoryImpl(locator.get()),
     );
 
-    i.registerFactory(() => FingeringsDatasource(SharedPreferencesAsync()));
-    i.registerFactory<FingeringRepository>(
-      () => FingeringRepositoryImpl(i.get(), i.get()),
+    locator.registerFactory(
+      () => FingeringsDatasource(SharedPreferencesAsync()),
+    );
+    locator.registerFactory<FingeringRepository>(
+      () => FingeringRepositoryImpl(locator.get(), locator.get()),
     );
 
-    i.registerFactory(() => SoundPresetsDatasource(SharedPreferencesAsync()));
-    i.registerFactory(() => const BuiltInSoundPresetsDatasource());
-    i.registerFactory<SoundPresetRepository>(
-      () => SoundPresetRepositoryImpl(i.get(), i.get()),
+    locator.registerFactory(
+      () => SoundPresetsDatasource(SharedPreferencesAsync()),
+    );
+    locator.registerFactory(() => const BuiltInSoundPresetsDatasource());
+    locator.registerFactory<SoundPresetRepository>(
+      () => SoundPresetRepositoryImpl(locator.get(), locator.get()),
     );
 
-    i.registerLazySingleton<PlayAlongRepository>(
+    locator.registerLazySingleton<PlayAlongRepository>(
       () => PlayAlongRepositoryImpl(store: PlayAlongProgressStore()),
     );
-    i.registerFactory<SheetWritingRepository>(
+    locator.registerFactory<SheetWritingRepository>(
       () => const SheetWritingRepositoryImpl(),
     );
-    i.registerFactory<SessionExportRepository>(
-      () => SessionExportRepositoryImpl(i.get(), i.get()),
+    locator.registerFactory<SessionExportRepository>(
+      () => SessionExportRepositoryImpl(locator.get(), locator.get()),
     );
 
-    i.registerLazySingleton(
+    locator.registerLazySingleton(
       () => SandboxMessagesController(store: SandboxMessagesStore()),
     );
 
-    i.registerFactory(
+    locator.registerFactory(
       () => const AuthDestinationSettings(requiresVerifiedEmail: true),
     );
-    i.registerLazySingleton<AuthAdapter>(() => _sandboxAuth(i));
-    i.registerFactory<AccountRepository>(
-      () => AccountRepositoryImpl(i.get(), store: AccountWatchStore()),
+    locator.registerLazySingleton<AuthAdapter>(() => _sandboxAuth(locator));
+    locator.registerFactory<AccountRepository>(
+      () => AccountRepositoryImpl(locator.get(), store: AccountWatchStore()),
     );
   }
 
   /// An offline auth server inside the app, until a real one exists. The
   /// session is kept in memory, so the app always starts as a guest; the
   /// accounts made are kept, to sign in to again.
-  static AuthAdapter _sandboxAuth(GetIt i) => createSandboxAuthAdapter(
+  static AuthAdapter _sandboxAuth(GetIt locator) => createSandboxAuthAdapter(
     InMemoryAuthSessionDatasource(),
     SandboxAuthDatasource(
       SandboxAccountsDatasource(
@@ -519,7 +567,7 @@ class AppDependencies {
         ),
       ),
       store: SandboxAuthStore(),
-      onMessageSent: i.get<SandboxMessagesController>().receive,
+      onMessageSent: locator.get<SandboxMessagesController>().receive,
       responseDelay: const Duration(milliseconds: 500),
     ),
   );

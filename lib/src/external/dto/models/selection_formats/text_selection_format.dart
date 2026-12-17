@@ -99,11 +99,15 @@ class TextSelectionFormat implements SelectionFormat {
         ..writeln('Bar $bar');
 
       for (final labelledStaff in staves) {
+        final barElements =
+            labelledStaff.staff.measures.elementAtOrNull(bar - 1) ?? [];
+        final selectedElements = barElements.where(
+          (element) =>
+              element.start >= selectionStart && element.start < selectionEnd,
+        );
         final lines = [
-          for (final element
-              in labelledStaff.staff.measures.elementAtOrNull(bar - 1) ?? [])
-            if (element.start >= selectionStart && element.start < selectionEnd)
-              '    ${_placeText(element.start, beats, withBar: false)}: ${_elementText(element)}',
+          for (final element in selectedElements)
+            '    ${_placeText(element.start, beats, withBar: false)}: ${_elementText(element)}',
         ];
 
         if (lines.isNotEmpty) {

@@ -37,10 +37,10 @@ class PracticeInstrumentListComponent extends StatelessWidget {
                   value: instruments[i].isYours,
                   onChanged: (_) => onToggle(i),
                 ),
-                if (instruments[i].below case final below?)
+                if (instruments[i].below != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 0, 8),
-                    child: below,
+                    child: instruments[i].below,
                   ),
               ],
             ),

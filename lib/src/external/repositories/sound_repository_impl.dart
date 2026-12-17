@@ -220,7 +220,10 @@ class SoundRepositoryImpl implements SoundRepository {
     droppedKeys.forEach(loadedSounds.freeIfUnused);
     Failure? failure;
 
-    for (final MapEntry(key: loadKey, value: sound) in wantedSounds.entries) {
+    for (final wantedSound in wantedSounds.entries) {
+      final loadKey = wantedSound.key;
+      final sound = wantedSound.value;
+
       final isStillWanted =
           store.preloaded.contains(loadKey) &&
           loadKey == store.loadKeyOf(sound);

@@ -42,16 +42,16 @@ class NoteLengthModel {
     var remainingLength = quarters;
 
     while (remainingLength > eps) {
-      final value = _values
+      final noteValue = _values
           .where((v) => v.quarters <= remainingLength + eps)
           .firstOrNull;
 
-      if (value == null) {
+      if (noteValue == null) {
         break;
       }
 
-      pieces.add(value);
-      remainingLength -= value.quarters;
+      pieces.add(noteValue);
+      remainingLength -= noteValue.quarters;
     }
 
     if (remainingLength > eps || pieces.isEmpty) {

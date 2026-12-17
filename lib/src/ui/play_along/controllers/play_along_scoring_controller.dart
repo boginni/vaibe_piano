@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../domain/dto/entities/levels/level_entity.dart';
+import '../../../domain/dto/entities/play_along/live_score_entity.dart';
 import '../../../domain/dto/entities/play_along/note_hold_entity.dart';
 import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
 import '../../../domain/dto/entities/play_along/precision_entity.dart';
@@ -91,13 +92,16 @@ class PlayAlongScoringController {
     }
 
     final pace = _pace;
+    LiveScoreEntity? live;
+
+    if (played) {
+      live = state.live.hit(_precision.credit(pace == 0 ? 0 : off / pace));
+    } else if (running) {
+      live = state.live.mistake();
+    }
 
     store.state = state.copyWith(
-      live: played
-          ? state.live.hit(_precision.credit(pace == 0 ? 0 : off / pace))
-          : running
-          ? state.live.mistake()
-          : null,
+      live: live,
       result: played ? null : state.result,
       wrongNotes: played || running == false
           ? null

@@ -75,13 +75,13 @@ class FallingNotesComponent extends StatelessWidget {
         idle: () => trail.still(_behindHere),
         now: () => trail.now,
         notes: () => [
-          for (final entry in trail.notes)
+          for (final playedNote in trail.notes)
             FallingNoteRecord(
-              note: entry.note,
-              start: entry.start,
-              end: entry.end,
+              note: playedNote.note,
+              start: playedNote.start,
+              end: playedNote.end,
               color: primary,
-              label: _noteLabel(entry.note),
+              label: _noteLabel(playedNote.note),
             ),
         ],
         lane: violin ? _violinLane : _pianoLane,
@@ -133,17 +133,18 @@ class FallingNotesComponent extends StatelessWidget {
           return isInWindow && isShown;
         }
 
+        final notesInView = song.notes.where(isFallingInView);
+
         return [
-          for (final note in song.notes)
-            if (isFallingInView(note))
-              FallingNoteRecord(
-                note: note.note,
-                start: note.start,
-                end: note.end,
-                color: color(note),
-                faded: !song.parts.contains(note.part),
-                label: _noteLabel(note.note),
-              ),
+          for (final note in notesInView)
+            FallingNoteRecord(
+              note: note.note,
+              start: note.start,
+              end: note.end,
+              color: color(note),
+              faded: !song.parts.contains(note.part),
+              label: _noteLabel(note.note),
+            ),
         ];
       },
       lane: violin ? _violinLane : _pianoLane,
@@ -169,18 +170,17 @@ class FallingNotesComponent extends StatelessWidget {
       return null;
     }
 
-    final key = PianoKeyLayout(Size(width, 1), span: span).keyRect(note);
+    final keyRect = PianoKeyLayout(Size(width, 1), span: span).keyRect(note);
 
-    return NoteLaneRecord(left: key.left, width: key.width);
+    return NoteLaneRecord(left: keyRect.left, width: keyRect.width);
   }
 
   List<double> _pianoGuides(double width) {
     final keys = PianoKeyLayout(Size(width, 1), span: pianoSpan(width));
 
-    return [
-      for (final note in keys.whiteNotes)
-        if (note % 12 == 0) keys.whiteRect(note).left,
-    ];
+    final octaveNotes = keys.whiteNotes.where((note) => note % 12 == 0);
+
+    return [for (final note in octaveNotes) keys.whiteRect(note).left];
   }
 
   NoteLaneRecord? _violinLane(int note, double width) {

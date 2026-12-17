@@ -95,8 +95,7 @@ class MicrophoneTunerSharesPainter extends CustomPainter {
       old.others != others ||
       old.track != track ||
       old.pitches.length != pitches.length ||
-      [
-        for (var i = 0; i < pitches.length; i++)
-          if (pitches[i].strength != old.pitches[i].strength) i,
-      ].isNotEmpty;
+      Iterable<int>.generate(
+        pitches.length,
+      ).any((i) => pitches[i].strength != old.pitches[i].strength);
 }

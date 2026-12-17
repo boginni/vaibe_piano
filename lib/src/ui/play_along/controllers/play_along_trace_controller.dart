@@ -122,11 +122,11 @@ class PlayAlongTraceController {
 
   /// A trace per note, so each goes on the staff that note is written on.
   List<ScoreTraceEntity> _dotsOf(PlayAlongStoreSuccessState state) => [
-    for (final MapEntry(:key, :value) in traces.dots.entries)
+    for (final noteDots in traces.dots.entries)
       ScoreTraceEntity(
-        note: key,
+        note: noteDots.key,
         part: state.parts.firstOrNull,
-        points: value,
+        points: noteDots.value,
         placement: ScoreTracePlacementEnum.pitch,
         dots: true,
       ),

@@ -33,24 +33,25 @@ class MicrophoneTunerComponent extends StatelessWidget {
 
     final cents = pitch?.cents;
 
-    Color colorOf(double? cents) => cents == null
-        ? scheme.onSurfaceVariant
-        : cents.abs() <= inTune
-        ? scheme.primary
-        : scheme.error;
+    final isInTune = cents != null && cents.abs() <= inTune;
 
     String centsOf(double cents) => l10n.x_cents(
       '${cents >= 0 ? '+' : '−'}${cents.abs().toStringAsFixed(0)}',
     );
 
-    final color = colorOf(cents);
-    final verdict = cents == null
-        ? l10n.play_a_note_to_tune
-        : cents.abs() <= inTune
-        ? l10n.in_tune
-        : cents > 0
-        ? l10n.sharp
-        : l10n.flat;
+    var color = scheme.onSurfaceVariant;
+    var onColor = scheme.surface;
+    var verdict = l10n.play_a_note_to_tune;
+
+    if (isInTune) {
+      color = scheme.primary;
+      onColor = scheme.onPrimary;
+      verdict = l10n.in_tune;
+    } else if (cents != null) {
+      color = scheme.error;
+      onColor = scheme.onError;
+      verdict = cents > 0 ? l10n.sharp : l10n.flat;
+    }
 
     return Card.filled(
       margin: EdgeInsets.zero,
@@ -117,11 +118,7 @@ class MicrophoneTunerComponent extends StatelessWidget {
               pitches: pitches,
               noteNames: noteNames,
               color: color,
-              onColor: cents == null
-                  ? scheme.surface
-                  : cents.abs() <= inTune
-                  ? scheme.onPrimary
-                  : scheme.onError,
+              onColor: onColor,
               compact: compact,
             ),
           ],

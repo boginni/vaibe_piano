@@ -5,6 +5,7 @@ import '../../../domain/dto/entities/local_files/local_folder_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/failure_extensions.dart';
 import '../controllers/local_files_store.dart';
+import 'local_folder_tile_component.dart';
 import 'records/local_folder_texts_record.dart';
 
 class LocalFilesComponent extends StatelessWidget {
@@ -66,27 +67,15 @@ class LocalFilesComponent extends StatelessWidget {
                 l10n.only_the_app_on_a_computer_has_folders_to_open,
                 style: hint,
               ),
-            for (final MapEntry(key: folder, value: path)
-                in store.folders.entries)
-              if (_folderTexts(context, folder) case final texts)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  isThreeLine: true,
-                  leading: Icon(texts.icon),
-                  title: Text(texts.title),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(texts.explanation),
-                      Text(path, style: hint),
-                    ],
-                  ),
-                  trailing: OutlinedButton.icon(
-                    onPressed: () => onOpen(folder),
-                    icon: const Icon(Icons.folder_open, size: 18),
-                    label: Text(l10n.open_the_folder),
-                  ),
-                ),
+
+            for (final localFolder in store.folders.entries)
+              LocalFolderTileComponent(
+                texts: _folderTexts(context, localFolder.key),
+                path: localFolder.value,
+                hint: hint,
+                onOpen: () => onOpen(localFolder.key),
+              ),
+
             if (failure != null)
               Text(
                 failure.message(context),

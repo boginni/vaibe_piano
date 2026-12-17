@@ -44,6 +44,11 @@ plugins:
       assets_in_assets_package: true
       max_two_plain_checks: true
       avoid_if_wrapping_if: true
+      avoid_nested_ternary: true
+      plain_collection_elements: true
+      avoid_map_entry_pattern: true
+      blank_line_around_collection_for: true
+      doc_comment_shape: true
       avoid_negated_if: true
 
 analyzer:

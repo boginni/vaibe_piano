@@ -26,15 +26,12 @@ class SongEntity {
       ),
   ];
 
-  List<ScoreInstrumentEntity> get pitchedInstruments => [
-    for (final instrument in instruments)
-      if (instrument.percussion == false) instrument,
-  ];
+  List<ScoreInstrumentEntity> get pitchedInstruments => instruments
+      .where((instrument) => instrument.percussion == false)
+      .toList();
 
-  Set<String> get percussionParts => {
-    for (final part in parts)
-      if (isPitched(part) == false) part,
-  };
+  Set<String> get percussionParts =>
+      parts.where((part) => isPitched(part) == false).toSet();
 
   bool isTwoHanded(String part) =>
       score.staves.where((staff) => staff.part == part).length > 1;
@@ -48,14 +45,22 @@ class SongEntity {
 
   bool hasHands(Set<String> parts) => parts.any(isTwoHanded);
 
-  int noteCount(String part) => [
-    for (final staff in score.staves)
-      if (staff.part == part)
-        for (final bar in staff.measures)
-          for (final element in bar)
-            for (final note in element.notes)
-              if (note.tiedFromBefore == false) note,
-  ].length;
+  int noteCount(String part) {
+    final partStaves = score.staves.where((staff) => staff.part == part);
+    var count = 0;
+
+    for (final staff in partStaves) {
+      for (final bar in staff.measures) {
+        for (final element in bar) {
+          count += element.notes
+              .where((note) => note.tiedFromBefore == false)
+              .length;
+        }
+      }
+    }
+
+    return count;
+  }
 
   bool isPitched(String part) => score.staves.any(
     (staff) => staff.part == part && staff.clef != ClefEnum.percussion,

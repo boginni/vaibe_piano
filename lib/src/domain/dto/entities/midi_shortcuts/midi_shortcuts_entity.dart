@@ -9,29 +9,54 @@ class MidiShortcutsEntity {
   final Map<MidiShortcutEnum, MidiTriggerEntity> actions;
   final List<SoundShortcutEntity> sounds;
 
-  /// One trigger does one thing: it is taken from whatever had it.
-  MidiShortcutsEntity setting(
+  MidiShortcutsEntity movingTrigger(
+    MidiTriggerEntity trigger, {
+    required MidiShortcutSlotEntity to,
+  }) => _freeingTrigger(trigger)._givingSlot(to, trigger);
+
+  MidiShortcutsEntity clearing(MidiShortcutSlotEntity slot) =>
+      _givingSlot(slot, null);
+
+  MidiShortcutsEntity _givingSlot(
     MidiShortcutSlotEntity slot,
     MidiTriggerEntity? trigger,
-  ) {
-    final slotAction = slot is ActionSlotEntity ? slot.action : null;
+  ) => switch (slot) {
+    ActionSlotEntity(:final action) => _givingAction(action, trigger),
+    SoundSlotEntity(:final soundId) => _givingSound(soundId, trigger),
+  };
 
-    return MidiShortcutsEntity(
-      actions: {
-        for (final MapEntry(:key, :value) in actions.entries)
-          if (key != slotAction && value != trigger) key: value,
-        if (slot case ActionSlotEntity(:final action)) action: ?trigger,
-      },
-      sounds: [
-        for (final sound in sounds)
-          SoundSlotEntity(sound.id) == slot
-              ? sound.withTrigger(trigger)
-              : trigger != null && sound.trigger == trigger
-              ? sound.withTrigger(null)
-              : sound,
-      ],
-    );
+  MidiShortcutsEntity _freeingTrigger(MidiTriggerEntity trigger) {
+    final keptActions = {...actions}
+      ..removeWhere((_, actionTrigger) => actionTrigger == trigger);
+    final keptSounds = [
+      for (final sound in sounds)
+        sound.trigger == trigger ? sound.withTrigger(null) : sound,
+    ];
+
+    return MidiShortcutsEntity(actions: keptActions, sounds: keptSounds);
   }
+
+  MidiShortcutsEntity _givingAction(
+    MidiShortcutEnum action,
+    MidiTriggerEntity? trigger,
+  ) {
+    final newActions = {...actions}..remove(action);
+
+    if (trigger != null) {
+      newActions[action] = trigger;
+    }
+
+    return MidiShortcutsEntity(actions: newActions, sounds: sounds);
+  }
+
+  MidiShortcutsEntity _givingSound(int soundId, MidiTriggerEntity? trigger) =>
+      MidiShortcutsEntity(
+        actions: actions,
+        sounds: [
+          for (final sound in sounds)
+            sound.id == soundId ? sound.withTrigger(trigger) : sound,
+        ],
+      );
 
   MidiShortcutsEntity adding(SoundShortcutEntity sound) =>
       MidiShortcutsEntity(actions: actions, sounds: [...sounds, sound]);
@@ -47,9 +72,6 @@ class MidiShortcutsEntity {
 
   MidiShortcutsEntity without(int sound) => MidiShortcutsEntity(
     actions: actions,
-    sounds: [
-      for (final shortcut in sounds)
-        if (shortcut.id != sound) shortcut,
-    ],
+    sounds: sounds.where((shortcut) => shortcut.id != sound).toList(),
   );
 }

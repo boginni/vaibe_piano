@@ -83,11 +83,12 @@ class ShellSongController {
   void _followMutedParts() {
     playAlongController.viewController.setMutedParts(
       switch (soundController.store.state) {
-        SoundStoreSuccessState(:final channels) => {
-          for (final MapEntry(key: channel, value: channelState)
-              in channels.entries)
-            if (channelState.muted && channel.part != null) channel.part!,
-        },
+        SoundStoreSuccessState(:final channels) =>
+          channels.entries
+              .where((channelEntry) => channelEntry.value.muted)
+              .map((channelEntry) => channelEntry.key.part)
+              .nonNulls
+              .toSet(),
         _ => const {},
       },
     );

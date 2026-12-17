@@ -35,10 +35,8 @@ final class PianoSpanEntity {
 
   int get whiteCount => PianoKeyEntity.whiteNotes.where(contains).length;
 
-  List<int> get whiteNotes => [
-    for (final note in PianoKeyEntity.whiteNotes)
-      if (contains(note)) note,
-  ];
+  List<int> get whiteNotes =>
+      PianoKeyEntity.whiteNotes.where(contains).toList();
 
   bool contains(int note) => note >= lowest && note <= highest;
 
@@ -61,10 +59,9 @@ final class PianoSpanEntity {
   /// The same span when it shows them all already; else as many keys, moved
   /// as little as shows them, or centred on them when they don't fit.
   PianoSpanEntity following(Iterable<int> notes) {
-    final onPiano = [
-      for (final note in notes)
-        if (PianoKeyEntity(note).isOnPiano) note,
-    ];
+    final onPiano = notes
+        .where((note) => PianoKeyEntity(note).isOnPiano)
+        .toList();
 
     final isAlreadyInSight = onPiano.isEmpty || onPiano.every(contains);
 

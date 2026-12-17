@@ -19,10 +19,10 @@ class PianoKeyLayout {
 
   late final List<int> whiteNotes = span.whiteNotes;
 
-  late final List<int> blackNotes = [
-    for (var note = span.lowest; note <= span.highest; note++)
-      if (PianoKeyEntity(note).isBlack) note,
-  ];
+  late final List<int> blackNotes = List.generate(
+    span.highest - span.lowest + 1,
+    (index) => span.lowest + index,
+  ).where((note) => PianoKeyEntity(note).isBlack).toList();
 
   double get whiteWidth => size.width / whiteNotes.length;
 

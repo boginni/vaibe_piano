@@ -43,8 +43,8 @@ class AudioOutputController {
     final there = AudioOutputsEntity(
       everything: listed(keptOutputs.everything),
       own: {
-        for (final MapEntry(:key, :value) in keptOutputs.own.entries)
-          key: ?listed(value),
+        for (final ownOutput in keptOutputs.own.entries)
+          ownOutput.key: ?listed(ownOutput.value),
       },
     );
 

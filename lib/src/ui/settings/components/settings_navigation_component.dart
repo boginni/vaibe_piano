@@ -29,6 +29,7 @@ class SettingsNavigationComponent extends StatelessWidget {
               style: context.textTheme.titleLarge,
             ),
           ),
+
           for (final tab in SettingsTabEnum.values)
             ListTile(
               dense: true,

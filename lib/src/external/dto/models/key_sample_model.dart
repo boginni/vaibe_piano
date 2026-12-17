@@ -15,11 +15,19 @@ class KeySampleModel extends KeySampleRecord {
   static Map<int, KeySampleModel> byKey(
     List<KeySampleEntity?> rendered, {
     required int lowestKey,
-  }) => {
-    for (var i = 0; i < rendered.length; i++)
-      if (rendered[i] case final sample?)
-        lowestKey + i: KeySampleModel.fromSample(sample),
-  };
+  }) {
+    final samples = <int, KeySampleModel>{};
+
+    for (var i = 0; i < rendered.length; i++) {
+      final sample = rendered[i];
+
+      if (sample != null) {
+        samples[lowestKey + i] = KeySampleModel.fromSample(sample);
+      }
+    }
+
+    return samples;
+  }
 
   /// The SoundFont's release is an exponential fall of 80 dB, a 20 dB fall
   /// after a quarter of it; SoLoud's fade is linear, 20 dB down at 90% of it,

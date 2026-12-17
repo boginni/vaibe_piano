@@ -9,6 +9,7 @@ import '../../../domain/dto/entities/settings/settings_entity.dart';
 import '../../../domain/dto/entities/settings/theme_mode_enum.dart';
 import '../../app/extensions/context_extensions.dart';
 import 'settings_effects_component.dart';
+import 'settings_language_picker_component.dart';
 import 'settings_row_component.dart';
 
 class SettingsSuccessComponent extends StatelessWidget {
@@ -74,19 +75,9 @@ class SettingsSuccessComponent extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(l10n.language, style: label),
-        SegmentedButton<LanguageEnum>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: LanguageEnum.system,
-              label: Text(l10n.as_the_system),
-            ),
-            for (final language in LanguageEnum.values)
-              if (language.nativeName case final nativeName?)
-                ButtonSegment(value: language, label: Text(nativeName)),
-          ],
-          selected: {settings.language},
-          onSelectionChanged: (s) => onLanguage(s.first),
+        SettingsLanguagePickerComponent(
+          language: settings.language,
+          onLanguage: onLanguage,
         ),
         const SizedBox(height: 8),
         Text(l10n.note_names, style: label),

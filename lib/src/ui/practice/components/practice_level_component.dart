@@ -20,6 +20,7 @@ class PracticeLevelComponent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final [oneStar, twoStars, threeStars] = LevelEntity.starScores;
+    final bestScore = best;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -30,8 +31,8 @@ class PracticeLevelComponent extends StatelessWidget {
         Row(
           spacing: 8,
           children: [
-            StarsWidget(stars: LevelEntity.starsFor(best ?? 0), size: 28),
-            if (best case final bestScore?) Text(l10n.best_x(bestScore)),
+            StarsWidget(stars: LevelEntity.starsFor(bestScore ?? 0), size: 28),
+            if (bestScore != null) Text(l10n.best_x(bestScore)),
           ],
         ),
         Text(

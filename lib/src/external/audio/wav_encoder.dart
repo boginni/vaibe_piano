@@ -31,9 +31,9 @@ Uint8List encodeWav(List<double> samples, double gain, int sampleRate) {
   bytes.setUint32(40, dataSize, Endian.little);
 
   for (var i = 0; i < samples.length; i++) {
-    final value = (samples[i] * gain * 32767).round().clamp(-32768, 32767);
+    final pcmSample = (samples[i] * gain * 32767).round().clamp(-32768, 32767);
 
-    bytes.setInt16(headerSize + i * 2, value, Endian.little);
+    bytes.setInt16(headerSize + i * 2, pcmSample, Endian.little);
   }
 
   return bytes.buffer.asUint8List();

@@ -66,18 +66,18 @@ class ShellNoteEffectsComponent extends StatelessWidget {
     final scheme = context.colorScheme;
     final colors = context.instrumentColors;
 
-    Color color(NoteEffectItemStore entry) {
-      if (entry.effect == NoteEffectEnum.wrong) {
+    Color color(NoteEffectItemStore effectItem) {
+      if (effectItem.effect == NoteEffectEnum.wrong) {
         return scheme.error;
       }
 
       final index = switch (songStore.state) {
-        PlayAlongStoreSuccessState(:final song) when entry.part != null =>
-          song.instruments.indexWhere((i) => i.part == entry.part),
+        PlayAlongStoreSuccessState(:final song) when effectItem.part != null =>
+          song.instruments.indexWhere((i) => i.part == effectItem.part),
         _ => -1,
       };
 
-      return index < 0 ? scheme.primary : colors.ofHand(index, entry.hand);
+      return index < 0 ? scheme.primary : colors.ofHand(index, effectItem.hand);
     }
 
     return Stack(

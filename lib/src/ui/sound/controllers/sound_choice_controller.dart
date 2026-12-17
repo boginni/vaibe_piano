@@ -50,12 +50,12 @@ class SoundChoiceController {
       return;
     }
 
-    for (final MapEntry(key: control, :value) in savedSound.controls.entries) {
+    savedSound.controls.forEach((control, controlValue) {
       synthRepository.perform(
         successState.playerChannel,
-        ControlChangeEvent(control, value),
+        ControlChangeEvent(control, controlValue),
       );
-    }
+    });
 
     store.updateChannel(
       successState.playerChannel,

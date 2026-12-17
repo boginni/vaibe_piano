@@ -53,11 +53,23 @@ class ShellInstrumentViewComponent extends StatelessWidget {
       for (var i = 0; i < instruments.length; i++) instruments[i].part: i,
     };
 
-    return {
-      for (final MapEntry(:key, :value) in held.parts.entries)
-        if (index[value] case final i?)
-          key: colors.ofHand(i, held.hands[key] ?? NoteHandEnum.either),
-    };
+    final noteColors = <int, Color>{};
+
+    for (final heldPart in held.parts.entries) {
+      final note = heldPart.key;
+      final part = heldPart.value;
+
+      final instrumentIndex = index[part];
+
+      if (instrumentIndex != null) {
+        noteColors[note] = colors.ofHand(
+          instrumentIndex,
+          held.hands[note] ?? NoteHandEnum.either,
+        );
+      }
+    }
+
+    return noteColors;
   }
 
   @override

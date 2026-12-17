@@ -23,7 +23,7 @@ class MicrophonePitchSettingsComponent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
-    String off(double value, String text) => value <= 0 ? l10n.off : text;
+    String off(double setting, String text) => setting <= 0 ? l10n.off : text;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

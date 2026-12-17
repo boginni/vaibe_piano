@@ -85,21 +85,27 @@ class MidiSongModel {
       final percussion = notes.first.channel == _percussionChannel;
       final trackName =
           content.trackNames.elementAtOrNull(notes.first.track) ?? '';
-      final name = trackName.isNotEmpty && notes.first.track != titleTrack
-          ? trackName
-          : percussion
+      final fallbackName = percussion
           ? 'Drums'
           : _instrumentName(notes.first.program);
+      final hasOwnName =
+          trackName.isNotEmpty && notes.first.track != titleTrack;
+      final name = hasOwnName ? trackName : fallbackName;
       final upper = notes.where((note) => note.key >= _middleC).length;
       final twoStaves =
           !percussion &&
           upper >= notes.length * _twoStaffShare &&
           notes.length - upper >= notes.length * _twoStaffShare;
-      final clefs = percussion
-          ? [ClefEnum.percussion]
-          : twoStaves
-          ? [ClefEnum.treble, ClefEnum.bass]
-          : [upper * 2 >= notes.length ? ClefEnum.treble : ClefEnum.bass];
+      final List<ClefEnum> clefs;
+
+      if (percussion) {
+        clefs = [ClefEnum.percussion];
+      } else if (twoStaves) {
+        clefs = [ClefEnum.treble, ClefEnum.bass];
+      } else {
+        clefs = [upper * 2 >= notes.length ? ClefEnum.treble : ClefEnum.bass];
+      }
+
       final staffBars = [
         for (final _ in clefs)
           [for (var bar = 0; bar < bars; bar++) <MusicXmlNoteModel>[]],
@@ -186,13 +192,13 @@ class MidiSongModel {
   /// In a key with sharps a black key is the sharp of the note below; with
   /// flats, the flat of the one above.
   static MusicXmlNoteModel _spelledNote(
-    int key, {
+    int noteNumber, {
     required int fifths,
     required int staff,
     required double onset,
     required double duration,
   }) {
-    final pitchClass = key % 12;
+    final pitchClass = noteNumber % 12;
     final steps = fifths >= 0
         ? const [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]
         : const [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6];
@@ -204,7 +210,7 @@ class MidiSongModel {
       onset: onset,
       duration: duration,
       step: step,
-      octave: key ~/ 12 - 1,
+      octave: noteNumber ~/ 12 - 1,
       alter: pitchClass - naturals[step],
     );
   }

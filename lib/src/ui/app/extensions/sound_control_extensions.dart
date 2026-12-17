@@ -4,29 +4,29 @@ import 'package:flutter/widgets.dart';
 import '../../../domain/dto/entities/sound/sound_control_enum.dart';
 
 extension SoundControlL10n on SoundControlEnum {
-  String label(BuildContext context, double value) => switch (this) {
+  String label(BuildContext context, double controlValue) => switch (this) {
     .volume => context.l10n.volume_x(
-      (SoundControlEnum.volumeGain(value) * 100).round(),
+      (SoundControlEnum.volumeGain(controlValue) * 100).round(),
     ),
     .velocity => context.l10n.x_y_percent(
       context.l10n.velocity,
-      (value * 100).round(),
+      (controlValue * 100).round(),
     ),
     .cutoff => context.l10n.cutoff,
     .resonance => context.l10n.x_y_percent(
       context.l10n.resonance,
-      (value * 100).round(),
+      (controlValue * 100).round(),
     ),
     .attack => context.l10n.attack,
     .release => context.l10n.x_y_percent(
       context.l10n.release,
-      (value * 100).round(),
+      (controlValue * 100).round(),
     ),
     .chorus => context.l10n.chorus,
     .delay => context.l10n.delay,
     .reverb => context.l10n.x_y_percent(
       context.l10n.reverb,
-      (value * 100).round(),
+      (controlValue * 100).round(),
     ),
     .modulation => context.l10n.modulation,
   };

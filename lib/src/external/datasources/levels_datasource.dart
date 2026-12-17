@@ -13,8 +13,11 @@ class LevelsDatasource {
           .cast<Map<String, dynamic>>();
 
   Future<Uint8List> readFile(String name) async {
-    final data = await assets.load(AppAssetsLevels.file(name));
+    final fileBytes = await assets.load(AppAssetsLevels.file(name));
 
-    return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    return fileBytes.buffer.asUint8List(
+      fileBytes.offsetInBytes,
+      fileBytes.lengthInBytes,
+    );
   }
 }

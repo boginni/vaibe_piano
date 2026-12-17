@@ -97,7 +97,7 @@ class _ShellPageState extends State<ShellPage> {
     }
 
     final down = event is KeyDownEvent;
-    final key = event.physicalKey;
+    final physicalKey = event.physicalKey;
 
     if (HardwareKeyboard.instance.isControlPressed) {
       final zoom = switch (event.logicalKey) {
@@ -121,12 +121,12 @@ class _ShellPageState extends State<ShellPage> {
 
     final plays = controller.settingsController.settings.computerKeyboard;
 
-    if (plays && key == widget.computerKeyboard.pedal) {
+    if (plays && physicalKey == widget.computerKeyboard.pedal) {
       controller.setPedal(pressed: down);
       return KeyEventResult.handled;
     }
 
-    if (key == widget.computerKeyboard.metronome) {
+    if (physicalKey == widget.computerKeyboard.metronome) {
       if (down) {
         controller.metronomeController.toggleRunning();
       }
@@ -134,7 +134,7 @@ class _ShellPageState extends State<ShellPage> {
       return KeyEventResult.handled;
     }
 
-    final note = plays ? widget.computerKeyboard.noteOf(key) : null;
+    final note = plays ? widget.computerKeyboard.noteOf(physicalKey) : null;
 
     if (note == null) {
       return KeyEventResult.ignored;

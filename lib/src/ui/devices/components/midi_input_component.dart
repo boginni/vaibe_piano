@@ -56,6 +56,7 @@ class MidiInputComponent extends StatelessWidget {
               DropdownMenuItem(
                 child: Text(context.l10n.disconnected),
               ),
+
               for (final device in status.devices)
                 DropdownMenuItem(value: device, child: Text(device.name)),
             ],

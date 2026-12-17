@@ -48,7 +48,7 @@ class MidiShortcutsController {
   }
 
   Future<void> clear(MidiShortcutSlotEntity slot) =>
-      _changeShortcuts(store.state.shortcuts.setting(slot, null));
+      _changeShortcuts(store.state.shortcuts.clearing(slot));
 
   /// With the sound heard now, waiting for its key.
   Future<void> addSound({SoundEntity? sound, String? preset}) async {
@@ -88,8 +88,12 @@ class MidiShortcutsController {
         trigger: MidiTriggerEntity.note(note),
         isPressed: false,
       ),
-      ControllerChangeEvent(:final number, :final value, :final channel) =>
-        _controllerPress(number, value, channel),
+      ControllerChangeEvent(
+        :final number,
+        value: final controllerValue,
+        :final channel,
+      ) =>
+        _controllerPress(number, controllerValue, channel),
       ProgramChangeEvent(:final program, :final channel) => TriggerPressRecord(
         trigger: MidiTriggerEntity.program(program, bank: _bankOn(channel)),
         isPressed: true,
@@ -111,7 +115,9 @@ class MidiShortcutsController {
       }
 
       unawaited(
-        _changeShortcuts(state.shortcuts.setting(learningSlot, trigger)),
+        _changeShortcuts(
+          state.shortcuts.movingTrigger(trigger, to: learningSlot),
+        ),
       );
       return true;
     }
@@ -156,19 +162,25 @@ class MidiShortcutsController {
   }
 
   /// Some buttons send 127 then 0, others the same value at each press.
-  TriggerPressRecord? _controllerPress(int number, int value, int channel) {
-    final key = channel << 7 | number;
-    final previousValue = store.controllers[key];
+  TriggerPressRecord? _controllerPress(
+    int number,
+    int controllerValue,
+    int channel,
+  ) {
+    final controllerId = channel << 7 | number;
+    final previousValue = store.controllers[controllerId];
 
-    store.controllers[key] = value;
+    store.controllers[controllerId] = controllerValue;
 
     if (MidiReservedControllerEnum.isReserved(number)) {
       return null;
     }
 
     final pressed =
-        value >= 64 &&
-        (previousValue == null || previousValue < 64 || previousValue == value);
+        controllerValue >= 64 &&
+        (previousValue == null ||
+            previousValue < 64 ||
+            previousValue == controllerValue);
 
     return TriggerPressRecord(
       trigger: MidiTriggerEntity.controller(number),

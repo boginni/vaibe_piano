@@ -166,12 +166,12 @@ class SoundController {
 
     await Future.wait([
       _switchChannelSound(successState.playerChannel, playerSound),
-      for (final MapEntry(key: channel, value: part)
-          in successState.instruments)
+
+      for (final instrumentChannel in successState.instruments)
         _switchChannelSound(
-          channel,
+          instrumentChannel.key,
           soundRepository.chooseSoundForInstrument(
-            part.instrument!,
+            instrumentChannel.value.instrument!,
             playerSound: playerSound,
           ),
         ),
@@ -270,11 +270,14 @@ class SoundController {
         SynthChannelEntity.part(instrument.part): instrument,
     };
 
-    final removedChannels = {
-      for (final MapEntry(key: channel, value: part)
-          in successState.instruments)
-        if (neededInstruments[channel] != part.instrument) channel,
-    };
+    final removedChannels = successState.instruments
+        .where(
+          (channelEntry) =>
+              neededInstruments[channelEntry.key] !=
+              channelEntry.value.instrument,
+        )
+        .map((channelEntry) => channelEntry.key)
+        .toSet();
 
     for (final channel in removedChannels) {
       synthRepository.release(channel);
@@ -283,25 +286,27 @@ class SoundController {
 
     final remainingState = successState.withoutChannels(removedChannels);
     final playerSound = successState.player.sound;
+    final instrumentsToAdd = {...neededInstruments}
+      ..removeWhere(
+        (channel, _) => remainingState.channels.containsKey(channel),
+      );
     final newChannels = {
-      for (final MapEntry(key: channel, value: instrument)
-          in neededInstruments.entries)
-        if (remainingState.channels.containsKey(channel) == false)
-          channel: SoundChannelState.initial(
-            soundRepository.chooseSoundForInstrument(
-              instrument,
-              playerSound: playerSound,
-            ),
-            instrument: instrument,
+      for (final instrumentToAdd in instrumentsToAdd.entries)
+        instrumentToAdd.key: SoundChannelState.initial(
+          soundRepository.chooseSoundForInstrument(
+            instrumentToAdd.value,
+            playerSound: playerSound,
           ),
+          instrument: instrumentToAdd.value,
+        ),
     };
 
     store.state = remainingState.copyWith(
       channels: {...remainingState.channels, ...newChannels},
     );
     await Future.wait([
-      for (final MapEntry(key: channel, value: part) in newChannels.entries)
-        _switchChannelSound(channel, part.sound),
+      for (final newChannel in newChannels.entries)
+        _switchChannelSound(newChannel.key, newChannel.value.sound),
     ]);
   }
 
@@ -353,9 +358,9 @@ class SoundController {
       return;
     }
 
-    for (final MapEntry(key: control, :value) in source.controls.entries) {
-      perform(to, ControlChangeEvent(control, value));
-    }
+    source.controls.forEach((control, controlValue) {
+      perform(to, ControlChangeEvent(control, controlValue));
+    });
 
     _setPreset(to, source.preset);
 
@@ -365,9 +370,9 @@ class SoundController {
   }
 
   void applyPreset(SynthChannelEntity channel, SoundPresetEntity preset) {
-    for (final MapEntry(key: control, :value) in preset.controls.entries) {
-      setControl(channel, control, value);
-    }
+    preset.controls.forEach((control, controlValue) {
+      setControl(channel, control, controlValue);
+    });
 
     _setPreset(channel, preset.id);
   }
@@ -423,12 +428,12 @@ class SoundController {
   void setControl(
     SynthChannelEntity channel,
     SoundControlEnum control,
-    double value,
+    double controlValue,
   ) {
-    perform(channel, ControlChangeEvent(control, value));
+    perform(channel, ControlChangeEvent(control, controlValue));
 
     if (channel == store.matched) {
-      performAsPlayer(ControlChangeEvent(control, value));
+      performAsPlayer(ControlChangeEvent(control, controlValue));
     }
   }
 

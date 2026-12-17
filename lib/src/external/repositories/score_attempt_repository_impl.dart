@@ -29,10 +29,15 @@ class ScoreAttemptRepositoryImpl implements ScoreAttemptRepository {
 
       final attempts = ScoreAttemptModel.listOfSong(attemptsByPath, path);
 
+      final otherAttempts = attempts.where(
+        (savedAttempt) => savedAttempt != attempt,
+      );
+
       attemptsByPath[path] = [
         ScoreAttemptModel.toJson(attempt),
-        for (final savedAttempt in attempts)
-          if (savedAttempt != attempt) ScoreAttemptModel.toJson(savedAttempt),
+
+        for (final savedAttempt in otherAttempts)
+          ScoreAttemptModel.toJson(savedAttempt),
       ];
 
       await datasource.write(attemptsByPath);
@@ -50,9 +55,13 @@ class ScoreAttemptRepositoryImpl implements ScoreAttemptRepository {
 
       final attempts = ScoreAttemptModel.listOfSong(attemptsByPath, path);
 
+      final keptAttempts = attempts.where(
+        (savedAttempt) => savedAttempt != attempt,
+      );
+
       attemptsByPath[path] = [
-        for (final savedAttempt in attempts)
-          if (savedAttempt != attempt) ScoreAttemptModel.toJson(savedAttempt),
+        for (final savedAttempt in keptAttempts)
+          ScoreAttemptModel.toJson(savedAttempt),
       ];
 
       await datasource.write(attemptsByPath);

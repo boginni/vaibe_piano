@@ -57,7 +57,7 @@ class SettingsHotKeysComponent extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([shortcutsStore, soundStore, presetsStore]),
       builder: (context, child) {
-        final MidiShortcutsStoreState(:shortcuts, :learning) =
+        final MidiShortcutsStoreState(:shortcuts, learning: learningSlot) =
             shortcutsStore.state;
 
         return Column(
@@ -78,6 +78,7 @@ class SettingsHotKeysComponent extends StatelessWidget {
                     l10n.a_sound_hot_key_changes_your_sound_the_instrument_the_preset_or_both,
                     style: hint,
                   ),
+
                   for (final sound in shortcuts.sounds)
                     MidiSoundShortcutComponent(
                       shortcut: sound,
@@ -89,7 +90,7 @@ class SettingsHotKeysComponent extends StatelessWidget {
                       hotKey: SettingsHotKeyComponent(
                         slot: SoundSlotEntity(sound.id),
                         trigger: sound.trigger,
-                        learningSlot: learning,
+                        learningSlot: learningSlot,
                         noteNames: noteNames,
                         onLearn: onLearn,
                         onClear: onClear,
@@ -97,6 +98,7 @@ class SettingsHotKeysComponent extends StatelessWidget {
                       onChanged: onChangeSound,
                       onRemove: () => onRemoveSound(sound.id),
                     ),
+
                   OutlinedButton.icon(
                     onPressed: onAddSound,
                     icon: const Icon(Icons.add),
@@ -127,7 +129,7 @@ class SettingsHotKeysComponent extends StatelessWidget {
                           SettingsHotKeyComponent(
                             slot: ActionSlotEntity(action),
                             trigger: shortcuts.actions[action],
-                            learningSlot: learning,
+                            learningSlot: learningSlot,
                             noteNames: noteNames,
                             onLearn: onLearn,
                             onClear: onClear,

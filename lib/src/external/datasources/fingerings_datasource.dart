@@ -46,8 +46,8 @@ class FingeringsDatasource {
           jsonEncode(retry),
         );
 
-  Future<Map<String, dynamic>?> _readJson(String key) async {
-    final savedJson = await preferences.getString(key);
+  Future<Map<String, dynamic>?> _readJson(String preferenceKey) async {
+    final savedJson = await preferences.getString(preferenceKey);
 
     return savedJson == null
         ? null

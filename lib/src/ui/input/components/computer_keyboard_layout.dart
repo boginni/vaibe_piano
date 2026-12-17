@@ -9,7 +9,7 @@ class ComputerKeyboardLayout {
   final PhysicalKeyboardKey pedal;
   final PhysicalKeyboardKey metronome;
 
-  int? noteOf(PhysicalKeyboardKey key) => switch (key) {
+  int? noteOf(PhysicalKeyboardKey keyboardKey) => switch (keyboardKey) {
     PhysicalKeyboardKey.keyA => 60,
     PhysicalKeyboardKey.keyW => 61,
     PhysicalKeyboardKey.keyS => 62,

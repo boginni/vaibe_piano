@@ -89,15 +89,16 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
   static List<PlayAlongStepEntity> _ofOneHand(
     List<PlayAlongStepEntity> steps,
     Set<int> Function(PlayAlongStepEntity step) notesOfHand,
-  ) => [
-    for (final step in steps)
-      if (notesOfHand(step).isNotEmpty)
-        PlayAlongStepEntity(
+  ) => steps
+      .map(
+        (step) => PlayAlongStepEntity(
           quarters: step.quarters,
           notes: notesOfHand(step),
           fingers: step.fingers,
         ),
-  ];
+      )
+      .where((handStep) => handStep.notes.isNotEmpty)
+      .toList();
 
   static List<StaffHandsRecord> staffHands(ScoreEntity score) {
     final count = <String, int>{};
@@ -107,15 +108,25 @@ class PlayAlongStepModel extends PlayAlongStepEntity {
     }
 
     final seen = <String>{};
+    final staffHands = <StaffHandsRecord>[];
 
-    return [
-      for (final staff in score.staves)
-        count[staff.part] == 1
-            ? const StaffHandsRecord(right: true, left: true)
-            : seen.add(staff.part)
+    for (final staff in score.staves) {
+      if (count[staff.part] == 1) {
+        staffHands.add(const StaffHandsRecord(right: true, left: true));
+
+        continue;
+      }
+
+      final isTopStaff = seen.add(staff.part);
+
+      staffHands.add(
+        isTopStaff
             ? const StaffHandsRecord(right: true, left: false)
             : const StaffHandsRecord(right: false, left: true),
-    ];
+      );
+    }
+
+    return staffHands;
   }
 
   static int midi(ScoreNoteEntity note, ClefEnum clef) =>

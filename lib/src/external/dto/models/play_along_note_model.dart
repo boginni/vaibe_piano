@@ -107,12 +107,12 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
         continue;
       }
 
-      final key = NoteStartRecord(start: note.start, note: note.note);
+      final noteStart = NoteStartRecord(start: note.start, note: note.note);
       final nextStart = nextStarts[note.note];
       final isCutByNext = nextStart != null && nextStart > note.start + 1e-6;
 
-      ends[key] = math.max(
-        ends[key] ?? 0,
+      ends[noteStart] = math.max(
+        ends[noteStart] ?? 0,
         isCutByNext ? math.min(note.end, nextStart) : note.end,
       );
 

@@ -92,17 +92,16 @@ class SoundInstrumentCardsComponent extends StatelessWidget {
 
         return SynthMixerComponent(
           tracks: [
-            for (final MapEntry(key: channel, value: channelState)
-                in channels.entries)
+            for (final channelSound in channels.entries)
               MixTrackEntity(
-                id: channel.id,
-                name: names[channel.id]!,
+                id: channelSound.key.id,
+                name: names[channelSound.key.id]!,
                 notes: Float64List(0),
-                source: channelState.muted
+                source: channelSound.value.muted
                     ? TrackSourceEnum.off
                     : TrackSourceEnum.synth,
-                volume: channelState.controls[SoundControlEnum.volume]!,
-                loading: channelState.loadingSound != null,
+                volume: channelSound.value.controls[SoundControlEnum.volume]!,
+                loading: channelSound.value.loadingSound != null,
               ),
           ],
           instruments: const [],

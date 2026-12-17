@@ -61,14 +61,19 @@ class PlayAlongSheetComponent extends StatelessWidget {
     );
   }
 
-  List<ScoreMarkerEntity> _loopMarkers(ColorScheme sheet) => [
-    if (loopStart case final start?)
-      ScoreMarkerEntity(quarters: start, color: sheet.onSurface),
-    if (loopEnd case final end?)
-      ScoreMarkerEntity(
-        quarters: end,
-        color: sheet.error,
-        kind: ScoreMarkerKindEnum.end,
-      ),
-  ];
+  List<ScoreMarkerEntity> _loopMarkers(ColorScheme sheet) {
+    final startQuarters = loopStart;
+    final endQuarters = loopEnd;
+
+    return [
+      if (startQuarters != null)
+        ScoreMarkerEntity(quarters: startQuarters, color: sheet.onSurface),
+      if (endQuarters != null)
+        ScoreMarkerEntity(
+          quarters: endQuarters,
+          color: sheet.error,
+          kind: ScoreMarkerKindEnum.end,
+        ),
+    ];
+  }
 }

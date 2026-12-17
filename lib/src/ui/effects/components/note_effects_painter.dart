@@ -23,24 +23,24 @@ class NoteEffectsPainter extends CustomPainter {
 
     final extent = widget.extent;
 
-    for (final entry in store.effects) {
-      final shader = entry.shader;
-      final center = widget.place(entry.note, size);
+    for (final effect in store.effects) {
+      final shader = effect.shader;
+      final center = widget.place(effect.note, size);
 
       if (shader == null || center == null) {
         continue;
       }
 
-      final end = entry.end;
-      final color = widget.color(entry);
-      final sound = entry.sound;
+      final end = effect.end;
+      final color = widget.color(effect);
+      final sound = effect.sound;
 
       shader
         ..setFloat(0, extent)
         ..setFloat(1, extent)
-        ..setFloat(2, (now - entry.start) * pace.rateOf(entry.note))
+        ..setFloat(2, (now - effect.start) * pace.rateOf(effect.note))
         ..setFloat(3, end == null ? -1 : now - end)
-        ..setFloat(4, entry.strength)
+        ..setFloat(4, effect.strength)
         ..setFloat(5, color.r)
         ..setFloat(6, color.g)
         ..setFloat(7, color.b)
@@ -51,8 +51,8 @@ class NoteEffectsPainter extends CustomPainter {
         ..setFloat(12, sound.afterRelease)
         ..setFloat(13, sound.brightness)
         ..setFloat(14, sound.wobble)
-        ..setFloat(15, pace.seedOf(entry.note))
-        ..setFloat(16, entry.hand == NoteHandEnum.left ? 1 : 0);
+        ..setFloat(15, pace.seedOf(effect.note))
+        ..setFloat(16, effect.hand == NoteHandEnum.left ? 1 : 0);
 
       canvas
         ..save()

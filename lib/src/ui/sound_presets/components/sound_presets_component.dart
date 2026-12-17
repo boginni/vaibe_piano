@@ -36,29 +36,28 @@ class SoundPresetsComponent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
-    final builtIn = [
-      for (final preset in presets)
-        if (preset.builtIn != null) preset,
-    ];
+    final builtIn = presets.where((preset) => preset.builtIn != null).toList();
 
-    final savedPresets = [
-      for (final preset in presets)
-        if (preset.name != null) preset,
-    ];
+    final savedPresets = presets
+        .where((preset) => preset.name != null)
+        .toList();
 
     return MenuAnchor(
       menuChildren: [
         if (recent.isNotEmpty) ...[
           SoundPresetsHeaderComponent(l10n.recently_used),
+
           for (final preset in recent)
             MenuItemButton(
               leadingIcon: const Icon(Icons.history, size: 18),
               onPressed: () => onApply(preset),
               child: Text(label(context, preset)),
             ),
+
           const Divider(),
         ],
         SoundPresetsHeaderComponent(l10n.built_in),
+
         for (final preset in builtIn)
           MenuItemButton(
             onPressed: () => onApply(preset),
@@ -79,9 +78,11 @@ class SoundPresetsComponent extends StatelessWidget {
             ),
             child: Text(label(context, preset)),
           ),
+
         if (savedPresets.isNotEmpty) ...[
           const Divider(),
           SoundPresetsHeaderComponent(l10n.yours),
+
           for (final preset in savedPresets)
             MenuItemButton(
               onPressed: () => onApply(preset),

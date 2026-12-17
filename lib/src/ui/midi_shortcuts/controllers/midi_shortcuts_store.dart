@@ -42,8 +42,9 @@ final class MidiShortcutsStoreState {
   final MidiShortcutSlotEntity? learning;
 
   late final Map<MidiTriggerEntity, MidiShortcutSlotEntity> byTrigger = {
-    for (final MapEntry(:key, :value) in shortcuts.actions.entries)
-      value: ActionSlotEntity(key),
+    for (final action in shortcuts.actions.entries)
+      action.value: ActionSlotEntity(action.key),
+
     for (final sound in shortcuts.sounds)
       ?sound.trigger: SoundSlotEntity(sound.id),
   };

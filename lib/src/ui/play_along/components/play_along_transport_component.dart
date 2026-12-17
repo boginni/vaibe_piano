@@ -52,6 +52,7 @@ class PlayAlongTransportComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final currentLevel = level;
 
     return Row(
       children: [
@@ -60,10 +61,10 @@ class PlayAlongTransportComponent extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                if (level case final level?) ...[
+                if (currentLevel != null) ...[
                   ActionChip(
                     avatar: const Icon(Icons.emoji_events_outlined),
-                    label: Text(l10n.level_x(level.number)),
+                    label: Text(l10n.level_x(currentLevel.number)),
                     tooltip: l10n.pick_a_level,
                     onPressed: onLevel,
                   ),

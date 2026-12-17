@@ -68,8 +68,8 @@ class AlsaMidiDatasource implements MidiDatasource {
           case null:
             messages.close();
             unawaited(controller.close());
-          case final Object value:
-            controller.add(value);
+          case final Object event:
+            controller.add(event);
         }
       });
     }

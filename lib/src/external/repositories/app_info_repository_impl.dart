@@ -13,10 +13,13 @@ class AppInfoRepositoryImpl implements AppInfoRepository {
   @override
   Future<Result<AppInfoEntity>> read() async {
     try {
-      final info = await datasource.read();
+      final packageInfo = await datasource.read();
 
       return Result.success(
-        AppInfoEntity(version: info.version, build: info.buildNumber),
+        AppInfoEntity(
+          version: packageInfo.version,
+          build: packageInfo.buildNumber,
+        ),
       );
     } catch (e, s) {
       return Result.failure(AppInfoFailure(e, s));

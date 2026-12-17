@@ -33,16 +33,12 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     double? until,
     required void Function(PlayAlongStepEntity? step) onStep,
   }) {
-    store.steps = PlayAlongStepModel.ofHands(
-      [
-        for (final step in PlayAlongStepModel.fromScore(
-          song.score,
-          parts: parts,
-        ))
-          if (until == null || step.quarters < until) step,
-      ],
-      hands,
-    );
+    final allSteps = PlayAlongStepModel.fromScore(song.score, parts: parts);
+    final stepsUntilEnd = until == null
+        ? allSteps
+        : allSteps.where((step) => step.quarters < until).toList();
+
+    store.steps = PlayAlongStepModel.ofHands(stepsUntilEnd, hands);
 
     store.hands = hands;
 
@@ -139,10 +135,11 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
         break;
       }
 
-      final key = NoteStartRecord(start: step.quarters, note: note);
+      final noteStart = NoteStartRecord(start: step.quarters, note: note);
 
       final hasNothingToJudge =
-          step.notes.contains(note) == false || store.judgedNotes.contains(key);
+          step.notes.contains(note) == false ||
+          store.judgedNotes.contains(noteStart);
 
       if (hasNothingToJudge) {
         continue;
@@ -154,7 +151,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
         break;
       }
 
-      if (quarters < store.endOf(key)) {
+      if (quarters < store.endOf(noteStart)) {
         start = step.quarters;
       }
     }
@@ -235,12 +232,19 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
   @override
   List<NoteHoldEntity> heldPastEnd(double quarters, {required double window}) {
-    final notesDone = [
-      for (final MapEntry(key: note, value: held) in store.heldNotes.entries)
-        if (quarters >
-            held.end + held.endMargin(window: window, freeGap: freeGap) + 1e-6)
-          note,
-    ];
+    final notesDone = <int>[];
+
+    for (final heldNote in store.heldNotes.entries) {
+      final note = heldNote.key;
+      final held = heldNote.value;
+
+      final latestEnd =
+          held.end + held.endMargin(window: window, freeGap: freeGap);
+
+      if (quarters > latestEnd + 1e-6) {
+        notesDone.add(note);
+      }
+    }
 
     final restruckNotes = store.restruckNotes;
 
@@ -248,6 +252,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
     return [
       for (var i = 0; i < restruckNotes; i++) const NoteHoldEntity(),
+
       for (final note in notesDone)
         ?store.heldNotes
             .remove(note)
@@ -276,18 +281,21 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
     for (var i = store.firstUnjudgedStep; i < store.firstDueStep; i++) {
       for (final note in store.steps[i].notes) {
-        final key = NoteStartRecord(start: store.steps[i].quarters, note: note);
+        final noteStart = NoteStartRecord(
+          start: store.steps[i].quarters,
+          note: note,
+        );
 
-        final hasEnded = store.endOf(key) < quarters;
+        final hasEnded = store.endOf(noteStart) < quarters;
 
         if (hasEnded == false) {
           continue;
         }
 
-        final isNewlyJudged = store.judgedNotes.add(key);
+        final isNewlyJudged = store.judgedNotes.add(noteStart);
 
         if (isNewlyJudged) {
-          missed.add(key);
+          missed.add(noteStart);
         }
       }
     }

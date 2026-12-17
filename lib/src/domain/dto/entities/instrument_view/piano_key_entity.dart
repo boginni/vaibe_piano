@@ -10,10 +10,10 @@ class PianoKeyEntity {
 
   bool get isBlack => const {1, 3, 6, 8, 10}.contains(note % 12);
 
-  static final List<int> whiteNotes = [
-    for (var note = lowest; note <= highest; note++)
-      if (PianoKeyEntity(note).isBlack == false) note,
-  ];
+  static final List<int> whiteNotes = List.generate(
+    highest - lowest + 1,
+    (index) => lowest + index,
+  ).where((note) => PianoKeyEntity(note).isBlack == false).toList();
 
   /// A black key's neighbours: the white key under it and the one over it.
   int get whiteAtOrBelow => isBlack ? note - 1 : note;

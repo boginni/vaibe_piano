@@ -47,19 +47,20 @@ class SettingsOptionListComponent<T extends Enum> extends StatelessWidget {
                 color: context.colorScheme.onSurfaceVariant,
               ),
             ),
-            for (final MapEntry(key: option, value: label) in options.entries)
+
+            for (final labelledOption in options.entries)
               RadioListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                value: option,
-                title: Text(label),
+                value: labelledOption.key,
+                title: Text(labelledOption.value),
                 secondary: IconButton(
-                  tooltip: option == previewing
+                  tooltip: labelledOption.key == previewing
                       ? context.l10n.stop
-                      : context.l10n.listen_to_x(label),
-                  onPressed: () => onPreview(option),
+                      : context.l10n.listen_to_x(labelledOption.value),
+                  onPressed: () => onPreview(labelledOption.key),
                   icon: Icon(
-                    option == previewing
+                    labelledOption.key == previewing
                         ? Icons.stop_circle_outlined
                         : Icons.play_circle_outline,
                   ),

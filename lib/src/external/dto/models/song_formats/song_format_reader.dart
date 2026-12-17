@@ -39,32 +39,30 @@ class SongFormatReader implements SongReader {
   ) => background.run(() => toSynth(format.read(bytes, fileName: name)));
 
   static SynthSongEntity toSynth(SongEntity song) {
+    final pitchedParts = song.parts.where(song.isPitched);
     final notes = {
-      for (final part in song.parts)
-        if (song.isPitched(part))
-          part: PlayAlongNoteModel.fromScore(song.score, parts: {part}),
+      for (final part in pitchedParts)
+        part: PlayAlongNoteModel.fromScore(song.score, parts: {part}),
     };
 
-    final starts = [
-      for (final part in notes.values)
-        for (final note in part) note.start,
-    ];
+    final allNotes = notes.values.expand((partNotes) => partNotes);
+    final starts = [for (final note in allNotes) note.start];
     final lead = starts.isEmpty
         ? 0.0
         : song.timing.secondsAt(starts.reduce(math.min));
 
     return SynthSongEntity(
       tracks: [
-        for (final MapEntry(key: part, value: notes) in notes.entries)
+        for (final partNotes in notes.entries)
           SynthSongTrackEntity(
             program:
-                song.programs[part] ??
+                song.programs[partNotes.key] ??
                 GeneralMidiInstrumentEnum.ofName(
-                  song.partName(part),
+                  song.partName(partNotes.key),
                 )?.program ??
                 0,
             notes: Float64List.fromList([
-              for (final note in notes) ...[
+              for (final note in partNotes.value) ...[
                 song.timing.secondsAt(note.start) - lead,
                 song.timing.secondsAt(note.end) - lead,
                 note.note.toDouble(),

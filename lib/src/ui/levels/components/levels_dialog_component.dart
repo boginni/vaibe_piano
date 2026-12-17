@@ -41,20 +41,20 @@ class LevelsDialogComponent extends StatelessWidget {
       title: ValueListenableBuilder(
         valueListenable: store,
         builder: (context, state, child) {
+          final starsText = switch (state) {
+            LevelsStoreSuccessState(:final levels, :final stars) =>
+              l10n.x_of_y_stars(
+                stars,
+                levels.length * LevelEntity.starScores.length,
+              ),
+            _ => null,
+          };
+
           return Row(
             children: [
               Expanded(child: Text(l10n.piano_levels)),
-              if (state case LevelsStoreSuccessState(
-                :final levels,
-                :final stars,
-              ))
-                Text(
-                  l10n.x_of_y_stars(
-                    stars,
-                    levels.length * LevelEntity.starScores.length,
-                  ),
-                  style: context.textTheme.titleSmall,
-                ),
+              if (starsText != null)
+                Text(starsText, style: context.textTheme.titleSmall),
             ],
           );
         },

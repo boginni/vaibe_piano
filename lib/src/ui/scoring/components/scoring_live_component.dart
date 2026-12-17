@@ -26,6 +26,21 @@ class ScoringLiveComponent extends StatelessWidget {
     final score = result?.score ?? live.score;
     final letGoEarly = result?.letGoEarly ?? live.letGoEarly;
     final letGoLate = result?.letGoLate ?? live.letGoLate;
+    var summary = l10n.play_the_first_note_to_start;
+
+    if (result != null) {
+      summary = l10n.x_played_y_missed_z_wrong(
+        result.playedNotes,
+        result.missed,
+        result.wrong,
+      );
+    } else if (started) {
+      summary = l10n.x_of_y_played_z_wrong(
+        live.playedNotes,
+        live.judged,
+        live.wrong,
+      );
+    }
 
     return Row(
       spacing: 16,
@@ -55,22 +70,7 @@ class ScoringLiveComponent extends StatelessWidget {
             spacing: 4,
             children: [
               Text(l10n.score, style: context.textTheme.titleSmall),
-              Text(
-                result != null
-                    ? l10n.x_played_y_missed_z_wrong(
-                        result.playedNotes,
-                        result.missed,
-                        result.wrong,
-                      )
-                    : started
-                    ? l10n.x_of_y_played_z_wrong(
-                        live.playedNotes,
-                        live.judged,
-                        live.wrong,
-                      )
-                    : l10n.play_the_first_note_to_start,
-                style: hint,
-              ),
+              Text(summary, style: hint),
               if (letGoEarly > 0)
                 Text(
                   l10n.x_let_go_too_early(letGoEarly),

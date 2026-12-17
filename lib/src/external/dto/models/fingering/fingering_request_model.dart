@@ -35,8 +35,8 @@ class FingeringLineModel {
         place: json['place'] as String,
         notes: json['notes'] as String,
         items: [
-          for (final item in json['items'] as List)
-            FingeringItemModel.fromJson(item as Map<String, dynamic>),
+          for (final itemJson in json['items'] as List)
+            FingeringItemModel.fromJson(itemJson as Map<String, dynamic>),
         ],
       );
 
@@ -54,7 +54,7 @@ class FingeringLineModel {
     'hand': hand,
     'place': place,
     'notes': notes,
-    'items': [for (final item in items) item.toJson()],
+    'items': [for (final fingeringItem in items) fingeringItem.toJson()],
   };
 }
 
@@ -178,11 +178,13 @@ class FingeringRequestModel {
     final staff = score.staves[staffIndex];
     final selectionStart = selection.from - _sameTime;
     final selectionEnd = selection.until - _sameTime;
-    final elements = [
-      for (final bar in staff.measures)
-        for (final el in bar)
-          if (el.start >= selectionStart && el.start < selectionEnd) el,
-    ]..sort((a, b) => a.start.compareTo(b.start));
+
+    bool isSelected(ScoreElementEntity element) =>
+        element.start >= selectionStart && element.start < selectionEnd;
+
+    final elements =
+        staff.measures.expand((bar) => bar).where(isSelected).toList()
+          ..sort((a, b) => a.start.compareTo(b.start));
 
     final lines = <FingeringLineModel>[];
 
@@ -221,8 +223,8 @@ class FingeringRequestModel {
     return lines;
   }
 
-  static bool _isStruck(ScoreElementEntity el) =>
-      !el.rest && el.notes.any((n) => !n.tiedFromBefore);
+  static bool _isStruck(ScoreElementEntity element) =>
+      !element.rest && element.notes.any((n) => !n.tiedFromBefore);
 
   static FingeringLineModel _lineOf(
     ScoreEntity score,
@@ -247,39 +249,37 @@ class FingeringRequestModel {
     final items = <FingeringItemModel>[];
 
     for (var i = 0; i < group.length; i++) {
-      final el = group[i];
+      final element = group[i];
 
       if (i > 0 && even == false) {
-        final gap = el.start - group[i - 1].end;
+        final gap = element.start - group[i - 1].end;
 
         if (gap > _rounding) {
           words.add('r(${_fractionText(gap)})');
         }
       }
 
-      final length = even ? '' : '(${_fractionText(el.duration)})';
+      final length = even ? '' : '(${_fractionText(element.duration)})';
 
-      if (_isStruck(el) == false) {
+      if (_isStruck(element) == false) {
         words.add('r$length');
         continue;
       }
 
       final notes =
-          [
-            for (final note in el.notes)
-              if (note.tiedFromBefore == false) note,
-          ]..sort(
-            (a, b) => FingeringScoreModel.writtenPitch(
-              a,
-            ).compareTo(FingeringScoreModel.writtenPitch(b)),
-          );
+          element.notes.where((note) => note.tiedFromBefore == false).toList()
+            ..sort(
+              (a, b) => FingeringScoreModel.writtenPitch(
+                a,
+              ).compareTo(FingeringScoreModel.writtenPitch(b)),
+            );
 
       words.add('${notes.map(_noteName).join('+')}$length');
       items.add(
         FingeringItemModel(
           keys: [
             for (final note in notes)
-              FingeringScoreModel.key(staffIndex, el.start, note),
+              FingeringScoreModel.key(staffIndex, element.start, note),
           ],
           pitches: [
             for (final note in notes) FingeringScoreModel.writtenPitch(note),
@@ -305,10 +305,10 @@ class FingeringRequestModel {
     return '$barNumber.${_numberText(quarters - (barNumber - 1) * beats + 1)}';
   }
 
-  static String _numberText(double value) =>
-      (value - value.round()).abs() < _rounding / 10
-      ? '${value.round()}'
-      : '${(value * 1000).round() / 1000}';
+  static String _numberText(double number) =>
+      (number - number.round()).abs() < _rounding / 10
+      ? '${number.round()}'
+      : '${(number * 1000).round() / 1000}';
 
   static const _denominators = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48];
 

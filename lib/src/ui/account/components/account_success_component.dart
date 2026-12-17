@@ -27,11 +27,15 @@ class AccountSuccessComponent extends StatelessWidget {
         : account.email;
     final title = account.isGuest ? l10n.guest : name;
 
-    final subtitle = account.isGuest
-        ? l10n.using_the_app_without_an_account
-        : account.isEmailVerified || account.email.isEmpty
-        ? (name == account.email ? '' : account.email)
-        : '${account.email} · ${l10n.email_not_verified}';
+    final isEmailFine = account.isEmailVerified || account.email.isEmpty;
+    final emailLine = name == account.email ? '' : account.email;
+    var subtitle = '${account.email} · ${l10n.email_not_verified}';
+
+    if (account.isGuest) {
+      subtitle = l10n.using_the_app_without_an_account;
+    } else if (isEmailFine) {
+      subtitle = emailLine;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

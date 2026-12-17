@@ -28,7 +28,7 @@ class LevelsListComponent extends StatelessWidget {
     return ListView.builder(
       itemCount: levels.length,
       itemBuilder: (context, i) {
-        final LevelProgressEntity(:level, :best, :stars) = levels[i];
+        final LevelProgressEntity(:level, best: bestScore, :stars) = levels[i];
 
         return Column(
           children: [
@@ -53,9 +53,9 @@ class LevelsListComponent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   StarsWidget(stars: stars),
-                  if (best != null)
+                  if (bestScore != null)
                     Text(
-                      l10n.best_x(best),
+                      l10n.best_x(bestScore),
                       style: context.textTheme.labelSmall,
                     ),
                 ],

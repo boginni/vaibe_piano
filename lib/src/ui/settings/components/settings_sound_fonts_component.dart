@@ -65,6 +65,7 @@ class SettingsSoundFontsComponent extends StatelessWidget {
                 title: Text(l10n.built_in_synth_piano),
                 subtitle: Text(l10n.always_there_beside_the_soundfont_ticked),
               ),
+
               for (final soundFont
                   in ready?.soundFonts ?? const <SoundFontEntity>[])
                 CheckboxListTile(
@@ -83,6 +84,7 @@ class SettingsSoundFontsComponent extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+
               if (failure != null)
                 Text(
                   failure.message(context),

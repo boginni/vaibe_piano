@@ -49,20 +49,22 @@ class MidiShortcutsModel extends MidiShortcutsEntity {
 
   static Map<String, dynamic> toJson(MidiShortcutsEntity shortcuts) => {
     'actions': {
-      for (final MapEntry(:key, :value) in shortcuts.actions.entries)
-        key.name: _triggerJson(value),
+      for (final actionTrigger in shortcuts.actions.entries)
+        actionTrigger.key.name: _triggerJson(actionTrigger.value),
     },
-    'sounds': [
-      for (final sound in shortcuts.sounds)
-        {
-          if (sound.trigger case final trigger?)
-            'trigger': _triggerJson(trigger),
-          'sound_id': sound.soundId,
-          'sound_name': sound.soundName,
-          'preset': sound.preset,
-        },
-    ],
+    'sounds': [for (final sound in shortcuts.sounds) _soundJson(sound)],
   };
+
+  static Map<String, dynamic> _soundJson(SoundShortcutEntity sound) {
+    final trigger = sound.trigger;
+
+    return {
+      if (trigger != null) 'trigger': _triggerJson(trigger),
+      'sound_id': sound.soundId,
+      'sound_name': sound.soundName,
+      'preset': sound.preset,
+    };
+  }
 
   static Map<String, dynamic> _triggerJson(MidiTriggerEntity trigger) => {
     'kind': trigger.kind.name,

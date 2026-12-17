@@ -909,7 +909,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `XRoute`, registered in `ui/app/app_routes.dart`. Every screen opens from its URL
   alone; inputs are primitives in path and query params.
 - `get_it`: datasources and repositories are registered in `AppDependencies._registerAll` as
-  `registerFactory<Interface>(() => Impl(i.get(), ...))`. The audio engine and the MIDI
+  `registerFactory<Interface>(() => Impl(locator.get(), ...))`. The audio engine and the MIDI
   reader are process-wide, so register them as lazy singletons and say why in
   the `///` of `AppDependencies._registerAll`.
 - Only routes use the service locator. Locator-resolved dependencies are positional
@@ -985,8 +985,10 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
 - **Our linters** (`architecture_lints`, its README lists every rule) are rules, not
   suggestions. Among them:
   - No comments, except `// BUG:`, `// TODO:` and `// REFACTOR:` for what is to be
-    discussed with the user, and `///` before a declaration for what no name can
-    say (an ALSA quirk, a measured latency, a workaround).
+    discussed with the user, and `///` documentation. A comment means the code
+    doesn't read well yet: fix the code first (a name that says it, a named
+    local, smaller steps). A `///` is documentation, never a comment in
+    disguise; `doc_comment_shape` says what it must look like.
   - No records, with no exception: a class with the same fields, its name ending in
     `Record` (`NoteStartRecord`), in a `records/` folder that holds nothing else.
   - Every class ends with a suffix that says what it is: a widget's (`Component`,
@@ -1012,6 +1014,19 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
     `if (isStillSounding)`); never an `if` that only wraps another. An `if`
     asks for what is, never `!x`: a positive name (`isAllowed`), else
     `x == false`; a null check (`x != null`) and `!mounted` are fine.
+    No ternary inside another: an `if`/`else`, a `switch` or a named local.
+  - A list, set or map's `for` gives one thing per item: no `if` or `for`
+    inside it, and no `case` in a collection `if`. Filter first, in a local
+    named for what it holds (`final yourParts = parts.where(isYours);`), or
+    build it in a loop of statements. A `for` that takes more than one line
+    has a blank line between it and the elements beside it.
+  - No `MapEntry(...)` pattern: go through `.entries` with a variable named
+    for each pair and read `.key` and `.value`, or use `forEach`.
+  - Names say what they hold: never a noun that fits anything (`value`,
+    `key`, `data`, `item`, `entry`), also when a pattern takes it from a
+    field (`MapEntry(key: note, value: start)`, not `MapEntry(:key, :value)`);
+    fine as a setter's value or a one-line closure's parameter. `i`, `x` and
+    `y` only for numbers.
   - Assets live in `app_assets` alone, never in the app's pubspec.
 - Enum types end with `Enum` and live in a file named after them: `SoundFamilyEnum` in
   `sound_family_enum.dart`. Generated code is exempt.

@@ -40,12 +40,13 @@ class ShellPerformanceController {
       return;
     }
 
+    final songState = playAlongController.store.state;
+    final percussionParts = songState is PlayAlongStoreSuccessState
+        ? songState.song.percussionParts
+        : const <String>{};
     final unlitParts = {
       ...playAlongController.viewStore.state.hiddenOnSheet,
-      if (playAlongController.store.state case PlayAlongStoreSuccessState(
-        :final song,
-      ))
-        ...song.percussionParts,
+      ...percussionParts,
     };
 
     for (final SongEventEntity(:part, :event, :hand) in events) {
@@ -106,11 +107,11 @@ class ShellPerformanceController {
           ..add(NoteTrailItemStore(note: note, part: part, start: now));
         trail.played();
       case NoteOffEvent(:final note):
-        for (final entry in trail.notes.reversed) {
-          final isSameKey = entry.note == note && entry.part == part;
+        for (final playedNote in trail.notes.reversed) {
+          final isSameKey = playedNote.note == note && playedNote.part == part;
 
-          if (isSameKey && entry.end == null) {
-            entry.end = trail.now;
+          if (isSameKey && playedNote.end == null) {
+            playedNote.end = trail.now;
 
             break;
           }
@@ -137,8 +138,8 @@ class ShellPerformanceController {
 
     final now = noteTrailStore.now;
 
-    for (final entry in noteTrailStore.notes) {
-      entry.end ??= now;
+    for (final playedNote in noteTrailStore.notes) {
+      playedNote.end ??= now;
     }
   }
 }

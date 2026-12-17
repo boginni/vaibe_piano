@@ -153,7 +153,7 @@ class ViolinFingerboardPainter extends CustomPainter {
 
   void _paintText(
     Canvas canvas,
-    String value,
+    String label,
     Offset center,
     Color color,
     double size, {
@@ -161,7 +161,7 @@ class ViolinFingerboardPainter extends CustomPainter {
   }) {
     final painter = TextPainter(
       text: TextSpan(
-        text: value,
+        text: label,
         style: TextStyle(
           color: color,
           fontSize: size,

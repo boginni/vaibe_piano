@@ -24,6 +24,10 @@ class SoundControlsComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controlsButVolume = SoundControlEnum.values.where(
+      (control) => control != SoundControlEnum.volume,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 4,
@@ -43,13 +47,12 @@ class SoundControlsComponent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 4,
                 children: [
-                  for (final control in SoundControlEnum.values)
-                    if (control != SoundControlEnum.volume)
-                      SoundControlRowComponent(
-                        control: control,
-                        value: _valueOf(control),
-                        onControl: onControl,
-                      ),
+                  for (final control in controlsButVolume)
+                    SoundControlRowComponent(
+                      control: control,
+                      value: _valueOf(control),
+                      onControl: onControl,
+                    ),
                 ],
               ),
             ),

@@ -192,7 +192,7 @@ class PlayAlongController {
       parts: parts,
       notes: playAlongRepository.notesOf(
         song,
-        parts: {for (final i in song.instruments) i.part},
+        parts: song.instruments.map((instrument) => instrument.part).toSet(),
       ),
       level: level,
     ) as PlayAlongStoreSuccessState;

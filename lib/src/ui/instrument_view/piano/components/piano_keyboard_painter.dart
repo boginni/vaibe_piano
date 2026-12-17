@@ -48,19 +48,7 @@ class PianoKeyboardPainter extends CustomPainter {
         bottomRight: radius,
       );
 
-      final pressed = pressedNotes.contains(note);
-
-      canvas.drawRRect(
-        shape,
-        Paint()
-          ..color = wrongNotes.contains(note)
-              ? Color.lerp(Colors.white, wrong, 0.7)!
-              : pressed
-              ? Color.lerp(Colors.white, noteColors[note] ?? accent, 0.65)!
-              : expectedNotes.contains(note)
-              ? Color.lerp(Colors.white, expected, 0.45)!
-              : const Color(0xFFF7F5F0),
-      );
+      canvas.drawRRect(shape, Paint()..color = _whiteKeyColor(note));
 
       canvas.drawRRect(shape, outline);
 
@@ -78,22 +66,44 @@ class PianoKeyboardPainter extends CustomPainter {
         bottomRight: radius,
       );
 
-      canvas.drawRRect(
-        shape,
-        Paint()
-          ..color = wrongNotes.contains(note)
-              ? wrong
-              : pressedNotes.contains(note)
-              ? noteColors[note] ?? accent
-              : expectedNotes.contains(note)
-              ? Color.lerp(const Color(0xFF17171B), expected, 0.7)!
-              : const Color(0xFF17171B),
-      );
+      canvas.drawRRect(shape, Paint()..color = _blackKeyColor(note));
       _paintFinger(canvas, layout.blackRect(note), note, Colors.white);
     }
   }
 
-  void _paintFinger(Canvas canvas, Rect key, int note, Color color) {
+  Color _whiteKeyColor(int note) {
+    if (wrongNotes.contains(note)) {
+      return Color.lerp(Colors.white, wrong, 0.7)!;
+    }
+
+    if (pressedNotes.contains(note)) {
+      return Color.lerp(Colors.white, noteColors[note] ?? accent, 0.65)!;
+    }
+
+    if (expectedNotes.contains(note)) {
+      return Color.lerp(Colors.white, expected, 0.45)!;
+    }
+
+    return const Color(0xFFF7F5F0);
+  }
+
+  Color _blackKeyColor(int note) {
+    if (wrongNotes.contains(note)) {
+      return wrong;
+    }
+
+    if (pressedNotes.contains(note)) {
+      return noteColors[note] ?? accent;
+    }
+
+    if (expectedNotes.contains(note)) {
+      return Color.lerp(const Color(0xFF17171B), expected, 0.7)!;
+    }
+
+    return const Color(0xFF17171B);
+  }
+
+  void _paintFinger(Canvas canvas, Rect keyRect, int note, Color color) {
     final finger = fingers[note];
 
     if (finger == null) {
@@ -106,7 +116,7 @@ class PianoKeyboardPainter extends CustomPainter {
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w800,
-          fontSize: (key.width * 0.7).clamp(9.0, 18.0),
+          fontSize: (keyRect.width * 0.7).clamp(9.0, 18.0),
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -115,19 +125,19 @@ class PianoKeyboardPainter extends CustomPainter {
     label.paint(
       canvas,
       Offset(
-        key.center.dx - label.width / 2,
-        key.bottom - key.height * 0.38 - label.height / 2,
+        keyRect.center.dx - label.width / 2,
+        keyRect.bottom - keyRect.height * 0.38 - label.height / 2,
       ),
     );
   }
 
-  void _paintOctaveLabel(Canvas canvas, Rect key, int note) {
+  void _paintOctaveLabel(Canvas canvas, Rect keyRect, int note) {
     final label = TextPainter(
       text: TextSpan(
         text: NoteNameEntity(note).named(noteNames),
         style: TextStyle(
           color: const Color(0xFF8A8A92),
-          fontSize: (key.width * 0.42).clamp(7.0, 12.0),
+          fontSize: (keyRect.width * 0.42).clamp(7.0, 12.0),
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -135,7 +145,10 @@ class PianoKeyboardPainter extends CustomPainter {
 
     label.paint(
       canvas,
-      Offset(key.center.dx - label.width / 2, key.bottom - label.height - 6),
+      Offset(
+        keyRect.center.dx - label.width / 2,
+        keyRect.bottom - label.height - 6,
+      ),
     );
   }
 

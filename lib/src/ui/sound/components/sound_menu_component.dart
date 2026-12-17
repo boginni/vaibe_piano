@@ -67,6 +67,7 @@ class SoundMenuComponent extends StatelessWidget {
             onPressed: onUnset,
             child: Text(unset ?? context.l10n.sound),
           ),
+
         for (final members in groups.values)
           SubmenuButton(
             leadingIcon: MenuCheckIconWidget(
@@ -82,6 +83,7 @@ class SoundMenuComponent extends StatelessWidget {
             ],
             child: Text(members.first.groupLabel(context)),
           ),
+
         if (soundFontItems) const Divider(height: 1),
         if (soundFontItems)
           MenuItemButton(

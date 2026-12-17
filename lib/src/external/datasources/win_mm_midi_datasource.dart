@@ -20,15 +20,23 @@ class WinMmMidiDatasource implements MidiDatasource {
     final caps = calloc<MIDIINCAPS>();
 
     try {
-      return [
-        for (var i = 0; i < midiInGetNumDevs(); i++)
-          if (midiInGetDevCaps(i, caps, sizeOf<MIDIINCAPS>()) ==
-              MMSYSERR_NOERROR)
+      final devices = <MidiDeviceEntity>[];
+
+      for (var i = 0; i < midiInGetNumDevs(); i++) {
+        final isListed =
+            midiInGetDevCaps(i, caps, sizeOf<MIDIINCAPS>()) == MMSYSERR_NOERROR;
+
+        if (isListed) {
+          devices.add(
             MidiDeviceEntity(
               id: '$i:${caps.ref.szPname}',
               name: caps.ref.szPname,
             ),
-      ];
+          );
+        }
+      }
+
+      return devices;
     } finally {
       calloc.free(caps);
     }
@@ -47,11 +55,11 @@ class WinMmMidiDatasource implements MidiDatasource {
         int device,
         int message,
         int instance,
-        int data,
+        int shortMessage,
         int time,
       ) {
         if (message == MM_MIM_DATA) {
-          final event = MidiEventModel.fromShortMessage(data).event;
+          final event = MidiEventModel.fromShortMessage(shortMessage).event;
 
           if (event != null) {
             controller.add(event);

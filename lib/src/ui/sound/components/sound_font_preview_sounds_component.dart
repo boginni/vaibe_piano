@@ -45,6 +45,7 @@ class SoundFontPreviewSoundsComponent extends StatelessWidget {
             ),
           ),
         ),
+
         for (final members in groups.values) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 4),
@@ -55,6 +56,7 @@ class SoundFontPreviewSoundsComponent extends StatelessWidget {
               ),
             ),
           ),
+
           for (final sound in members)
             Listener(
               onPointerDown: (_) => onStartHearing(sound),

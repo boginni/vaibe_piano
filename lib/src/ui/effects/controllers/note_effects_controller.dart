@@ -78,16 +78,16 @@ class NoteEffectsController {
   }
 
   void noteOff(int note, {String? part}) {
-    for (final entry in store.effects) {
-      if (entry.note == note && entry.part == part) {
-        entry.end ??= store.now;
+    for (final effect in store.effects) {
+      if (effect.note == note && effect.part == part) {
+        effect.end ??= store.now;
       }
     }
   }
 
   void releaseAll() {
-    for (final entry in store.effects) {
-      entry.end ??= store.now;
+    for (final effect in store.effects) {
+      effect.end ??= store.now;
     }
   }
 }

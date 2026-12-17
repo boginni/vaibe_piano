@@ -70,6 +70,11 @@ class BlankSheetComponent extends StatelessWidget {
     return ListenableBuilder(
       listenable: store,
       builder: (context, child) {
+        final exported = store.exported;
+        final savedNote = exported == null
+            ? null
+            : context.l10n.saved_to_x(exported);
+
         return BlankSheetClockComponent(
           running: store.running,
           onAdvance: onAdvance,
@@ -92,9 +97,7 @@ class BlankSheetComponent extends StatelessWidget {
                   failed: store.failure != null,
                   note: store.failure != null
                       ? context.l10n.could_not_reach_the_exports
-                      : store.exported == null
-                      ? null
-                      : context.l10n.saved_to_x(store.exported!),
+                      : savedNote,
                 ),
               ),
             ],

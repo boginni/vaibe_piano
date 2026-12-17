@@ -18,9 +18,10 @@ class ScoreAttemptsDatasource {
     return savedJson == null
         ? {}
         : {
-            for (final MapEntry(:key, :value)
+            for (final songAttempts
                 in (jsonDecode(savedJson) as Map<String, dynamic>).entries)
-              key: (value as List).cast<Map<String, dynamic>>(),
+              songAttempts.key: (songAttempts.value as List)
+                  .cast<Map<String, dynamic>>(),
           };
   }
 

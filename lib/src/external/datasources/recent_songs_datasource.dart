@@ -10,10 +10,10 @@ class RecentSongsDatasource {
   final SharedPreferencesAsync preferences;
 
   Future<List<Map<String, dynamic>>> read() async => [
-    for (final entry
+    for (final songJson
         in await preferences.getStringList(PreferenceKeyEnum.recentSongs.key) ??
             const [])
-      jsonDecode(entry) as Map<String, dynamic>,
+      jsonDecode(songJson) as Map<String, dynamic>,
   ];
 
   /// Whether the latest song was still open when the app last quit; null

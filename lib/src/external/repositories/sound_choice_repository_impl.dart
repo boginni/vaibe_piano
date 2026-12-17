@@ -70,8 +70,8 @@ class SoundChoiceRepositoryImpl implements SoundChoiceRepository {
         'sound_id': choice.soundId,
         'sound_name': choice.soundName,
         'controls': {
-          for (final MapEntry(:key, :value) in choice.controls.entries)
-            key.name: value,
+          for (final controlSetting in choice.controls.entries)
+            controlSetting.key.name: controlSetting.value,
         },
         'preset': choice.preset,
         'matching': choice.matching,

@@ -56,8 +56,8 @@ class SynthChannelPlayer {
           _sustained.clear();
         }
 
-      case ControlChangeEvent(:final control, :final value):
-        _setControl(control, value.clamp(0.0, control.max));
+      case ControlChangeEvent(:final control, value: final controlValue):
+        _setControl(control, controlValue.clamp(0.0, control.max));
       case PitchBendEvent(:final amount):
         keys.setPitchBend(_bendRange * amount.clamp(-1.0, 1.0));
       case ControllerChangeEvent() || ProgramChangeEvent():

@@ -18,16 +18,19 @@ final class AudioOutputsEntity {
   AudioOutputsEntity choosing(
     AudioOutputTargetEnum? target,
     AudioOutputEntity? output,
-  ) => target == null
-      ? AudioOutputsEntity(everything: output)
-      : AudioOutputsEntity(
-          everything: everything,
-          own: {
-            for (final MapEntry(:key, :value) in own.entries)
-              if (key != target) key: value,
-            target: ?output,
-          },
-        );
+  ) {
+    if (target == null) {
+      return AudioOutputsEntity(everything: output);
+    }
+
+    final ownOutputs = {...own}..remove(target);
+
+    if (output != null) {
+      ownOutputs[target] = output;
+    }
+
+    return AudioOutputsEntity(everything: everything, own: ownOutputs);
+  }
 
   @override
   bool operator ==(Object other) =>

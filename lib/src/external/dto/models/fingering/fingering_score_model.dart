@@ -40,18 +40,18 @@ class FingeringScoreModel {
           measures: [
             for (final bar in score.staves[i].measures)
               [
-                for (final el in bar)
+                for (final element in bar)
                   ScoreElementEntity(
-                    start: el.start,
-                    offset: el.offset,
-                    duration: el.duration,
-                    type: el.type,
-                    dots: el.dots,
-                    rest: el.rest,
+                    start: element.start,
+                    offset: element.offset,
+                    duration: element.duration,
+                    type: element.type,
+                    dots: element.dots,
+                    rest: element.rest,
                     notes: [
-                      for (final note in el.notes)
+                      for (final note in element.notes)
                         note.withFingering(
-                          fingers[key(i, el.start, note)],
+                          fingers[key(i, element.start, note)],
                         ),
                     ],
                   ),

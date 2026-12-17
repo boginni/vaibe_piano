@@ -26,6 +26,8 @@ class PlayAlongSessionControlsComponent extends StatelessWidget {
       listenable: store,
       builder: (context, child) {
         final l10n = context.l10n;
+        final exported = store.exported;
+        final savedNote = exported == null ? null : l10n.saved_to_x(exported);
 
         return SheetControlsWidget(
           paused: store.paused,
@@ -38,9 +40,7 @@ class PlayAlongSessionControlsComponent extends StatelessWidget {
           failed: store.failure != null,
           note: store.failure != null
               ? l10n.could_not_reach_the_exports
-              : store.exported == null
-              ? null
-              : l10n.saved_to_x(store.exported!),
+              : savedNote,
         );
       },
     );
