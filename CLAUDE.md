@@ -35,7 +35,8 @@ Vaibe Piano is a desktop virtual piano.
   sound, the playback and the metronome (kept between runs, in the settings
   Sound section, `AudioOutputsEntity`, `AudioOutputChoiceDatasource`), a metronome, recording of held notes, and a
   play-along: a score waits on each note or chord until it is played. Scores come from
-  MusicXML (`.mxl`, `.musicxml`, `.xml`) or music_transcriber's `sheet.json`.
+  MusicXML (`.mxl`, `.musicxml`, `.xml`), MIDI files (`.mid`, `.midi`) or
+  music_transcriber's `sheet.json`.
 - **Platform:** Linux, Windows and macOS desktop, and the web (`flutter build web`:
   the synth piano, the computer keyboard, the mouse, levels and picked songs, MIDI by
   the browser's Web MIDI, `WebMidiDatasource`; no SoundFont, side outputs, exports
@@ -72,24 +73,29 @@ Vaibe Piano is a desktop virtual piano.
   the playback panel starting shut on a touch screen; the settings fill a
   screen smaller than 900×600.
 - **Open with:** a score opened with the app from a file manager (`.mxl`,
-  `.musicxml`, `.xml`) opens in it (`OpenWithRepository`,
+  `.musicxml`, `.xml`, `.mid`, `.midi`) opens in it (`OpenWithRepository`,
   `ShellOpenWithController`); a SoundFont (`.sf2`, `OpenedFileKindEnum`) is
   shown, to be added, and the song stays. Started that way, the app always starts quickly
   (`SplashController`) and opens that file in place of the song left open; while
   it runs, no second copy starts: the file goes to it, and opens as a recent song
-  does, letting go of the one open. The runners keep the files over the
-  `vaibe_piano/open_with` channel (`launchFiles`, `watch`, `openFiles`):
-  GApplication's single instance on Linux (release builds), a mutex and
-  `WM_COPYDATA` on Windows, `AppDelegate`'s `application(_:open:)` on macOS
-  (the launch's files answered once it has finished launching).
-  `install.sh` installs MusicXML's and SoundFonts' MIME types
-  (`linux/packaging`) and makes the app their default (`xdg-mime default`;
-  a `.xml` is plain XML to the desktop, so the app is only offered for it), `install.ps1` the registry's Open With entries,
-  each type with its icon (the app's, a staff for a score, a wave for a
-  SoundFont, drawn by `tool/make_file_icons.py`: `linux/packaging/icons`,
-  `windows/packaging/icons`, `macos/Runner/FileIcons`), the default where no
-  other program is,
-  `Info.plist` the document types.
+  does, letting go of the one open. All of it is `feature_support_lib`'s
+  `feature_open_with` (its README): the runners' side is its plugin
+  (`OpenWithReceiver`; the runners only call
+  `feature_open_with_handle_command_line` on Linux, single instance in release
+  builds, and `FeatureOpenWithSendToRunningApp` on Windows). The file types and
+  their icons are pubspec.yaml's `feature_open_with:` section, turned by
+  `dart run feature_open_with:generate` into `app_assets`'
+  `assets/open_with/` (`AppAssetsOpenWith.folder`: the registration scripts,
+  the MIME package, a folder of icons per type, all listed in its pubspec by
+  the generator) and
+  macOS's `Info.plist` document types, `FileIcons` and Xcode resources; the
+  icons are drawn by `tool/make_file_icons.py` into `packaging/file_icons`.
+  `install.sh` and `install.ps1` run the bundled `open_with_linux.sh` and
+  `open_with_windows.ps1`; a release build runs them itself at start
+  (`OpenWithRepository.registerWithSystem`, `ScriptOpenWithRegistration`,
+  nothing while its stamp matches), so an app unzipped from a release is
+  offered too. The app is made a type's default only where the user picked no
+  other program.
 
 Domain vocabulary is **English**, with music and MIDI terms (`note`, `velocity`, `sustain`,
 `pitch bend`, `control change`, `sound`, `input`, `metronome`, `step`). There is no
@@ -122,6 +128,7 @@ flutter run -d linux
 flutter build web               # or flutter run -d chrome
 flutter build apk               # Android; iOS: flutter build ios, on a Mac
 cd packages/app_l10n && flutter gen-l10n   # after changing the .arb files
+dart run feature_open_with:generate        # after changing pubspec's feature_open_with: or an icon
 ./install.sh                    # build and install into ~/.local (app menu entry)
 ./install.sh --uninstall
 flutter run -d macos
@@ -880,7 +887,15 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
 - Song files: one `SongFormat` strategy per file type
   (`external/dto/models/song_formats/`), given to `SongRepositoryImpl` in order; the
   first that takes the extension reads the file. A new type is a new `SongFormat` in
-  `AppDependencies`, nothing else.
+  `AppDependencies` (and a type in pubspec's `feature_open_with:`), nothing else.
+- `MidiSongFormat` reads a Standard MIDI File in ticks (`MidiFileReaderModel`)
+  and fits it to the same bars as MusicXML (`MidiSongModel`, through
+  `MergedStaffBarModel`): a part per track and channel, named by its track
+  or its General MIDI program, the notes rounded to sixteenths, the first
+  tempo, time and key signatures, black keys spelt by the key's sharps or
+  flats; a part with a tenth of its notes on each side of middle C gets two
+  staves, the right hand's above; channel 10 is a percussion staff, each drum
+  where `DrumNotationModel` reads it back (`MidiDrumPositionModel`).
 - `MusicXmlSongFormat` fits MusicXML to what `sheet_music` draws (see
   `MusicXmlSongModel`): one line per staff, with the voices merged and tied
   (`MergedStaffBarModel`); bars of the most common length, a pickup right-aligned, a cadenza
@@ -911,7 +926,7 @@ new one:
 | Package | Holds |
 | --- | --- |
 | `app_l10n` | strings (`intl_en.arb`, `intl_pt.arb`), `context.l10n` |
-| `app_assets` | bundled assets: the levels' songs (`AppAssetsLevels`); no SoundFont, it is chosen at run time |
+| `app_assets` | bundled assets: the levels' songs (`AppAssetsLevels`), the "Open with" files (`AppAssetsOpenWith`, generated); no SoundFont, it is chosen at run time |
 | `side_outputs` | a second, third… audio device fed from a SoLoud bus (C, miniaudio, built by `hook/build.dart`) |
 | `metronome` | the clock, count-in and tempo names; no sound, no app |
 | `app_design_system` | design-system widgets (not copied yet) |
@@ -988,6 +1003,15 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
     variable, unless another variable comes next.
   - No arrow `build` methods or builders: `{ return …; }`.
   - A private method's name has at least two words (`_saveSettings`).
+  - An `if`, a ternary or a `while` checks one thing, or two plain ones
+    (names, properties, comparisons of names and literals, type tests;
+    nothing called, computed or negated with `!`). Anything else goes in a
+    local whose name says what is being checked
+    (`final isStillSounding = handle != null && isValid(handle);`, then
+    `if (isStillSounding)`); never an `if` that only wraps another. An `if`
+    asks for what is, never `!x`: a positive name (`isAllowed`), else
+    `x == false`; a null check (`x != null`) and `!mounted` are fine.
+  - Assets live in `app_assets` alone, never in the app's pubspec.
 - Enum types end with `Enum` and live in a file named after them: `SoundFamilyEnum` in
   `sound_family_enum.dart`. Generated code is exempt.
 - Small single-purpose classes; split rather than grow. Prefer `const` constructors and

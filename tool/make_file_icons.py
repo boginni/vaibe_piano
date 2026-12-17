@@ -1,9 +1,11 @@
 """Draws the icons of the files Vaibe Piano opens, in the app icon's colours:
 a page whose foot is the app's keys, a staff for a score, a sound wave for a
-SoundFont. Writes the PNGs the Linux install uses, the .ico files for Windows
-and the .icns files for macOS. Needs Pillow.
+SoundFont, a piano roll for a MIDI file. Writes one 512 px PNG each into
+packaging/file_icons, which `dart run feature_open_with:generate` turns into
+every platform's icons (pubspec.yaml's feature_open_with: section). Needs
+Pillow.
 
-    python3 tool/make_file_icons.py
+    python3 tool/make_file_icons.py && dart run feature_open_with:generate
 """
 
 import math
@@ -12,13 +14,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-LINUX = ROOT / 'linux/packaging/icons'
-WINDOWS = ROOT / 'windows/packaging/icons'
-MACOS = ROOT / 'macos/Runner/FileIcons'
+OUTPUT = ROOT / 'packaging/file_icons'
 
-KINDS = {'score': 'dev.bfranca.vaibe_piano-score',
-         'soundfont': 'dev.bfranca.vaibe_piano-soundfont'}
-LINUX_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512]
+KINDS = ['score', 'soundfont', 'midi']
 
 SCALE = 4
 SIZE = 512 * SCALE
@@ -85,7 +83,7 @@ def draw_icon(kind):
     sheet = Image.new('RGBA', (SIZE, SIZE), PAGE + (255,))
     draw = ImageDraw.Draw(sheet)
 
-    band_top = s(268) if kind == 'score' else s(150)
+    band_top = s(268) if kind == 'score' else s(120) if kind == 'midi' else s(150)
     keys_top = s(392)
     band = gradient((left, band_top, right, keys_top), BAND_TOP, BAND_LOW)
     sheet.paste(band, (left, band_top))
@@ -129,6 +127,22 @@ def draw_icon(kind):
                       (s(212), s(115))], fill=BAND_TOP)
 
         falling_note(left + 2.5 * width, band_top + s(26), keys_top - s(14))
+    elif kind == 'midi':
+        rows = 7
+        row_height = (keys_top - band_top - s(36)) / rows
+        bars = [(0.06, 0.34, 5), (0.40, 0.62, 3), (0.66, 0.94, 1),
+                (0.18, 0.46, 2), (0.52, 0.80, 4), (0.10, 0.26, 6),
+                (0.72, 0.90, 6)]
+        width_inside = right - left - s(64)
+        for start, end, row in bars:
+            y0 = band_top + s(18) + row * row_height
+            bar = gradient((0, 0, int(width_inside * (end - start)),
+                            int(row_height * 0.72)), NOTE_TOP, NOTE_LOW)
+            mask = Image.new('L', bar.size, 0)
+            ImageDraw.Draw(mask).rounded_rectangle(
+                (0, 0, bar.size[0] - 1, bar.size[1] - 1), s(8), fill=255)
+            sheet.paste(bar, (int(left + s(32) + width_inside * start),
+                              int(y0)), mask)
     else:
         points = []
         mid = band_top + (keys_top - band_top) * 0.5
@@ -155,23 +169,10 @@ def draw_icon(kind):
 
 
 def main():
-    LINUX.mkdir(parents=True, exist_ok=True)
-    WINDOWS.mkdir(parents=True, exist_ok=True)
-    MACOS.mkdir(parents=True, exist_ok=True)
+    OUTPUT.mkdir(parents=True, exist_ok=True)
 
-    for kind, name in KINDS.items():
-        icon = draw_icon(kind)
-
-        for size in LINUX_SIZES:
-            folder = LINUX / f'{size}x{size}'
-            folder.mkdir(exist_ok=True)
-            icon.resize((size, size), Image.LANCZOS).save(folder / f'{name}.png')
-
-        icon.resize((256, 256), Image.LANCZOS).save(
-            WINDOWS / f'{kind}.ico',
-            sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64),
-                   (128, 128), (256, 256)])
-        icon.save(MACOS / f'{kind}.icns')
+    for kind in KINDS:
+        draw_icon(kind).save(OUTPUT / f'{kind}.png')
 
 
 if __name__ == '__main__':

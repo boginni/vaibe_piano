@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:feature_open_with/feature_open_with.dart';
+
 class OpenWithWatchStore {
-  StreamSubscription<String>? subscription;
+  StreamSubscription<OpenedPathEntity>? subscription;
 }

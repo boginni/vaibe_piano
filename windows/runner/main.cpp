@@ -1,9 +1,9 @@
 #include <flutter/dart_project.h>
+#include <feature_open_with/feature_open_with_plugin_c_api.h>
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
 #include "flutter_window.h"
-#include "open_with.h"
 #include "utils.h"
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
@@ -18,14 +18,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
-  std::vector<std::string> launch_files = LaunchFilePaths();
-
 #ifdef NDEBUG
   // A release build runs once: a second start hands its files, or just
-  // itself, to the first and ends. A debug build runs beside it.
-  ::CreateMutexW(nullptr, FALSE, L"dev.bfranca.vaibe_piano");
-  if (::GetLastError() == ERROR_ALREADY_EXISTS &&
-      SendToRunningApp(launch_files)) {
+  // itself, to the first (feature_open_with) and ends. A debug build runs
+  // beside it.
+  if (FeatureOpenWithSendToRunningApp(L"dev.bfranca.vaibe_piano")) {
     ::CoUninitialize();
     return EXIT_SUCCESS;
   }
@@ -38,7 +35,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
-  FlutterWindow window(project, std::move(launch_files));
+  FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
   if (!window.Create(L"vaibe_piano", origin, size)) {

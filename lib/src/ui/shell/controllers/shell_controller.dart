@@ -146,6 +146,8 @@ class ShellController {
     unawaited(localFilesController.init());
 
     unawaited(aboutController.init());
+
+    unawaited(openWithController.registerWithSystem());
     await Future.wait([
       _initSound(),
       _connectInput(),

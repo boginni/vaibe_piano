@@ -11,6 +11,7 @@ import 'package:feature_auth/feature_auth.dart';
 import 'package:feature_custom_file_picker/feature_custom_file_picker.dart';
 import 'package:feature_auth_sandbox/feature_auth_sandbox.dart';
 import 'package:feature_file_picker/feature_file_picker.dart';
+import 'package:feature_open_with/feature_open_with.dart';
 import 'package:media_file_picker/media_file_picker.dart';
 import 'package:media_playback_components/media_playback_components.dart';
 import 'package:music_synth/music_synth.dart';
@@ -31,7 +32,6 @@ import '../../domain/repositories/tray_repository.dart';
 import '../../external/datasources/tray_datasource.dart';
 import '../../external/repositories/tray_repository_impl.dart';
 import '../../external/stores/tray_store.dart';
-import '../../external/datasources/open_with_datasource.dart';
 import '../../external/datasources/recommended_sound_fonts_datasource.dart';
 import '../../external/datasources/browser_datasource.dart';
 import '../../external/repositories/recommended_sound_fonts_repository_impl.dart';
@@ -134,6 +134,7 @@ import '../../external/datasources/preview_synth_datasource.dart';
 import '../../external/datasources/song_file_datasource.dart';
 import '../../external/datasources/sound_font_file_datasource.dart';
 import '../../external/datasources/soundfont_datasource.dart';
+import '../../external/dto/models/song_formats/midi_song_format.dart';
 import '../../external/dto/models/song_formats/music_xml_song_format.dart';
 import '../../external/dto/models/song_formats/sheet_json_song_format.dart';
 import '../../external/dto/models/song_formats/song_format.dart';
@@ -157,6 +158,7 @@ class AppDependencies {
 
   static const _songFormats = <SongFormat>[
     MusicXmlSongFormat(),
+    MidiSongFormat(),
     SheetJsonSongFormat(),
   ];
 
@@ -310,9 +312,24 @@ class AppDependencies {
         iconAsset: AppAssetsImages.trayIconPng,
       ),
     );
-    i.registerFactory(() => OpenWithDatasource(i.get()));
+    i.registerFactory<OpenWithReceiver>(
+      () => const MethodChannelOpenWithReceiver(),
+    );
+    i.registerFactory<OpenWithRegistration>(
+      () => ScriptOpenWithRegistration(
+        host: i.get(),
+        files: i.get(),
+        processes: i.get(),
+        assetsFolder: AppAssetsOpenWith.folder,
+      ),
+    );
     i.registerLazySingleton<OpenWithRepository>(
-      () => OpenWithRepositoryImpl(i.get(), store: OpenWithWatchStore()),
+      () => OpenWithRepositoryImpl(
+        i.get(),
+        i.get(),
+        store: OpenWithWatchStore(),
+        registersWithSystem: kReleaseMode,
+      ),
     );
     i.registerFactory<AppInfoRepository>(
       () => const AppInfoRepositoryImpl(AppInfoDatasource()),

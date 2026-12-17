@@ -40,4 +40,12 @@ class ShellOpenWithController {
   }
 
   void stopWatching() => repository.stopWatching();
+
+  Future<void> registerWithSystem() async {
+    final result = await repository.registerWithSystem();
+
+    if (result.isFailure) {
+      result.failure.throwError();
+    }
+  }
 }

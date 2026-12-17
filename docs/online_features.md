@@ -94,8 +94,7 @@ playing. Signing out stops the sync and shows the guest's again.
 - **Undecided:** a place to quickly download `.mid` and `.mxl` files. Its layout, how it
   works and how it meets the rest of the app are open. What is settled: the files get a
   folder of their own in the app's data folder, a value of `LocalFolderEnum`, opened
-  from the settings' Local files section. `.mid` also needs a `SongFormat`, as none
-  reads it yet.
+  from the settings' Local files section. `.mid` is read by `MidiSongFormat`.
 - Only scores we may give out go in the catalog, each with its `license`. Old music
   isn't enough: the arrangement and the engraving have owners too. Songs still
   under copyright are in `scores/copyright/`, out of git; the rest of `scores/` are

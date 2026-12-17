@@ -17,3 +17,7 @@ flutter:
     - assets/images/
     - assets/levels/
     - assets/recommendations/
+    - assets/open_with/
+    - assets/open_with/score/
+    - assets/open_with/midi/
+    - assets/open_with/soundfont/

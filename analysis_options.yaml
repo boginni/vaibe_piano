@@ -41,6 +41,10 @@ plugins:
       class_says_what: true
       avoid_static_classes: true
       records_in_records_folder: true
+      assets_in_assets_package: true
+      max_two_plain_checks: true
+      avoid_if_wrapping_if: true
+      avoid_negated_if: true
 
 analyzer:
   exclude:

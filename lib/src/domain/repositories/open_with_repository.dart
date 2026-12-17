@@ -17,4 +17,10 @@ abstract interface class OpenWithRepository {
   });
 
   void stopWatching();
+
+  /// Tells the system the app opens its songs and SoundFonts, with their
+  /// icons, as an install script does: an app unzipped from a release is
+  /// offered under "Open with" after its first start. Nothing where the
+  /// system reads it from the app itself (macOS) or there is none.
+  Future<Result<void>> registerWithSystem();
 }

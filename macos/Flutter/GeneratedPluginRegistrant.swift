@@ -5,6 +5,7 @@
 import FlutterMacOS
 import Foundation
 
+import feature_open_with
 import file_selector_macos
 import firebase_core
 import flutter_soloud
@@ -14,6 +15,7 @@ import shared_preferences_foundation
 import url_launcher_macos
 
 func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
+  FeatureOpenWithPlugin.register(with: registry.registrar(forPlugin: "FeatureOpenWithPlugin"))
   FileSelectorPlugin.register(with: registry.registrar(forPlugin: "FileSelectorPlugin"))
   FLTFirebaseCorePlugin.register(with: registry.registrar(forPlugin: "FLTFirebaseCorePlugin"))
   FlutterSoloudPlugin.register(with: registry.registrar(forPlugin: "FlutterSoloudPlugin"))

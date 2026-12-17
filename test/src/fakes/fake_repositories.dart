@@ -876,6 +876,8 @@ class FakeAppInfoRepository implements AppInfoRepository {
 
 class FakeOpenWithRepository implements OpenWithRepository {
   Result<OpenedFileEntity?> launched = const Result.success(null);
+  Result<void> registered = const Result.success(null);
+  int registrations = 0;
   void Function(OpenedFileEntity file)? onFile;
 
   @override
@@ -892,6 +894,13 @@ class FakeOpenWithRepository implements OpenWithRepository {
 
   /// As a file manager's "Open with" does while the app runs.
   void send(OpenedFileEntity file) => onFile?.call(file);
+
+  @override
+  Future<Result<void>> registerWithSystem() async {
+    registrations++;
+
+    return registered;
+  }
 }
 
 class FakeTrayRepository implements TrayRepository {
