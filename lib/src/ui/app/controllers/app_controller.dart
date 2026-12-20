@@ -23,7 +23,13 @@ class AppController {
   final AppRoutes appRoutes;
 
   Future<bool> hideInsteadOfQuitting() async {
-    if (trayRepository.hidesOnExitRequest == false) {
+    final hidesResult = await trayRepository.hidesOnExitRequest();
+
+    if (hidesResult.isFailure) {
+      hidesResult.failure.throwError();
+    }
+
+    if (hidesResult.success == false) {
       return false;
     }
 
@@ -37,11 +43,25 @@ class AppController {
   }
 
   Future<void> close() async {
-    metronomeRepository.stop();
-    midiInputRepository.stopWatching();
-    synthRepository.releaseAll();
+    final metronomeResult = await metronomeRepository.stop();
 
-    final stopResult = soundRepository.stop();
+    if (metronomeResult.isFailure) {
+      metronomeResult.failure.throwError();
+    }
+
+    final disconnectResult = await midiInputRepository.disconnect();
+
+    if (disconnectResult.isFailure) {
+      disconnectResult.failure.throwError();
+    }
+
+    final releaseResult = await synthRepository.releaseAll();
+
+    if (releaseResult.isFailure) {
+      releaseResult.failure.throwError();
+    }
+
+    final stopResult = await soundRepository.stop();
 
     if (stopResult.isFailure) {
       stopResult.failure.throwError();

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:feature_open_with/feature_open_with.dart';
 
@@ -7,20 +5,17 @@ import '../../domain/dto/entities/shell/opened_file_entity.dart';
 import '../../domain/failures/open_with_failure.dart';
 import '../../domain/repositories/open_with_repository.dart';
 import '../dto/models/opened_file_model.dart';
-import '../stores/open_with_watch_store.dart';
 
 class OpenWithRepositoryImpl implements OpenWithRepository {
   const OpenWithRepositoryImpl(
     this.receiver,
     this.registration, {
-    required this.store,
     required this.registersWithSystem,
     this.soundFontExtensions = const {'sf2'},
   });
 
   final OpenWithReceiver receiver;
   final OpenWithRegistration registration;
-  final OpenWithWatchStore store;
 
   /// QUIRK: a debug build would take the files from the installed app.
   final bool registersWithSystem;
@@ -47,30 +42,21 @@ class OpenWithRepositoryImpl implements OpenWithRepository {
   }
 
   @override
-  void watch({
-    required void Function(OpenedFileEntity file) onFile,
-    required void Function(Failure failure) onFailure,
-  }) {
-    stopWatching();
-    store.subscription = receiver
+  Stream<Result<OpenedFileEntity>> watch() {
+    return receiver
         .openedPaths()
-        .where((openedPath) => !openedPath.isFolder)
-        .listen(
-          (openedPath) => onFile(
-            OpenedFileModel(
-              openedPath.path,
-              soundFontExtensions: soundFontExtensions,
-            ).entity,
-          ),
-          onError: (Object error, StackTrace stackTrace) =>
-              onFailure(OpenWithFailure(error, stackTrace)),
-        );
-  }
-
-  @override
-  void stopWatching() {
-    unawaited(store.subscription?.cancel());
-    store.subscription = null;
+        .where((openedPath) => openedPath.isFolder == false)
+        .map(
+          (openedPath) => OpenedFileModel(
+            openedPath.path,
+            soundFontExtensions: soundFontExtensions,
+          ).entity,
+        )
+        .handleError(
+          (Object error, StackTrace stackTrace) =>
+              throw OpenWithFailure(error, stackTrace),
+        )
+        .toResultStream();
   }
 
   @override

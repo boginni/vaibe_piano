@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/shell/opened_file_kind_enum.dart';
 import 'package:vaibe_piano/src/external/repositories/open_with_repository_impl.dart';
-import 'package:vaibe_piano/src/external/stores/open_with_watch_store.dart';
 
 class _Receiver implements OpenWithReceiver {
   _Receiver(this.launched);
@@ -45,7 +44,6 @@ void main() {
     final repository = OpenWithRepositoryImpl(
       _Receiver([_folder, _file('/a.mid'), _file('/b.sf2')]),
       _Registration(),
-      store: OpenWithWatchStore(),
       registersWithSystem: false,
     );
 
@@ -64,17 +62,18 @@ void main() {
     final repository = OpenWithRepositoryImpl(
       receiver,
       _Registration(),
-      store: OpenWithWatchStore(),
       registersWithSystem: false,
     );
     final files = <OpenedFileEntity>[];
 
-    repository.watch(onFile: files.add, onFailure: (_) {});
+    final watching = repository.watch().listen(
+      (fileResult) => files.add(fileResult.success),
+    );
     receiver.sent
       ..add(_folder)
       ..add(_file('/piano.sf2'));
     await pumpEventQueue();
-    repository.stopWatching();
+    await watching.cancel();
 
     expect(files, const [
       OpenedFileEntity(path: '/piano.sf2', kind: OpenedFileKindEnum.soundFont),
@@ -89,7 +88,6 @@ void main() {
     await OpenWithRepositoryImpl(
       _Receiver(const []),
       registration,
-      store: OpenWithWatchStore(),
       registersWithSystem: false,
     ).registerWithSystem();
 
@@ -104,7 +102,6 @@ void main() {
     final result = await OpenWithRepositoryImpl(
       _Receiver(const []),
       registration,
-      store: OpenWithWatchStore(),
       registersWithSystem: true,
     ).registerWithSystem();
 

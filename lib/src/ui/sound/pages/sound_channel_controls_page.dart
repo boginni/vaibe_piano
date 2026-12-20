@@ -30,8 +30,10 @@ class SoundChannelControlsPage extends StatelessWidget {
       onControl: (control, value) =>
           controller.setControl(channel, control, value),
       onPitchBend: (amount) => controller.setPitchBend(channel, amount),
-      onStartPreview: () => controller.startPreview(channel),
-      onStopPreview: () => controller.stopPreview(channel),
+      onStartPreview: () =>
+          controller.chordPreviewController.startPreview(channel),
+      onStopPreview: () =>
+          controller.chordPreviewController.stopPreview(channel),
       onApplyPreset: (preset) {
         controller.applyPreset(channel, preset);
 

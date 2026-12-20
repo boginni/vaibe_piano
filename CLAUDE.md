@@ -29,7 +29,7 @@ Vaibe Piano is a desktop virtual piano.
   MIDI SoundFont's presets are grouped by family; one whose names don't match
   their numbers (`SoundFontPresetsModel.isGeneralMidi`: a quarter of bank 0's
   must), as an organ's, by bank in its own order, and no song part is matched
-  to its presets by number (`SoundRepository.chooseSoundForInstrument`). Until one
+  to its presets by number (`SoundRepository.chooseSoundsByPart`). Until one
   is chosen, or when it can't be read, only the built-in synth piano plays.
 - **Also:** a choice of audio output for everything, or for each of your
   sound, the playback and the metronome (kept between runs, in the settings
@@ -123,7 +123,7 @@ comments and prompts:
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
 dart analyze                    # the same, plus our own linters (../feature_support_lib)
-flutter test                    # 503 tests, all passing today
+flutter test                    # 531 tests, all passing today
 flutter run -d linux
 flutter build web               # or flutter run -d chrome
 flutter build apk               # Android; iOS: flutter build ios, on a Mac
@@ -154,11 +154,15 @@ exercised by tests.
 
 A piano is judged by latency and by notes that never get stuck. These rules outrank the
 architecture rules where they conflict:
-- **The hot path stays synchronous:** a key press or MIDI event to `noteOn`. Don't put
-  `Future`s, `Result` wrapping, logging, allocation-heavy work or `notifyListeners`
-  storms between an event and the sound. Repository methods on that path return `void`
-  and can't fail in a way the caller handles. Their failures surface once, at
-  sound load or output selection.
+- **Nothing waits between an event and the sound:** a key press or MIDI event to
+  `noteOn`. Don't put an `await`, logging, allocation-heavy work or
+  `notifyListeners` storms there. The synth's methods return `Future<Result>` like
+  every repository's, but their work runs as they are called (an `async` body runs
+  up to its first `await`, and theirs have none); the caller starts them without
+  waiting and only their failure is awaited (`SoundController._throwIfFailed`). A
+  MIDI keyboard's or the microphone's notes come through a synchronous broadcast
+  stream (`MidiConnectionStore.events`), so a key reaches the sound in the same
+  call.
 - **No stuck notes:** losing a device, switching a sound or an output, or closing
   the app releases every held and sustained note, the pedal and the pitch bend
   (`SynthRepository.releaseAll`, called from `SoundController.releaseAll` and
@@ -212,7 +216,18 @@ test/src/                          mirrors lib/src/
 domain/repositories/x_repository.dart          abstract interface class XRepository
 external/datasources/x_datasource.dart         class XDatasource { ... }   // throws
 external/repositories/x_repository_impl.dart   catches, returns Result<T>
+domain/factories/x_factory.dart                abstract interface class XFactory
+external/factories/x_factory_impl.dart         pure, synchronous, no I/O
 ```
+- **Every repository method returns a `Future<Result<T>>` or a `Stream`**
+  (`repository_methods_return_future`), whatever it does today: its caller can't
+  tell whether it reads memory, a file or a server, and doesn't need to.
+- **A repository takes no function** (`repository_takes_no_functions`): what it
+  would call back comes out of a `Stream` it returns.
+- **A factory turns data into other data** (`SheetWritingFactory`,
+  `PlayAlongNotesFactory`, `PrimaryPitchFactory`): injected like a repository, its
+  methods synchronous, given no datasource, repository or store
+  (`factory_without_io`). What keeps state between calls is a repository.
 - **Repositories own business logic and composition.** There is no use-case layer.
   The sustain-pedal rules in `SynthChannelPlayer` (`external/audio`) are the core
   business logic: keep them in one place, pure and unit-tested.
@@ -221,6 +236,11 @@ external/repositories/x_repository_impl.dart   catches, returns Result<T>
     cache) is in a plain class it is given, under `external/stores/`
     (`LoadedSoundsStore`). Only the UI's stores extend `ChangeNotifier`. Two
     classes sharing a store are given the same one by `AppDependencies`.
+  - Such a store only holds (`data_store_holds_state`): no constructor
+    parameters, no setters, and no method that is async or changes it. It may
+    keep a pending `Future` or a `Completer`, and answer questions about what it
+    holds (`MidiConnectionStore.status`, `LoadedSoundsStore.isInUse`); the
+    repository or datasource given it does the changing.
   - Fixed values come through the constructor, or live in the entity or enum they
     describe. The names things are saved under are in `PreferenceKeyEnum`: changing
     one loses what players saved.
@@ -230,13 +250,20 @@ external/repositories/x_repository_impl.dart   catches, returns Result<T>
   - A default the player can meet (the first sound, its channel) comes from a
     datasource (`SoundDefaultsDatasource.getDefaultSoundSettings`).
 - **Datasources are the backend:** all I/O happens there and nowhere else.
-- **Failures:** methods off the hot path (load a sound, list devices, pick an
-  output) return `Future<Result<T>>` from `error_handler_with_result`. New failures
+- **Failures:** repository methods return `Future<Result<T>>` from
+  `error_handler_with_result`. New failures
   extend `Failure` and set `isFatal`. Error text shown to the user comes from l10n,
   never from `'Could not …: $e'` strings built in a controller.
-- **Streams** (MIDI events, device lists): the repository owns the subscription, kept in
-  its store, as in music_transcriber's `ServerRepositoryImpl.watchStatus`. It exposes
-  `watch(onEvent)` and `stopWatching()`, so controllers hold no subscriptions.
+- **Streams** (MIDI events, device lists, the account, files sent to the app, the
+  metronome's beats): the repository returns a `Stream<Result<T>>`, failures coming
+  as values (`toResultStream`), or a plain `Stream<T>` for the notes themselves.
+  A `StreamController` it needs is in its store (`MidiConnectionStore.statuses`),
+  given like any store; what to start while it is listened to and stop once
+  nothing listens is its `onListen` and `onCancel`. The controller that listens
+  keeps the subscription in its own store (`MidiInputStore.statuses`,
+  `AccountStore.subscription`) and cancels it; there is no `stopWatching`. A
+  stream whose listener may start the same work again (the metronome's beats) is
+  asynchronous: a synchronous broadcast can't fire while firing.
 
 ### UI feature
 
@@ -542,7 +569,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   (`SoundChannelControlsButtonComponent`), the card being too narrow for them. A
   channel's presets and controls are one component (`SoundChannelControlsComponent`):
   the presets first, with a button that sounds a chord on that channel while held
-  (`SoundController.preview`), then volume, the others a row each with a line saying
+  (`SoundChordPreviewController`), then volume, the others a row each with a line saying
   what it does, and pitch bend upright beside them. The **practice panel** on the right
   (`ShellStore.practicePanelOpen`, kept with the layout as
   `ScreenViewEntity.practicePanelOpen`) is only about the song, with no tabs
@@ -673,7 +700,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   show on a blank sheet instead of rising, or on both, the sheet above the
   rising notes (`ScreenViewEntity.freePlayView`, `FreePlayViewEnum`, "Notes
   played as" in the view panel), the falling notes'
-  equivalent for sheets: the instrument's clefs (`SheetWritingRepository.blank`:
+  equivalent for sheets: the instrument's clefs (`SheetWritingFactory.blank`:
   treble and bass for the piano, treble for the violin, `sheet_music`'s alto
   for the viola) and nothing else. The first note starts a cursor at the
   metronome's tempo (taken while the sheet is blank); after two bars of
@@ -681,7 +708,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   input are written once let go (`blankSheetNotes`, "Write notes"): rounded to
   sixteenths, split at bar lines into tied values, a chord's notes on their
   staves, cut where the next note on the staff starts, accidentals once per
-  bar (`SheetWritingRepositoryImpl`, pure, unit-tested); and the pitches
+  bar (`SheetWritingFactoryImpl`, pure, unit-tested); and the pitches
   sounding are drawn as dots (`blankSheetDots`, "Draw dots"). Kept cheap:
   the notes' path only records notes down and up; writing and laying out
   happen on the next frame, only when a chord is done or the sheet needs
@@ -710,7 +737,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   a `ScoreTraceStore` the sheet repaints from alone, like the cursor) and
   cleared when practice starts again.
   Of the pitches heard together, the tuner shows the primary
-  (`PlayAlongTraceController.primary`, the rule `PlayAlongRepository.primaryPitch`):
+  (`PlayAlongTraceController.primary`, the rule `PrimaryPitchFactory.primaryPitch`):
   the one nearest the step's notes or the median of the latest primaries, else
   the strongest; the detection reports every note, the play-along picks.
 - What you play over a song is logged too (`PlayAlongSessionStore`: the
@@ -738,7 +765,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   own sound, controls, presets, sustain and voices (`SoloudKeysChannel`, a mixing bus
   each), so the same note can sound on several. `SoundController.setUpSongInstruments`
   follows the song open (`ShellController`), each instrument on the sound
-  closest to it (`SoundRepository.chooseSoundForInstrument`: the score's `midi-program`, else its
+  closest to it (`SoundRepository.chooseSoundsByPart`: the score's `midi-program`, else its
   name through `music_synth`'s `GeneralMidiInstrumentEnum.ofName`; a drum part,
   `ScoreInstrumentEntity.percussion`, the SoundFont's first drum kit), else on
   the player's. A drum part plays in playback and accompaniment, each note

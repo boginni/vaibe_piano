@@ -31,6 +31,7 @@ class ShellStagePage extends StatelessWidget {
         shell,
         controller.pianoStore,
         playAlong.viewStore,
+        controller.localFilesController.store,
       ]),
       builder: (context, child) {
         return ShellLayoutComponent(
@@ -60,7 +61,8 @@ class ShellStagePage extends StatelessWidget {
               store: playAlong.session,
               onPause: controller.songController.togglePause,
               onExport: playAlong.sessionController.exportSession,
-              onOpenExports: playAlong.sessionController.canOpenExports
+              onOpenExports:
+                  controller.localFilesController.store.canOpenFolders
                   ? playAlong.sessionController.openExports
                   : null,
               onClear: playAlong.sessionController.clear,

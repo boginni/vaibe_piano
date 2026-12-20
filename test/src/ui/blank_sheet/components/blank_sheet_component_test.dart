@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/instrument_view_enum.dart';
-import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
+import 'package:vaibe_piano/src/external/factories/sheet_writing_factory_impl.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/components/blank_sheet_component.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_controller.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_cursor_store.dart';
@@ -25,7 +25,7 @@ void main() {
       playback: ScorePlaybackStore(),
     );
     final controller = BlankSheetController(
-      const SheetWritingRepositoryImpl(),
+      const SheetWritingFactoryImpl(),
       FakeSessionExportRepository(),
       store: store,
       cursor: cursor,

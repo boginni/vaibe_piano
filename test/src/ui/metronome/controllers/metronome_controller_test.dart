@@ -20,22 +20,25 @@ void main() {
     );
   });
 
-  void bar() {
+  Future<void> bar() async {
     for (final beat in [1, 2, 3, 0]) {
-      repository.beat!(beat);
+      repository.beat(beat);
     }
+
+    await pumpEventQueue();
   }
 
   test('given the metronome stopped '
       'when a rhythm is previewed '
-      'then a bar of it is heard, and nothing is set', () {
+      'then a bar of it is heard, and nothing is set', () async {
     controller.previewRhythm(MetronomeRhythmEnum.triplets);
+    await pumpEventQueue();
 
     expect(repository.started.single.rhythm, MetronomeRhythmEnum.triplets);
     expect(store.previewing, MetronomeRhythmEnum.triplets);
     expect(store.running, isFalse);
 
-    bar();
+    await bar();
 
     expect((repository.running, store.previewing), (false, null));
     expect(store.settings, isA<MetronomeSettingsEntity>());
@@ -80,12 +83,13 @@ void main() {
 
   test('given the metronome running '
       'when a sound is previewed to its end '
-      'then it goes on with its own', () {
+      'then it goes on with its own', () async {
     controller
       ..start()
       ..previewSound(MetronomeTickSoundEnum.cowbell);
+    await pumpEventQueue();
 
-    bar();
+    await bar();
 
     expect(store.running, isTrue);
     expect(repository.running, isTrue);

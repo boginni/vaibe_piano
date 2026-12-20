@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
@@ -24,19 +26,8 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
   final MidiConnectionStore store;
 
   @override
-  void watch({
-    required void Function(MidiInputStatusEntity status) onStatus,
-    required void Function(MidiEvent event) onEvent,
-    required void Function(Failure failure) onFailure,
-  }) {
-    stopWatching();
-
-    store
-      ..onStatus = onStatus
-      ..onEvent = onEvent
-      ..onFailure = onFailure;
-
-    deviceScan.start(
+  Stream<Result<MidiInputStatusEntity>> watchStatus() {
+    store.statuses.onListen = () => deviceScan.start(
       onDevices: (foundDevices) {
         var hasChanged = !listEquals(foundDevices, store.devices);
 
@@ -49,7 +40,10 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
             foundDevices.contains(connectedDevice) == false;
 
         if (isConnectionLost) {
-          store.dropConnection();
+          unawaited(store.connection?.cancel());
+          store
+            ..connection = null
+            ..connected = null;
           hasChanged = true;
         }
 
@@ -57,57 +51,87 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
             store.connected == null && store.shouldConnectByItself;
 
         if (canConnectByItself && foundDevices.isNotEmpty) {
-          connect(foundDevices.first);
+          unawaited(
+            connect(foundDevices.first).then((connectResult) {
+              if (connectResult.isFailure) {
+                store.statuses.add(Result.failure(connectResult.failure));
+              }
+            }),
+          );
         } else if (hasChanged) {
-          store.tellStatus();
+          store.statuses.add(Result.success(store.status));
         }
       },
-      onError: (e, s) => onFailure(switch (e) {
-        MidiUnsupportedException() => MidiUnsupportedFailure(e, s),
-        MidiAccessDeniedException() => MidiAccessDeniedFailure(e, s),
-        _ => MidiDevicesUnavailableFailure(e, s),
-      }),
+      onError: (e, s) => store.statuses.add(
+        Result.failure(switch (e) {
+          MidiUnsupportedException() => MidiUnsupportedFailure(e, s),
+          MidiAccessDeniedException() => MidiAccessDeniedFailure(e, s),
+          _ => MidiDevicesUnavailableFailure(e, s),
+        }),
+      ),
     );
+    store.statuses.onCancel = () {
+      deviceScan.stop();
+      unawaited(store.connection?.cancel());
+      store
+        ..connection = null
+        ..connected = null;
+    };
+
+    return store.statuses.stream;
   }
 
   @override
-  void connect(MidiDeviceEntity device) {
-    store
-      ..dropConnection()
-      ..shouldConnectByItself = true
-      ..connected = device
-      ..events = midi
-          .events(device.id)
-          .listen(
-            (event) => store.onEvent?.call(event),
-            onError: (Object error, StackTrace stackTrace) {
-              store
-                ..shouldConnectByItself = false
-                ..dropConnection()
-                ..tellStatus()
-                ..onFailure?.call(MidiDeviceFailure(device, error, stackTrace));
-            },
-            onDone: () => store
-              ..dropConnection()
-              ..tellStatus(),
-            cancelOnError: true,
-          )
-      ..tellStatus();
+  Stream<MidiEvent> watchEvents() => store.events.stream;
+
+  @override
+  Future<Result<void>> connect(MidiDeviceEntity device) async {
+    try {
+      unawaited(store.connection?.cancel());
+      store
+        ..shouldConnectByItself = true
+        ..connected = device
+        ..connection = midi
+            .events(device.id)
+            .listen(
+              store.events.add,
+              onError: (Object error, StackTrace stackTrace) {
+                store
+                  ..shouldConnectByItself = false
+                  ..connection = null
+                  ..connected = null
+                  ..statuses.add(Result.success(store.status))
+                  ..statuses.add(
+                    Result.failure(
+                      MidiDeviceFailure(device, error, stackTrace),
+                    ),
+                  );
+              },
+              onDone: () {
+                store
+                  ..connection = null
+                  ..connected = null
+                  ..statuses.add(Result.success(store.status));
+              },
+              cancelOnError: true,
+            )
+        ..statuses.add(Result.success(store.status));
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(MidiDeviceFailure(device, e, s));
+    }
   }
 
   @override
-  void disconnect() => store
-    ..shouldConnectByItself = false
-    ..dropConnection()
-    ..tellStatus();
-
-  @override
-  void stopWatching() {
-    deviceScan.stop();
+  Future<Result<void>> disconnect() async {
+    unawaited(store.connection?.cancel());
     store
-      ..dropConnection()
-      ..onStatus = null
-      ..onEvent = null
-      ..onFailure = null;
+      ..shouldConnectByItself = false
+      ..connection = null
+      ..connected = null
+      ..statuses.add(Result.success(store.status));
+
+    return const Result.success();
   }
 }

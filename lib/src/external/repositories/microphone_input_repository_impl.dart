@@ -40,13 +40,8 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
   }
 
   @override
-  Future<Result<void>> watch({
-    MicrophoneEntity? device,
-    required void Function(MidiEvent event) onEvent,
-    required void Function(List<HeardPitchEntity> pitches) onPitch,
-    required void Function(Failure failure) onFailure,
-  }) async {
-    final stopResult = await stopWatching();
+  Future<Result<void>> startListening({MicrophoneEntity? device}) async {
+    final stopResult = await stopListening();
 
     if (stopResult.isFailure) {
       return stopResult;
@@ -70,17 +65,22 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
         label: device?.name,
       );
 
-      noteListener.start(onEvent: onEvent, onPitch: onPitch);
+      noteListener.start(
+        onEvent: store.notes.add,
+        onPitch: (pitches) => store.pitches.add(Result.success(pitches)),
+      );
       store.subscription = stream.listen(
         noteListener.hear,
         onError: (Object error, StackTrace stackTrace) async {
-          final stopResult = await stopWatching();
+          final stopResult = await stopListening();
 
           if (stopResult.isFailure) {
-            onFailure(stopResult.failure);
+            store.pitches.add(Result.failure(stopResult.failure));
           }
 
-          onFailure(MicrophoneFailure(error, stackTrace));
+          store.pitches.add(
+            Result.failure(MicrophoneFailure(error, stackTrace)),
+          );
         },
       );
 
@@ -91,7 +91,13 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
   }
 
   @override
-  Future<Result<void>> stopWatching() async {
+  Stream<MidiEvent> watchNotes() => store.notes.stream;
+
+  @override
+  Stream<Result<List<HeardPitchEntity>>> watchPitches() => store.pitches.stream;
+
+  @override
+  Future<Result<void>> stopListening() async {
     final subscription = store.subscription;
 
     store.subscription = null;
@@ -113,8 +119,15 @@ class MicrophoneInputRepositoryImpl implements MicrophoneInputRepository {
   }
 
   @override
-  void usePitchSettings(PitchSettingsEntity settings) =>
+  Future<Result<void>> usePitchSettings(PitchSettingsEntity settings) async {
+    try {
       noteListener.useSettings(settings);
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(MicrophoneFailure(e, s));
+    }
+  }
 
   @override
   Future<Result<PitchSettingsEntity>> savedPitchSettings() async {

@@ -1,10 +1,16 @@
+import 'dart:async';
+
+import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
+
+import '../../../domain/dto/entities/shell/opened_file_entity.dart';
 
 import '../../../domain/dto/entities/shell/screen_view_entity.dart';
 import '../../settings/controllers/settings_tab_enum.dart';
 
 class ShellStore extends ChangeNotifier {
   ScreenViewEntity _view = const ScreenViewEntity();
+  StreamSubscription<Result<OpenedFileEntity>>? openedFiles;
   bool _metronomeOpen = false;
   bool _viewPanelOpen = false;
   bool _sheetPanelOpen = false;

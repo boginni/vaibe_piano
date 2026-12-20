@@ -10,20 +10,19 @@ abstract interface class MetronomeRepository {
 
   Future<Result<void>> flush();
 
-  void start(
-    MetronomeSettingsEntity settings, {
-    required void Function(int beat) onBeat,
-  });
+  Stream<Result<MetronomeTick>> watchBeats();
+
+  Future<Result<void>> start(MetronomeSettingsEntity settings);
 
   /// Counts [settings]' beats in, false when stopped before the end.
-  Future<Result<bool>> countIn(
-    MetronomeSettingsEntity settings, {
-    required void Function(int beat, int left) onBeat,
-  });
+  Future<Result<bool>> countIn(MetronomeSettingsEntity settings);
 
-  void update(MetronomeSettingsEntity settings);
+  Future<Result<void>> update(MetronomeSettingsEntity settings);
 
-  void stop();
+  Future<Result<void>> stop();
 
-  void playTick(MetronomeSettingsEntity settings, MetronomeTick tick);
+  Future<Result<void>> playTick(
+    MetronomeSettingsEntity settings,
+    MetronomeTick tick,
+  );
 }

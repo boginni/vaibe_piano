@@ -13,6 +13,10 @@ plugins:
       store_starts_initial: true
       result_variable_suffix: true
       repository_returns_result: true
+      repository_methods_return_future: true
+      repository_takes_no_functions: true
+      data_store_holds_state: true
+      factory_without_io: true
       handle_every_result: true
       use_caught_error: true
       const_controllers: true

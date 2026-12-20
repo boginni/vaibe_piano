@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
@@ -6,6 +8,7 @@ import '../../../domain/dto/entities/account/account_entity.dart';
 class AccountStore extends ChangeNotifier
     implements ValueListenable<AccountStoreState> {
   AccountStoreState _state = AccountStoreState.initial();
+  StreamSubscription<Result<AccountEntity>>? subscription;
 
   AccountStoreState get state => _state;
 

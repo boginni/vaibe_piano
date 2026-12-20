@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/heard_pitch_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/instrument_view_enum.dart';
-import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
+import 'package:vaibe_piano/src/external/factories/sheet_writing_factory_impl.dart';
 
 import '../../../fakes/fake_repositories.dart';
 
@@ -26,7 +26,7 @@ void main() {
     cursor = BlankSheetCursorStore();
     exports = FakeSessionExportRepository();
     controller = BlankSheetController(
-      const SheetWritingRepositoryImpl(),
+      const SheetWritingFactoryImpl(),
       exports,
       store: store,
       cursor: cursor,

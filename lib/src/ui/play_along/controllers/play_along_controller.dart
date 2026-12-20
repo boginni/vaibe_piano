@@ -11,6 +11,7 @@ import '../../../domain/dto/entities/play_along/song_entity.dart';
 import '../../../domain/dto/entities/play_along/song_event_entity.dart';
 import '../../../domain/dto/entities/play_along/song_place_entity.dart';
 import '../../../domain/repositories/fingering_repository.dart';
+import '../../../domain/factories/play_along_notes_factory.dart';
 import '../../../domain/repositories/play_along_repository.dart';
 import '../../../domain/repositories/selection_export_repository.dart';
 import '../../../domain/repositories/song_place_repository.dart';
@@ -32,6 +33,7 @@ class PlayAlongController {
   const PlayAlongController(
     this.songRepository,
     this.playAlongRepository,
+    this.playAlongNotesFactory,
     this.selectionExportRepository,
     this.fingeringRepository,
     this.songPlaceRepository, {
@@ -51,6 +53,7 @@ class PlayAlongController {
 
   final SongRepository songRepository;
   final PlayAlongRepository playAlongRepository;
+  final PlayAlongNotesFactory playAlongNotesFactory;
   final SelectionExportRepository selectionExportRepository;
   final FingeringRepository fingeringRepository;
   final SongPlaceRepository songPlaceRepository;
@@ -188,7 +191,7 @@ class PlayAlongController {
       path: path,
       song: song,
       parts: parts,
-      notes: playAlongRepository.notesOf(
+      notes: playAlongNotesFactory.notesOf(
         song,
         parts: song.instruments.map((instrument) => instrument.part).toSet(),
       ),
@@ -205,7 +208,9 @@ class PlayAlongController {
 
     final savedQuarters = place?.quarters ?? 0;
 
-    runController.startFrom(savedQuarters < ready.end ? savedQuarters : 0);
+    await runController.startFrom(
+      savedQuarters < ready.end ? savedQuarters : 0,
+    );
 
     if (fingeringResult.isFailure) {
       fingeringResult.failure.throwError();
@@ -308,7 +313,7 @@ class PlayAlongController {
     }
   }
 
-  void notePlayed(int note) {
+  Future<void> notePlayed(int note) async {
     if (session.paused) {
       return;
     }
@@ -324,7 +329,9 @@ class PlayAlongController {
     }
 
     if (scoringController.isLive && isPractising) {
-      return scoringController.strike(state, note);
+      await scoringController.strike(note);
+
+      return;
     }
 
     final isMistakeToRestartOn =
@@ -337,7 +344,27 @@ class PlayAlongController {
       return;
     }
 
-    playAlongRepository.notePlayed(note);
+    await _hearNote(note);
+  }
+
+  Future<void> _hearNote(int note) async {
+    final playedResult = await playAlongRepository.notePlayed(note);
+
+    if (playedResult.isFailure) {
+      playedResult.failure.throwError();
+    }
+
+    if (playedResult.success == false) {
+      return;
+    }
+
+    final stepResult = await playAlongRepository.waitedStep();
+
+    if (stepResult.isFailure) {
+      stepResult.failure.throwError();
+    }
+
+    runController.reachStep(stepResult.success);
   }
 
   bool _isWrongNote(PlayAlongStoreSuccessState state, int note) {
@@ -359,7 +386,7 @@ class PlayAlongController {
     }
 
     if (scoringController.isLive) {
-      scoringController.release(note);
+      unawaited(scoringController.release(note));
     }
 
     final state = store.state;

@@ -4,11 +4,11 @@ import 'package:sheet_music/sheet_music.dart';
 
 import '../../domain/dto/entities/blank_sheet/played_note_entity.dart';
 import '../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
-import '../../domain/repositories/sheet_writing_repository.dart';
+import '../../domain/factories/sheet_writing_factory.dart';
 import '../dto/models/written_chord_model.dart';
 
-class SheetWritingRepositoryImpl implements SheetWritingRepository {
-  const SheetWritingRepositoryImpl();
+class SheetWritingFactoryImpl implements SheetWritingFactory {
+  const SheetWritingFactoryImpl();
 
   @override
   ScoreEntity blank(InstrumentViewEnum instrument, {required int beatsPerBar}) {

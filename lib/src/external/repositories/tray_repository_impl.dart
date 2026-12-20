@@ -65,10 +65,17 @@ class TrayRepositoryImpl implements TrayRepository {
   }
 
   @override
-  bool get hidesOnExitRequest =>
-      store.running &&
-      !store.quitting &&
-      host.platform != HostPlatformEnum.macos;
+  Future<Result<bool>> hidesOnExitRequest() async {
+    try {
+      final isOnMacos = host.platform == HostPlatformEnum.macos;
+
+      return Result.success(
+        store.running && !store.quitting && isOnMacos == false,
+      );
+    } catch (e, s) {
+      return Result.failure(TrayFailure(e, s));
+    }
+  }
 
   @override
   Future<Result<void>> hideWindow() async {

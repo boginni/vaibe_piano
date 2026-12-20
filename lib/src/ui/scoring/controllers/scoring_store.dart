@@ -6,6 +6,7 @@ import '../../../domain/dto/entities/scoring/score_attempt_entity.dart';
 class ScoringStore extends ChangeNotifier {
   List<ScoreAttemptEntity> _attempts = const [];
   Failure? _failure;
+  ScoreAttemptEntity? resultSeen;
 
   List<ScoreAttemptEntity> get attempts => _attempts;
 

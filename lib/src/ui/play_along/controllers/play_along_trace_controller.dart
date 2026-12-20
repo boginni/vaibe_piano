@@ -1,7 +1,7 @@
 import 'package:sheet_music/sheet_music.dart';
 
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
-import '../../../domain/repositories/play_along_repository.dart';
+import '../../../domain/factories/primary_pitch_factory.dart';
 import 'play_along_cursor_store.dart';
 import 'play_along_store.dart';
 import 'play_along_trace_store.dart';
@@ -12,7 +12,7 @@ import 'play_along_view_controller.dart';
 
 class PlayAlongTraceController {
   const PlayAlongTraceController(
-    this.playAlongRepository, {
+    this.primaryPitchFactory, {
     required this.store,
     required this.cursor,
     required this.viewStore,
@@ -22,7 +22,7 @@ class PlayAlongTraceController {
     this.recentPitchesKept = 7,
   });
 
-  final PlayAlongRepository playAlongRepository;
+  final PrimaryPitchFactory primaryPitchFactory;
   final PlayAlongStore store;
   final PlayAlongCursorStore cursor;
   final PlayAlongViewStore viewStore;
@@ -45,7 +45,7 @@ class PlayAlongTraceController {
     final state = store.state;
 
     final recentPitches = [...traces.recent]..sort();
-    final index = playAlongRepository.primaryPitch(
+    final index = primaryPitchFactory.primaryPitch(
       [for (final pitch in pitches) pitch.exactNote],
       expectedNotes:
           state is PlayAlongStoreSuccessState && state.listening == false

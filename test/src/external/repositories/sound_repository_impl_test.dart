@@ -373,19 +373,11 @@ void main() {
           ('Synth piano', SoundFamilyEnum.builtIn, null),
         ],
       );
-      expect(
-        repository
-            .chooseSoundForInstrument(
-              const ScoreInstrumentEntity(
-                part: 'P1',
-                name: 'Organ',
-                program: 19,
-              ),
-              playerSound: SoundEntity.synthPiano,
-            )
-            .name,
-        'Church Organ',
+      final organ = await repository.soundOf(
+        const ScoreInstrumentEntity(part: 'P1', name: 'Organ', program: 19),
       );
+
+      expect(organ.name, 'Church Organ');
     },
   );
 
@@ -411,16 +403,11 @@ void main() {
 
       await repository.openSoundFont(font);
 
-      final kit = repository.chooseSoundForInstrument(
-        drums,
-        playerSound: SoundEntity.synthPiano,
-      );
+      final kit = await repository.soundOf(drums);
 
       expect((kit.name, kit.family), ('Standard', SoundFamilyEnum.drumKits));
       expect(
-        _withFont([
-          _preset(0, 0, 'Yamaha Grand Piano'),
-        ]).chooseSoundForInstrument(drums, playerSound: SoundEntity.synthPiano),
+        await _withFont([_preset(0, 0, 'Yamaha Grand Piano')]).soundOf(drums),
         SoundEntity.synthPiano,
       );
     },
@@ -450,9 +437,8 @@ void main() {
       ],
     );
     expect(
-      repository.chooseSoundForInstrument(
+      await repository.soundOf(
         const ScoreInstrumentEntity(part: 'P1', name: 'Piano', program: 0),
-        playerSound: SoundEntity.synthPiano,
       ),
       SoundEntity.synthPiano,
     );
@@ -523,11 +509,20 @@ void main() {
     expect(defaults.sounds, [SoundEntity.synthPiano]);
     expect(defaults.playerSound, SoundEntity.synthPiano);
     expect(
-      repository.chooseSoundForInstrument(
+      await repository.soundOf(
         const ScoreInstrumentEntity(part: 'P1', name: 'Organ', program: 19),
-        playerSound: SoundEntity.synthPiano,
       ),
       SoundEntity.synthPiano,
     );
   });
+}
+
+extension on SoundRepositoryImpl {
+  Future<SoundEntity> soundOf(ScoreInstrumentEntity instrument) async {
+    final chooseResult = await chooseSoundsByPart([
+      instrument,
+    ], playerSound: SoundEntity.synthPiano);
+
+    return chooseResult.success[instrument.part]!;
+  }
 }

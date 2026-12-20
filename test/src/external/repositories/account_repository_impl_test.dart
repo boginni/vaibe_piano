@@ -1,7 +1,6 @@
 import 'package:feature_auth/feature_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:feature_auth_sandbox/feature_auth_sandbox.dart';
-import 'package:vaibe_piano/src/external/stores/account_watch_store.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/account/account_entity.dart';
 import 'package:vaibe_piano/src/external/repositories/account_repository_impl.dart';
 
@@ -18,10 +17,8 @@ void main() {
         onMessageSent: (_) {},
       ),
     );
-    repository = AccountRepositoryImpl(auth, store: AccountWatchStore());
+    repository = AccountRepositoryImpl(auth);
   });
-
-  tearDown(() => repository.stopWatching());
 
   test('given no one signed in '
       'when the account starts '
@@ -44,7 +41,10 @@ void main() {
       'then the account watched is theirs', () async {
     await repository.start();
     final seen = <AccountEntity>[];
-    repository.watch(seen.add);
+    final watching = repository.watch().listen(
+      (accountResult) => seen.add(accountResult.success),
+    );
+    addTearDown(watching.cancel);
 
     await auth.emailPassword!.signUp('ana@example.com', 'secret123');
     await pumpEventQueue();

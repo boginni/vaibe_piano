@@ -1,8 +1,7 @@
-import 'dart:math' as math;
+import 'package:error_handler_with_result/error_handler_with_result.dart';
 
 import '../../domain/dto/entities/play_along/note_hold_entity.dart';
 import '../../domain/dto/entities/play_along/play_along_hands_enum.dart';
-import '../../domain/dto/entities/play_along/play_along_note_entity.dart';
 import '../../domain/dto/entities/play_along/play_along_step_entity.dart';
 import '../../domain/dto/entities/play_along/song_entity.dart';
 import '../../domain/repositories/play_along_repository.dart';
@@ -24,14 +23,13 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
   final double freeGap;
 
   @override
-  void start(
+  Future<Result<PlayAlongStepEntity?>> start(
     SongEntity song, {
     required Set<String> parts,
     required PlayAlongHandsEnum hands,
     required double fromQuarters,
     double? untilQuarters,
-    required void Function(PlayAlongStepEntity? step) onStep,
-  }) {
+  }) async {
     final allSteps = PlayAlongStepModel.fromScore(song.score, parts: parts);
     final stepsUntilEnd = untilQuarters == null
         ? allSteps
@@ -50,20 +48,20 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     }
 
     store.struckNotes.clear();
-    store.onStep = onStep;
-    onStep(store.steps.elementAtOrNull(store.waitedStep));
+
+    return Result.success(store.steps.elementAtOrNull(store.waitedStep));
   }
 
   @override
-  void notePlayed(int note) {
+  Future<Result<bool>> notePlayed(int note) async {
     final step = store.steps.elementAtOrNull(store.waitedStep);
 
     if (step == null) {
-      return;
+      return const Result.success(false);
     }
 
     if (step.notes.contains(note) == false) {
-      return;
+      return const Result.success(false);
     }
 
     store.struckNotes.add(note);
@@ -78,32 +76,34 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     };
 
     if (isDone == false) {
-      return;
+      return const Result.success(false);
     }
 
     store.waitedStep++;
     store.struckNotes.clear();
-    store.onStep?.call(store.steps.elementAtOrNull(store.waitedStep));
+
+    return const Result.success(true);
   }
 
   @override
-  PlayAlongStepEntity? startLive(
+  Future<Result<PlayAlongStepEntity?>> startLive(
     SongEntity song, {
     required Set<String> parts,
     required PlayAlongHandsEnum hands,
     required double fromQuarters,
     double? untilQuarters,
-  }) {
-    start(
+  }) async {
+    final startResult = await start(
       song,
       parts: parts,
       hands: hands,
       fromQuarters: fromQuarters,
       untilQuarters: untilQuarters,
-      onStep: (_) {},
     );
 
-    store.onStep = null;
+    if (startResult.isFailure) {
+      return Result.failure(startResult.failure);
+    }
 
     store.judgedNotes.clear();
 
@@ -113,20 +113,26 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     store.firstUnjudgedStep = store.waitedStep;
     store.firstDueStep = store.waitedStep;
     store.noteEnds = PlayAlongNoteModel.endsByNote(
-      notesOf(song, parts: parts),
+      PlayAlongNoteModel.fromScore(song.score, parts: parts),
       hands,
     );
 
-    return store.steps.elementAtOrNull(store.waitedStep);
+    return Result.success(store.steps.elementAtOrNull(store.waitedStep));
   }
 
   @override
-  int countLiveNotes() => store.steps
-      .skip(store.waitedStep)
-      .fold(0, (count, step) => count + step.notes.length);
+  Future<Result<int>> countLiveNotes() async => Result.success(
+    store.steps
+        .skip(store.waitedStep)
+        .fold<int>(0, (count, step) => count + step.notes.length),
+  );
 
   @override
-  double? strike(int note, {required double quarters, required double window}) {
+  Future<Result<double?>> strike(
+    int note, {
+    required double quarters,
+    required double window,
+  }) async {
     double? start;
 
     for (var i = store.firstUnjudgedStep; i < store.steps.length; i++) {
@@ -158,7 +164,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     }
 
     if (start == null) {
-      return null;
+      return const Result.success(null);
     }
 
     final struckKey = NoteStartRecord(start: start, note: note);
@@ -175,24 +181,24 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       end: store.endOf(struckKey),
     );
 
-    return quarters - start;
+    return Result.success(quarters - start);
   }
 
   @override
-  List<NoteHoldEntity> release(
+  Future<Result<List<NoteHoldEntity>>> release(
     int note, {
     required double quarters,
     required double window,
-  }) {
+  }) async {
     if (store.isPedalDown) {
       if (store.heldNotes.containsKey(note)) {
         store.notesHeldByPedal.add(note);
       }
 
-      return const [];
+      return const Result.success([]);
     }
 
-    return [
+    return Result.success([
       ?store.heldNotes
           .remove(note)
           ?.letGoAt(
@@ -200,26 +206,26 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
             window: window,
             freeGap: freeGap,
           ),
-    ];
+    ]);
   }
 
   @override
-  List<NoteHoldEntity> pedal({
+  Future<Result<List<NoteHoldEntity>>> pedal({
     required bool isPressed,
     required double quarters,
     required double window,
-  }) {
+  }) async {
     store.isPedalDown = isPressed;
 
     if (isPressed) {
-      return const [];
+      return const Result.success([]);
     }
 
     final releasedNotes = [...store.notesHeldByPedal];
 
     store.notesHeldByPedal.clear();
 
-    return [
+    return Result.success([
       for (final note in releasedNotes)
         ?store.heldNotes
             .remove(note)
@@ -228,11 +234,14 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
               window: window,
               freeGap: freeGap,
             ),
-    ];
+    ]);
   }
 
   @override
-  List<NoteHoldEntity> heldPastEnd(double quarters, {required double window}) {
+  Future<Result<List<NoteHoldEntity>>> heldPastEnd(
+    double quarters, {
+    required double window,
+  }) async {
     final notesDone = <int>[];
 
     for (final heldNote in store.heldNotes.entries) {
@@ -251,7 +260,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
     store.restruckNotes = 0;
 
-    return [
+    return Result.success([
       for (var i = 0; i < restruckNotes; i++) const NoteHoldEntity(),
 
       for (final note in notesDone)
@@ -262,11 +271,14 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
               window: window,
               freeGap: freeGap,
             ),
-    ];
+    ]);
   }
 
   @override
-  List<NoteStartRecord> pass(double quarters, {required double window}) {
+  Future<Result<List<NoteStartRecord>>> pass(
+    double quarters, {
+    required double window,
+  }) async {
     final missed = <NoteStartRecord>[];
 
     while (store.firstDueStep < store.steps.length) {
@@ -313,72 +325,36 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       store.firstUnjudgedStep++;
     }
 
-    return missed;
+    return Result.success(missed);
   }
 
   @override
-  int primaryPitch(
-    List<double> pitches, {
-    required Set<int> expectedNotes,
-    double? recentPitch,
-  }) {
-    final targets = [
-      for (final note in expectedNotes) note.toDouble(),
-      ?recentPitch,
-    ];
-
-    if (targets.isEmpty || pitches.length < 2) {
-      return 0;
-    }
-
-    var bestIndex = 0;
-
-    var nearestDistance = double.infinity;
-
-    for (var i = 0; i < pitches.length; i++) {
-      var distance = double.infinity;
-
-      for (final target in targets) {
-        distance = math.min(distance, (pitches[i] - target).abs());
-      }
-
-      if (distance < nearestDistance) {
-        bestIndex = i;
-        nearestDistance = distance;
-      }
-    }
-
-    return bestIndex;
-  }
-
-  @override
-  PlayAlongStepEntity? upcoming() {
+  Future<Result<PlayAlongStepEntity?>> upcoming() async {
     for (var i = store.firstDueStep; i < store.steps.length; i++) {
       if (store.isJudged(store.steps[i]) == false) {
-        return store.steps[i];
+        return Result.success(store.steps[i]);
       }
     }
 
-    return null;
+    return const Result.success(null);
   }
 
   @override
-  void stop() {
+  Future<Result<PlayAlongStepEntity?>> waitedStep() async =>
+      Result.success(store.steps.elementAtOrNull(store.waitedStep));
+
+  @override
+  Future<Result<void>> stop() async {
     store.steps = const [];
 
     store.waitedStep = 0;
 
     store.struckNotes.clear();
 
-    store.onStep = null;
     store.judgedNotes.clear();
     store.firstUnjudgedStep = 0;
     store.firstDueStep = 0;
-  }
 
-  @override
-  List<PlayAlongNoteEntity> notesOf(
-    SongEntity song, {
-    required Set<String> parts,
-  }) => PlayAlongNoteModel.fromScore(song.score, parts: parts);
+    return const Result.success();
+  }
 }

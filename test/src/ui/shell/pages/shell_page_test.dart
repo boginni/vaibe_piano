@@ -24,7 +24,7 @@ import 'package:vaibe_piano/src/ui/levels/controllers/levels_store.dart';
 import 'package:vaibe_piano/src/ui/scoring/controllers/scoring_controller.dart';
 import 'package:vaibe_piano/src/ui/scoring/controllers/scoring_store.dart';
 import 'package:vaibe_piano/src/ui/account/controllers/account_store.dart';
-import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
+import 'package:vaibe_piano/src/external/factories/sheet_writing_factory_impl.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_controller.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_store.dart';
@@ -40,6 +40,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/settings/note_naming_enum.da
 import 'package:vaibe_piano/src/domain/dto/entities/shell/screen_layout_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/sound/sound_control_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/recent_song_entity.dart';
+import 'package:vaibe_piano/src/external/factories/play_along_notes_factory_impl.dart';
 import 'package:vaibe_piano/src/external/repositories/play_along_repository_impl.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_controller.dart';
 import 'package:vaibe_piano/src/ui/devices/controllers/audio_output_store.dart';
@@ -64,6 +65,7 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_trace_store
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_recent_store.dart';
 import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_view_store.dart';
 import 'package:vaibe_piano/src/ui/sound/components/sound_controls_component.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_chord_preview_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
 import 'package:vaibe_piano/src/ui/shell/controllers/held_notes_store.dart';
@@ -144,10 +146,12 @@ void main() {
         synth,
         store: soundStore,
       ),
+      chordPreviewController: SoundChordPreviewController(synth),
     );
     final playAlong = playAlongControllerFixture(
       songs,
       PlayAlongRepositoryImpl(store: PlayAlongProgressStore()),
+      const PlayAlongNotesFactoryImpl(),
       FakeSelectionExportRepository(),
       fingerings,
       FakeSongPlaceRepository(),
@@ -186,7 +190,7 @@ void main() {
               engines: [previewEngine = FakeMediaEngine()],
             ),
             blankSheetController: BlankSheetController(
-              const SheetWritingRepositoryImpl(),
+              const SheetWritingFactoryImpl(),
               FakeSessionExportRepository(),
               store: BlankSheetStore(),
               cursor: BlankSheetCursorStore(),
@@ -235,6 +239,7 @@ void main() {
             ),
             localFilesController: LocalFilesController(
               localFiles = FakeLocalFilesRepository(),
+              FakeFileManagerRepository(),
               store: LocalFilesStore(),
             ),
             aboutController: AboutController(
@@ -972,7 +977,7 @@ void main() {
     await press();
 
     expect(synth.performed.whereType<NoteOnEvent>(), hasLength(1));
-    expect(microphone.onEvent, isNotNull);
+    expect(microphone.isWatched, isTrue);
     expect(settingsRepository.saved.last.computerKeyboard, isFalse);
     expect(settingsRepository.saved.last.microphone, isTrue);
   });

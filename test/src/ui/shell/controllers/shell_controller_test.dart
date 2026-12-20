@@ -1,3 +1,5 @@
+import '../../../fakes/fake_factories.dart';
+
 import 'package:vaibe_piano/src/domain/dto/entities/app/tray_menu_entity.dart';
 
 import 'dart:async';
@@ -22,7 +24,7 @@ import 'package:vaibe_piano/src/ui/levels/controllers/levels_store.dart';
 import 'package:vaibe_piano/src/ui/scoring/controllers/scoring_controller.dart';
 import 'package:vaibe_piano/src/ui/scoring/controllers/scoring_store.dart';
 import 'package:vaibe_piano/src/ui/account/controllers/account_store.dart';
-import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
+import 'package:vaibe_piano/src/external/factories/sheet_writing_factory_impl.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_controller.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_cursor_store.dart';
 import 'package:vaibe_piano/src/ui/blank_sheet/controllers/blank_sheet_store.dart';
@@ -65,6 +67,7 @@ import 'package:vaibe_piano/src/ui/effects/controllers/note_effects_store.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_controller.dart';
 import 'package:vaibe_piano/src/ui/midi_shortcuts/controllers/midi_shortcuts_store.dart';
 import 'package:vaibe_piano/src/ui/practice/controllers/practice_controller.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_chord_preview_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_outputs_entity.dart';
@@ -106,6 +109,7 @@ void main() {
   late FakeMidiInputRepository midi;
   late FakeMicrophoneInputRepository mic;
   late FakePlayAlongRepository playAlong;
+  late FakePlayAlongNotesFactory notesFactory;
   late FakeMetronomeRepository metronome;
   late FakeMidiShortcutRepository shortcuts;
   late FakeScreenViewRepository views;
@@ -146,10 +150,12 @@ void main() {
         synth,
         store: store,
       ),
+      chordPreviewController: SoundChordPreviewController(synth),
     );
     final playAlongController = playAlongControllerFixture(
       songs = FakeSongRepository()..song = Result.success(songFixture()),
       playAlong,
+      notesFactory = FakePlayAlongNotesFactory(),
       FakeSelectionExportRepository(),
       FakeFingeringRepository(),
       songPlaces = FakeSongPlaceRepository(),
@@ -186,7 +192,7 @@ void main() {
         engines: const [],
       ),
       blankSheetController: BlankSheetController(
-        const SheetWritingRepositoryImpl(),
+        const SheetWritingFactoryImpl(),
         FakeSessionExportRepository(),
         store: BlankSheetStore(),
         cursor: BlankSheetCursorStore(),
@@ -232,6 +238,7 @@ void main() {
       ),
       localFilesController: LocalFilesController(
         FakeLocalFilesRepository(),
+        FakeFileManagerRepository(),
         store: LocalFilesStore(),
       ),
       aboutController: AboutController(
@@ -314,7 +321,7 @@ void main() {
         ready().channel(SynthChannelEntity.input).sound,
         SoundEntity.synthPiano,
       );
-      expect(midi.onEvent, isNotNull);
+      expect(midi.isWatched, isTrue);
       final outputs = controller.audioOutputController.store;
       expect((outputs.listed, outputs.failure), (true, null));
       expect(controller.store.view.layout, ScreenLayoutEnum.song);
@@ -333,7 +340,7 @@ void main() {
       );
 
       await expectLater(init(), throwsA(isA<SoundFontFailure>()));
-      midi.onEvent!(const NoteOnEvent(60, 1));
+      midi.send(const NoteOnEvent(60, 1));
 
       expect(held().notes, {60});
     },
@@ -349,7 +356,7 @@ void main() {
       );
       await expectLater(init(), throwsA(isA<AudioEngineFailure>()));
 
-      midi.onEvent!(const NoteOnEvent(60, 1));
+      midi.send(const NoteOnEvent(60, 1));
 
       expect(synth.performed, isEmpty);
       expect(held().notes, {60});
@@ -376,7 +383,7 @@ void main() {
       'then it sounds and shows as pressed', () async {
     await init();
 
-    midi.onEvent!(const NoteOnEvent(60, 1));
+    midi.send(const NoteOnEvent(60, 1));
 
     expect(synth.performed.single, isA<NoteOnEvent>());
     expect(held().notes, {60});
@@ -386,11 +393,11 @@ void main() {
       'when the keyboard goes away '
       'then every note is released', () async {
     await init();
-    midi.connect(casio);
-    midi.onEvent!(const NoteOnEvent(60, 1));
-    midi.onEvent!(const SustainPedalEvent(pressed: true));
+    await midi.connect(casio);
+    midi.send(const NoteOnEvent(60, 1));
+    midi.send(const SustainPedalEvent(pressed: true));
 
-    midi.disconnect();
+    await midi.disconnect();
 
     expect(synth.releases, 1);
     expect(held().notes, isEmpty);
@@ -418,7 +425,7 @@ void main() {
     'when its notes come and the song is closed '
     'then they sound through the synth, light up, and are let go',
     () async {
-      playAlong.notes = const [
+      notesFactory.notes = const [
         PlayAlongNoteEntity(part: 'P1', note: 60, start: 0, end: 8),
       ];
       await init();
@@ -444,7 +451,7 @@ void main() {
     'when it is listened to '
     'then both sound, but neither lights a key nor starts an effect',
     () async {
-      playAlong.notes = const [
+      notesFactory.notes = const [
         PlayAlongNoteEntity(part: 'piano', note: 60, start: 0, end: 8),
         PlayAlongNoteEntity(
           part: 'drums',
@@ -728,15 +735,15 @@ void main() {
       controller.midiShortcutsController.learn(
         const ActionSlotEntity(MidiShortcutEnum.startOver),
       );
-      midi.onEvent!(const NoteOnEvent(21, 1));
-      midi.onEvent!(const NoteOffEvent(21));
+      midi.send(const NoteOnEvent(21, 1));
+      midi.send(const NoteOffEvent(21));
       expect(shortcuts.saved.last.actions, {
         MidiShortcutEnum.startOver: const MidiTriggerEntity.note(21),
       });
       playAlong.startedFrom.clear();
 
-      midi.onEvent!(const NoteOnEvent(21, 1));
-      midi.onEvent!(const NoteOffEvent(21));
+      midi.send(const NoteOnEvent(21, 1));
+      midi.send(const NoteOffEvent(21));
 
       expect(playAlong.startedFrom, [0]);
       expect(synth.performed, isEmpty);
@@ -752,7 +759,7 @@ void main() {
     'when its notes play '
     'then the play-along does not take them for notes the player played',
     () async {
-      playAlong.notes = const [
+      notesFactory.notes = const [
         PlayAlongNoteEntity(part: 'P1', note: 60, start: 0, end: 8),
       ];
       await init();
@@ -796,7 +803,7 @@ void main() {
       await controller.playAlongController.load('/songs/sheet.json');
 
       await controller.setMicrophone(isListening: true);
-      mic.onEvent!(const NoteOnEvent(60, 0.8));
+      mic.hearNote(const NoteOnEvent(60, 0.8));
 
       expect(held().notes, {60});
       expect(playAlong.played, [60]);
@@ -815,12 +822,12 @@ void main() {
     controller.midiShortcutsController.learn(
       const ActionSlotEntity(MidiShortcutEnum.startOver),
     );
-    midi.onEvent!(const NoteOnEvent(69, 1));
-    midi.onEvent!(const NoteOffEvent(69));
+    midi.send(const NoteOnEvent(69, 1));
+    midi.send(const NoteOffEvent(69));
     playAlong.startedFrom.clear();
     await controller.setMicrophone(isListening: true);
 
-    mic.onEvent!(const NoteOnEvent(69, 0.8));
+    mic.hearNote(const NoteOnEvent(69, 0.8));
 
     expect(playAlong.startedFrom, [0]);
     expect(playAlong.played, isEmpty);
@@ -937,7 +944,7 @@ void main() {
 
     await controller.setMicrophone(isListening: true);
 
-    expect(mic.onEvent, isNotNull);
+    expect(mic.isWatched, isTrue);
     expect(settingsRepository.saved.last.microphone, isTrue);
   });
 
@@ -950,7 +957,7 @@ void main() {
 
     await init();
 
-    expect(mic.onEvent, isNotNull);
+    expect(mic.isWatched, isTrue);
   });
 
   test('given no song open '
@@ -994,7 +1001,7 @@ void main() {
       await init();
       await controller.hotKeysController.addSoundShortcut();
       final shortcuts = controller.midiShortcutsController;
-      midi.onEvent!(const ProgramChangeEvent(19));
+      midi.send(const ProgramChangeEvent(19));
       await shortcuts.changeSound(
         shortcuts.store.state.shortcuts.sounds.single
             .withSound(organ)
@@ -1002,7 +1009,7 @@ void main() {
       );
       synth.performedOn.clear();
 
-      midi.onEvent!(const ProgramChangeEvent(19));
+      midi.send(const ProgramChangeEvent(19));
       await Future<void>.delayed(Duration.zero);
 
       final channel =
@@ -1047,7 +1054,7 @@ void main() {
       await controller.practiceController.setMatchInstrument(true);
       expect(store.matched, piano);
 
-      midi.onEvent!(const ProgramChangeEvent(19));
+      midi.send(const ProgramChangeEvent(19));
       await Future<void>.delayed(Duration.zero);
 
       final state = store.state as SoundStoreSuccessState;

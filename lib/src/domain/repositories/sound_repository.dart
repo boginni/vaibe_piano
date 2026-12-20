@@ -29,12 +29,12 @@ abstract interface class SoundRepository {
 
   Future<Result<void>> preloadSounds(Set<SoundEntity> sounds);
 
-  SoundEntity chooseSoundForInstrument(
-    ScoreInstrumentEntity instrument, {
+  Future<Result<Map<String, SoundEntity>>> chooseSoundsByPart(
+    Iterable<ScoreInstrumentEntity> instruments, {
     required SoundEntity playerSound,
   });
 
-  void dropChannel(SynthChannelEntity channel);
+  Future<Result<void>> dropChannel(SynthChannelEntity channel);
 
-  Result<void> stop();
+  Future<Result<void>> stop();
 }

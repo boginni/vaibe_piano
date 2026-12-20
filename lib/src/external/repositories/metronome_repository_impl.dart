@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:metronome/metronome.dart';
 
@@ -71,28 +73,37 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
   }
 
   @override
-  void start(
-    MetronomeSettingsEntity settings, {
-    required void Function(int beat) onBeat,
-  }) {
-    store.playing = settings;
-    metronome.start(
-      settings.tempo,
-      onTick: (tick) {
-        playTick(store.playing, tick);
+  Stream<Result<MetronomeTick>> watchBeats() => store.beats.stream;
 
-        if (tick.isBeat) {
-          onBeat(tick.beat);
-        }
-      },
-    );
+  @override
+  Future<Result<void>> start(MetronomeSettingsEntity settings) async {
+    try {
+      store.playing = settings;
+      metronome.start(
+        settings.tempo,
+        onTick: (tick) {
+          unawaited(
+            playTick(store.playing, tick).then((tickResult) {
+              if (tickResult.isFailure) {
+                store.beats.add(Result.failure(tickResult.failure));
+              }
+            }),
+          );
+
+          if (tick.isBeat) {
+            store.beats.add(Result.success(tick));
+          }
+        },
+      );
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(MetronomeFailure(e, s));
+    }
   }
 
   @override
-  Future<Result<bool>> countIn(
-    MetronomeSettingsEntity settings, {
-    required void Function(int beat, int left) onBeat,
-  }) async {
+  Future<Result<bool>> countIn(MetronomeSettingsEntity settings) async {
     final plainBeats = settings.copyWith(rhythm: MetronomeRhythmEnum.beats);
 
     store.playing = plainBeats;
@@ -103,9 +114,14 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
           settings.tempo,
           beats: settings.countIn,
           onTick: (tick) {
-            playTick(store.playing, tick);
-
-            onBeat(tick.beat, tick.left!);
+            unawaited(
+              playTick(store.playing, tick).then((tickResult) {
+                if (tickResult.isFailure) {
+                  store.beats.add(Result.failure(tickResult.failure));
+                }
+              }),
+            );
+            store.beats.add(Result.success(tick));
           },
         ),
       );
@@ -115,48 +131,71 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
   }
 
   @override
-  void update(MetronomeSettingsEntity settings) {
-    store.playing = settings;
-    metronome.update(settings.tempo);
+  Future<Result<void>> update(MetronomeSettingsEntity settings) async {
+    try {
+      store.playing = settings;
+      metronome.update(settings.tempo);
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(MetronomeFailure(e, s));
+    }
   }
 
   @override
-  void stop() => metronome.stop();
+  Future<Result<void>> stop() async {
+    try {
+      metronome.stop();
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(MetronomeFailure(e, s));
+    }
+  }
 
   @override
-  void playTick(MetronomeSettingsEntity settings, MetronomeTick tick) {
-    final sound = settings.tickSound;
-    final isDrumKit = sound == MetronomeTickSoundEnum.drumKit;
+  Future<Result<void>> playTick(
+    MetronomeSettingsEntity settings,
+    MetronomeTick tick,
+  ) async {
+    try {
+      final sound = settings.tickSound;
+      final isDrumKit = sound == MetronomeTickSoundEnum.drumKit;
 
-    if (settings.rhythm.sounds(tick.part) == false) {
-      return;
-    }
+      if (settings.rhythm.sounds(tick.part) == false) {
+        return const Result.success();
+      }
 
-    final isDownbeat = settings.accent && tick.isDownbeat;
-    final beatLevel = tick.isBeat ? levels.beat : levels.betweenBeats;
-    final level = isDownbeat ? levels.accent : beatLevel;
+      final isDownbeat = settings.accent && tick.isDownbeat;
+      final beatLevel = tick.isBeat ? levels.beat : levels.betweenBeats;
+      final level = isDownbeat ? levels.accent : beatLevel;
 
-    void hit(PercussionEnum voice, [double? loudness]) =>
-        percussion.hit(voice, (loudness ?? level) * settings.volume);
+      void hit(PercussionEnum voice, [double? loudness]) =>
+          percussion.hit(voice, (loudness ?? level) * settings.volume);
 
-    switch (sound) {
-      case MetronomeTickSoundEnum.click:
-        hit(isDownbeat ? .clickAccent : .click);
-      case MetronomeTickSoundEnum.woodblock:
-        hit(isDownbeat ? .woodblockAccent : .woodblock);
-      case MetronomeTickSoundEnum.cowbell:
-        hit(isDownbeat ? .cowbellAccent : .cowbell);
-      case MetronomeTickSoundEnum.hiHat:
-        hit(.hiHat);
-      case MetronomeTickSoundEnum.drumKit:
-        hit(.hiHat, tick.isBeat ? 0.55 : levels.betweenBeats);
-    }
+      switch (sound) {
+        case MetronomeTickSoundEnum.click:
+          hit(isDownbeat ? .clickAccent : .click);
+        case MetronomeTickSoundEnum.woodblock:
+          hit(isDownbeat ? .woodblockAccent : .woodblock);
+        case MetronomeTickSoundEnum.cowbell:
+          hit(isDownbeat ? .cowbellAccent : .cowbell);
+        case MetronomeTickSoundEnum.hiHat:
+          hit(.hiHat);
+        case MetronomeTickSoundEnum.drumKit:
+          hit(.hiHat, tick.isBeat ? 0.55 : levels.betweenBeats);
+      }
 
-    if (isDrumKit && tick.isBeat) {
-      final isBackbeat =
-          tick.beat.isOdd || (settings.beatsPerBar == 3 && tick.beat != 0);
+      if (isDrumKit && tick.isBeat) {
+        final isBackbeat =
+            tick.beat.isOdd || (settings.beatsPerBar == 3 && tick.beat != 0);
 
-      isBackbeat ? hit(.snare, 0.8) : hit(.kick, levels.accent);
+        isBackbeat ? hit(.snare, 0.8) : hit(.kick, levels.accent);
+      }
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(MetronomeFailure(e, s));
     }
   }
 }

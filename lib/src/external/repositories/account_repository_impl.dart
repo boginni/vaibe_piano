@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:feature_auth/feature_auth.dart';
 
@@ -7,13 +5,11 @@ import '../../domain/dto/entities/account/account_entity.dart';
 import '../../domain/failures/account_failure.dart';
 import '../../domain/repositories/account_repository.dart';
 import '../dto/models/account_model.dart';
-import '../stores/account_watch_store.dart';
 
 class AccountRepositoryImpl implements AccountRepository {
-  const AccountRepositoryImpl(this.auth, {required this.store});
+  const AccountRepositoryImpl(this.auth);
 
   final AuthAdapter auth;
-  final AccountWatchStore store;
 
   @override
   Future<Result<AccountEntity>> start() async {
@@ -43,19 +39,12 @@ class AccountRepositoryImpl implements AccountRepository {
   }
 
   @override
-  void watch(void Function(AccountEntity account) onAccount) {
-    stopWatching();
-    store.subscription = auth.session.watchUser().listen((user) {
-      if (user != null) {
-        onAccount(AccountModel.fromUser(user));
-      }
-    });
-  }
-
-  @override
-  void stopWatching() {
-    unawaited(store.subscription?.cancel());
-    store.subscription = null;
+  Stream<Result<AccountEntity>> watch() {
+    return auth.session
+        .watchUser()
+        .where((user) => user != null)
+        .map((user) => AccountModel.fromUser(user!))
+        .toResultStream();
   }
 
   @override

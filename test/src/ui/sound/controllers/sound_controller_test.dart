@@ -13,6 +13,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/sound/synth_channel_entity.d
 import 'package:vaibe_piano/src/domain/failures/sound_font_failure.dart';
 import 'package:vaibe_piano/src/external/datasources/built_in_sound_presets_datasource.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_choice_controller.dart';
+import 'package:vaibe_piano/src/ui/sound/controllers/sound_chord_preview_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_controller.dart';
 import 'package:vaibe_piano/src/ui/sound/controllers/sound_store.dart';
 import 'package:vaibe_piano/src/ui/sound_presets/controllers/sound_presets_controller.dart';
@@ -67,6 +68,7 @@ void main() {
         synth,
         store: store,
       ),
+      chordPreviewController: SoundChordPreviewController(synth),
     );
   });
 
@@ -315,7 +317,7 @@ void main() {
     controller.setMuted(song, isMuted: true);
     synth.performedOn.clear();
 
-    controller.startPreview(song);
+    controller.chordPreviewController.startPreview(song);
     expect(synth.performedOn.map((e) => e.$1).toSet(), {song});
     expect(
       synth.performedOn.map((e) => (e.$2 as NoteOnEvent).note),
@@ -323,7 +325,7 @@ void main() {
     );
 
     synth.performedOn.clear();
-    controller.stopPreview(song);
+    controller.chordPreviewController.stopPreview(song);
     expect(
       synth.performedOn.map((e) => (e.$2 as NoteOffEvent).note),
       [60, 64, 67, 72],

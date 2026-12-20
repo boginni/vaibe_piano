@@ -14,6 +14,7 @@ import '../../../domain/repositories/sound_repository.dart';
 import '../../../domain/repositories/synth_repository.dart';
 import '../../sound_presets/controllers/sound_presets_controller.dart';
 import 'sound_choice_controller.dart';
+import 'sound_chord_preview_controller.dart';
 import 'sound_store.dart';
 
 class SoundController {
@@ -23,8 +24,7 @@ class SoundController {
     required this.store,
     required this.soundPresetsController,
     required this.soundChoiceController,
-    this.previewChord = const [60, 64, 67, 72],
-    this.previewVelocity = 0.8,
+    required this.chordPreviewController,
   });
 
   final SoundRepository soundRepository;
@@ -32,8 +32,7 @@ class SoundController {
   final SoundStore store;
   final SoundPresetsController soundPresetsController;
   final SoundChoiceController soundChoiceController;
-  final List<int> previewChord;
-  final double previewVelocity;
+  final SoundChordPreviewController chordPreviewController;
 
   Future<void> init() async {
     store.state = SoundStoreState.loading();
@@ -161,16 +160,22 @@ class SoundController {
       openSoundFont: openedSoundFont.soundFont,
     );
 
+    final chooseResult = await soundRepository.chooseSoundsByPart(
+      successState.instruments.map((channel) => channel.value.instrument!),
+      playerSound: playerSound,
+    );
+
+    if (chooseResult.isFailure) {
+      chooseResult.failure.throwError();
+    }
+
     await Future.wait([
       _switchChannelSound(successState.playerChannel, playerSound),
 
-      for (final instrumentChannel in successState.instruments)
+      for (final instrumentSound in chooseResult.success.entries)
         _switchChannelSound(
-          instrumentChannel.key,
-          soundRepository.chooseSoundForInstrument(
-            instrumentChannel.value.instrument!,
-            playerSound: playerSound,
-          ),
+          SynthChannelEntity.part(instrumentSound.key),
+          instrumentSound.value,
         ),
     ]);
   }
@@ -216,8 +221,8 @@ class SoundController {
     SynthChannelEntity channel,
     SoundEntity newSound,
   ) async {
-    synthRepository.release(channel);
-    _clearFailure();
+    unawaited(_throwIfFailed(synthRepository.release(channel)));
+    store.clearFailure();
     store.updateChannel(
       channel,
       (channelState) =>
@@ -277,8 +282,8 @@ class SoundController {
         .toSet();
 
     for (final channel in removedChannels) {
-      synthRepository.release(channel);
-      soundRepository.dropChannel(channel);
+      unawaited(_throwIfFailed(synthRepository.release(channel)));
+      unawaited(_throwIfFailed(soundRepository.dropChannel(channel)));
     }
 
     final remainingState = successState.withoutChannels(removedChannels);
@@ -287,13 +292,19 @@ class SoundController {
       ..removeWhere(
         (channel, _) => remainingState.channels.containsKey(channel),
       );
+    final chooseResult = await soundRepository.chooseSoundsByPart(
+      instrumentsToAdd.values,
+      playerSound: playerSound,
+    );
+
+    if (chooseResult.isFailure) {
+      chooseResult.failure.throwError();
+    }
+
     final newChannels = {
       for (final instrumentToAdd in instrumentsToAdd.entries)
         instrumentToAdd.key: SoundChannelState.initial(
-          soundRepository.chooseSoundForInstrument(
-            instrumentToAdd.value,
-            playerSound: playerSound,
-          ),
+          chooseResult.success[instrumentToAdd.value.part]!,
           instrument: instrumentToAdd.value,
         ),
     };
@@ -309,7 +320,7 @@ class SoundController {
 
   void setMuted(SynthChannelEntity channel, {required bool isMuted}) {
     if (isMuted) {
-      synthRepository.release(channel);
+      unawaited(_throwIfFailed(synthRepository.release(channel)));
     }
 
     store.updateChannel(
@@ -438,7 +449,8 @@ class SoundController {
   void setPitchBend(SynthChannelEntity channel, double amount) =>
       perform(channel, PitchBendEvent(amount));
 
-  void setReverbAdded(bool isAdded) => synthRepository.setReverbAdded(isAdded);
+  void setReverbAdded(bool isAdded) =>
+      unawaited(_throwIfFailed(synthRepository.setReverbAdded(isAdded)));
 
   void performAsPlayer(MidiEvent event) {
     final successState = store.successState;
@@ -461,7 +473,7 @@ class SoundController {
       return;
     }
 
-    synthRepository.perform(channel, event);
+    unawaited(_throwIfFailed(synthRepository.perform(channel, event)));
 
     store.state = successState.after(channel, event);
 
@@ -470,32 +482,12 @@ class SoundController {
     }
   }
 
-  void startPreview(SynthChannelEntity channel) {
-    for (final note in previewChord) {
-      synthRepository.perform(channel, NoteOnEvent(note, previewVelocity));
-    }
-  }
-
-  void stopPreview(SynthChannelEntity channel) {
-    for (final note in previewChord) {
-      synthRepository.perform(channel, NoteOffEvent(note));
-    }
-  }
-
   void releaseAll() {
-    synthRepository.releaseAll();
+    unawaited(_throwIfFailed(synthRepository.releaseAll()));
     final successState = store.successState;
 
     if (successState != null) {
       store.state = successState.released();
-    }
-  }
-
-  void _clearFailure() {
-    final successState = store.successState;
-
-    if (successState != null) {
-      store.state = successState.copyWith(failure: null);
     }
   }
 
@@ -507,5 +499,13 @@ class SoundController {
     }
 
     failure.throwError();
+  }
+
+  Future<void> _throwIfFailed(Future<Result<void>> soundWork) async {
+    final workResult = await soundWork;
+
+    if (workResult.isFailure) {
+      workResult.failure.throwError();
+    }
   }
 }

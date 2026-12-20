@@ -7,22 +7,16 @@ import '../../domain/dto/entities/devices/midi_input_status_entity.dart';
 import '../../domain/dto/entities/midi_event.dart';
 
 class MidiConnectionStore {
-  void Function(MidiInputStatusEntity status)? onStatus;
-  void Function(MidiEvent event)? onEvent;
-  void Function(Failure failure)? onFailure;
+  final statuses = StreamController<Result<MidiInputStatusEntity>>.broadcast();
 
-  StreamSubscription<MidiEvent>? events;
+  /// QUIRK: synchronous, so a key reaches the sound in the same call.
+  final events = StreamController<MidiEvent>.broadcast(sync: true);
+
+  StreamSubscription<MidiEvent>? connection;
   List<MidiDeviceEntity> devices = const [];
   MidiDeviceEntity? connected;
   bool shouldConnectByItself = true;
 
-  void dropConnection() {
-    unawaited(events?.cancel());
-    events = null;
-    connected = null;
-  }
-
-  void tellStatus() => onStatus?.call(
-    MidiInputStatusEntity(devices: devices, connected: connected),
-  );
+  MidiInputStatusEntity get status =>
+      MidiInputStatusEntity(devices: devices, connected: connected);
 }

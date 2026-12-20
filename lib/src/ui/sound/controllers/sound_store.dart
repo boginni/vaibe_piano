@@ -80,6 +80,14 @@ class SoundStore extends ChangeNotifier
     }
   }
 
+  void clearFailure() {
+    final successState = this.successState;
+
+    if (successState != null) {
+      state = successState.copyWith(failure: null);
+    }
+  }
+
   @override
   SoundStoreState get value => _state;
 }

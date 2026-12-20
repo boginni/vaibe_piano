@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+
 import '../../../domain/dto/entities/levels/level_entity.dart';
 import '../../../domain/dto/entities/play_along/live_score_entity.dart';
 import '../../../domain/dto/entities/play_along/note_hold_entity.dart';
@@ -46,13 +48,23 @@ class PlayAlongScoringController {
 
   double get _releasedAt => session.paused ? double.infinity : cursor.quarters;
 
-  void pedal({required bool isPressed}) => _scoreHeld(
-    playAlongRepository.pedal(
+  Future<void> pedal({required bool isPressed}) async {
+    final holdsResult = await playAlongRepository.pedal(
       isPressed: isPressed,
       quarters: _releasedAt,
       window: _toleranceQuarters(),
-    ),
-  );
+    );
+
+    _scoreHeld(_successOf(holdsResult));
+  }
+
+  T _successOf<T>(Result<T> rulesResult) {
+    if (rulesResult.isFailure) {
+      rulesResult.failure.throwError();
+    }
+
+    return rulesResult.success;
+  }
 
   void _scoreHeld(List<NoteHoldEntity> holds) {
     final state = store.state;
@@ -74,12 +86,19 @@ class PlayAlongScoringController {
     );
   }
 
-  void strike(PlayAlongStoreSuccessState state, int note) {
-    final off = playAlongRepository.strike(
+  Future<void> strike(int note) async {
+    final strikeResult = await playAlongRepository.strike(
       note,
       quarters: cursor.quarters,
       window: _toleranceQuarters(),
     );
+    final off = _successOf(strikeResult);
+    final upcomingResult = await playAlongRepository.upcoming();
+    final state = store.state;
+
+    if (state is! PlayAlongStoreSuccessState) {
+      return;
+    }
 
     final wasPlayed = off != null;
 
@@ -104,27 +123,30 @@ class PlayAlongScoringController {
       wrongNotes: wasPlayed || isRunning == false
           ? null
           : {...state.wrongNotes, note},
-      step: playAlongRepository.upcoming(),
+      step: _successOf(upcomingResult),
     );
   }
 
-  void judgePassed(double quarters) {
-    _scoreHeld(
-      playAlongRepository.heldPastEnd(quarters, window: _toleranceQuarters()),
-    );
-
-    final missed = playAlongRepository.pass(
+  Future<void> judgePassed(double quarters) async {
+    final heldResult = await playAlongRepository.heldPastEnd(
       quarters,
       window: _toleranceQuarters(),
     );
 
+    _scoreHeld(_successOf(heldResult));
+
+    final passResult = await playAlongRepository.pass(
+      quarters,
+      window: _toleranceQuarters(),
+    );
+    final missed = _successOf(passResult);
+    final upcomingResult = await playAlongRepository.upcoming();
+    final nextStep = _successOf(upcomingResult);
     final state = store.state;
 
     if (state is! PlayAlongStoreSuccessState) {
       return;
     }
-
-    final nextStep = playAlongRepository.upcoming();
 
     final hasNothingChanged = missed.isEmpty && identical(nextStep, state.step);
 
@@ -150,8 +172,8 @@ class PlayAlongScoringController {
     );
   }
 
-  ScoreAttemptEntity? finishRun() {
-    judgePassed(double.infinity);
+  Future<ScoreAttemptEntity?> finishRun() async {
+    await judgePassed(double.infinity);
 
     final state = store.state;
 
@@ -182,11 +204,13 @@ class PlayAlongScoringController {
     );
   }
 
-  void release(int note) => _scoreHeld(
-    playAlongRepository.release(
+  Future<void> release(int note) async {
+    final holdsResult = await playAlongRepository.release(
       note,
       quarters: _releasedAt,
       window: _toleranceQuarters(),
-    ),
-  );
+    );
+
+    _scoreHeld(_successOf(holdsResult));
+  }
 }

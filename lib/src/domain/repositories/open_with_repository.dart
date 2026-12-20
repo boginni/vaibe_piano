@@ -5,12 +5,7 @@ import '../dto/entities/shell/opened_file_entity.dart';
 abstract interface class OpenWithRepository {
   Future<Result<OpenedFileEntity?>> launchFile();
 
-  void watch({
-    required void Function(OpenedFileEntity file) onFile,
-    required void Function(Failure failure) onFailure,
-  });
-
-  void stopWatching();
+  Stream<Result<OpenedFileEntity>> watch();
 
   Future<Result<void>> registerWithSystem();
 }

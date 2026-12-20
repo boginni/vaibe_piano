@@ -5,7 +5,7 @@ import '../dto/entities/progress/progress_sync_status_entity.dart';
 abstract interface class ProgressSyncRepository {
   Future<Result<void>> start(String accountId);
 
-  void stop();
+  Future<Result<void>> stop();
 
   Future<Result<void>> syncNow();
 
@@ -13,7 +13,5 @@ abstract interface class ProgressSyncRepository {
 
   Future<Result<void>> adoptGuestProgress(String accountId);
 
-  void watch(void Function(ProgressSyncStatusEntity status) onStatus);
-
-  void stopWatching();
+  Stream<Result<ProgressSyncStatusEntity>> watch();
 }

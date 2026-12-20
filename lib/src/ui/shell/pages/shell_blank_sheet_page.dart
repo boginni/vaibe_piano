@@ -33,7 +33,9 @@ class ShellBlankSheetPage extends StatelessWidget {
       onClear: controller.freePlayController.clear,
       onExport: blankSheet.export,
       onPause: blankSheet.togglePause,
-      onOpenExports: blankSheet.canOpenExports ? blankSheet.openExports : null,
+      onOpenExports: controller.localFilesController.store.canOpenFolders
+          ? blankSheet.openExports
+          : null,
       maxWidth: shell.view.sheetWidth.maxWidth,
     );
   }

@@ -137,15 +137,15 @@ class ShellSongController {
     }
 
     final startQuarters = playAlongController.cursor.quarters;
-    final previousResult = _result;
 
     performanceController.performAll(playAlongController.advance(elapsed));
     final result = _result;
-
     final isNewResult =
-        result != null && identical(result, previousResult) == false;
+        result != null &&
+        identical(result, scoringController.store.resultSeen) == false;
 
     if (isNewResult) {
+      scoringController.store.resultSeen = result;
       unawaited(_keepBest(result));
     }
 

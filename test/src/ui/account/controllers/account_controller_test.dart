@@ -1,3 +1,4 @@
+import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/account/account_entity.dart';
 import 'package:vaibe_piano/src/ui/account/controllers/account_controller.dart';
@@ -29,9 +30,12 @@ void main() {
       await controller.init();
       expect(shown()?.isGuest, isTrue);
 
-      repository.onAccount!(
-        const AccountEntity(id: 'ana', email: 'ana@example.com'),
+      repository.accounts.add(
+        const Result.success(
+          AccountEntity(id: 'ana', email: 'ana@example.com'),
+        ),
       );
+      await pumpEventQueue();
 
       expect(shown()?.email, 'ana@example.com');
     },

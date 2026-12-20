@@ -30,7 +30,7 @@ class _Sound extends FakeSoundRepository {
   bool stopped = false;
 
   @override
-  Result<void> stop() {
+  Future<Result<void>> stop() async {
     stopped = true;
 
     return const Result.success();

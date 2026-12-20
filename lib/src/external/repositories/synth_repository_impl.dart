@@ -1,5 +1,8 @@
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+
 import '../../domain/dto/entities/midi_event.dart';
 import '../../domain/dto/entities/sound/synth_channel_entity.dart';
+import '../../domain/failures/audio_engine_failure.dart';
 import '../../domain/repositories/synth_repository.dart';
 import '../audio/synth_channel_player.dart';
 import '../datasources/soloud_keys_datasource.dart';
@@ -12,32 +15,60 @@ class SynthRepositoryImpl implements SynthRepository {
   final SynthChannelsStore store;
 
   @override
-  void perform(SynthChannelEntity channel, MidiEvent event) {
-    final player = store.players[channel] ??= SynthChannelPlayer(
-      keys.channel(channel.id, target: channel.output)
-        ..reverbAdded = store.isReverbAdded,
-    );
+  Future<Result<void>> perform(
+    SynthChannelEntity channel,
+    MidiEvent event,
+  ) async {
+    try {
+      final player = store.players[channel] ??= SynthChannelPlayer(
+        keys.channel(channel.id, target: channel.output)
+          ..reverbAdded = store.isReverbAdded,
+      );
 
-    player.perform(event);
-  }
+      player.perform(event);
 
-  @override
-  void release(SynthChannelEntity channel) =>
-      store.players[channel]?.releaseAll();
-
-  @override
-  void releaseAll() {
-    for (final player in store.players.values) {
-      player.releaseAll();
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(AudioEngineFailure(e, s));
     }
   }
 
   @override
-  void setReverbAdded(bool isAdded) {
-    store.isReverbAdded = isAdded;
+  Future<Result<void>> release(SynthChannelEntity channel) async {
+    try {
+      store.players[channel]?.releaseAll();
 
-    for (final player in store.players.values) {
-      player.keys.reverbAdded = isAdded;
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(AudioEngineFailure(e, s));
+    }
+  }
+
+  @override
+  Future<Result<void>> releaseAll() async {
+    try {
+      for (final player in store.players.values) {
+        player.releaseAll();
+      }
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(AudioEngineFailure(e, s));
+    }
+  }
+
+  @override
+  Future<Result<void>> setReverbAdded(bool isAdded) async {
+    try {
+      store.isReverbAdded = isAdded;
+
+      for (final player in store.players.values) {
+        player.keys.reverbAdded = isAdded;
+      }
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(AudioEngineFailure(e, s));
     }
   }
 }

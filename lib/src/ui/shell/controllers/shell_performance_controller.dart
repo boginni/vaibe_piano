@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/play_along/song_event_entity.dart';
@@ -126,7 +128,9 @@ class ShellPerformanceController {
   void releaseAll() {
     soundController.releaseAll();
 
-    playAlongController.scoringController.pedal(isPressed: false);
+    unawaited(
+      playAlongController.scoringController.pedal(isPressed: false),
+    );
 
     heldNotesStore.state = const HeldNotesStoreState.initial();
     keysHeldStore.notes.clear();

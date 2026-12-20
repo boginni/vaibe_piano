@@ -1,3 +1,6 @@
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+
+import '../../../domain/dto/entities/account/account_entity.dart';
 import '../../../domain/repositories/account_repository.dart';
 import 'account_store.dart';
 
@@ -19,9 +22,17 @@ class AccountController {
     }
 
     store.state = AccountStoreState.success(startResult.success);
-    repository.watch(
-      (account) => store.state = AccountStoreState.success(account),
-    );
+    await store.subscription?.cancel();
+    store.subscription = repository.watch().listen(_showAccount);
+  }
+
+  void _showAccount(Result<AccountEntity> accountResult) {
+    if (accountResult.isFailure) {
+      store.state = AccountStoreState.failure(accountResult.failure);
+      accountResult.failure.throwError();
+    }
+
+    store.state = AccountStoreState.success(accountResult.success);
   }
 
   Future<void> signOut() async {
@@ -37,5 +48,8 @@ class AccountController {
     store.state = AccountStoreState.success(signOutResult.success);
   }
 
-  void close() => repository.stopWatching();
+  Future<void> close() async {
+    await store.subscription?.cancel();
+    store.subscription = null;
+  }
 }

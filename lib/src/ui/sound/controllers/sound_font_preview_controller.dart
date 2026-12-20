@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+
 import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/dto/entities/sound/sound_font_entity.dart';
@@ -82,7 +86,9 @@ class SoundFontPreviewController {
     }
 
     for (final note in chord) {
-      synthRepository.perform(channel, NoteOnEvent(note, velocity));
+      final noteOn = NoteOnEvent(note, velocity);
+
+      unawaited(_throwIfFailed(synthRepository.perform(channel, noteOn)));
     }
   }
 
@@ -92,7 +98,7 @@ class SoundFontPreviewController {
     }
 
     store.hearing = null;
-    synthRepository.release(channel);
+    unawaited(_throwIfFailed(synthRepository.release(channel)));
   }
 
   Future<void> close() async {
@@ -108,6 +114,14 @@ class SoundFontPreviewController {
 
     if (closeResult.isFailure) {
       closeResult.failure.throwError();
+    }
+  }
+
+  Future<void> _throwIfFailed(Future<Result<void>> soundWork) async {
+    final workResult = await soundWork;
+
+    if (workResult.isFailure) {
+      workResult.failure.throwError();
     }
   }
 }

@@ -7,7 +7,7 @@ abstract interface class TrayRepository {
 
   Future<Result<void>> stopKeepingRunning();
 
-  bool get hidesOnExitRequest;
+  Future<Result<bool>> hidesOnExitRequest();
 
   Future<Result<void>> hideWindow();
 }

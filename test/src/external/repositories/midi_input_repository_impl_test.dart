@@ -58,13 +58,27 @@ void main() {
     failures = [];
   });
 
-  tearDown(() => repository.stopWatching());
+  final watching = <StreamSubscription<Object>>[];
 
-  void watch() => repository.watch(
-    onStatus: statuses.add,
-    onEvent: events.add,
-    onFailure: failures.add,
-  );
+  tearDown(() async {
+    for (final subscription in watching) {
+      await subscription.cancel();
+    }
+
+    watching.clear();
+  });
+
+  void watch() => watching
+    ..add(repository.watchEvents().listen(events.add))
+    ..add(
+      repository.watchStatus().listen((statusResult) {
+        if (statusResult.isFailure) {
+          failures.add(statusResult.failure);
+        } else {
+          statuses.add(statusResult.success);
+        }
+      }),
+    );
 
   test('given a keyboard plugged in '
       'when the devices are scanned '
@@ -100,11 +114,12 @@ void main() {
     watch();
     await nextScan();
 
-    repository.disconnect();
+    await repository.disconnect();
     await nextScan();
     expect(statuses.last.connected, isNull);
 
-    repository.connect(korg);
+    await repository.connect(korg);
+    await pumpEventQueue();
     expect(statuses.last.connected, korg);
   });
 

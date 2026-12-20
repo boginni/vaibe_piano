@@ -37,22 +37,23 @@ class SoundChoiceController {
     store
       ..soundToRestore = savedSound
       ..matching = savedSound.matching;
-    _restoreControls(savedSound);
+    await _restoreControls(savedSound);
   }
 
-  void _restoreControls(SoundChoiceEntity savedSound) {
+  Future<void> _restoreControls(SoundChoiceEntity savedSound) async {
     final successState = store.successState;
 
     if (successState == null) {
       return;
     }
 
-    savedSound.controls.forEach((control, controlValue) {
-      synthRepository.perform(
-        successState.playerChannel,
-        ControlChangeEvent(control, controlValue),
-      );
-    });
+    final controlChanges = savedSound.controls.entries.map(
+      (control) => ControlChangeEvent(control.key, control.value),
+    );
+    final performing = controlChanges.map(
+      (event) => synthRepository.perform(successState.playerChannel, event),
+    );
+    final performingAll = Future.wait(performing.toList());
 
     store.updateChannel(
       successState.playerChannel,
@@ -61,6 +62,13 @@ class SoundChoiceController {
         preset: savedSound.preset,
       ),
     );
+
+    final performResults = await performingAll;
+    final failedResults = performResults.where((result) => result.isFailure);
+
+    if (failedResults.isNotEmpty) {
+      failedResults.first.failure.throwError();
+    }
   }
 
   Future<void> save() async {

@@ -37,6 +37,7 @@ import '../metronome/controllers/metronome_controller.dart';
 import '../metronome/controllers/metronome_store.dart';
 import '../midi_shortcuts/controllers/midi_shortcuts_controller.dart';
 import '../midi_shortcuts/controllers/midi_shortcuts_store.dart';
+import '../sound/controllers/sound_chord_preview_controller.dart';
 import '../sound/controllers/sound_controller.dart';
 import '../sound/controllers/sound_store.dart';
 import '../play_along/controllers/play_along_controller.dart';
@@ -160,6 +161,7 @@ class ShellRoute extends AppRoute {
       AppDependencies.get(),
       store: soundStore,
     ),
+    chordPreviewController: SoundChordPreviewController(AppDependencies.get()),
   );
 
   late final playAlongViewController = PlayAlongViewController(
@@ -201,6 +203,7 @@ class ShellRoute extends AppRoute {
   );
 
   late final playAlongController = PlayAlongController(
+    AppDependencies.get(),
     AppDependencies.get(),
     AppDependencies.get(),
     AppDependencies.get(),
@@ -305,6 +308,7 @@ class ShellRoute extends AppRoute {
 
   late final localFilesController = LocalFilesController(
     AppDependencies.get(),
+    AppDependencies.get(),
     store: localFilesStore,
   );
 
@@ -367,6 +371,7 @@ class ShellRoute extends AppRoute {
 
   late final openWithController = ShellOpenWithController(
     AppDependencies.get(),
+    store: store,
     songController: songController,
     soundFontController: soundFontController,
   );

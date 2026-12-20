@@ -171,7 +171,7 @@ class ShellController {
       unawaited(openWithController.open(launchFile));
     }
 
-    openWithController.watch();
+    unawaited(openWithController.watch());
 
     if (settingsController.settings.keepOpen) {
       unawaited(trayController.follow(shouldKeepOpen: true, menu: trayMenu));
@@ -249,7 +249,7 @@ class ShellController {
   }
 
   Future<void> _connectInput() async {
-    midiInputController.watch(
+    await midiInputController.watch(
       onEvent: _playMidi,
       onStopped: performanceController.releaseAll,
     );
@@ -257,13 +257,15 @@ class ShellController {
   }
 
   void dispose() {
-    accountController.close();
+    unawaited(accountController.close());
 
-    openWithController.stopWatching();
+    unawaited(metronomeController.close());
+
+    unawaited(openWithController.stopWatching());
 
     unawaited(soundFontController.closePreview());
 
-    midiInputController.stopWatching();
+    unawaited(midiInputController.stopWatching());
 
     unawaited(microphoneInputController.stop());
 
@@ -316,14 +318,16 @@ class ShellController {
           metronomeController.stopCountIn();
         }
 
-        playAlongController.notePlayed(note);
+        unawaited(playAlongController.notePlayed(note));
       case NoteOffEvent(:final note):
         if (playAlongController.noteReleased(note)) {
           unawaited(songController.countInAgain());
         }
 
       case SustainPedalEvent(pressed: final isPressed):
-        playAlongController.scoringController.pedal(isPressed: isPressed);
+        unawaited(
+          playAlongController.scoringController.pedal(isPressed: isPressed),
+        );
       default:
     }
   }

@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+import 'package:metronome/metronome.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/metronome/metronome_settings_entity.dart';
@@ -10,6 +14,8 @@ class MetronomeStore extends ChangeNotifier {
   int? _currentBeat;
   int? _countingIn;
   Enum? _previewing;
+  int previewedBars = 0;
+  StreamSubscription<Result<MetronomeTick>>? beats;
 
   MetronomeSettingsEntity get settings => _settings;
 

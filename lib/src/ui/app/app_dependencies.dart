@@ -43,7 +43,6 @@ import '../../external/repositories/sound_font_preview_repository_impl.dart';
 import '../../external/stores/previewed_sound_font_store.dart';
 import '../../domain/repositories/sound_font_preview_repository.dart';
 import '../../external/repositories/open_with_repository_impl.dart';
-import '../../external/stores/open_with_watch_store.dart';
 import '../../external/datasources/app_info_datasource.dart';
 import '../../external/datasources/file_manager_datasource.dart';
 import '../../external/datasources/local_files_datasource.dart';
@@ -58,7 +57,6 @@ import '../../external/datasources/built_in_sound_presets_datasource.dart';
 import '../../external/datasources/loaded_sounds_datasource.dart';
 import '../../external/datasources/midi_device_scan_datasource.dart';
 import '../../external/datasources/sound_defaults_datasource.dart';
-import '../../external/stores/account_watch_store.dart';
 import '../../external/stores/loaded_sounds_store.dart';
 import '../../external/stores/metronome_settings_store.dart';
 import '../../external/stores/microphone_listening_store.dart';
@@ -82,7 +80,9 @@ import '../../external/repositories/sound_choice_repository_impl.dart';
 import '../../domain/repositories/screen_view_repository.dart';
 import '../../domain/repositories/session_export_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
-import '../../domain/repositories/sheet_writing_repository.dart';
+import '../../domain/factories/play_along_notes_factory.dart';
+import '../../domain/factories/primary_pitch_factory.dart';
+import '../../domain/factories/sheet_writing_factory.dart';
 import '../../external/datasources/session_export_datasource.dart';
 import '../../external/datasources/screen_view_datasource.dart';
 import '../../external/datasources/settings_datasource.dart';
@@ -90,12 +90,16 @@ import '../../external/datasources/audio_output_choice_datasource.dart';
 import '../../external/repositories/screen_view_repository_impl.dart';
 import '../../external/repositories/session_export_repository_impl.dart';
 import '../../external/repositories/settings_repository_impl.dart';
-import '../../external/repositories/sheet_writing_repository_impl.dart';
+import '../../external/factories/play_along_notes_factory_impl.dart';
+import '../../external/factories/primary_pitch_factory_impl.dart';
+import '../../external/factories/sheet_writing_factory_impl.dart';
 import '../../domain/repositories/song_place_repository.dart';
 import '../../external/datasources/song_places_datasource.dart';
 import '../../external/repositories/song_place_repository_impl.dart';
+import '../../domain/repositories/file_manager_repository.dart';
 import '../../domain/repositories/fingering_repository.dart';
 import '../../external/datasources/fingerings_datasource.dart';
+import '../../external/repositories/file_manager_repository_impl.dart';
 import '../../external/repositories/fingering_repository_impl.dart';
 import '../../external/datasources/sound_presets_datasource.dart';
 import '../../external/repositories/sound_preset_repository_impl.dart';
@@ -330,7 +334,6 @@ class AppDependencies {
       () => OpenWithRepositoryImpl(
         locator.get(),
         locator.get(),
-        store: OpenWithWatchStore(),
         registersWithSystem: kReleaseMode,
       ),
     );
@@ -532,8 +535,17 @@ class AppDependencies {
     locator.registerLazySingleton<PlayAlongRepository>(
       () => PlayAlongRepositoryImpl(store: PlayAlongProgressStore()),
     );
-    locator.registerFactory<SheetWritingRepository>(
-      () => const SheetWritingRepositoryImpl(),
+    locator.registerFactory<SheetWritingFactory>(
+      () => const SheetWritingFactoryImpl(),
+    );
+    locator.registerFactory<PlayAlongNotesFactory>(
+      () => const PlayAlongNotesFactoryImpl(),
+    );
+    locator.registerFactory<PrimaryPitchFactory>(
+      () => const PrimaryPitchFactoryImpl(),
+    );
+    locator.registerFactory<FileManagerRepository>(
+      () => FileManagerRepositoryImpl(locator.get()),
     );
     locator.registerFactory<SessionExportRepository>(
       () => SessionExportRepositoryImpl(locator.get(), locator.get()),
@@ -548,7 +560,7 @@ class AppDependencies {
     );
     locator.registerLazySingleton<AuthAdapter>(() => _sandboxAuth(locator));
     locator.registerFactory<AccountRepository>(
-      () => AccountRepositoryImpl(locator.get(), store: AccountWatchStore()),
+      () => AccountRepositoryImpl(locator.get()),
     );
   }
 

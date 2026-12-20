@@ -32,6 +32,7 @@ import 'package:vaibe_piano/src/domain/dto/entities/play_along/song_place_entity
 import 'package:vaibe_piano/src/domain/repositories/song_place_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/fingering_request_mode_enum.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/fingering_paste_entity.dart';
+import 'package:vaibe_piano/src/domain/repositories/file_manager_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/fingering_repository.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_output_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/audio_outputs_entity.dart';
@@ -45,7 +46,6 @@ import 'package:vaibe_piano/src/domain/dto/entities/devices/microphone_entity.da
 import 'package:vaibe_piano/src/domain/dto/entities/devices/pitch_settings_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_event.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/devices/midi_input_status_entity.dart';
-import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_note_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/play_along_step_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/midi_shortcuts/midi_shortcuts_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/note_hold_entity.dart';
@@ -186,16 +186,22 @@ class FakeSoundRepository implements SoundRepository {
   final List<SynthChannelEntity> dropped = [];
 
   @override
-  SoundEntity chooseSoundForInstrument(
-    ScoreInstrumentEntity instrument, {
+  Future<Result<Map<String, SoundEntity>>> chooseSoundsByPart(
+    Iterable<ScoreInstrumentEntity> instruments, {
     required SoundEntity playerSound,
-  }) => matches[instrument.name] ?? playerSound;
+  }) async => Result.success({
+    for (final instrument in instruments)
+      instrument.part: matches[instrument.name] ?? playerSound,
+  });
 
   @override
-  void dropChannel(SynthChannelEntity channel) => dropped.add(channel);
+  Future<Result<void>> dropChannel(SynthChannelEntity channel) async {
+    dropped.add(channel);
+    return const Result.success();
+  }
 
   @override
-  Result<void> stop() => const Result.success();
+  Future<Result<void>> stop() async => const Result.success();
 }
 
 class FakeSynthRepository implements SynthRepository {
@@ -211,50 +217,66 @@ class FakeSynthRepository implements SynthRepository {
   ];
 
   @override
-  void perform(SynthChannelEntity channel, MidiEvent event) =>
-      performedOn.add((channel, event));
+  Future<Result<void>> perform(
+    SynthChannelEntity channel,
+    MidiEvent event,
+  ) async {
+    performedOn.add((channel, event));
+    return const Result.success();
+  }
 
   @override
-  void release(SynthChannelEntity channel) => released.add(channel);
+  Future<Result<void>> release(SynthChannelEntity channel) async {
+    released.add(channel);
+    return const Result.success();
+  }
 
   @override
-  void releaseAll() => releases++;
+  Future<Result<void>> releaseAll() async {
+    releases++;
+    return const Result.success();
+  }
 
   bool reverbAdded = false;
 
   @override
-  void setReverbAdded(bool added) => reverbAdded = added;
+  Future<Result<void>> setReverbAdded(bool added) async {
+    reverbAdded = added;
+    return const Result.success();
+  }
 }
 
 class FakeMidiInputRepository implements MidiInputRepository {
-  void Function(MidiInputStatusEntity status)? onStatus;
-  void Function(MidiEvent event)? onEvent;
-  void Function(Failure failure)? onFailure;
+  final statuses = StreamController<Result<MidiInputStatusEntity>>.broadcast(
+    sync: true,
+  );
+  final events = StreamController<MidiEvent>.broadcast(sync: true);
+
+  bool get isWatched => events.hasListener;
+
+  /// As a keyboard does when a key is pressed.
+  void send(MidiEvent event) => events.add(event);
 
   @override
-  void watch({
-    required void Function(MidiInputStatusEntity status) onStatus,
-    required void Function(MidiEvent event) onEvent,
-    required void Function(Failure failure) onFailure,
-  }) {
-    this.onStatus = onStatus;
-    this.onEvent = onEvent;
-    this.onFailure = onFailure;
+  Stream<Result<MidiInputStatusEntity>> watchStatus() => statuses.stream;
+
+  @override
+  Stream<MidiEvent> watchEvents() => events.stream;
+
+  @override
+  Future<Result<void>> connect(MidiDeviceEntity device) async {
+    statuses.add(
+      Result.success(
+        MidiInputStatusEntity(devices: [device], connected: device),
+      ),
+    );
+    return const Result.success();
   }
 
   @override
-  void connect(MidiDeviceEntity device) => onStatus?.call(
-    MidiInputStatusEntity(devices: [device], connected: device),
-  );
-
-  @override
-  void disconnect() => onStatus?.call(const MidiInputStatusEntity());
-
-  @override
-  void stopWatching() {
-    onStatus = null;
-    onEvent = null;
-    onFailure = null;
+  Future<Result<void>> disconnect() async {
+    statuses.add(const Result.success(MidiInputStatusEntity()));
+    return const Result.success();
   }
 }
 
@@ -285,19 +307,24 @@ class FakeAudioOutputRepository implements AudioOutputRepository {
 class FakeMetronomeRepository implements MetronomeRepository {
   bool running = false;
 
+  final ticks = StreamController<Result<MetronomeTick>>.broadcast();
+
+  /// As the clock does on each beat.
+  void beat(int beat, {int? left}) =>
+      ticks.add(Result.success(MetronomeTick(beat: beat, left: left)));
+
   @override
-  void start(
-    MetronomeSettingsEntity settings, {
-    required void Function(int beat) onBeat,
-  }) {
+  Stream<Result<MetronomeTick>> watchBeats() => ticks.stream;
+
+  @override
+  Future<Result<void>> start(MetronomeSettingsEntity settings) async {
     running = true;
     started.add(settings);
-    beat = onBeat;
-    onBeat(0);
+    beat(0);
+    return const Result.success();
   }
 
   final List<MetronomeSettingsEntity> started = [];
-  void Function(int beat)? beat;
 
   MetronomeSettingsEntity saved = const MetronomeSettingsEntity();
 
@@ -317,31 +344,35 @@ class FakeMetronomeRepository implements MetronomeRepository {
   MetronomeSettingsEntity? counted;
 
   @override
-  Future<Result<bool>> countIn(
-    MetronomeSettingsEntity settings, {
-    required void Function(int beat, int left) onBeat,
-  }) async {
+  Future<Result<bool>> countIn(MetronomeSettingsEntity settings) async {
     counted = settings;
-    onBeat(0, settings.countIn);
+    beat(0, left: settings.countIn);
     return Result.success(await (counting = Completer<bool>()).future);
   }
 
   @override
-  void update(MetronomeSettingsEntity settings) {}
+  Future<Result<void>> update(MetronomeSettingsEntity settings) async =>
+      const Result.success();
 
   @override
-  void stop() {
+  Future<Result<void>> stop() async {
     running = false;
     if (counting case final waiting? when !waiting.isCompleted) {
       waiting.complete(false);
     }
+    return const Result.success();
   }
 
   final List<int> beats = [];
 
   @override
-  void playTick(MetronomeSettingsEntity settings, MetronomeTick tick) =>
-      beats.add(tick.beat);
+  Future<Result<void>> playTick(
+    MetronomeSettingsEntity settings,
+    MetronomeTick tick,
+  ) async {
+    beats.add(tick.beat);
+    return const Result.success();
+  }
 }
 
 class FakeSongRepository implements SongRepository {
@@ -394,93 +425,94 @@ class FakeSongRepository implements SongRepository {
 }
 
 class FakePlayAlongRepository implements PlayAlongRepository {
-  @override
-  int primaryPitch(
-    List<double> pitches, {
-    required Set<int> expectedNotes,
-    double? recentPitch,
-  }) => 0;
-
   final List<int> played = [];
   bool started = false;
-
-  @override
-  void start(
-    SongEntity song, {
-    required Set<String> parts,
-    required PlayAlongHandsEnum hands,
-    required double fromQuarters,
-    double? untilQuarters,
-    required void Function(PlayAlongStepEntity? step) onStep,
-  }) {
-    started = true;
-    startedFrom.add(fromQuarters);
-  }
-
   final List<double> startedFrom = [];
 
   @override
-  void notePlayed(int note) => played.add(note);
-
-  @override
-  PlayAlongStepEntity? startLive(
+  Future<Result<PlayAlongStepEntity?>> start(
     SongEntity song, {
     required Set<String> parts,
     required PlayAlongHandsEnum hands,
     required double fromQuarters,
     double? untilQuarters,
-  }) {
+  }) async {
     started = true;
     startedFrom.add(fromQuarters);
-    return null;
+    return const Result.success(null);
   }
 
   @override
-  int countLiveNotes() => 0;
-
-  @override
-  double? strike(int note, {required double quarters, required double window}) {
+  Future<Result<bool>> notePlayed(int note) async {
     played.add(note);
-    return null;
+    return const Result.success(false);
   }
 
   @override
-  List<NoteStartRecord> pass(double quarters, {required double window}) =>
-      const [];
+  Future<Result<PlayAlongStepEntity?>> waitedStep() async =>
+      const Result.success(null);
 
   @override
-  List<NoteHoldEntity> heldPastEnd(
-    double quarters, {
-    required double window,
-  }) => const [];
+  Future<Result<PlayAlongStepEntity?>> startLive(
+    SongEntity song, {
+    required Set<String> parts,
+    required PlayAlongHandsEnum hands,
+    required double fromQuarters,
+    double? untilQuarters,
+  }) async {
+    started = true;
+    startedFrom.add(fromQuarters);
+    return const Result.success(null);
+  }
 
   @override
-  List<NoteHoldEntity> release(
+  Future<Result<int>> countLiveNotes() async => const Result.success(0);
+
+  @override
+  Future<Result<double?>> strike(
     int note, {
     required double quarters,
     required double window,
-  }) => const [];
+  }) async {
+    played.add(note);
+    return const Result.success(null);
+  }
 
   @override
-  List<NoteHoldEntity> pedal({
+  Future<Result<List<NoteStartRecord>>> pass(
+    double quarters, {
+    required double window,
+  }) async => const Result.success([]);
+
+  @override
+  Future<Result<List<NoteHoldEntity>>> heldPastEnd(
+    double quarters, {
+    required double window,
+  }) async => const Result.success([]);
+
+  @override
+  Future<Result<List<NoteHoldEntity>>> release(
+    int note, {
+    required double quarters,
+    required double window,
+  }) async => const Result.success([]);
+
+  @override
+  Future<Result<List<NoteHoldEntity>>> pedal({
     required bool isPressed,
     required double quarters,
     required double window,
-  }) => const [];
+  }) async => const Result.success([]);
 
   @override
-  PlayAlongStepEntity? upcoming() => null;
+  Future<Result<PlayAlongStepEntity?>> upcoming() async =>
+      const Result.success(null);
 
   @override
-  void stop() => started = false;
-
-  List<PlayAlongNoteEntity> notes = const [];
-
-  @override
-  List<PlayAlongNoteEntity> notesOf(
-    SongEntity song, {
-    required Set<String> parts,
-  }) => notes;
+  Future<Result<void>> stop() async {
+    started = false;
+    return const Result.success();
+  }
 }
 
 class FakeMidiShortcutRepository implements MidiShortcutRepository {
@@ -672,12 +704,20 @@ class FakeSongPlaceRepository implements SongPlaceRepository {
 }
 
 class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
-  void Function(MidiEvent event)? onEvent;
+  final notes = StreamController<MidiEvent>.broadcast(sync: true);
+  final pitches = StreamController<Result<List<HeardPitchEntity>>>.broadcast(
+    sync: true,
+  );
   Result<void> started = const Result.success();
   int stops = 0;
-
-  void Function(List<HeardPitchEntity> pitches)? onPitch;
   MicrophoneEntity? device;
+
+  bool get isWatched => notes.hasListener;
+
+  void hearNote(MidiEvent event) => notes.add(event);
+
+  void hear(List<HeardPitchEntity> heardPitches) =>
+      pitches.add(Result.success(heardPitches));
   List<MicrophoneEntity> microphones = const [
     MicrophoneEntity(id: 'built-in', name: 'Built-in microphone'),
     MicrophoneEntity(id: 'usb', name: 'USB microphone'),
@@ -688,23 +728,20 @@ class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
       Result.success(microphones);
 
   @override
-  Future<Result<void>> watch({
-    MicrophoneEntity? device,
-    required void Function(MidiEvent event) onEvent,
-    required void Function(List<HeardPitchEntity> pitches) onPitch,
-    required void Function(Failure failure) onFailure,
-  }) async {
+  Future<Result<void>> startListening({MicrophoneEntity? device}) async {
     this.device = device;
-    this.onEvent = onEvent;
-    this.onPitch = onPitch;
     return started;
   }
 
   @override
-  Future<Result<void>> stopWatching() async {
-    stops++;
-    onEvent = null;
+  Stream<MidiEvent> watchNotes() => notes.stream;
 
+  @override
+  Stream<Result<List<HeardPitchEntity>>> watchPitches() => pitches.stream;
+
+  @override
+  Future<Result<void>> stopListening() async {
+    stops++;
     return const Result.success();
   }
 
@@ -715,7 +752,10 @@ class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
   PitchSettingsEntity? kept;
 
   @override
-  void usePitchSettings(PitchSettingsEntity settings) => used = settings;
+  Future<Result<void>> usePitchSettings(PitchSettingsEntity settings) async {
+    used = settings;
+    return const Result.success();
+  }
 
   @override
   Future<Result<PitchSettingsEntity>> savedPitchSettings() async => saved;
@@ -730,8 +770,6 @@ class FakeMicrophoneInputRepository implements MicrophoneInputRepository {
 class FakeSessionExportRepository implements SessionExportRepository {
   final List<PlayedSessionEntity> exported = [];
 
-  @override
-  bool canOpenFolder = true;
   Result<String> result = const Result.success('/home/exports/session.txt');
 
   @override
@@ -751,18 +789,14 @@ class FakeSessionExportRepository implements SessionExportRepository {
 
 class FakeAccountRepository implements AccountRepository {
   AccountEntity account = const AccountEntity(id: 'guest-1', isGuest: true);
-  void Function(AccountEntity account)? onAccount;
+  final accounts = StreamController<Result<AccountEntity>>.broadcast();
   int signOuts = 0;
 
   @override
   Future<Result<AccountEntity>> start() async => Result.success(account);
 
   @override
-  void watch(void Function(AccountEntity account) onAccount) =>
-      this.onAccount = onAccount;
-
-  @override
-  void stopWatching() => onAccount = null;
+  Stream<Result<AccountEntity>> watch() => accounts.stream;
 
   @override
   Future<Result<AccountEntity>> signOut() async {
@@ -878,22 +912,16 @@ class FakeOpenWithRepository implements OpenWithRepository {
   Result<OpenedFileEntity?> launched = const Result.success(null);
   Result<void> registered = const Result.success(null);
   int registrations = 0;
-  void Function(OpenedFileEntity file)? onFile;
+  final sentFiles = StreamController<Result<OpenedFileEntity>>.broadcast();
 
   @override
   Future<Result<OpenedFileEntity?>> launchFile() async => launched;
 
   @override
-  void watch({
-    required void Function(OpenedFileEntity file) onFile,
-    required void Function(Failure failure) onFailure,
-  }) => this.onFile = onFile;
-
-  @override
-  void stopWatching() => onFile = null;
+  Stream<Result<OpenedFileEntity>> watch() => sentFiles.stream;
 
   /// As a file manager's "Open with" does while the app runs.
-  void send(OpenedFileEntity file) => onFile?.call(file);
+  void send(OpenedFileEntity file) => sentFiles.add(Result.success(file));
 
   @override
   Future<Result<void>> registerWithSystem() async {
@@ -924,7 +952,8 @@ class FakeTrayRepository implements TrayRepository {
   }
 
   @override
-  bool get hidesOnExitRequest => hidingOnExit;
+  Future<Result<bool>> hidesOnExitRequest() async =>
+      Result.success(hidingOnExit);
 
   @override
   Future<Result<void>> hideWindow() async {
@@ -1004,4 +1033,11 @@ class FakeBrowserRepository implements BrowserRepository {
     opened.add(url);
     return opening;
   }
+}
+
+class FakeFileManagerRepository implements FileManagerRepository {
+  bool canOpen = true;
+
+  @override
+  Future<Result<bool>> canOpenFolders() async => Result.success(canOpen);
 }

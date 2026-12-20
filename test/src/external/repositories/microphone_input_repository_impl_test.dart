@@ -40,15 +40,22 @@ void main() {
     heard = [];
   });
 
-  Future<void> listen() => repository.watch(
-    onEvent: (event) => events.add(switch (event) {
-      NoteOnEvent(:final note) => '+$note',
-      NoteOffEvent(:final note) => '-$note',
-      _ => '$event',
-    }),
-    onPitch: heard.add,
-    onFailure: (_) {},
-  );
+  Future<void> listen() async {
+    final notes = repository.watchNotes().listen(
+      (event) => events.add(switch (event) {
+        NoteOnEvent(:final note) => '+$note',
+        NoteOffEvent(:final note) => '-$note',
+        _ => '$event',
+      }),
+    );
+    final pitches = repository.watchPitches().listen(
+      (pitchesResult) => heard.add(pitchesResult.success),
+    );
+
+    addTearDown(notes.cancel);
+    addTearDown(pitches.cancel);
+    await repository.startListening();
+  }
 
   // Enough sound for several windows of each size.
   Future<void> play(List<int> notes) async {
@@ -59,41 +66,41 @@ void main() {
   test('given several notes heard at once '
       'when a double stop sounds '
       'then both notes start, and stop when it stops', () async {
-    repository.usePitchSettings(const PitchSettingsEntity(maxNotes: 2));
+    await repository.usePitchSettings(const PitchSettingsEntity(maxNotes: 2));
     await listen();
 
     await play([62, 69]);
     expect(events, unorderedEquals(['+62', '+69']));
     expect(heard.last.map((p) => p.note), unorderedEquals([62, 69]));
 
-    await repository.stopWatching();
+    await repository.stopListening();
     expect(events.skip(2), unorderedEquals(['-62', '-69']));
   });
 
   test('given one note at a time '
       'when a single note sounds '
       'then it starts, as before', () async {
-    repository.usePitchSettings(const PitchSettingsEntity());
+    await repository.usePitchSettings(const PitchSettingsEntity());
     await listen();
 
     await play([69]);
     expect(events, ['+69']);
     expect(heard.last.single.note, 69);
 
-    await repository.stopWatching();
+    await repository.stopListening();
   });
 
   test('given several notes heard '
       'when switched to one at a time while they sound '
       'then each lets go, none stuck', () async {
-    repository.usePitchSettings(const PitchSettingsEntity(maxNotes: 2));
+    await repository.usePitchSettings(const PitchSettingsEntity(maxNotes: 2));
     await listen();
     await play([62, 69]);
 
-    repository.usePitchSettings(const PitchSettingsEntity());
+    await repository.usePitchSettings(const PitchSettingsEntity());
     expect(events.skip(2), unorderedEquals(['-62', '-69']));
 
-    await repository.stopWatching();
+    await repository.stopListening();
   });
 }
 

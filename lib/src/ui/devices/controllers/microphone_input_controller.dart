@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:error_handler_with_result/error_handler_with_result.dart';
+
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/devices/microphone_entity.dart';
 import '../../../domain/dto/entities/midi_event.dart';
@@ -43,13 +47,24 @@ class MicrophoneInputController {
     }
 
     store.pitchSettings = result.success;
-    repository.usePitchSettings(result.success);
+
+    final useResult = await repository.usePitchSettings(result.success);
+
+    if (useResult.isFailure) {
+      store.failure = useResult.failure;
+      useResult.failure.throwError();
+    }
   }
 
   Future<void> setPitchSettings(PitchSettingsEntity settings) async {
     store.pitchSettings = settings;
 
-    repository.usePitchSettings(settings);
+    final useResult = await repository.usePitchSettings(settings);
+
+    if (useResult.isFailure) {
+      store.failure = useResult.failure;
+      useResult.failure.throwError();
+    }
 
     final result = await repository.savePitchSettings(settings);
 
@@ -94,43 +109,65 @@ class MicrophoneInputController {
       ..failure = null
       ..starting = true;
 
-    final watchResult = await repository.watch(
+    store
+      ..notes = repository.watchNotes().listen(onEvent)
+      ..pitches = repository.watchPitches().listen(
+        (pitchesResult) =>
+            _showPitches(pitchesResult, onPitch: onPitch, primary: primary),
+      );
+
+    final startResult = await repository.startListening(
       device: store.selected,
-      onEvent: onEvent,
-      onPitch: (pitches) {
-        if (pitches.isEmpty) {
-          tunerStore.heard = const [];
-
-          return;
-        }
-
-        final shownPitch = primary?.call(pitches) ?? pitches.first;
-
-        final otherPitches = pitches.where(
-          (pitch) => identical(pitch, shownPitch) == false,
-        );
-
-        tunerStore.heard = [shownPitch, ...otherPitches];
-
-        onPitch?.call(pitches);
-      },
-      onFailure: (failure) {
-        store
-          ..listening = false
-          ..failure = failure;
-        tunerStore.heard = const [];
-        failure.throwError();
-      },
     );
 
     store.starting = false;
 
-    if (watchResult.isFailure) {
-      store.failure = watchResult.failure;
-      watchResult.failure.throwError();
+    if (startResult.isFailure) {
+      await _stopWatching();
+      store.failure = startResult.failure;
+      startResult.failure.throwError();
     }
 
     store.listening = true;
+  }
+
+  void _showPitches(
+    Result<List<HeardPitchEntity>> pitchesResult, {
+    required void Function(List<HeardPitchEntity> pitches)? onPitch,
+    required HeardPitchEntity Function(List<HeardPitchEntity> pitches)? primary,
+  }) {
+    if (pitchesResult.isFailure) {
+      store
+        ..listening = false
+        ..failure = pitchesResult.failure;
+      tunerStore.heard = const [];
+      unawaited(_stopWatching());
+      pitchesResult.failure.throwError();
+    }
+
+    final pitches = pitchesResult.success;
+
+    if (pitches.isEmpty) {
+      tunerStore.heard = const [];
+
+      return;
+    }
+
+    final shownPitch = primary?.call(pitches) ?? pitches.first;
+    final otherPitches = pitches.where(
+      (pitch) => identical(pitch, shownPitch) == false,
+    );
+
+    tunerStore.heard = [shownPitch, ...otherPitches];
+    onPitch?.call(pitches);
+  }
+
+  Future<void> _stopWatching() async {
+    await store.notes?.cancel();
+    await store.pitches?.cancel();
+    store
+      ..notes = null
+      ..pitches = null;
   }
 
   Future<void> stop() async {
@@ -139,8 +176,9 @@ class MicrophoneInputController {
     }
 
     store.listening = false;
-    final stopResult = await repository.stopWatching();
+    final stopResult = await repository.stopListening();
 
+    await _stopWatching();
     tunerStore.heard = const [];
 
     if (stopResult.isFailure) {

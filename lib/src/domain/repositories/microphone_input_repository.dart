@@ -8,17 +8,15 @@ import '../dto/entities/devices/pitch_settings_entity.dart';
 abstract interface class MicrophoneInputRepository {
   Future<Result<List<MicrophoneEntity>>> listMicrophones();
 
-  Future<Result<void>> watch({
-    MicrophoneEntity? device,
-    required void Function(MidiEvent event) onEvent,
+  Future<Result<void>> startListening({MicrophoneEntity? device});
 
-    required void Function(List<HeardPitchEntity> pitches) onPitch,
-    required void Function(Failure failure) onFailure,
-  });
+  Stream<MidiEvent> watchNotes();
 
-  Future<Result<void>> stopWatching();
+  Stream<Result<List<HeardPitchEntity>>> watchPitches();
 
-  void usePitchSettings(PitchSettingsEntity settings);
+  Future<Result<void>> stopListening();
+
+  Future<Result<void>> usePitchSettings(PitchSettingsEntity settings);
 
   Future<Result<PitchSettingsEntity>> savedPitchSettings();
 

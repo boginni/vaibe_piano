@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:metronome/metronome.dart';
 
 import '../../../domain/dto/entities/metronome/metronome_rhythm_enum.dart';
@@ -46,14 +47,62 @@ class MetronomeController {
       ..previewing = null
       ..running = true
       ..currentBeat = null;
-    repository.start(
-      store.settings,
-      onBeat: (beat) => store.currentBeat = beat,
-    );
+    _listenToBeats();
+    unawaited(_throwIfFailed(repository.start(store.settings)));
+  }
+
+  void _listenToBeats() {
+    store.beats ??= repository.watchBeats().listen(_showBeat);
+  }
+
+  void _showBeat(Result<MetronomeTick> tickResult) {
+    if (tickResult.isFailure) {
+      tickResult.failure.throwError();
+    }
+
+    final tick = tickResult.success;
+    final beatsLeft = tick.left;
+
+    if (beatsLeft != null) {
+      _showCountInBeat(tick, beatsLeft: beatsLeft);
+
+      return;
+    }
+
+    if (store.previewing == null) {
+      store.currentBeat = tick.beat;
+
+      return;
+    }
+
+    if (tick.beat != 0) {
+      return;
+    }
+
+    final hasPlayedBar = store.previewedBars++ > 0;
+
+    if (hasPlayedBar) {
+      stopPreview();
+    }
+  }
+
+  void _showCountInBeat(MetronomeTick tick, {required int beatsLeft}) {
+    if (store.countingIn == null) {
+      return;
+    }
+
+    store
+      ..countingIn = beatsLeft
+      ..currentBeat = tick.beat;
+  }
+
+  Future<void> close() async {
+    await store.beats?.cancel();
+    store.beats = null;
   }
 
   void stop() {
-    repository.stop();
+    unawaited(_throwIfFailed(repository.stop()));
     store
       ..previewing = null
       ..running = false
@@ -66,13 +115,11 @@ class MetronomeController {
       return true;
     }
 
-    store.previewing = null;
-    final countResult = await repository.countIn(
-      store.atSong,
-      onBeat: (beat, beatsLeft) => store
-        ..countingIn = beatsLeft
-        ..currentBeat = beat,
-    );
+    store
+      ..previewing = null
+      ..countingIn = store.atSong.countIn;
+    _listenToBeats();
+    final countResult = await repository.countIn(store.atSong);
 
     if (countResult.isFailure) {
       countResult.failure.throwError();
@@ -124,23 +171,11 @@ class MetronomeController {
       return;
     }
 
-    store.previewing = option;
-    var bars = 0;
-
-    repository.start(
-      settings,
-      onBeat: (beat) {
-        if (beat != 0) {
-          return;
-        }
-
-        final hasPlayedBar = bars++ > 0;
-
-        if (hasPlayedBar) {
-          stopPreview();
-        }
-      },
-    );
+    store
+      ..previewing = option
+      ..previewedBars = 0;
+    _listenToBeats();
+    unawaited(_throwIfFailed(repository.start(settings)));
   }
 
   void stopPreview() {
@@ -149,7 +184,12 @@ class MetronomeController {
     }
 
     store.previewing = null;
-    store.running ? start() : repository.stop();
+
+    if (store.running) {
+      start();
+    } else {
+      unawaited(_throwIfFailed(repository.stop()));
+    }
   }
 
   void setSong({required int bpm, required int beatsPerBar}) {
@@ -190,7 +230,7 @@ class MetronomeController {
       from: startQuarters * clicksPerQuarter,
       to: endQuarters * clicksPerQuarter,
     )) {
-      repository.playTick(settings, tick);
+      unawaited(_throwIfFailed(repository.playTick(settings, tick)));
 
       if (tick.isBeat) {
         beat = tick.beat;
@@ -235,7 +275,7 @@ class MetronomeController {
     _keepSettings(settings);
 
     if (store.running) {
-      repository.update(settings);
+      unawaited(_throwIfFailed(repository.update(settings)));
     }
   }
 
@@ -257,6 +297,14 @@ class MetronomeController {
 
     if (result.isFailure) {
       result.failure.throwError();
+    }
+  }
+
+  Future<void> _throwIfFailed(Future<Result<void>> clockWork) async {
+    final workResult = await clockWork;
+
+    if (workResult.isFailure) {
+      workResult.failure.throwError();
     }
   }
 }

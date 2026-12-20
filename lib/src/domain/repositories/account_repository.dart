@@ -5,9 +5,7 @@ import '../dto/entities/account/account_entity.dart';
 abstract interface class AccountRepository {
   Future<Result<AccountEntity>> start();
 
-  void watch(void Function(AccountEntity account) onAccount);
-
-  void stopWatching();
+  Stream<Result<AccountEntity>> watch();
 
   Future<Result<AccountEntity>> signOut();
 }

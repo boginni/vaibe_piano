@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../domain/dto/entities/midi_event.dart';
@@ -44,7 +45,7 @@ class PlayAlongPlaybackController {
       return;
     }
 
-    playAlongRepository.stop();
+    unawaited(_stopRules());
 
     store.state = state.copyWith(listening: true, step: null);
     cursor.update(
@@ -164,22 +165,15 @@ class PlayAlongPlaybackController {
 
     cursor.update(quarters: endQuarters);
 
-    final isLivePractice = scoringController.isLive && state.listening == false;
+    final isAtStop = endQuarters >= state.stopAfter(startQuarters);
 
-    if (isLivePractice) {
-      scoringController.judgePassed(endQuarters);
-    }
+    if (state.listening == false) {
+      unawaited(_judgePractice(state, endQuarters, isAtStop: isAtStop));
 
-    if (endQuarters < state.stopAfter(startQuarters)) {
       return events;
     }
 
-    final result = isLivePractice ? scoringController.finishRun() : null;
-    final hasLoopToComeRound =
-        state.loopEnd != null &&
-        (scoringController.isLive || state.step == null);
-
-    if (state.listening) {
+    if (isAtStop) {
       events.addAll(_releaseHeard());
 
       if (state.loopEnd == null) {
@@ -187,16 +181,46 @@ class PlayAlongPlaybackController {
       }
 
       runController.startFrom(state.from);
-    } else if (hasLoopToComeRound) {
-      runController.startFrom(state.from);
+    }
+
+    return events;
+  }
+
+  Future<void> _judgePractice(
+    PlayAlongStoreSuccessState state,
+    double endQuarters, {
+    required bool isAtStop,
+  }) async {
+    final isLive = scoringController.isLive;
+
+    if (isLive) {
+      await scoringController.judgePassed(endQuarters);
+    }
+
+    if (isAtStop == false) {
+      return;
+    }
+
+    final result = isLive ? await scoringController.finishRun() : null;
+    final hasLoopToComeRound =
+        state.loopEnd != null && (isLive || state.step == null);
+
+    if (hasLoopToComeRound) {
+      await runController.startFrom(state.from);
     }
 
     if (store.state case final PlayAlongStoreSuccessState ready
         when result != null) {
       store.state = ready.copyWith(result: result);
     }
+  }
 
-    return events;
+  Future<void> _stopRules() async {
+    final stopResult = await playAlongRepository.stop();
+
+    if (stopResult.isFailure) {
+      stopResult.failure.throwError();
+    }
   }
 
   void _letGo(

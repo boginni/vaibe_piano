@@ -2,12 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/blank_sheet/played_note_entity.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/instrument_view/instrument_view_enum.dart';
-import 'package:vaibe_piano/src/external/repositories/sheet_writing_repository_impl.dart';
+import 'package:vaibe_piano/src/external/factories/sheet_writing_factory_impl.dart';
 
 void main() {
-  const repository = SheetWritingRepositoryImpl();
-  final violin = repository.blank(InstrumentViewEnum.violin, beatsPerBar: 4);
-  final piano = repository.blank(InstrumentViewEnum.piano, beatsPerBar: 4);
+  const sheetWritingFactory = SheetWritingFactoryImpl();
+  final violin = sheetWritingFactory.blank(
+    InstrumentViewEnum.violin,
+    beatsPerBar: 4,
+  );
+  final piano = sheetWritingFactory.blank(
+    InstrumentViewEnum.piano,
+    beatsPerBar: 4,
+  );
 
   PlayedNoteEntity played(int note, double start, double end) =>
       PlayedNoteEntity(note: note, start: start, end: end);
@@ -29,7 +35,7 @@ void main() {
     ]);
     expect(violin.staves.single.clef, ClefEnum.treble);
     expect(
-      repository
+      sheetWritingFactory
           .blank(InstrumentViewEnum.viola, beatsPerBar: 3)
           .staves
           .single
@@ -42,7 +48,7 @@ void main() {
   test('given a note played a little off the beat '
       'when written to sixteenths '
       'then it starts and ends on the grid', () {
-    final score = repository.write(violin, [
+    final score = sheetWritingFactory.write(violin, [
       played(60, 0.1, 0.6),
     ], grid: 0.25);
 
@@ -52,7 +58,9 @@ void main() {
   test('given a note held across the bar line '
       'when written '
       'then it is two notes tied over it', () {
-    final score = repository.write(violin, [played(62, 3, 5)], grid: 0.25);
+    final score = sheetWritingFactory.write(violin, [
+      played(62, 3, 5),
+    ], grid: 0.25);
 
     expect(elements(score).map(describe), [
       '3.0 quarter 1/4 start',
@@ -64,7 +72,9 @@ void main() {
   test('given a note a quarter and a sixteenth long '
       'when written '
       'then it is a quarter tied to a sixteenth', () {
-    final score = repository.write(violin, [played(64, 0, 1.25)], grid: 0.25);
+    final score = sheetWritingFactory.write(violin, [
+      played(64, 0, 1.25),
+    ], grid: 0.25);
 
     expect(elements(score).map(describe), [
       '0.0 quarter 2/4 start',
@@ -75,8 +85,10 @@ void main() {
   test('given C sharp, then C, in the same bar '
       'when written '
       'then the first has a sharp and the second a natural', () {
-    var score = repository.write(violin, [played(61, 0, 1)], grid: 0.25);
-    score = repository.write(score, [played(60, 1, 2)], grid: 0.25);
+    var score = sheetWritingFactory.write(violin, [
+      played(61, 0, 1),
+    ], grid: 0.25);
+    score = sheetWritingFactory.write(score, [played(60, 1, 2)], grid: 0.25);
 
     expect(elements(score).map(describe), [
       '0.0 quarter 0/4# none',
@@ -87,7 +99,7 @@ void main() {
   test('given a chord on the piano across middle C '
       'when written '
       'then each note goes on its staff', () {
-    final score = repository.write(piano, [
+    final score = sheetWritingFactory.write(piano, [
       played(48, 0, 2),
       played(64, 0, 2),
       played(67, 0, 2),
@@ -100,7 +112,7 @@ void main() {
   test('given a note still held when the next is struck '
       'when written '
       'then it ends where the next starts', () {
-    final score = repository.write(
+    final score = sheetWritingFactory.write(
       violin,
       [played(60, 0, 2)],
       grid: 0.25,
@@ -113,9 +125,11 @@ void main() {
   test('given a score of one bar '
       'when made to hold four '
       'then it has four, and more is never fewer', () {
-    expect(repository.withBars(violin, 4).bars, 4);
+    expect(sheetWritingFactory.withBars(violin, 4).bars, 4);
     expect(
-      repository.withBars(repository.withBars(violin, 4), 2).bars,
+      sheetWritingFactory
+          .withBars(sheetWritingFactory.withBars(violin, 4), 2)
+          .bars,
       4,
     );
   });

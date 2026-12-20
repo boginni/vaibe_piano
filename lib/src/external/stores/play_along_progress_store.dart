@@ -6,7 +6,6 @@ import '../../domain/dto/entities/play_along/records/note_start_record.dart';
 class PlayAlongProgressStore {
   List<PlayAlongStepEntity> steps = const [];
   PlayAlongHandsEnum hands = PlayAlongHandsEnum.both;
-  void Function(PlayAlongStepEntity? step)? onStep;
 
   int waitedStep = 0;
   final Set<int> struckNotes = {};

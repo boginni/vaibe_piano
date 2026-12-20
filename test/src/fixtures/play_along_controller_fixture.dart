@@ -1,6 +1,8 @@
 import 'package:sheet_music/sheet_music.dart';
 import 'package:vaibe_piano/src/domain/dto/entities/play_along/precision_entity.dart';
 import 'package:vaibe_piano/src/domain/repositories/song_repository.dart';
+import 'package:vaibe_piano/src/domain/factories/play_along_notes_factory.dart';
+import 'package:vaibe_piano/src/external/factories/primary_pitch_factory_impl.dart';
 import 'package:vaibe_piano/src/domain/repositories/play_along_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/selection_export_repository.dart';
 import 'package:vaibe_piano/src/domain/repositories/fingering_repository.dart';
@@ -26,6 +28,7 @@ import 'package:vaibe_piano/src/ui/play_along/controllers/play_along_store.dart'
 PlayAlongController playAlongControllerFixture(
   SongRepository songs,
   PlayAlongRepository playAlong,
+  PlayAlongNotesFactory notesFactory,
   SelectionExportRepository exports,
   FingeringRepository fingerings,
   SongPlaceRepository places,
@@ -44,7 +47,7 @@ PlayAlongController playAlongControllerFixture(
     scoreView: scoreView,
   );
   final traceController = PlayAlongTraceController(
-    playAlong,
+    const PrimaryPitchFactoryImpl(),
     store: store,
     cursor: cursor,
     viewStore: viewStore,
@@ -73,6 +76,7 @@ PlayAlongController playAlongControllerFixture(
   return PlayAlongController(
     songs,
     playAlong,
+    notesFactory,
     exports,
     fingerings,
     places,

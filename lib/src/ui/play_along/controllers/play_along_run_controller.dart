@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
+
+import 'package:error_handler_with_result/error_handler_with_result.dart';
 
 import '../../../domain/dto/entities/play_along/live_score_entity.dart';
 import '../../../domain/dto/entities/play_along/practice_mode_enum.dart';
@@ -31,7 +34,7 @@ class PlayAlongRunController {
   final PlayAlongTraceController traceController;
   final PlayAlongScoringController scoringController;
 
-  void startFrom(double quarters) {
+  Future<void> startFrom(double quarters) async {
     final state = store.state;
 
     if (state is! PlayAlongStoreSuccessState) {
@@ -51,36 +54,7 @@ class PlayAlongRunController {
     }
 
     if (scoringController.isLive) {
-      final firstStep = playAlongRepository.startLive(
-        state.song,
-        parts: state.parts,
-        hands: viewStore.state.hands,
-        fromQuarters: quarters,
-        untilQuarters: state.stopAfter(quarters),
-      );
-      final startQuarters = firstStep?.quarters ?? quarters;
-
-      store.state = state.copyWith(
-        step: firstStep,
-        wrongNotes: const {},
-        live: LiveScoreEntity(
-          totalNotes: playAlongRepository.countLiveNotes(),
-          from: startQuarters,
-          whole:
-              state.loopEnd == null &&
-              scoringController.startsSong(state, startQuarters),
-          speed: viewStore.state.speed,
-        ),
-        result: null,
-      );
-
-      cursor.update(
-        timing: state.song.timing,
-        quarters: startQuarters,
-        untilQuarters: startQuarters,
-        isPlaying: true,
-        speed: viewStore.state.speed,
-      );
+      await _startLive(state, quarters);
 
       return;
     }
@@ -93,13 +67,59 @@ class PlayAlongRunController {
       isPlaying: true,
       speed: viewStore.state.speed,
     );
-    playAlongRepository.start(
+    await _startWaiting(state, quarters);
+  }
+
+  Future<void> _startWaiting(
+    PlayAlongStoreSuccessState state,
+    double quarters,
+  ) async {
+    final startResult = await playAlongRepository.start(
       state.song,
       parts: state.parts,
       hands: viewStore.state.hands,
       fromQuarters: quarters,
       untilQuarters: state.stopAfter(quarters),
-      onStep: _reachStep,
+    );
+
+    reachStep(_successOf(startResult));
+  }
+
+  Future<void> _startLive(
+    PlayAlongStoreSuccessState state,
+    double quarters,
+  ) async {
+    final startResult = await playAlongRepository.startLive(
+      state.song,
+      parts: state.parts,
+      hands: viewStore.state.hands,
+      fromQuarters: quarters,
+      untilQuarters: state.stopAfter(quarters),
+    );
+    final firstStep = _successOf(startResult);
+    final countResult = await playAlongRepository.countLiveNotes();
+    final startQuarters = firstStep?.quarters ?? quarters;
+
+    store.state = state.copyWith(
+      step: firstStep,
+      wrongNotes: const {},
+      live: LiveScoreEntity(
+        totalNotes: _successOf(countResult),
+        from: startQuarters,
+        whole:
+            state.loopEnd == null &&
+            scoringController.startsSong(state, startQuarters),
+        speed: viewStore.state.speed,
+      ),
+      result: null,
+    );
+
+    cursor.update(
+      timing: state.song.timing,
+      quarters: startQuarters,
+      untilQuarters: startQuarters,
+      isPlaying: true,
+      speed: viewStore.state.speed,
     );
   }
 
@@ -295,7 +315,7 @@ class PlayAlongRunController {
     startFrom(((quarters + 1e-6) / beats).floor() * beats.toDouble());
   }
 
-  void _reachStep(PlayAlongStepEntity? step) {
+  void reachStep(PlayAlongStepEntity? step) {
     final state = store.state;
 
     if (state is! PlayAlongStoreSuccessState) {
@@ -319,8 +339,22 @@ class PlayAlongRunController {
   }
 
   void stop() {
-    playAlongRepository.stop();
+    unawaited(_stopRules());
     cursor.heard.clear();
     cursor.update(isPlaying: false);
+  }
+
+  Future<void> _stopRules() async {
+    final stopResult = await playAlongRepository.stop();
+
+    _successOf(stopResult);
+  }
+
+  T _successOf<T>(Result<T> rulesResult) {
+    if (rulesResult.isFailure) {
+      rulesResult.failure.throwError();
+    }
+
+    return rulesResult.success;
   }
 }

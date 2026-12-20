@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:metronome/metronome.dart';
 import 'package:vaibe_piano/src/external/stores/metronome_settings_store.dart';
@@ -66,11 +68,13 @@ void main() {
       for (var step = 0; step < settings.tempo.ticksPerBar; step++)
         () {
           percussion.hits.clear();
-          metronome.playTick(
-            settings,
-            MetronomeTick(
-              beat: step ~/ settings.ticksPerBeat,
-              part: step % settings.ticksPerBeat,
+          unawaited(
+            metronome.playTick(
+              settings,
+              MetronomeTick(
+                beat: step ~/ settings.ticksPerBeat,
+                part: step % settings.ticksPerBeat,
+              ),
             ),
           );
           return percussion.hits.toList();
@@ -129,14 +133,15 @@ void main() {
     'then the downbeat sounds at once and nothing follows the stop',
     () async {
       final beats = <int>[];
-      metronome.start(
-        const MetronomeSettingsEntity(bpm: 240),
-        onBeat: beats.add,
+      final watching = metronome.watchBeats().listen(
+        (tickResult) => beats.add(tickResult.success.beat),
       );
+      addTearDown(watching.cancel);
+      await metronome.start(const MetronomeSettingsEntity(bpm: 240));
       expect(beats, [0]);
       expect(percussion.hits, [PercussionEnum.clickAccent]);
 
-      metronome.stop();
+      await metronome.stop();
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(beats, [0]);
     },

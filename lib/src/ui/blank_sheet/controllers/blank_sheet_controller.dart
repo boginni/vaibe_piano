@@ -8,14 +8,14 @@ import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/instrument_view/instrument_view_enum.dart';
 import '../../../domain/dto/entities/blank_sheet/played_session_entity.dart';
 import '../../../domain/repositories/session_export_repository.dart';
-import '../../../domain/repositories/sheet_writing_repository.dart';
+import '../../../domain/factories/sheet_writing_factory.dart';
 import 'blank_sheet_cursor_store.dart';
 import 'blank_sheet_store.dart';
 import '../../../domain/dto/entities/blank_sheet/records/heard_pitches_record.dart';
 
 class BlankSheetController {
   const BlankSheetController(
-    this.repository,
+    this.sheetWritingFactory,
     this.exportRepository, {
     required this.store,
     required this.cursor,
@@ -23,7 +23,7 @@ class BlankSheetController {
     this.limits = const BlankSheetLimitsEntity(),
   });
 
-  final SheetWritingRepository repository;
+  final SheetWritingFactory sheetWritingFactory;
   final SessionExportRepository exportRepository;
   final BlankSheetStore store;
   final BlankSheetCursorStore cursor;
@@ -76,8 +76,11 @@ class BlankSheetController {
   }
 
   void _newPage() {
-    final score = repository.withBars(
-      repository.blank(store.instrument, beatsPerBar: store.beatsPerBar),
+    final score = sheetWritingFactory.withBars(
+      sheetWritingFactory.blank(
+        store.instrument,
+        beatsPerBar: store.beatsPerBar,
+      ),
       limits.barsAheadOfCursor,
     );
 
@@ -209,8 +212,6 @@ class BlankSheetController {
     store.exported = result.success;
   }
 
-  bool get canOpenExports => exportRepository.canOpenFolder;
-
   Future<void> openExports() async {
     store.failure = null;
     final result = await exportRepository.openFolder();
@@ -295,7 +296,7 @@ class BlankSheetController {
       return;
     }
 
-    writtenScore = repository.withBars(
+    writtenScore = sheetWritingFactory.withBars(
       writtenScore,
       (quarters / bar).floor() + limits.barsAheadOfCursor,
     );
@@ -351,7 +352,7 @@ class BlankSheetController {
     var writtenScore = score;
 
     for (final chordStart in ready) {
-      writtenScore = repository.write(
+      writtenScore = sheetWritingFactory.write(
         writtenScore,
         chords[chordStart]!,
         grid: grid,

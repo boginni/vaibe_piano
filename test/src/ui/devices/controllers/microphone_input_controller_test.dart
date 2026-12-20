@@ -46,7 +46,7 @@ void main() {
       'then the tuner shows it, then nothing', () async {
     await controller.start(onEvent: (_) {});
 
-    repository.onPitch!(const [
+    repository.hear(const [
       HeardPitchEntity(
         frequency: 442,
       ),
@@ -66,7 +66,7 @@ void main() {
     final heard = <List<HeardPitchEntity>>[];
     await controller.start(onEvent: (_) {}, onPitch: heard.add);
 
-    repository.onPitch!(const [
+    repository.hear(const [
       HeardPitchEntity(
         frequency: 442,
       ),
@@ -74,7 +74,7 @@ void main() {
         frequency: 262,
       ),
     ]);
-    repository.onPitch!(const []);
+    repository.hear(const []);
 
     expect([for (final p in heard.single) p.note], [69, 60]);
   });
@@ -87,7 +87,7 @@ void main() {
       primary: (pitches) => pitches.last,
     );
 
-    repository.onPitch!(const [
+    repository.hear(const [
       HeardPitchEntity(
         frequency: 442,
       ),
@@ -133,7 +133,7 @@ void main() {
     'then the tuner shows what is heard and the keys, then what is heard',
     () async {
       await controller.start(onEvent: (_) {});
-      repository.onPitch!(const [
+      repository.hear(const [
         HeardPitchEntity(
           frequency: 442,
         ),

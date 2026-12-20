@@ -240,25 +240,42 @@ class SoundRepositoryImpl implements SoundRepository {
   }
 
   @override
-  SoundEntity chooseSoundForInstrument(
-    ScoreInstrumentEntity instrument, {
+  Future<Result<Map<String, SoundEntity>>> chooseSoundsByPart(
+    Iterable<ScoreInstrumentEntity> instruments, {
     required SoundEntity playerSound,
-  }) => store.soundFontSounds.findSoundOf(instrument) ?? playerSound;
+  }) async {
+    try {
+      final sounds = store.soundFontSounds;
 
-  @override
-  void dropChannel(SynthChannelEntity channel) {
-    store.selectionCount[channel] = (store.selectionCount[channel] ?? 0) + 1;
-    final playingKey = store.playingByChannel.remove(channel);
-
-    keys.channel(channel.id, target: channel.output).clearSound();
-
-    if (playingKey != null) {
-      loadedSounds.freeAfterFadeIfUnused(playingKey);
+      return Result.success({
+        for (final instrument in instruments)
+          instrument.part: sounds.findSoundOf(instrument) ?? playerSound,
+      });
+    } catch (e, s) {
+      return Result.failure(SoundFontFailure(e, s));
     }
   }
 
   @override
-  Result<void> stop() {
+  Future<Result<void>> dropChannel(SynthChannelEntity channel) async {
+    try {
+      store.selectionCount[channel] = (store.selectionCount[channel] ?? 0) + 1;
+      final playingKey = store.playingByChannel.remove(channel);
+
+      keys.channel(channel.id, target: channel.output).clearSound();
+
+      if (playingKey != null) {
+        loadedSounds.freeAfterFadeIfUnused(playingKey);
+      }
+
+      return const Result.success();
+    } catch (e, s) {
+      return Result.failure(AudioEngineFailure(e, s));
+    }
+  }
+
+  @override
+  Future<Result<void>> stop() async {
     try {
       keys.close();
       engine.dispose();

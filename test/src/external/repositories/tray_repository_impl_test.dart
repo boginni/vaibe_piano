@@ -76,8 +76,11 @@ void main() {
 
   test('given nothing kept running '
       'when the app is asked to quit '
-      'then it quits', () {
-    expect(repository(HostPlatformEnum.linux).hidesOnExitRequest, isFalse);
+      'then it quits', () async {
+    expect(
+      (await repository(HostPlatformEnum.linux).hidesOnExitRequest()).success,
+      isFalse,
+    );
   });
 
   test(
@@ -94,7 +97,7 @@ void main() {
       expect(tray.hides, 1);
       expect(tray.shows, 1);
       expect(tray.menuOnClick, isFalse);
-      expect(linux.hidesOnExitRequest, isTrue);
+      expect((await linux.hidesOnExitRequest()).success, isTrue);
     },
   );
 
@@ -107,7 +110,7 @@ void main() {
     tray.onQuit!();
 
     expect(tray.quits, 1);
-    expect(windows.hidesOnExitRequest, isFalse);
+    expect((await windows.hidesOnExitRequest()).success, isFalse);
   });
 
   test(
@@ -119,7 +122,7 @@ void main() {
 
       await macos.keepRunning(menu);
 
-      expect(macos.hidesOnExitRequest, isFalse);
+      expect((await macos.hidesOnExitRequest()).success, isFalse);
       expect(tray.menuOnClick, isTrue);
     },
   );
@@ -134,7 +137,7 @@ void main() {
 
     expect(tray.removes, 1);
     expect(tray.onClose, isNull);
-    expect(linux.hidesOnExitRequest, isFalse);
+    expect((await linux.hidesOnExitRequest()).success, isFalse);
   });
 
   test('given a platform without a tray '
@@ -150,6 +153,6 @@ void main() {
     await linux.keepRunning(menu);
 
     expect(tray.onClose, isNull);
-    expect(linux.hidesOnExitRequest, isFalse);
+    expect((await linux.hidesOnExitRequest()).success, isFalse);
   });
 }

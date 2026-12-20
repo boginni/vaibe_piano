@@ -173,6 +173,7 @@ ShellController shellControllerFixture(
     hotKeysController: hotKeysController,
     openWithController: ShellOpenWithController(
       openWith ?? FakeOpenWithRepository(),
+      store: store,
       songController: songController,
       soundFontController: soundFontController,
     ),

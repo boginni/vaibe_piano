@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../app/app_dependencies.dart';
 import '../settings/controllers/settings_controller.dart';
 import '../sound/controllers/sound_choice_controller.dart';
+import '../sound/controllers/sound_chord_preview_controller.dart';
 import '../sound/controllers/sound_controller.dart';
 import '../sound_presets/controllers/sound_presets_controller.dart';
 import 'controllers/splash_controller.dart';
@@ -60,6 +61,9 @@ class SplashRoute extends AppRoute {
             AppDependencies.get(),
             AppDependencies.get(),
             store: AppDependencies.get(),
+          ),
+          chordPreviewController: SoundChordPreviewController(
+            AppDependencies.get(),
           ),
         ),
       ),

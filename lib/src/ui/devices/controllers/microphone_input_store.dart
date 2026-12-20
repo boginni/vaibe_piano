@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:error_handler_with_result/error_handler_with_result.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/dto/entities/devices/microphone_entity.dart';
+import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
+import '../../../domain/dto/entities/midi_event.dart';
 import '../../../domain/dto/entities/devices/pitch_settings_entity.dart';
 
 class MicrophoneInputStore extends ChangeNotifier {
   bool _listening = false;
+  StreamSubscription<MidiEvent>? notes;
+  StreamSubscription<Result<List<HeardPitchEntity>>>? pitches;
   bool _starting = false;
   Failure? _failure;
   List<MicrophoneEntity> _microphones = const [];
