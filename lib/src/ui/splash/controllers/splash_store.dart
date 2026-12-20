@@ -7,8 +7,8 @@ class SplashStore extends ChangeNotifier {
 
   DayPartEnum? get dayPart => _dayPart;
 
-  set dayPart(DayPartEnum? value) {
-    _dayPart = value;
+  set dayPart(DayPartEnum? newDayPart) {
+    _dayPart = newDayPart;
     notifyListeners();
   }
 }

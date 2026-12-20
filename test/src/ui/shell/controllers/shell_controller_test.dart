@@ -458,7 +458,7 @@ void main() {
       await controller.playAlongController.load('/songs/sheet.json');
       controller.playAlongController.viewController.showPart(
         'piano',
-        shown: false,
+        isShown: false,
       );
 
       unawaited(controller.songController.toggleListening());
@@ -591,10 +591,10 @@ void main() {
         _ => throw StateError('No sound'),
       };
 
-      controller.songController.setMuted(part, muted: true);
+      controller.songController.setMuted(part, isMuted: true);
       expect(view.state.hiddenOnSheet, {part.part});
 
-      controller.songController.setMuted(part, muted: false);
+      controller.songController.setMuted(part, isMuted: false);
       expect(view.state.hiddenOnSheet, isEmpty);
     },
   );
@@ -795,14 +795,14 @@ void main() {
       await init();
       await controller.playAlongController.load('/songs/sheet.json');
 
-      await controller.setMicrophone(listening: true);
+      await controller.setMicrophone(isListening: true);
       mic.onEvent!(const NoteOnEvent(60, 0.8));
 
       expect(held().notes, {60});
       expect(playAlong.played, [60]);
       expect(synth.performed, isEmpty);
 
-      await controller.setMicrophone(listening: false);
+      await controller.setMicrophone(isListening: false);
       expect(mic.stops, 1);
     },
   );
@@ -818,7 +818,7 @@ void main() {
     midi.onEvent!(const NoteOnEvent(69, 1));
     midi.onEvent!(const NoteOffEvent(69));
     playAlong.startedFrom.clear();
-    await controller.setMicrophone(listening: true);
+    await controller.setMicrophone(isListening: true);
 
     mic.onEvent!(const NoteOnEvent(69, 0.8));
 
@@ -935,7 +935,7 @@ void main() {
       'then it listens and that is saved', () async {
     await init();
 
-    await controller.setMicrophone(listening: true);
+    await controller.setMicrophone(isListening: true);
 
     expect(mic.onEvent, isNotNull);
     expect(settingsRepository.saved.last.microphone, isTrue);

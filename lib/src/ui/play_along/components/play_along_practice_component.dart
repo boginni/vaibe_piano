@@ -28,12 +28,12 @@ class PlayAlongPracticeComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final oneHand =
+    final isOneHand =
         view.hands == PlayAlongHandsEnum.right ||
         view.hands == PlayAlongHandsEnum.left;
-    final accompanies =
+    final isAccompanying =
         song.instruments.any((i) => !parts.contains(i.part)) ||
-        (oneHand && song.hasHands(parts));
+        (isOneHand && song.hasHands(parts));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,7 +71,7 @@ class PlayAlongPracticeComponent extends StatelessWidget {
           spacing: 6,
           runSpacing: 6,
           children: [
-            if (accompanies)
+            if (isAccompanying)
               FilterChip(
                 avatar: const Icon(Icons.headphones),
                 label: Text(l10n.accompaniment),

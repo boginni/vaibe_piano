@@ -8,8 +8,8 @@ class PlayAlongRecentStore extends ChangeNotifier
 
   List<RecentSongEntity> get songs => _songs;
 
-  set songs(List<RecentSongEntity> value) {
-    _songs = value;
+  set songs(List<RecentSongEntity> newSongs) {
+    _songs = newSongs;
     notifyListeners();
   }
 

@@ -75,25 +75,25 @@ class MidiSongModel {
     for (var index = 0; index < partKeys.length; index++) {
       final notes = byPart[partKeys[index]]!;
       final part = 'P${index + 1}';
-      final percussion = notes.first.channel == _percussionChannel;
+      final isPercussion = notes.first.channel == _percussionChannel;
       final trackName =
           content.trackNames.elementAtOrNull(notes.first.track) ?? '';
-      final fallbackName = percussion
+      final fallbackName = isPercussion
           ? 'Drums'
           : _instrumentName(notes.first.program);
       final hasOwnName =
           trackName.isNotEmpty && notes.first.track != titleTrack;
       final name = hasOwnName ? trackName : fallbackName;
       final upper = notes.where((note) => note.key >= _middleC).length;
-      final twoStaves =
-          !percussion &&
+      final hasTwoStaves =
+          !isPercussion &&
           upper >= notes.length * _twoStaffShare &&
           notes.length - upper >= notes.length * _twoStaffShare;
       final List<ClefEnum> clefs;
 
-      if (percussion) {
+      if (isPercussion) {
         clefs = [ClefEnum.percussion];
-      } else if (twoStaves) {
+      } else if (hasTwoStaves) {
         clefs = [ClefEnum.treble, ClefEnum.bass];
       } else {
         clefs = [upper * 2 >= notes.length ? ClefEnum.treble : ClefEnum.bass];
@@ -107,13 +107,13 @@ class MidiSongModel {
       for (final note in notes) {
         final onset = quarters(note.startTick);
         final duration = math.max(_grid, quarters(note.endTick) - onset);
-        final placedNote = percussion
+        final placedNote = isPercussion
             ? MidiDrumPositionModel(note.key)
                   .placed(onset: onset, duration: duration)
             : _spelledNote(
                 note.key,
                 fifths: content.fifths,
-                staff: twoStaves && note.key < _middleC ? 2 : 1,
+                staff: hasTwoStaves && note.key < _middleC ? 2 : 1,
                 onset: onset,
                 duration: duration,
               );
@@ -147,7 +147,7 @@ class MidiSongModel {
                   staffBars[staffIndex][bar],
                   barStart: (bar * barLength).toDouble(),
                   barLength: barLength.toDouble(),
-                  keyAlters: percussion ? const {} : keyAlters,
+                  keyAlters: isPercussion ? const {} : keyAlters,
                 ).toElements(),
             ],
           ),
@@ -156,7 +156,7 @@ class MidiSongModel {
 
       groups.add(group);
 
-      if (percussion == false) {
+      if (isPercussion == false) {
         programs[part] = notes.first.program;
       }
     }

@@ -22,12 +22,12 @@ class PianoStore extends ChangeNotifier {
 
   PianoSpanEntity get span => _span;
 
-  set span(PianoSpanEntity value) {
-    if (value == _span) {
+  set span(PianoSpanEntity newSpan) {
+    if (newSpan == _span) {
       return;
     }
 
-    _span = value;
+    _span = newSpan;
     notifyListeners();
   }
 

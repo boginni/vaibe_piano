@@ -47,7 +47,10 @@ class PlayAlongPlaybackController {
     playAlongRepository.stop();
 
     store.state = state.copyWith(listening: true, step: null);
-    cursor.update(until: state.stopAfter(cursor.quarters), playing: true);
+    cursor.update(
+      untilQuarters: state.stopAfter(cursor.quarters),
+      isPlaying: true,
+    );
   }
 
   List<SongEventEntity> stopListening() {
@@ -101,7 +104,7 @@ class PlayAlongPlaybackController {
     if (session.paused) {
       final events = <SongEventEntity>[];
 
-      _letGo(events, cursor.quarters, all: true);
+      _letGo(events, cursor.quarters, isAll: true);
 
       return events;
     }
@@ -109,7 +112,7 @@ class PlayAlongPlaybackController {
     final isHeard = _playedByApp(state);
     final events = <SongEventEntity>[];
 
-    _letGo(events, cursor.quarters, all: isHeard == null);
+    _letGo(events, cursor.quarters, isAll: isHeard == null);
 
     if (cursor.moving == false) {
       return events;
@@ -199,15 +202,15 @@ class PlayAlongPlaybackController {
   void _letGo(
     List<SongEventEntity> events,
     double quarters, {
-    bool all = false,
+    bool isAll = false,
   }) => cursor.heard.removeWhere((partNote, span) {
-    final over = all || quarters >= span.end || quarters < span.start;
+    final isOver = isAll || quarters >= span.end || quarters < span.start;
 
-    if (over) {
+    if (isOver) {
       events.add(SongEventEntity(partNote.part, NoteOffEvent(partNote.note)));
     }
 
-    return over;
+    return isOver;
   });
 
   bool Function(PlayAlongNoteEntity note)? _playedByApp(

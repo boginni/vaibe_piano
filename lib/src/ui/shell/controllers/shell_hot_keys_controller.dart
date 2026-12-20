@@ -50,10 +50,10 @@ class ShellHotKeysController {
     MidiShortcutEnum.playback => unawaited(songController.toggleListening()),
     MidiShortcutEnum.pause => songController.togglePause(),
     MidiShortcutEnum.back => playAlongController.runController.moveByBar(
-      forward: false,
+      isForward: false,
     ),
     MidiShortcutEnum.forward => playAlongController.runController.moveByBar(
-      forward: true,
+      isForward: true,
     ),
     MidiShortcutEnum.loopStart => _unlessLevel(
       playAlongController.runController.setLoopStart,
@@ -118,8 +118,8 @@ class ShellHotKeysController {
     });
   }
 
-  Future<void> setKeepSoundsLoaded(bool on) async {
-    await settingsController.setKeepSoundsLoaded(on);
+  Future<void> setKeepSoundsLoaded(bool isOn) async {
+    await settingsController.setKeepSoundsLoaded(isOn);
     await preloadSounds();
   }
 

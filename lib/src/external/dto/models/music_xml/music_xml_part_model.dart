@@ -111,10 +111,10 @@ class MusicXmlPartModel {
             }
 
             final duration = length(measureChild);
-            final chord = measureChild.getElement('chord') != null;
-            final onset = chord ? lastOnset : position;
+            final isChord = measureChild.getElement('chord') != null;
+            final onset = isChord ? lastOnset : position;
 
-            if (chord == false) {
+            if (isChord == false) {
               lastOnset = position;
               position += duration;
               reached = math.max(reached, position);
@@ -140,13 +140,13 @@ class MusicXmlPartModel {
         }
       }
 
-      final partial = measure.getAttribute('implicit') == 'yes';
+      final isPartial = measure.getAttribute('implicit') == 'yes';
 
       measures.add(
         MusicXmlMeasureModel(
-          length: partial ? reached : math.max(time, reached),
+          length: isPartial ? reached : math.max(time, reached),
           notes: notes,
-          partial: partial,
+          partial: isPartial,
         ),
       );
     }

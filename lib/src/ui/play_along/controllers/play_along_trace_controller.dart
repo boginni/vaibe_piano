@@ -32,8 +32,8 @@ class PlayAlongTraceController {
 
   final int recentPitchesKept;
 
-  void setTrace(bool on) {
-    viewController.update((s) => s.copyWith(trace: on));
+  void setTrace(bool isOn) {
+    viewController.update((s) => s.copyWith(trace: isOn));
     clear();
   }
 

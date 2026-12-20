@@ -290,7 +290,7 @@ void main() {
     controller.perform(song, const NoteOnEvent(60, 1));
     synth.released.clear();
 
-    controller.setMuted(song, muted: true);
+    controller.setMuted(song, isMuted: true);
     synth.performedOn.clear();
     controller
       ..perform(song, const NoteOnEvent(62, 1))
@@ -301,7 +301,7 @@ void main() {
     expect(ready().channel(song).muted, isTrue);
 
     controller
-      ..setMuted(song, muted: false)
+      ..setMuted(song, isMuted: false)
       ..perform(song, const NoteOnEvent(64, 1));
 
     expect(synth.performedOn.last, (song, const NoteOnEvent(64, 1)));
@@ -312,7 +312,7 @@ void main() {
       'then a C major chord sounds on it, then stops', () async {
     await startWithLastUsedSoundFont();
     await controller.setUpSongInstruments(const [violin]);
-    controller.setMuted(song, muted: true);
+    controller.setMuted(song, isMuted: true);
     synth.performedOn.clear();
 
     controller.startPreview(song);

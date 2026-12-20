@@ -83,8 +83,8 @@ void main() {
     '/a.mxl',
     song,
     SheetSelectionEntity(from: from, until: until, parts: const {'piano'}),
-    right: right,
-    left: left,
+    isRightHand: right,
+    isLeftHand: left,
     mode: mode,
     explain: explain,
   );

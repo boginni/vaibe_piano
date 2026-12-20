@@ -121,7 +121,7 @@ class SoundInstrumentCardsComponent extends StatelessWidget {
               SynthChannelEntity.part(instrument.part).id: !hiddenParts
                   .contains(instrument.part),
           },
-          onShow: (id, shown) => onShowPart(byId[id]!.part!, shown),
+          onShow: (id, isShown) => onShowPart(byId[id]!.part!, isShown),
           instrumentPickers: {
             for (final channel in channels.keys) channel.id: soundMenu(channel),
           },

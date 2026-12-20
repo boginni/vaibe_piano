@@ -409,12 +409,12 @@ class FakePlayAlongRepository implements PlayAlongRepository {
     SongEntity song, {
     required Set<String> parts,
     required PlayAlongHandsEnum hands,
-    required double from,
-    double? until,
+    required double fromQuarters,
+    double? untilQuarters,
     required void Function(PlayAlongStepEntity? step) onStep,
   }) {
     started = true;
-    startedFrom.add(from);
+    startedFrom.add(fromQuarters);
   }
 
   final List<double> startedFrom = [];
@@ -427,11 +427,11 @@ class FakePlayAlongRepository implements PlayAlongRepository {
     SongEntity song, {
     required Set<String> parts,
     required PlayAlongHandsEnum hands,
-    required double from,
-    double? until,
+    required double fromQuarters,
+    double? untilQuarters,
   }) {
     started = true;
-    startedFrom.add(from);
+    startedFrom.add(fromQuarters);
     return null;
   }
 
@@ -463,7 +463,7 @@ class FakePlayAlongRepository implements PlayAlongRepository {
 
   @override
   List<NoteHoldEntity> pedal({
-    required bool pressed,
+    required bool isPressed,
     required double quarters,
     required double window,
   }) => const [];
@@ -537,9 +537,9 @@ class FakeSelectionExportRepository implements SelectionExportRepository {
   Future<Result<void>> copy(
     SongEntity song,
     SheetSelectionEntity selection, {
-    required SelectionExportEnum export,
+    required SelectionExportEnum exportFormat,
   }) async {
-    copied.add((selection, export));
+    copied.add((selection, exportFormat));
     return const Result.success();
   }
 }
@@ -621,12 +621,12 @@ class FakeFingeringRepository implements FingeringRepository {
     String path,
     SongEntity song,
     SheetSelectionEntity selection, {
-    required bool right,
-    required bool left,
+    required bool isRightHand,
+    required bool isLeftHand,
     required FingeringRequestModeEnum mode,
-    required bool explain,
+    required bool shouldExplain,
   }) async {
-    requests.add((selection, right, left, mode));
+    requests.add((selection, isRightHand, isLeftHand, mode));
     return const Result.success();
   }
 

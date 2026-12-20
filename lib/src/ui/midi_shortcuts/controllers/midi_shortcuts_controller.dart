@@ -112,7 +112,7 @@ class MidiShortcutsController {
 
       unawaited(
         _changeShortcuts(
-          state.shortcuts.movingTrigger(trigger, to: learningSlot),
+          state.shortcuts.movingTrigger(trigger, targetSlot: learningSlot),
         ),
       );
       return true;
@@ -172,7 +172,7 @@ class MidiShortcutsController {
       return null;
     }
 
-    final pressed =
+    final isPressed =
         controllerValue >= 64 &&
         (previousValue == null ||
             previousValue < 64 ||
@@ -180,7 +180,7 @@ class MidiShortcutsController {
 
     return TriggerPressRecord(
       trigger: MidiTriggerEntity.controller(number),
-      isPressed: pressed,
+      isPressed: isPressed,
     );
   }
 

@@ -33,7 +33,7 @@ class _Keys implements SoloudKeysDatasource {
   @override
   Future<LoadedSoundModel> loadSound(
     Map<int, KeySampleRecord> samples, {
-    bool letRing = false,
+    bool shouldLetRing = false,
   }) async {
     loads++;
     return _Loaded(loads);
@@ -98,7 +98,7 @@ class _EmptyFont implements SoundFontDatasource, SoundFontFileDatasource {
   Future<List<SynthInstrumentEntity>> open(String path) async => const [];
 
   @override
-  Future<void> write(String path, {required String from}) async {}
+  Future<void> write(String path, {required String sourcePath}) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -167,8 +167,8 @@ class _Font implements SoundFontDatasource, SoundFontFileDatasource {
   Future<void> close() async => closed++;
 
   @override
-  Future<void> write(String path, {required String from}) async =>
-      written.add((path, from));
+  Future<void> write(String path, {required String sourcePath}) async =>
+      written.add((path, sourcePath));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;

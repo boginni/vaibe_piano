@@ -12,29 +12,29 @@ class AudioOutputStore extends ChangeNotifier {
 
   bool get listed => _listed;
 
-  set listed(bool value) {
-    _listed = value;
+  set listed(bool isListed) {
+    _listed = isListed;
     notifyListeners();
   }
 
   List<AudioOutputEntity> get outputs => _outputs;
 
-  set outputs(List<AudioOutputEntity> value) {
-    _outputs = value;
+  set outputs(List<AudioOutputEntity> newOutputs) {
+    _outputs = newOutputs;
     notifyListeners();
   }
 
   AudioOutputsEntity get chosen => _chosen;
 
-  set chosen(AudioOutputsEntity value) {
-    _chosen = value;
+  set chosen(AudioOutputsEntity newChosen) {
+    _chosen = newChosen;
     notifyListeners();
   }
 
   Failure? get failure => _failure;
 
-  set failure(Failure? value) {
-    _failure = value;
+  set failure(Failure? newFailure) {
+    _failure = newFailure;
     notifyListeners();
   }
 }

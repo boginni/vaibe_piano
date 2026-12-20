@@ -21,7 +21,7 @@ class ScoringLiveComponent extends StatelessWidget {
 
     final result = this.result;
 
-    final started = result != null || live.judged > 0;
+    final hasStarted = result != null || live.judged > 0;
     final score = result?.score ?? live.score;
     final letGoEarly = result?.letGoEarly ?? live.letGoEarly;
     final letGoLate = result?.letGoLate ?? live.letGoLate;
@@ -33,7 +33,7 @@ class ScoringLiveComponent extends StatelessWidget {
         result.missed,
         result.wrong,
       );
-    } else if (started) {
+    } else if (hasStarted) {
       summary = l10n.x_of_y_played_z_wrong(
         live.playedNotes,
         live.judged,
@@ -57,7 +57,7 @@ class ScoringLiveComponent extends StatelessWidget {
                 ),
               ),
               Text(
-                started ? '$score' : '–',
+                hasStarted ? '$score' : '–',
                 style: context.textTheme.headlineSmall,
               ),
             ],

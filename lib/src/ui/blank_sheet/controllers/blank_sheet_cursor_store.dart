@@ -19,10 +19,10 @@ class BlankSheetCursorStore extends ChangeNotifier implements ScorePlayhead {
   @override
   double get speed => 1;
 
-  void update({double? bpm, double? quarters, bool? playing}) {
+  void update({double? bpm, double? quarters, bool? isPlaying}) {
     _bpm = bpm ?? _bpm;
     _quarters = quarters ?? _quarters;
-    _playing = playing ?? _playing;
+    _playing = isPlaying ?? _playing;
     notifyListeners();
   }
 }

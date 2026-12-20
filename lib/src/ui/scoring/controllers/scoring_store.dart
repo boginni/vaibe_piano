@@ -9,15 +9,15 @@ class ScoringStore extends ChangeNotifier {
 
   List<ScoreAttemptEntity> get attempts => _attempts;
 
-  set attempts(List<ScoreAttemptEntity> value) {
-    _attempts = value;
+  set attempts(List<ScoreAttemptEntity> newAttempts) {
+    _attempts = newAttempts;
     notifyListeners();
   }
 
   Failure? get failure => _failure;
 
-  set failure(Failure? value) {
-    _failure = value;
+  set failure(Failure? newFailure) {
+    _failure = newFailure;
     notifyListeners();
   }
 }

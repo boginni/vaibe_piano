@@ -45,10 +45,10 @@ class PlayAlongFingeringController {
         until: state.until,
         parts: state.parts,
       ),
-      right: hands != PlayAlongHandsEnum.left,
-      left: hands != PlayAlongHandsEnum.right,
+      isRightHand: hands != PlayAlongHandsEnum.left,
+      isLeftHand: hands != PlayAlongHandsEnum.right,
       mode: mode,
-      explain: viewStore.state.fingeringExplanation,
+      shouldExplain: viewStore.state.fingeringExplanation,
     );
 
     if (result.isFailure) {

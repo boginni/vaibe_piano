@@ -9,12 +9,12 @@ class HeldNotesStore extends ChangeNotifier
 
   HeldNotesStoreState get state => _state;
 
-  set state(HeldNotesStoreState value) {
-    if (identical(value, _state)) {
+  set state(HeldNotesStoreState newState) {
+    if (identical(newState, _state)) {
       return;
     }
 
-    _state = value;
+    _state = newState;
     notifyListeners();
   }
 
@@ -66,14 +66,14 @@ final class HeldNotesStoreState {
               pedalDown: pedalDown,
             )
           : this,
-    SustainPedalEvent(:final pressed) =>
-      pressed == pedalDown
+    SustainPedalEvent(pressed: final isPressed) =>
+      isPressed == pedalDown
           ? this
           : HeldNotesStoreState(
               notes: notes,
               parts: parts,
               hands: hands,
-              pedalDown: pressed,
+              pedalDown: isPressed,
             ),
     ControlChangeEvent() ||
     PitchBendEvent() ||

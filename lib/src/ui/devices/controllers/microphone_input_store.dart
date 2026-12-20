@@ -15,50 +15,50 @@ class MicrophoneInputStore extends ChangeNotifier {
 
   PitchSettingsEntity get pitchSettings => _pitchSettings;
 
-  set pitchSettings(PitchSettingsEntity value) {
-    _pitchSettings = value;
+  set pitchSettings(PitchSettingsEntity newPitchSettings) {
+    _pitchSettings = newPitchSettings;
     notifyListeners();
   }
 
   bool get pitchSettingsOpen => _pitchSettingsOpen;
 
-  set pitchSettingsOpen(bool value) {
-    _pitchSettingsOpen = value;
+  set pitchSettingsOpen(bool isPitchSettingsOpen) {
+    _pitchSettingsOpen = isPitchSettingsOpen;
     notifyListeners();
   }
 
   List<MicrophoneEntity> get microphones => _microphones;
 
-  set microphones(List<MicrophoneEntity> value) {
-    _microphones = value;
+  set microphones(List<MicrophoneEntity> newMicrophones) {
+    _microphones = newMicrophones;
     notifyListeners();
   }
 
   MicrophoneEntity? get selected => _selected;
 
-  set selected(MicrophoneEntity? value) {
-    _selected = value;
+  set selected(MicrophoneEntity? newSelected) {
+    _selected = newSelected;
     notifyListeners();
   }
 
   bool get listening => _listening;
 
-  set listening(bool value) {
-    _listening = value;
+  set listening(bool isListening) {
+    _listening = isListening;
     notifyListeners();
   }
 
   bool get starting => _starting;
 
-  set starting(bool value) {
-    _starting = value;
+  set starting(bool isStarting) {
+    _starting = isStarting;
     notifyListeners();
   }
 
   Failure? get failure => _failure;
 
-  set failure(Failure? value) {
-    _failure = value;
+  set failure(Failure? newFailure) {
+    _failure = newFailure;
     notifyListeners();
   }
 }

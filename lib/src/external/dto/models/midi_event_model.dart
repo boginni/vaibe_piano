@@ -28,8 +28,8 @@ class MidiEventModel {
     final data2 = (message >> 16) & 0x7F;
 
     return switch (status) {
-      0x80 => _noteEvent(data1, data2, on: false),
-      0x90 => _noteEvent(data1, data2, on: true),
+      0x80 => _noteEvent(data1, data2, isOn: false),
+      0x90 => _noteEvent(data1, data2, isOn: true),
       0xB0 => _controlChange(data1, data2, channel),
       0xC0 => ProgramChangeEvent(data1, channel: channel),
       0xE0 => _pitchBendEvent((data2 << 7 | data1) - 8192),
@@ -37,8 +37,8 @@ class MidiEventModel {
     };
   }
 
-  static MidiEvent _noteEvent(int number, int velocity, {required bool on}) =>
-      on == false || velocity == 0
+  static MidiEvent _noteEvent(int number, int velocity, {required bool isOn}) =>
+      isOn == false || velocity == 0
       ? NoteOffEvent(number)
       : NoteOnEvent(number, velocity / 127);
 

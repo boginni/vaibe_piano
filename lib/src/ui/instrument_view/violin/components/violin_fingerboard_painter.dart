@@ -64,15 +64,15 @@ class ViolinFingerboardPainter extends CustomPainter {
     for (var tape = 1; tape < ViolinPositionEntity.tapes.length; tape++) {
       final y = layout.tapeY(tape);
       final label = ViolinPositionEntity.tapes[tape];
-      final whole = !label.startsWith('L') && !label.startsWith('H');
+      final isWholeTone = !label.startsWith('L') && !label.startsWith('H');
       final half = layout.boardHalfWidth(y);
 
       canvas.drawLine(
         Offset(center - half + 2, y),
         Offset(center + half - 2, y),
         Paint()
-          ..color = Colors.white.withValues(alpha: whole ? 0.85 : 0.3)
-          ..strokeWidth = whole ? 3 : 1.5,
+          ..color = Colors.white.withValues(alpha: isWholeTone ? 0.85 : 0.3)
+          ..strokeWidth = isWholeTone ? 3 : 1.5,
       );
 
       _paintText(canvas, label, Offset(14, y), text, 11);
@@ -132,7 +132,14 @@ class ViolinFingerboardPainter extends CustomPainter {
               : noteColors[note] ?? accent,
       );
 
-      _paintText(canvas, position.label, center, Colors.white, 11, bold: true);
+      _paintText(
+        canvas,
+        position.label,
+        center,
+        Colors.white,
+        11,
+        isBold: true,
+      );
     }
   }
 
@@ -157,7 +164,7 @@ class ViolinFingerboardPainter extends CustomPainter {
     Offset center,
     Color color,
     double size, {
-    bool bold = false,
+    bool isBold = false,
   }) {
     final painter = TextPainter(
       text: TextSpan(
@@ -165,7 +172,7 @@ class ViolinFingerboardPainter extends CustomPainter {
         style: TextStyle(
           color: color,
           fontSize: size,
-          fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+          fontWeight: isBold ? FontWeight.w800 : FontWeight.w500,
         ),
       ),
       textDirection: TextDirection.ltr,

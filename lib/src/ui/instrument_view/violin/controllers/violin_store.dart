@@ -5,15 +5,15 @@ class ViolinStore extends ChangeNotifier {
 
   double _zoom = 1.3;
   double get zoom => _zoom;
-  set zoom(double value) {
-    _zoom = value;
+  set zoom(double newZoom) {
+    _zoom = newZoom;
     notifyListeners();
   }
 
   double _width = 234;
   double get width => _width;
-  set width(double value) {
-    _width = value;
+  set width(double newWidth) {
+    _width = newWidth;
     notifyListeners();
   }
 }

@@ -12,37 +12,37 @@ class PlayAlongSessionStore extends ChangeNotifier {
 
   bool get paused => _paused;
 
-  set paused(bool value) {
-    if (value == _paused) {
+  set paused(bool isPaused) {
+    if (isPaused == _paused) {
       return;
     }
 
-    _paused = value;
+    _paused = isPaused;
     notifyListeners();
   }
 
   bool get started => _started;
 
-  set started(bool value) {
-    if (value == _started) {
+  set started(bool hasStarted) {
+    if (hasStarted == _started) {
       return;
     }
 
-    _started = value;
+    _started = hasStarted;
     notifyListeners();
   }
 
   String? get exported => _exported;
 
-  set exported(String? value) {
-    _exported = value;
+  set exported(String? newExported) {
+    _exported = newExported;
     notifyListeners();
   }
 
   Failure? get failure => _failure;
 
-  set failure(Failure? value) {
-    _failure = value;
+  set failure(Failure? newFailure) {
+    _failure = newFailure;
     notifyListeners();
   }
 

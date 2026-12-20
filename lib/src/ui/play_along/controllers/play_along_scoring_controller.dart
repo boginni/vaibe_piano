@@ -46,9 +46,9 @@ class PlayAlongScoringController {
 
   double get _releasedAt => session.paused ? double.infinity : cursor.quarters;
 
-  void pedal({required bool pressed}) => _scoreHeld(
+  void pedal({required bool isPressed}) => _scoreHeld(
     playAlongRepository.pedal(
-      pressed: pressed,
+      isPressed: isPressed,
       quarters: _releasedAt,
       window: _toleranceQuarters(),
     ),
@@ -81,27 +81,27 @@ class PlayAlongScoringController {
       window: _toleranceQuarters(),
     );
 
-    final played = off != null;
+    final wasPlayed = off != null;
 
-    final running = cursor.moving;
+    final isRunning = cursor.moving;
 
-    if (played && running == false) {
-      cursor.update(until: state.stopAfter(cursor.quarters));
+    if (wasPlayed && isRunning == false) {
+      cursor.update(untilQuarters: state.stopAfter(cursor.quarters));
     }
 
     final pace = _pace;
     LiveScoreEntity? live;
 
-    if (played) {
+    if (wasPlayed) {
       live = state.live.hit(_precision.credit(pace == 0 ? 0 : off / pace));
-    } else if (running) {
+    } else if (isRunning) {
       live = state.live.mistake();
     }
 
     store.state = state.copyWith(
       live: live,
-      result: played ? null : state.result,
-      wrongNotes: played || running == false
+      result: wasPlayed ? null : state.result,
+      wrongNotes: wasPlayed || isRunning == false
           ? null
           : {...state.wrongNotes, note},
       step: playAlongRepository.upcoming(),

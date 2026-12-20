@@ -44,12 +44,12 @@ class PlayAlongLoopComponent extends StatelessWidget {
       label = start == null ? l10n.loop : l10n.from_bar_x(firstBar);
     }
 
-    final set = start != null || end != null;
+    final isLoopSet = start != null || end != null;
 
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.all(
-          color: set
+          color: isLoopSet
               ? context.colorScheme.primary
               : context.colorScheme.outlineVariant,
         ),
@@ -70,7 +70,7 @@ class PlayAlongLoopComponent extends StatelessWidget {
               Icon(
                 Icons.repeat,
                 size: 16,
-                color: set
+                color: isLoopSet
                     ? context.colorScheme.primary
                     : context.colorScheme.onSurfaceVariant,
               ),
@@ -86,11 +86,11 @@ class PlayAlongLoopComponent extends StatelessWidget {
           ),
           MenuAnchor(
             menuChildren: [
-              for (final export in SelectionExportEnum.values)
+              for (final exportFormat in SelectionExportEnum.values)
                 MenuItemButton(
                   leadingIcon: const Icon(Icons.content_copy),
-                  onPressed: () => onExport(export),
-                  child: Text(switch (export) {
+                  onPressed: () => onExport(exportFormat),
+                  child: Text(switch (exportFormat) {
                     SelectionExportEnum.text =>
                       l10n.copy_as_text_to_paste_into_a_chat,
                   }),
@@ -99,13 +99,15 @@ class PlayAlongLoopComponent extends StatelessWidget {
             builder: (context, menu, child) {
               return IconButton(
                 visualDensity: VisualDensity.compact,
-                tooltip: set ? l10n.export_the_loop : l10n.export_the_song,
+                tooltip: isLoopSet
+                    ? l10n.export_the_loop
+                    : l10n.export_the_song,
                 onPressed: () => menu.isOpen ? menu.close() : menu.open(),
                 icon: const Icon(Icons.ios_share, size: 18),
               );
             },
           ),
-          if (set)
+          if (isLoopSet)
             IconButton(
               visualDensity: VisualDensity.compact,
               tooltip: l10n.clear_the_loop,

@@ -23,15 +23,15 @@ class ScoringSaveComponent extends StatelessWidget {
     final l10n = context.l10n;
     final result = song.result;
 
-    final saved = store.attempts.contains(result);
-    final best =
-        saved && result!.isBestOf(store.attempts.where((a) => a != result));
+    final isSaved = store.attempts.contains(result);
+    final isBest =
+        isSaved && result!.isBestOf(store.attempts.where((a) => a != result));
     final failure = store.failure;
     var saveLabel = l10n.save_this_attempt;
 
-    if (best) {
+    if (isBest) {
       saveLabel = l10n.new_best_saved;
-    } else if (saved) {
+    } else if (isSaved) {
       saveLabel = l10n.saved;
     }
 
@@ -40,8 +40,8 @@ class ScoringSaveComponent extends StatelessWidget {
       spacing: 4,
       children: [
         FilledButton.tonalIcon(
-          onPressed: song.canSaveResult && saved == false ? onSave : null,
-          icon: Icon(saved ? Icons.check : Icons.save_outlined),
+          onPressed: song.canSaveResult && isSaved == false ? onSave : null,
+          icon: Icon(isSaved ? Icons.check : Icons.save_outlined),
           label: Text(saveLabel),
         ),
         if (failure != null)

@@ -126,7 +126,7 @@ class SoundPresetsComponent extends StatelessWidget {
 
     onStartNaming();
 
-    final save = await showDialog<bool>(
+    final shouldSave = await showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -151,7 +151,7 @@ class SoundPresetsComponent extends StatelessWidget {
       },
     );
 
-    if (save ?? false) {
+    if (shouldSave ?? false) {
       onSave();
     }
   }

@@ -105,7 +105,7 @@ void main() {
       'when a note is played with its pitch '
       'then nothing is written or drawn', () {
     controller
-      ..setOptions(notes: false, dots: false)
+      ..setOptions(shouldWriteNotes: false, shouldDrawDots: false)
       ..noteOn(69)
       ..sounding([pitch(69)])
       ..advance(quarter)

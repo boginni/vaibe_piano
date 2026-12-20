@@ -37,7 +37,13 @@ void main() {
     expect(content.trackNames, ['Minuet', 'Piano']);
     expect(
       content.notes.map(
-        (note) => [note.track, note.key, note.startTick, note.endTick, note.program],
+        (note) => [
+          note.track,
+          note.key,
+          note.startTick,
+          note.endTick,
+          note.program,
+        ],
       ),
       [
         [1, 60, 0, 480, 5],

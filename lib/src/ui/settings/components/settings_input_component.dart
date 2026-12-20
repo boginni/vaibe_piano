@@ -90,7 +90,8 @@ class SettingsInputComponent extends StatelessWidget {
                         : l10n.midi_keyboard_not_connected,
                   ),
                   value: device == connectedDevice,
-                  onChanged: (on) => on ? onConnect(device) : onDisconnect(),
+                  onChanged: (isOn) =>
+                      isOn ? onConnect(device) : onDisconnect(),
                 ),
 
               if (devices.isNotEmpty && midiFailure != null)

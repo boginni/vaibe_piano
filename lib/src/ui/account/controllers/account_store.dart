@@ -9,12 +9,12 @@ class AccountStore extends ChangeNotifier
 
   AccountStoreState get state => _state;
 
-  set state(AccountStoreState value) {
-    if (identical(value, _state)) {
+  set state(AccountStoreState newState) {
+    if (identical(newState, _state)) {
       return;
     }
 
-    _state = value;
+    _state = newState;
     notifyListeners();
   }
 

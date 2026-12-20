@@ -132,12 +132,12 @@ class SoloudKeysChannel {
   void release(int note) {
     final sound = _sound;
 
-    final keepsRinging =
+    final isStillRinging =
         sound != null &&
         sound.letRing &&
         sound._loops.containsKey(note) == false;
 
-    if (keepsRinging) {
+    if (isStillRinging) {
       return;
     }
 
@@ -166,15 +166,15 @@ class SoloudKeysChannel {
   /// lowered and the bus raised to match, keeping the note's strength.
   static ReverbMixRecord reverbMix(
     double wet, {
-    required bool added,
-  }) => added
+    required bool isAdded,
+  }) => isAdded
       ? ReverbMixRecord(wet: wet / (1 + wet), gain: 1 + wet)
       : ReverbMixRecord(wet: wet, gain: 1);
 
   bool get reverbAdded => _reverbAdded;
 
-  set reverbAdded(bool added) {
-    _reverbAdded = added;
+  set reverbAdded(bool isAdded) {
+    _reverbAdded = isAdded;
     _applyMix();
   }
 
@@ -190,7 +190,7 @@ class SoloudKeysChannel {
       return;
     }
 
-    final mix = reverbMix(_reverb, added: _reverbAdded);
+    final mix = reverbMix(_reverb, isAdded: _reverbAdded);
 
     bus.filters.freeverbFilter.wet().value = mix.wet;
 
@@ -330,7 +330,7 @@ class SoloudKeysDatasource {
 
   Future<LoadedSoundModel> loadSound(
     Map<int, KeySampleRecord> samples, {
-    bool letRing = false,
+    bool shouldLetRing = false,
   }) async {
     final load = store.loadCount++;
 
@@ -365,7 +365,7 @@ class SoloudKeysDatasource {
       rethrow;
     }
 
-    return LoadedSoundModel._(sources, loops, releases, letRing: letRing);
+    return LoadedSoundModel._(sources, loops, releases, letRing: shouldLetRing);
   }
 
   Future<void> disposeSound(LoadedSoundModel sound) async {

@@ -7,8 +7,8 @@ class AboutStore extends ChangeNotifier {
 
   AppInfoEntity? get info => _info;
 
-  set info(AppInfoEntity? value) {
-    _info = value;
+  set info(AppInfoEntity? newInfo) {
+    _info = newInfo;
     notifyListeners();
   }
 }

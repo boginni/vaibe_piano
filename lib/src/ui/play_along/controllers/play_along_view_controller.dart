@@ -18,9 +18,9 @@ class PlayAlongViewController {
   final PlayAlongViewStore viewStore;
   final ScoreViewController scoreView;
 
-  void setNoteNames(bool on) => update((s) => s.copyWith(noteNames: on));
+  void setNoteNames(bool isOn) => update((s) => s.copyWith(noteNames: isOn));
 
-  void setFingering(bool on) => update((s) => s.copyWith(fingering: on));
+  void setFingering(bool isOn) => update((s) => s.copyWith(fingering: isOn));
 
   void showHands(Set<PlayAlongHandsEnum> shownHands) {
     if (shownHands.isEmpty) {
@@ -37,15 +37,15 @@ class PlayAlongViewController {
     );
   }
 
-  void showPart(String part, {required bool shown}) => update(
+  void showPart(String part, {required bool isShown}) => update(
     (s) => s.copyWith(
-      hiddenParts: shown
+      hiddenParts: isShown
           ? ({...s.hiddenParts}..remove(part))
           : {...s.hiddenParts, part},
     ),
   );
 
-  void setHideMuted(bool on) => update((s) => s.copyWith(hideMuted: on));
+  void setHideMuted(bool isOn) => update((s) => s.copyWith(hideMuted: isOn));
 
   void setMutedParts(Set<String> parts) {
     final view = viewStore.state;
@@ -61,12 +61,12 @@ class PlayAlongViewController {
     update((s) => s.copyWith(mutedParts: parts));
   }
 
-  void setHorizontal(bool on) => update((s) => s.copyWith(horizontal: on));
+  void setHorizontal(bool isOn) => update((s) => s.copyWith(horizontal: isOn));
 
-  void setFollow(bool on) => update((s) => s.copyWith(follow: on));
+  void setFollow(bool isOn) => update((s) => s.copyWith(follow: isOn));
 
-  void setFingeringExplanation(bool on) =>
-      update((s) => s.copyWith(fingeringExplanation: on));
+  void setFingeringExplanation(bool isOn) =>
+      update((s) => s.copyWith(fingeringExplanation: isOn));
 
   void setNaming(NoteNamingEnum naming) =>
       update((s) => s.copyWith(naming: naming));
@@ -79,8 +79,8 @@ class PlayAlongViewController {
     (s) => s.copyWith(zoomIndex: PlayAlongViewStoreState.defaultZoomIndex),
   );
 
-  void setAccompaniment(bool on) =>
-      update((s) => s.copyWith(accompaniment: on));
+  void setAccompaniment(bool isOn) =>
+      update((s) => s.copyWith(accompaniment: isOn));
 
   void update(
     PlayAlongViewStoreState Function(PlayAlongViewStoreState state) change,

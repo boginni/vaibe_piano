@@ -8,23 +8,23 @@ class MicrophoneTunerStore extends ChangeNotifier {
 
   List<HeardPitchEntity> get heard => _heard;
 
-  set heard(List<HeardPitchEntity> value) {
-    if (value.isEmpty && _heard.isEmpty) {
+  set heard(List<HeardPitchEntity> newHeard) {
+    if (newHeard.isEmpty && _heard.isEmpty) {
       return;
     }
 
-    _heard = value;
+    _heard = newHeard;
     notifyListeners();
   }
 
   List<HeardPitchEntity> get keys => _keys;
 
-  set keys(List<HeardPitchEntity> value) {
-    if (value.isEmpty && _keys.isEmpty) {
+  set keys(List<HeardPitchEntity> newKeys) {
+    if (newKeys.isEmpty && _keys.isEmpty) {
       return;
     }
 
-    _keys = value;
+    _keys = newKeys;
     notifyListeners();
   }
 

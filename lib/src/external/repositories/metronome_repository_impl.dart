@@ -126,37 +126,37 @@ class MetronomeRepositoryImpl implements MetronomeRepository {
   @override
   void playTick(MetronomeSettingsEntity settings, MetronomeTick tick) {
     final sound = settings.tickSound;
-    final drums = sound == MetronomeTickSoundEnum.drumKit;
+    final isDrumKit = sound == MetronomeTickSoundEnum.drumKit;
 
     if (settings.rhythm.sounds(tick.part) == false) {
       return;
     }
 
-    final downbeat = settings.accent && tick.isDownbeat;
+    final isDownbeat = settings.accent && tick.isDownbeat;
     final beatLevel = tick.isBeat ? levels.beat : levels.betweenBeats;
-    final level = downbeat ? levels.accent : beatLevel;
+    final level = isDownbeat ? levels.accent : beatLevel;
 
     void hit(PercussionEnum voice, [double? loudness]) =>
         percussion.hit(voice, (loudness ?? level) * settings.volume);
 
     switch (sound) {
       case MetronomeTickSoundEnum.click:
-        hit(downbeat ? .clickAccent : .click);
+        hit(isDownbeat ? .clickAccent : .click);
       case MetronomeTickSoundEnum.woodblock:
-        hit(downbeat ? .woodblockAccent : .woodblock);
+        hit(isDownbeat ? .woodblockAccent : .woodblock);
       case MetronomeTickSoundEnum.cowbell:
-        hit(downbeat ? .cowbellAccent : .cowbell);
+        hit(isDownbeat ? .cowbellAccent : .cowbell);
       case MetronomeTickSoundEnum.hiHat:
         hit(.hiHat);
       case MetronomeTickSoundEnum.drumKit:
         hit(.hiHat, tick.isBeat ? 0.55 : levels.betweenBeats);
     }
 
-    if (drums && tick.isBeat) {
-      final backbeat =
+    if (isDrumKit && tick.isBeat) {
+      final isBackbeat =
           tick.beat.isOdd || (settings.beatsPerBar == 3 && tick.beat != 0);
 
-      backbeat ? hit(.snare, 0.8) : hit(.kick, levels.accent);
+      isBackbeat ? hit(.snare, 0.8) : hit(.kick, levels.accent);
     }
   }
 }

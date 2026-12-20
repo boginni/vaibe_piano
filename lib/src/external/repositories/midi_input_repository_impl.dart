@@ -38,7 +38,7 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
 
     deviceScan.start(
       onDevices: (foundDevices) {
-        var changed = !listEquals(foundDevices, store.devices);
+        var hasChanged = !listEquals(foundDevices, store.devices);
 
         store.devices = foundDevices;
 
@@ -50,7 +50,7 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
 
         if (isConnectionLost) {
           store.dropConnection();
-          changed = true;
+          hasChanged = true;
         }
 
         final canConnectByItself =
@@ -58,7 +58,7 @@ class MidiInputRepositoryImpl implements MidiInputRepository {
 
         if (canConnectByItself && foundDevices.isNotEmpty) {
           connect(foundDevices.first);
-        } else if (changed) {
+        } else if (hasChanged) {
           store.tellStatus();
         }
       },

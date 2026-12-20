@@ -20,7 +20,7 @@ class NativeTrayDatasource implements TrayDatasource {
   void showIcon({
     required String iconAsset,
     required TrayMenuEntity menu,
-    required bool menuOnClick,
+    required bool doesClickOpenMenu,
     required void Function() onOpen,
     required void Function() onQuit,
   }) {
@@ -71,7 +71,7 @@ class NativeTrayDatasource implements TrayDatasource {
       ..setTooltip(menu.tooltip)
       ..setContextMenu(nativeMenu)
       ..setContextMenuTrigger(
-        menuOnClick
+        doesClickOpenMenu
             ? ContextMenuTrigger.clicked
             : ContextMenuTrigger.rightClicked,
       )
@@ -82,7 +82,7 @@ class NativeTrayDatasource implements TrayDatasource {
       ..image = image
       ..menu = nativeMenu
       ..items = [openMenuItem, quitMenuItem]
-      ..iconListener = menuOnClick
+      ..iconListener = doesClickOpenMenu
           ? null
           : icon.addListener((event) {
               if (event is TrayIconClickedEvent ||

@@ -64,7 +64,7 @@ class FallingNotesPainter extends CustomPainter {
           bottom,
           color,
           span.label,
-          faded: span.faded,
+          isFaded: span.faded,
         );
 
         continue;
@@ -84,10 +84,10 @@ class FallingNotesPainter extends CustomPainter {
 
       final label = span.label;
 
-      final fitsLabel = rect.height > 14 && rect.width > 8;
+      final canFitLabel = rect.height > 14 && rect.width > 8;
 
-      if (label != null && fitsLabel) {
-        _paintLabel(canvas, rect, label, span.color, faded: span.faded);
+      if (label != null && canFitLabel) {
+        _paintLabel(canvas, rect, label, span.color, isFaded: span.faded);
       }
     }
   }
@@ -99,7 +99,7 @@ class FallingNotesPainter extends CustomPainter {
     double bottom,
     Color color,
     String? label, {
-    required bool faded,
+    required bool isFaded,
   }) {
     final center = lane.left + lane.width / 2;
     final paint = Paint()..color = color;
@@ -125,7 +125,9 @@ class FallingNotesPainter extends CustomPainter {
       text: TextSpan(
         text: label,
         style: TextStyle(
-          color: faded ? widget.onBadge.withValues(alpha: 0.6) : widget.onBadge,
+          color: isFaded
+              ? widget.onBadge.withValues(alpha: 0.6)
+              : widget.onBadge,
           fontWeight: FontWeight.w800,
           fontSize: 22,
         ),
@@ -166,16 +168,16 @@ class FallingNotesPainter extends CustomPainter {
     Rect rect,
     String label,
     Color color, {
-    required bool faded,
+    required bool isFaded,
   }) {
-    final light =
-        !faded &&
+    final isLight =
+        !isFaded &&
         ThemeData.estimateBrightnessForColor(color) == Brightness.light;
     final text = TextPainter(
       text: TextSpan(
         text: label,
         style: TextStyle(
-          color: light ? Colors.black : Colors.white,
+          color: isLight ? Colors.black : Colors.white,
           fontWeight: FontWeight.w700,
           fontSize: (rect.width * 0.5).clamp(8.0, 16.0),
         ),

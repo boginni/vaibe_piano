@@ -71,13 +71,15 @@ class SoundFontFileDatasource {
 
   Future<void> discard(String path) => fileSystem.deleteFile(path);
 
-  Future<void> write(String path, {required String from}) async {
+  Future<void> write(String path, {required String sourcePath}) async {
     final recentPaths = await readRecent();
 
     await preferences.setString(PreferenceKeyEnum.soundFontPath.key, path);
     await preferences.setStringList(PreferenceKeyEnum.soundFontRecent.key, [
       path,
-      ...recentPaths.where((p) => p != path && p != from).take(recentLimit - 1),
+      ...recentPaths
+          .where((p) => p != path && p != sourcePath)
+          .take(recentLimit - 1),
     ]);
   }
 

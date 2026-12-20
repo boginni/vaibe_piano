@@ -73,8 +73,8 @@ class SettingsSoundFontsComponent extends StatelessWidget {
                   value: soundFont == ready?.openSoundFont,
                   onChanged: store.openingSoundFont
                       ? null
-                      : (ticked) =>
-                            ticked ?? false ? onUse(soundFont) : onLetGo(),
+                      : (isTicked) =>
+                            isTicked ?? false ? onUse(soundFont) : onLetGo(),
                   title: Text(soundFont.name),
                   subtitle: Text(
                     soundFont.path,

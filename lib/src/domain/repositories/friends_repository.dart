@@ -17,7 +17,7 @@ abstract interface class FriendsRepository {
 
   Future<Result<void>> block(String playerId);
 
-  Future<Result<void>> setSharesPractice(bool shares);
+  Future<Result<void>> setSharesPractice(bool doesSharePractice);
 
   Future<Result<List<FriendPracticeEntity>>> practice();
 }

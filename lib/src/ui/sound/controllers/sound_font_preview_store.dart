@@ -13,22 +13,22 @@ class SoundFontPreviewStore extends ChangeNotifier
 
   SoundFontPreviewStoreState get state => _state;
 
-  set state(SoundFontPreviewStoreState value) {
-    _state = value;
+  set state(SoundFontPreviewStoreState newState) {
+    _state = newState;
     notifyListeners();
   }
 
   bool get shown => _shown;
 
-  set shown(bool value) {
-    _shown = value;
+  set shown(bool isShown) {
+    _shown = isShown;
     notifyListeners();
   }
 
   SoundEntity? get hearing => _hearing;
 
-  set hearing(SoundEntity? value) {
-    _hearing = value;
+  set hearing(SoundEntity? newHearing) {
+    _hearing = newHearing;
     notifyListeners();
   }
 

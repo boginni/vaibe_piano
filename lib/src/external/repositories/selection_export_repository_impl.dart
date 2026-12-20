@@ -19,10 +19,10 @@ class SelectionExportRepositoryImpl implements SelectionExportRepository {
   Future<Result<void>> copy(
     SongEntity song,
     SheetSelectionEntity selection, {
-    required SelectionExportEnum export,
+    required SelectionExportEnum exportFormat,
   }) async {
     try {
-      final format = formats.firstWhere((f) => f.export == export);
+      final format = formats.firstWhere((f) => f.export == exportFormat);
 
       await clipboard.copy(format.write(song, selection));
       return const Result.success();

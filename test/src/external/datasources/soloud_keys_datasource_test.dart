@@ -39,7 +39,7 @@ void main() {
   test('given the reverb taking part of the note place '
       'when it is mixed '
       'then the wet is as asked and the bus is not raised', () {
-    final plainMix = SoloudKeysChannel.reverbMix(0.5, added: false);
+    final plainMix = SoloudKeysChannel.reverbMix(0.5, isAdded: false);
     expect(plainMix.wet, 0.5);
     expect(plainMix.gain, 1);
   });
@@ -48,7 +48,7 @@ void main() {
       'when it is mixed '
       'then the note keeps full strength with the same reverb under it', () {
     for (final wet in [0.0, 0.15, 0.5, 1.0]) {
-      final mix = SoloudKeysChannel.reverbMix(wet, added: true);
+      final mix = SoloudKeysChannel.reverbMix(wet, isAdded: true);
       expect(mix.gain * (1 - mix.wet), closeTo(1, 1e-9));
       expect(mix.gain * mix.wet, closeTo(wet, 1e-9));
     }

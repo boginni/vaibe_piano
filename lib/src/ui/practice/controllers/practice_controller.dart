@@ -19,8 +19,8 @@ class PracticeController {
     unawaited(matchPlayerToInstrument());
   }
 
-  Future<void> setMatchInstrument(bool on) async {
-    soundController.setMatching(on);
+  Future<void> setMatchInstrument(bool isOn) async {
+    soundController.setMatching(isOn);
     await matchPlayerToInstrument();
   }
 

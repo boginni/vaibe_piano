@@ -124,8 +124,8 @@ class FingeringRequestModel {
     String path,
     SongEntity song,
     SheetSelectionEntity selection, {
-    required bool right,
-    required bool left,
+    required bool isRightHand,
+    required bool isLeftHand,
     required FingeringRequestModeEnum mode,
     required bool explain,
   }) {
@@ -139,8 +139,9 @@ class FingeringRequestModel {
     for (var i = 0; i < score.staves.length; i++) {
       final staff = score.staves[i];
 
-      final isRightHand = hands[i].right;
-      final isHandAsked = (isRightHand && right) || (hands[i].left && left);
+      final isRightHandStaff = hands[i].right;
+      final isHandAsked =
+          (isRightHandStaff && isRightHand) || (hands[i].left && isLeftHand);
       final isLeftOut =
           selection.parts.contains(staff.part) == false ||
           staff.clef == ClefEnum.percussion ||
@@ -150,7 +151,7 @@ class FingeringRequestModel {
         continue;
       }
 
-      final base = isRightHand && right ? 'RH' : 'LH';
+      final base = isRightHandStaff && isRightHand ? 'RH' : 'LH';
       final count = handCounts[base] = (handCounts[base] ?? 0) + 1;
       final hand = count == 1 ? base : '$base-$count';
 
@@ -235,14 +236,14 @@ class FingeringRequestModel {
     final start = group.first.start;
 
     final each = 1 / group.length;
-    final even =
+    final isEven =
         (start - start.roundToDouble()).abs() < _rounding &&
         group.every(_isStruck) &&
         [
           for (var i = 0; i < group.length; i++)
             (group[i].start - start - i * each).abs() < _rounding &&
                 (group[i].duration - each).abs() < _rounding,
-        ].every((fits) => fits);
+        ].every((doesFit) => doesFit);
 
     final words = <String>[];
 
@@ -251,7 +252,7 @@ class FingeringRequestModel {
     for (var i = 0; i < group.length; i++) {
       final element = group[i];
 
-      if (i > 0 && even == false) {
+      if (i > 0 && isEven == false) {
         final gap = element.start - group[i - 1].end;
 
         if (gap > _rounding) {
@@ -259,7 +260,7 @@ class FingeringRequestModel {
         }
       }
 
-      final length = even ? '' : '(${_fractionText(element.duration)})';
+      final length = isEven ? '' : '(${_fractionText(element.duration)})';
 
       if (_isStruck(element) == false) {
         words.add('r$length');

@@ -152,7 +152,7 @@ class ShellController {
       playAlongController.init(
         letterNames: letterNames,
         solfegeNames: solfegeNames,
-        reopenLast: launchSong == null,
+        shouldReopenLast: launchSong == null,
       ),
       layoutController.load(),
       _initSettings(),
@@ -162,7 +162,7 @@ class ShellController {
     songController.tellMetronome();
 
     if (launchSong == null) {
-      await songController.followSongOpen(keepSound: true);
+      await songController.followSongOpen(shouldKeepSound: true);
     } else {
       await openWithController.open(launchSong);
     }
@@ -174,7 +174,7 @@ class ShellController {
     openWithController.watch();
 
     if (settingsController.settings.keepOpen) {
-      unawaited(trayController.follow(keepOpen: true, menu: trayMenu));
+      unawaited(trayController.follow(shouldKeepOpen: true, menu: trayMenu));
     }
 
     unawaited(hotKeysController.preloadSounds());
@@ -201,14 +201,17 @@ class ShellController {
       ..setPace(settingsController.settings.effectPace);
   }
 
-  Future<void> setKeepOpen(bool on, {required TrayMenuEntity trayMenu}) async {
-    await settingsController.setKeepOpen(on);
-    await trayController.follow(keepOpen: on, menu: trayMenu);
+  Future<void> setKeepOpen(
+    bool isOn, {
+    required TrayMenuEntity trayMenu,
+  }) async {
+    await settingsController.setKeepOpen(isOn);
+    await trayController.follow(shouldKeepOpen: isOn, menu: trayMenu);
   }
 
-  Future<void> setEffects(bool on) async {
-    noteEffectsController.setEnabled(on);
-    await settingsController.setEffects(on);
+  Future<void> setEffects(bool isOn) async {
+    noteEffectsController.setEnabled(isOn);
+    await settingsController.setEffects(isOn);
   }
 
   Future<void> setEffectStyle(NoteEffectStyleEnum style) async {
@@ -221,9 +224,9 @@ class ShellController {
     await settingsController.setEffectPace(pace);
   }
 
-  Future<void> setReverbAdded(bool added) async {
-    soundController.setReverbAdded(added);
-    await settingsController.setReverbAdded(added);
+  Future<void> setReverbAdded(bool isAdded) async {
+    soundController.setReverbAdded(isAdded);
+    await settingsController.setReverbAdded(isAdded);
   }
 
   Future<void> setNaming(NoteNamingEnum naming) async {
@@ -269,19 +272,19 @@ class ShellController {
     performanceController.releaseAll();
   }
 
-  void play(MidiEvent event, {bool sound = true}) {
-    performanceController.performAsPlayer(event, sound: sound);
+  void play(MidiEvent event, {bool shouldSound = true}) {
+    performanceController.performAsPlayer(event, shouldSound: shouldSound);
 
-    final blank = freePlayController.isShown;
+    final isBlankSheetShown = freePlayController.isShown;
 
-    _passToSong(event, blank: blank);
+    _passToSong(event, isBlankSheetShown: isBlankSheetShown);
 
     switch (event) {
       case NoteOnEvent(:final note, :final velocity):
         noteEffectsController.noteOn(
           note,
           strength: velocity,
-          wrong: _isWrong(note),
+          isWrong: _isWrong(note),
           sound: soundController.store.characterOf(SynthChannelEntity.input),
         );
       case NoteOffEvent(:final note):
@@ -295,12 +298,12 @@ class ShellController {
     _ => false,
   };
 
-  void _passToSong(MidiEvent event, {required bool blank}) {
+  void _passToSong(MidiEvent event, {required bool isBlankSheetShown}) {
     switch (event) {
-      case NoteOnEvent(:final note) when blank:
+      case NoteOnEvent(:final note) when isBlankSheetShown:
         freePlayController.keepTempo();
         blankSheetController.noteOn(note);
-      case NoteOffEvent(:final note) when blank:
+      case NoteOffEvent(:final note) when isBlankSheetShown:
         blankSheetController.noteOff(note);
       case NoteOnEvent(:final note):
         final beatsLeft = metronomeController.store.countingIn;
@@ -319,8 +322,8 @@ class ShellController {
           unawaited(songController.countInAgain());
         }
 
-      case SustainPedalEvent(:final pressed):
-        playAlongController.scoringController.pedal(pressed: pressed);
+      case SustainPedalEvent(pressed: final isPressed):
+        playAlongController.scoringController.pedal(isPressed: isPressed);
       default:
     }
   }
@@ -359,16 +362,16 @@ class ShellController {
     );
 
     if (isHotKey == false) {
-      play(event, sound: false);
+      play(event, shouldSound: false);
     }
   }
 
-  Future<void> setMicrophone({required bool listening}) async {
-    await _setListening(listening);
-    await settingsController.setMicrophone(listening);
+  Future<void> setMicrophone({required bool isListening}) async {
+    await _setListening(isListening);
+    await settingsController.setMicrophone(isListening);
   }
 
-  Future<void> _setListening(bool listening) => listening
+  Future<void> _setListening(bool isListening) => isListening
       ? microphoneInputController.start(
           onEvent: _playMicrophone,
           onPitch: freePlayController.heard,
@@ -388,8 +391,8 @@ class ShellController {
 
   void releaseKey(int note) => _playKey(NoteOffEvent(note));
 
-  void setPedal({required bool pressed}) =>
-      play(SustainPedalEvent(pressed: pressed));
+  void setPedal({required bool isPressed}) =>
+      play(SustainPedalEvent(pressed: isPressed));
 
   Future<void> keepBeforeExit() async {
     await playAlongController.keepPlace();
@@ -397,12 +400,12 @@ class ShellController {
     await metronomeController.keepNow();
   }
 
-  Future<void> setComputerKeyboard(bool on) async {
-    if (on == false) {
+  Future<void> setComputerKeyboard(bool isOn) async {
+    if (isOn == false) {
       performanceController.releaseAll();
     }
 
-    await settingsController.setComputerKeyboard(on);
+    await settingsController.setComputerKeyboard(isOn);
   }
 
   void showSettingsTab(SettingsTabEnum tab) {

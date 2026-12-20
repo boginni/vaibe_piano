@@ -33,7 +33,8 @@ class SettingsInputPage extends StatelessWidget {
             onComputerKeyboard: controller.setComputerKeyboard,
             onConnect: midiInput.connect,
             onDisconnect: midiInput.disconnect,
-            onPitchDetection: (on) => controller.setMicrophone(listening: on),
+            onPitchDetection: (isOn) =>
+                controller.setMicrophone(isListening: isOn),
           ),
         ),
         const Divider(),

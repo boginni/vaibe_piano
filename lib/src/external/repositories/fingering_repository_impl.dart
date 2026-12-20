@@ -34,20 +34,20 @@ class FingeringRepositoryImpl implements FingeringRepository {
     String path,
     SongEntity song,
     SheetSelectionEntity selection, {
-    required bool right,
-    required bool left,
+    required bool isRightHand,
+    required bool isLeftHand,
     required FingeringRequestModeEnum mode,
-    required bool explain,
+    required bool shouldExplain,
   }) async {
     try {
       final request = FingeringRequestModel.fromSong(
         path,
         song,
         selection,
-        right: right,
-        left: left,
+        isRightHand: isRightHand,
+        isLeftHand: isLeftHand,
         mode: mode,
-        explain: explain,
+        explain: shouldExplain,
       );
 
       await clipboard.copy(request.write());

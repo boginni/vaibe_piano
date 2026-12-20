@@ -1025,8 +1025,11 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
   - Names say what they hold: never a noun that fits anything (`value`,
     `key`, `data`, `item`, `entry`), also when a pattern takes it from a
     field (`MapEntry(key: note, value: start)`, not `MapEntry(:key, :value)`);
-    fine as a setter's value or a one-line closure's parameter. `i`, `x` and
-    `y` only for numbers.
+    fine only as a one-line closure's parameter. A setter's parameter says
+    it too (`set state(XState newState)`). A `bool` asks a question: it
+    starts with `is`, `has`, `can`, `should`, `was`, `were`, `does`, `did`,
+    `will` or `needs` (`isOn`, `wasAdded`), whatever the words after.
+    `i`, `x` and `y` only for numbers.
   - Assets live in `app_assets` alone, never in the app's pubspec.
 - Enum types end with `Enum` and live in a file named after them: `SoundFamilyEnum` in
   `sound_family_enum.dart`. Generated code is exempt.

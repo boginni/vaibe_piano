@@ -38,33 +38,33 @@ class SoundStore extends ChangeNotifier
           );
   }
 
-  set state(SoundStoreState value) {
-    if (identical(value, _state)) {
+  set state(SoundStoreState newState) {
+    if (identical(newState, _state)) {
       return;
     }
 
-    _state = value;
+    _state = newState;
     notifyListeners();
   }
 
   bool get openingSoundFont => _openingSoundFont;
 
-  set openingSoundFont(bool value) {
-    _openingSoundFont = value;
+  set openingSoundFont(bool isOpeningSoundFont) {
+    _openingSoundFont = isOpeningSoundFont;
     notifyListeners();
   }
 
   bool get matching => _matching;
 
-  set matching(bool value) {
-    _matching = value;
+  set matching(bool isMatching) {
+    _matching = isMatching;
     notifyListeners();
   }
 
   SynthChannelEntity? get matched => _matched;
 
-  set matched(SynthChannelEntity? value) {
-    _matched = value;
+  set matched(SynthChannelEntity? newMatched) {
+    _matched = newMatched;
     notifyListeners();
   }
 

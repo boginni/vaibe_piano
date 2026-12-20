@@ -33,11 +33,11 @@ class SynthRepositoryImpl implements SynthRepository {
   }
 
   @override
-  void setReverbAdded(bool added) {
-    store.isReverbAdded = added;
+  void setReverbAdded(bool isAdded) {
+    store.isReverbAdded = isAdded;
 
     for (final player in store.players.values) {
-      player.keys.reverbAdded = added;
+      player.keys.reverbAdded = isAdded;
     }
   }
 }

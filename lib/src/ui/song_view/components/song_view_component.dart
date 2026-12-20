@@ -64,7 +64,7 @@ class SongViewComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final violin = view.instrumentView.strings != null;
+    final isViolin = view.instrumentView.strings != null;
 
     return ValueListenableBuilder(
       valueListenable: songStore,
@@ -87,7 +87,7 @@ class SongViewComponent extends StatelessWidget {
               when view.freePlayView == FreePlayViewEnum.sheet =>
             blankSheet,
           PlayAlongStoreInitialState()
-              when view.freePlayView == FreePlayViewEnum.both && violin =>
+              when view.freePlayView == FreePlayViewEnum.both && isViolin =>
             Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -106,7 +106,7 @@ class SongViewComponent extends StatelessWidget {
                 Expanded(flex: 3, child: lanes),
               ],
             ),
-          PlayAlongStoreInitialState() when violin => Row(
+          PlayAlongStoreInitialState() when isViolin => Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
@@ -136,7 +136,7 @@ class SongViewComponent extends StatelessWidget {
             onAdvance: onAdvance,
             child: SongViewSuccessComponent(
               songView: view.songView,
-              isViolin: violin,
+              isViolin: isViolin,
               violinLanesWidth: violinLanesWidth,
               lanes: lanes,
               sheet: Stack(

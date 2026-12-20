@@ -90,14 +90,17 @@ class ShellSongBarComponent extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: switch (songStore.state) {
-                  PlayAlongStoreSuccessState(:final song, :final listening) &&
+                  PlayAlongStoreSuccessState(
+                        :final song,
+                        listening: final isListening,
+                      ) &&
                       final state =>
                     PlayAlongTransportComponent(
                       song: song,
                       showTitle: !shellStore.playbackPanelOpen,
                       showLoop: state.level == null,
                       finished: state.finished,
-                      listening: listening,
+                      listening: isListening,
                       countingIn: metronomeStore.countingIn,
                       level: state.level,
                       onLevel: onOpenLevels,
@@ -107,12 +110,12 @@ class ShellSongBarComponent extends StatelessWidget {
                       onLoopStart: onLoopStart,
                       onLoopEnd: onLoopEnd,
                       onClearLoop: onClearLoop,
-                      onExport: (export) async {
+                      onExport: (exportFormat) async {
                         final copied = l10n.copied_paste_it_where_you_like;
 
                         final messenger = ScaffoldMessenger.of(context);
 
-                        await onExport(export);
+                        await onExport(exportFormat);
 
                         messenger.showSnackBar(SnackBar(content: Text(copied)));
                       },

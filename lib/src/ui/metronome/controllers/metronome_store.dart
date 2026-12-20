@@ -13,43 +13,43 @@ class MetronomeStore extends ChangeNotifier {
 
   MetronomeSettingsEntity get settings => _settings;
 
-  set settings(MetronomeSettingsEntity value) {
-    _settings = value;
+  set settings(MetronomeSettingsEntity newSettings) {
+    _settings = newSettings;
     notifyListeners();
   }
 
   SongTempoRecord? get song => _song;
 
-  set song(SongTempoRecord? value) {
-    _song = value;
+  set song(SongTempoRecord? newSong) {
+    _song = newSong;
     notifyListeners();
   }
 
   bool get running => _running;
 
-  set running(bool value) {
-    _running = value;
+  set running(bool isRunning) {
+    _running = isRunning;
     notifyListeners();
   }
 
   int? get currentBeat => _currentBeat;
 
-  set currentBeat(int? value) {
-    _currentBeat = value;
+  set currentBeat(int? newCurrentBeat) {
+    _currentBeat = newCurrentBeat;
     notifyListeners();
   }
 
   int? get countingIn => _countingIn;
 
-  set countingIn(int? value) {
-    _countingIn = value;
+  set countingIn(int? newCountingIn) {
+    _countingIn = newCountingIn;
     notifyListeners();
   }
 
   Enum? get previewing => _previewing;
 
-  set previewing(Enum? value) {
-    _previewing = value;
+  set previewing(Enum? newPreviewing) {
+    _previewing = newPreviewing;
     notifyListeners();
   }
 

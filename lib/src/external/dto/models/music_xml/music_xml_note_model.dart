@@ -36,7 +36,7 @@ class MusicXmlNoteModel {
   MusicXmlNoteModel clipped(double clipStart, double clipEnd) {
     final start = onset < clipStart ? clipStart : onset;
     final stop = end > clipEnd ? clipEnd : end;
-    final cut = start != onset || stop != end;
+    final isCut = start != onset || stop != end;
 
     return MusicXmlNoteModel(
       staff: staff,
@@ -45,8 +45,8 @@ class MusicXmlNoteModel {
       step: step,
       octave: octave,
       alter: alter,
-      type: cut ? null : type,
-      dots: cut ? 0 : dots,
+      type: isCut ? null : type,
+      dots: isCut ? 0 : dots,
       tieStart: tieStart || end > clipEnd,
       tieStop: tieStop || onset < clipStart,
       cross: cross,

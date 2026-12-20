@@ -107,7 +107,7 @@ class TextSelectionFormat implements SelectionFormat {
         );
         final lines = [
           for (final element in selectedElements)
-            '    ${_placeText(element.start, beats, withBar: false)}: ${_elementText(element)}',
+            '    ${_placeText(element.start, beats, hasBar: false)}: ${_elementText(element)}',
         ];
 
         if (lines.isNotEmpty) {
@@ -129,7 +129,7 @@ class TextSelectionFormat implements SelectionFormat {
   ) {
     final hands = PlayAlongStepModel.staffHands(song.score);
 
-    final named = parts.length > 1;
+    final hasPartNames = parts.length > 1;
 
     final labelledStaves = <LabelledStaffRecord>[];
 
@@ -145,7 +145,7 @@ class TextSelectionFormat implements SelectionFormat {
 
       final staffHand = hands[i];
       final label = [
-        if (named) staff.name,
+        if (hasPartNames) staff.name,
         if (staffHand.right && staffHand.left)
           'either hand'
         else
@@ -226,14 +226,14 @@ class TextSelectionFormat implements SelectionFormat {
   static int _barNumber(double quarters, int beats) =>
       (quarters / beats + _sameTime).floor() + 1;
 
-  static String _placeText(double quarters, int beats, {bool withBar = true}) {
+  static String _placeText(double quarters, int beats, {bool hasBar = true}) {
     final bar = _barNumber(quarters, beats);
     final beat = quarters - (bar - 1) * beats + 1;
     final shownBeat = (beat - beat.round()).abs() < _sameTime
         ? '${beat.round()}'
         : '${(beat * 1000).round() / 1000}';
 
-    return withBar ? 'bar $bar beat $shownBeat' : 'beat $shownBeat';
+    return hasBar ? 'bar $bar beat $shownBeat' : 'beat $shownBeat';
   }
 
   static String _keyText(int sharps) {

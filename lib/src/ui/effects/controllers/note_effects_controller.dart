@@ -29,7 +29,7 @@ class NoteEffectsController {
     store.useShaders(shaders);
   }
 
-  void setEnabled(bool on) => store.enabled = on;
+  void setEnabled(bool isOn) => store.enabled = isOn;
 
   void setStyle(NoteEffectStyleEnum style) => store.style = switch (style) {
     NoteEffectStyleEnum.glow => NoteEffectEnum.glow,
@@ -45,7 +45,7 @@ class NoteEffectsController {
     required double strength,
     String? part,
     NoteHandEnum hand = NoteHandEnum.either,
-    bool wrong = false,
+    bool isWrong = false,
     SoundCharacterEntity sound = const SoundCharacterEntity(),
   }) {
     if (store.enabled == false) {
@@ -53,7 +53,7 @@ class NoteEffectsController {
     }
 
     final now = store.now;
-    final effect = wrong ? NoteEffectEnum.wrong : store.style;
+    final effect = isWrong ? NoteEffectEnum.wrong : store.style;
 
     store.removeOver(now);
 

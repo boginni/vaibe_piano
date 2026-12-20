@@ -39,8 +39,8 @@ class SettingsController {
   Future<void> setNaming(NoteNamingEnum naming) =>
       _saveSettings(settings.copyWith(naming: naming));
 
-  Future<void> setMicrophone(bool listening) =>
-      _saveSettings(settings.copyWith(microphone: listening));
+  Future<void> setMicrophone(bool isListening) =>
+      _saveSettings(settings.copyWith(microphone: isListening));
 
   Future<void> setThemeMode(ThemeModeEnum mode) =>
       _saveSettings(settings.copyWith(themeMode: mode));
@@ -48,11 +48,11 @@ class SettingsController {
   Future<void> setLanguage(LanguageEnum language) =>
       _saveSettings(settings.copyWith(language: language));
 
-  Future<void> setReverbAdded(bool added) =>
-      _saveSettings(settings.copyWith(reverbAdded: added));
+  Future<void> setReverbAdded(bool isAdded) =>
+      _saveSettings(settings.copyWith(reverbAdded: isAdded));
 
-  Future<void> setEffects(bool on) =>
-      _saveSettings(settings.copyWith(effects: on));
+  Future<void> setEffects(bool isOn) =>
+      _saveSettings(settings.copyWith(effects: isOn));
 
   Future<void> setEffectStyle(NoteEffectStyleEnum style) =>
       _saveSettings(settings.copyWith(effectStyle: style));
@@ -60,20 +60,20 @@ class SettingsController {
   Future<void> setEffectPace(NoteEffectPaceEnum pace) =>
       _saveSettings(settings.copyWith(effectPace: pace));
 
-  Future<void> setComputerKeyboard(bool on) =>
-      _saveSettings(settings.copyWith(computerKeyboard: on));
+  Future<void> setComputerKeyboard(bool isOn) =>
+      _saveSettings(settings.copyWith(computerKeyboard: isOn));
 
-  Future<void> setOnePanel(bool on) =>
-      _saveSettings(settings.copyWith(onePanel: on));
+  Future<void> setOnePanel(bool isOn) =>
+      _saveSettings(settings.copyWith(onePanel: isOn));
 
-  Future<void> setFastStart(bool on) =>
-      _saveSettings(settings.copyWith(fastStart: on));
+  Future<void> setFastStart(bool isOn) =>
+      _saveSettings(settings.copyWith(fastStart: isOn));
 
-  Future<void> setKeepOpen(bool on) =>
-      _saveSettings(settings.copyWith(keepOpen: on));
+  Future<void> setKeepOpen(bool isOn) =>
+      _saveSettings(settings.copyWith(keepOpen: isOn));
 
-  Future<void> setKeepSoundsLoaded(bool on) =>
-      _saveSettings(settings.copyWith(keepSoundsLoaded: on));
+  Future<void> setKeepSoundsLoaded(bool isOn) =>
+      _saveSettings(settings.copyWith(keepSoundsLoaded: isOn));
 
   Future<void> _saveSettings(SettingsEntity changedSettings) async {
     final saveResult = await repository.save(changedSettings);

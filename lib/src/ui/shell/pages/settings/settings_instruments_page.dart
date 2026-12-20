@@ -34,10 +34,10 @@ class SettingsInstrumentsPage extends StatelessWidget {
         ),
         onUseSoundFont: controller.soundFontController.use,
       ),
-      soundControls: ({required enabled}) => SoundChannelControlsPage(
+      soundControls: ({required isEnabled}) => SoundChannelControlsPage(
         controller: sound,
         channel: SynthChannelEntity.input,
-        enabled: enabled,
+        enabled: isEnabled,
       ),
     );
   }

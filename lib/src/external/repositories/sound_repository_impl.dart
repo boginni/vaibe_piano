@@ -133,7 +133,7 @@ class SoundRepositoryImpl implements SoundRepository {
     try {
       final instruments = await this.soundFont.open(copy.path);
 
-      await soundFontFile.write(copy.path, from: soundFont.path);
+      await soundFontFile.write(copy.path, sourcePath: soundFont.path);
 
       final soundFontSounds = SoundFontSoundsModel.fromInstruments(instruments);
 

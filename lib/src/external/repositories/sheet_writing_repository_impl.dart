@@ -93,11 +93,11 @@ class SheetWritingRepositoryImpl implements SheetWritingRepository {
       for (final laterNote in laterNotes) {
         final laterStart = round(laterNote.start);
 
-        final cutsThisChord =
+        final doesCutThisChord =
             laterStart > start + WrittenChordModel.sameTime &&
             WrittenChordModel.staffOf(score, laterNote.note) == staff;
 
-        if (cutsThisChord) {
+        if (doesCutThisChord) {
           notesEnd = math.min(notesEnd, laterStart);
         }
       }

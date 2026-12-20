@@ -42,9 +42,9 @@ class ShellSongController {
   final LevelsController levelsController;
   final PianoController pianoController;
 
-  Future<void> followSongOpen({bool keepSound = false}) async {
+  Future<void> followSongOpen({bool shouldKeepSound = false}) async {
     await Future.wait([
-      _useSongInstruments(keepSound: keepSound),
+      _useSongInstruments(shouldKeepSound: shouldKeepSound),
       scoringController.open(switch (playAlongController.store.state) {
         PlayAlongStoreSuccessState(:final path) => path,
         _ => null,
@@ -52,7 +52,7 @@ class ShellSongController {
     ]);
   }
 
-  Future<void> _useSongInstruments({required bool keepSound}) async {
+  Future<void> _useSongInstruments({required bool shouldKeepSound}) async {
     final songState = playAlongController.store.state;
 
     await soundController.setUpSongInstruments(switch (songState) {
@@ -60,21 +60,21 @@ class ShellSongController {
       _ => const [],
     });
 
-    await (keepSound
+    await (shouldKeepSound
         ? practiceController.matchInstrumentToPlayer()
         : practiceController.matchPlayerToInstrument());
 
     if (songState case PlayAlongStoreSuccessState(:final savedPlace?)) {
       for (final part in savedPlace.mutedParts) {
-        soundController.setMuted(SynthChannelEntity.part(part), muted: true);
+        soundController.setMuted(SynthChannelEntity.part(part), isMuted: true);
       }
     }
 
     _followMutedParts();
   }
 
-  void setMuted(SynthChannelEntity channel, {required bool muted}) {
-    soundController.setMuted(channel, muted: muted);
+  void setMuted(SynthChannelEntity channel, {required bool isMuted}) {
+    soundController.setMuted(channel, isMuted: isMuted);
     _followMutedParts();
   }
 
@@ -180,10 +180,10 @@ class ShellSongController {
       return;
     }
 
-    final togglesAtOnce =
+    final doesToggleAtOnce =
         state.listening || metronomeController.store.settings.countIn == 0;
     final isReadyToToggle =
-        togglesAtOnce || await _countIn(state.path, playback: true);
+        doesToggleAtOnce || await _countIn(state.path, isPlayback: true);
 
     if (isReadyToToggle) {
       performanceController.performAll(
@@ -213,7 +213,7 @@ class ShellSongController {
     );
     playAlongController.runController.startOver();
 
-    if (await _countIn(state.path, playback: true)) {
+    if (await _countIn(state.path, isPlayback: true)) {
       performanceController.performAll(
         playAlongController.playbackController.toggleListening(),
       );
@@ -228,11 +228,11 @@ class ShellSongController {
     }
   }
 
-  Future<bool> _countIn(String path, {bool playback = false}) async {
-    store.playbackDue = playback;
-    final counted = await metronomeController.countIn();
+  Future<bool> _countIn(String path, {bool isPlayback = false}) async {
+    store.playbackDue = isPlayback;
+    final wasCounted = await metronomeController.countIn();
 
-    return counted &&
+    return wasCounted &&
         switch (playAlongController.store.state) {
           PlayAlongStoreSuccessState(path: final openPath, listening: false) =>
             openPath == path,

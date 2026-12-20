@@ -46,7 +46,7 @@ class LoadedSoundsDatasource {
 
     return keys.loadSound(
       KeySampleModel.byKey(rendered, lowestKey: PianoKeyEntity.lowest),
-      letRing: preset?.percussion ?? false,
+      shouldLetRing: preset?.percussion ?? false,
     );
   }
 

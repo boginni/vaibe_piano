@@ -9,12 +9,12 @@ class SettingsStore extends ChangeNotifier
 
   SettingsStoreState get state => _state;
 
-  set state(SettingsStoreState value) {
-    if (identical(value, _state)) {
+  set state(SettingsStoreState newState) {
+    if (identical(newState, _state)) {
       return;
     }
 
-    _state = value;
+    _state = newState;
     notifyListeners();
   }
 

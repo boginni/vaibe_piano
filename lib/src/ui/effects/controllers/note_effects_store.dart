@@ -54,8 +54,8 @@ class NoteEffectsStore extends ChangeNotifier {
 
   bool get enabled => _enabled;
 
-  set enabled(bool value) {
-    _enabled = value;
+  set enabled(bool isEnabled) {
+    _enabled = isEnabled;
 
     for (final effect in effects) {
       _freeShaders[effect.effect]?.addAll([?effect.shader]);

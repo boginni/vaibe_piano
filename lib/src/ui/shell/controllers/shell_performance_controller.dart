@@ -82,8 +82,8 @@ class ShellPerformanceController {
     }
   }
 
-  void performAsPlayer(MidiEvent event, {required bool sound}) {
-    if (sound) {
+  void performAsPlayer(MidiEvent event, {required bool shouldSound}) {
+    if (shouldSound) {
       soundController.performAsPlayer(event);
     }
 
@@ -126,7 +126,7 @@ class ShellPerformanceController {
   void releaseAll() {
     soundController.releaseAll();
 
-    playAlongController.scoringController.pedal(pressed: false);
+    playAlongController.scoringController.pedal(isPressed: false);
 
     heldNotesStore.state = const HeldNotesStoreState.initial();
     keysHeldStore.notes.clear();

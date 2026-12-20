@@ -43,8 +43,8 @@ class PlayAlongRunController {
     if (state.listening) {
       cursor.update(
         quarters: quarters,
-        until: state.stopAfter(quarters),
-        playing: true,
+        untilQuarters: state.stopAfter(quarters),
+        isPlaying: true,
       );
 
       return;
@@ -55,8 +55,8 @@ class PlayAlongRunController {
         state.song,
         parts: state.parts,
         hands: viewStore.state.hands,
-        from: quarters,
-        until: state.stopAfter(quarters),
+        fromQuarters: quarters,
+        untilQuarters: state.stopAfter(quarters),
       );
       final startQuarters = firstStep?.quarters ?? quarters;
 
@@ -77,8 +77,8 @@ class PlayAlongRunController {
       cursor.update(
         timing: state.song.timing,
         quarters: startQuarters,
-        until: startQuarters,
-        playing: true,
+        untilQuarters: startQuarters,
+        isPlaying: true,
         speed: viewStore.state.speed,
       );
 
@@ -89,16 +89,16 @@ class PlayAlongRunController {
     cursor.update(
       timing: state.song.timing,
       quarters: quarters,
-      until: quarters,
-      playing: true,
+      untilQuarters: quarters,
+      isPlaying: true,
       speed: viewStore.state.speed,
     );
     playAlongRepository.start(
       state.song,
       parts: state.parts,
       hands: viewStore.state.hands,
-      from: quarters,
-      until: state.stopAfter(quarters),
+      fromQuarters: quarters,
+      untilQuarters: state.stopAfter(quarters),
       onStep: _reachStep,
     );
   }
@@ -111,7 +111,7 @@ class PlayAlongRunController {
     }
   }
 
-  void moveByBar({required bool forward}) {
+  void moveByBar({required bool isForward}) {
     final state = store.state;
 
     if (state is! PlayAlongStoreSuccessState) {
@@ -124,7 +124,7 @@ class PlayAlongRunController {
         ? cursor.quarters
         : state.step?.quarters ?? cursor.quarters;
 
-    final bar = forward
+    final bar = isForward
         ? ((quarters + 1e-6) / beats).floor() + 1
         : ((quarters - 1e-6) / beats).ceil() - 1;
     final barStart = math.max(0, bar) * beats.toDouble();
@@ -267,11 +267,11 @@ class PlayAlongRunController {
     }
   }
 
-  void setRestartOnMistakes(bool on) {
-    viewController.update((s) => s.copyWith(restartOnMistakes: on));
+  void setRestartOnMistakes(bool isOn) {
+    viewController.update((s) => s.copyWith(restartOnMistakes: isOn));
     final state = store.state;
 
-    if (on == false && state is PlayAlongStoreSuccessState) {
+    if (isOn == false && state is PlayAlongStoreSuccessState) {
       store.state = state.copyWith(wrongNotes: const {});
     }
   }
@@ -309,7 +309,7 @@ class PlayAlongRunController {
 
     cursor.update(
       quarters: quarters,
-      until: step?.quarters ?? state.stopAfter(quarters),
+      untilQuarters: step?.quarters ?? state.stopAfter(quarters),
     );
 
     store.state = state.copyWith(
@@ -321,6 +321,6 @@ class PlayAlongRunController {
   void stop() {
     playAlongRepository.stop();
     cursor.heard.clear();
-    cursor.update(playing: false);
+    cursor.update(isPlaying: false);
   }
 }

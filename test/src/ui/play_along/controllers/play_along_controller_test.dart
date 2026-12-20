@@ -332,11 +332,11 @@ void main() {
     () async {
       await controller.load('/songs/sheet.json');
 
-      controller.viewController.showPart('drums', shown: false);
+      controller.viewController.showPart('drums', isShown: false);
       expect(sheet.options.hiddenParts, {'drums'});
       expect(view.state.hiddenParts, {'drums'});
 
-      controller.viewController.showPart('drums', shown: true);
+      controller.viewController.showPart('drums', isShown: true);
       expect(sheet.options.hiddenParts, isEmpty);
     },
   );
@@ -1573,7 +1573,7 @@ void main() {
       Future<void> playHolding(Duration held, {bool pedal = false}) async {
         await controller.load('/songs/sheet.json');
         controller.runController.setPracticeMode(PracticeModeEnum.live);
-        controller.scoringController.pedal(pressed: pedal);
+        controller.scoringController.pedal(isPressed: pedal);
 
         for (var bar = 0; bar < 6; bar++) {
           controller.notePlayed(60);
@@ -1619,14 +1619,14 @@ void main() {
           'then the cursor is at the bar after, then at the start', () async {
         await controller.load('/songs/sheet.json');
 
-        controller.runController.moveByBar(forward: true);
+        controller.runController.moveByBar(isForward: true);
         expect(cursor.quarters, 4);
-        controller.runController.moveByBar(forward: true);
+        controller.runController.moveByBar(isForward: true);
         expect(cursor.quarters, 8);
         controller.runController
-          ..moveByBar(forward: false)
-          ..moveByBar(forward: false)
-          ..moveByBar(forward: false);
+          ..moveByBar(isForward: false)
+          ..moveByBar(isForward: false)
+          ..moveByBar(isForward: false);
 
         expect(cursor.quarters, 0);
       });

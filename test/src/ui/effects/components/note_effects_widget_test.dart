@@ -73,7 +73,7 @@ void main() {
     controller
       ..setEnabled(false)
       ..setEnabled(true)
-      ..noteOn(60, strength: 1, wrong: true);
+      ..noteOn(60, strength: 1, isWrong: true);
     await tester.pump(const Duration(milliseconds: 16));
     final wrong = await middle(tester);
     expect(wrong.r, greaterThan(0.4));

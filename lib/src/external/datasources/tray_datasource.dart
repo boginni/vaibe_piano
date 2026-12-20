@@ -10,13 +10,13 @@ abstract interface class TrayDatasource {
 
   bool get isSupported;
 
-  /// Shows the icon; with [menuOnClick], a click opens its menu.
+  /// Shows the icon; with [doesClickOpenMenu], a click opens its menu.
   ///
   /// Otherwise a click calls [onOpen] and the menu is on the right button.
   void showIcon({
     required String iconAsset,
     required TrayMenuEntity menu,
-    required bool menuOnClick,
+    required bool doesClickOpenMenu,
     required void Function() onOpen,
     required void Function() onQuit,
   });

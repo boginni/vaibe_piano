@@ -28,20 +28,22 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     SongEntity song, {
     required Set<String> parts,
     required PlayAlongHandsEnum hands,
-    required double from,
-    double? until,
+    required double fromQuarters,
+    double? untilQuarters,
     required void Function(PlayAlongStepEntity? step) onStep,
   }) {
     final allSteps = PlayAlongStepModel.fromScore(song.score, parts: parts);
-    final stepsUntilEnd = until == null
+    final stepsUntilEnd = untilQuarters == null
         ? allSteps
-        : allSteps.where((step) => step.quarters < until).toList();
+        : allSteps.where((step) => step.quarters < untilQuarters).toList();
 
     store.steps = PlayAlongStepModel.ofHands(stepsUntilEnd, hands);
 
     store.hands = hands;
 
-    store.waitedStep = store.steps.indexWhere((step) => step.quarters >= from);
+    store.waitedStep = store.steps.indexWhere(
+      (step) => step.quarters >= fromQuarters,
+    );
 
     if (store.waitedStep < 0) {
       store.waitedStep = store.steps.length;
@@ -66,7 +68,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
     store.struckNotes.add(note);
 
-    final done = switch (store.hands) {
+    final isDone = switch (store.hands) {
       PlayAlongHandsEnum.both => store.struckNotes.length == step.notes.length,
       PlayAlongHandsEnum.either => [step.right, step.left].any(
         (hand) => hand.isNotEmpty && store.struckNotes.containsAll(hand),
@@ -75,7 +77,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
       PlayAlongHandsEnum.left => store.struckNotes.length == step.notes.length,
     };
 
-    if (done == false) {
+    if (isDone == false) {
       return;
     }
 
@@ -89,15 +91,15 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
     SongEntity song, {
     required Set<String> parts,
     required PlayAlongHandsEnum hands,
-    required double from,
-    double? until,
+    required double fromQuarters,
+    double? untilQuarters,
   }) {
     start(
       song,
       parts: parts,
       hands: hands,
-      from: from,
-      until: until,
+      fromQuarters: fromQuarters,
+      untilQuarters: untilQuarters,
       onStep: (_) {},
     );
 
@@ -203,13 +205,13 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
   @override
   List<NoteHoldEntity> pedal({
-    required bool pressed,
+    required bool isPressed,
     required double quarters,
     required double window,
   }) {
-    store.isPedalDown = pressed;
+    store.isPedalDown = isPressed;
 
-    if (pressed) {
+    if (isPressed) {
       return const [];
     }
 

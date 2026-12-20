@@ -35,7 +35,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
 
       final hands = handsOf[i];
 
-      final percussion = staff.clef == ClefEnum.percussion;
+      final isPercussion = staff.clef == ClefEnum.percussion;
 
       final held = <int, int>{};
 
@@ -59,7 +59,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
                 end: element.end,
                 right: hands.right,
                 left: hands.left,
-                percussion: percussion,
+                percussion: isPercussion,
               );
             } else {
               songNotes.add(
@@ -70,7 +70,7 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
                   end: element.end,
                   right: hands.right,
                   left: hands.left,
-                  percussion: percussion,
+                  percussion: isPercussion,
                 ),
               );
             }

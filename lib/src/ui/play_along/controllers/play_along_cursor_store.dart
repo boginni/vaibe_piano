@@ -39,17 +39,17 @@ class PlayAlongCursorStore extends ChangeNotifier implements ScorePlayhead {
   void update({
     TimingEntity? timing,
     double? quarters,
-    double? until,
-    bool? playing,
+    double? untilQuarters,
+    bool? isPlaying,
     double? speed,
   }) {
     _timing = timing ?? _timing;
 
     _quarters = quarters ?? _quarters;
 
-    _until = until ?? _until;
+    _until = untilQuarters ?? _until;
 
-    _playing = playing ?? _playing;
+    _playing = isPlaying ?? _playing;
     _speed = speed ?? _speed;
     notifyListeners();
   }

@@ -12,10 +12,10 @@ abstract interface class FingeringRepository {
     String path,
     SongEntity song,
     SheetSelectionEntity selection, {
-    required bool right,
-    required bool left,
+    required bool isRightHand,
+    required bool isLeftHand,
     required FingeringRequestModeEnum mode,
-    required bool explain,
+    required bool shouldExplain,
   });
 
   Future<Result<FingeringPasteEntity>> paste(String path, SongEntity song);

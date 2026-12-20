@@ -7,10 +7,10 @@ class ShellTrayController {
   final TrayRepository repository;
 
   Future<void> follow({
-    required bool keepOpen,
+    required bool shouldKeepOpen,
     required TrayMenuEntity menu,
   }) async {
-    final result = keepOpen
+    final result = shouldKeepOpen
         ? await repository.keepRunning(menu)
         : await repository.stopKeepingRunning();
 

@@ -67,10 +67,10 @@ void main() {
     path,
     songFixture(),
     const SheetSelectionEntity(from: 0, until: 8, parts: {'piano'}),
-    right: true,
-    left: true,
+    isRightHand: true,
+    isLeftHand: true,
     mode: FingeringRequestModeEnum.normal,
-    explain: false,
+    shouldExplain: false,
   );
 
   test(
@@ -177,10 +177,10 @@ LH 2.1: 1
         '/a.mxl',
         songFixture(),
         const SheetSelectionEntity(from: 0, until: 4, parts: {'piano'}),
-        right: true,
-        left: false,
+        isRightHand: true,
+        isLeftHand: false,
         mode: FingeringRequestModeEnum.safe,
-        explain: false,
+        shouldExplain: false,
       );
       clipboard.text =
           'FINGERING\nRH 1.1: C4=1\nRH 1.2: E4=2\nRH 1.3: E4+G4=2+4';

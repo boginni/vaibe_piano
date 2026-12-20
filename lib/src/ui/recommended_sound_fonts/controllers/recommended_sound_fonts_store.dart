@@ -11,15 +11,15 @@ class RecommendedSoundFontsStore extends ChangeNotifier
 
   RecommendedSoundFontsStoreState get state => _state;
 
-  set state(RecommendedSoundFontsStoreState value) {
-    _state = value;
+  set state(RecommendedSoundFontsStoreState newState) {
+    _state = newState;
     notifyListeners();
   }
 
   Failure? get browserFailure => _browserFailure;
 
-  set browserFailure(Failure? value) {
-    _browserFailure = value;
+  set browserFailure(Failure? newBrowserFailure) {
+    _browserFailure = newBrowserFailure;
     notifyListeners();
   }
 

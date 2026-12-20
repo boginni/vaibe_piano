@@ -30,11 +30,11 @@ class SettingsGeneralPage extends StatelessWidget {
         onEffectPace: controller.setEffectPace,
         onOnePanel: controller.layoutController.setOnePanel,
         onFastStart: controller.settingsController.setFastStart,
-        onKeepOpen: (on) {
+        onKeepOpen: (isOn) {
           final l10n = context.l10n;
 
           controller.setKeepOpen(
-            on,
+            isOn,
             trayMenu: TrayMenuEntity(
               tooltip: l10n.vaibe_piano,
               open: l10n.open_vaibe_piano,

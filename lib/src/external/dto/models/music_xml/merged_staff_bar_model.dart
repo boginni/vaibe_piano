@@ -84,7 +84,7 @@ class MergedStaffBarModel {
       var offset = pieceStart;
 
       for (var i = 0; i < pieces.length; i++) {
-        final last = i == pieces.length - 1;
+        final isLast = i == pieces.length - 1;
 
         elements.add(
           _writtenElement(offset, pieces[i], [
@@ -93,8 +93,8 @@ class MergedStaffBarModel {
                 note,
                 pieceStart: pieceStart,
                 pieceEnd: pieceEnd,
-                first: i == 0,
-                last: last,
+                isFirst: i == 0,
+                isLast: isLast,
                 alters: alters,
               ),
           ]),
@@ -124,9 +124,9 @@ class MergedStaffBarModel {
 
         final keptNote = byPitch[spelledPitch];
 
-        final startsAtTime = (note.onset - time).abs() < _eps;
+        final doesStartAtTime = (note.onset - time).abs() < _eps;
 
-        if (keptNote == null || startsAtTime) {
+        if (keptNote == null || doesStartAtTime) {
           byPitch[spelledPitch] = note;
         }
       }
@@ -143,18 +143,18 @@ class MergedStaffBarModel {
     MusicXmlNoteModel note, {
     required double pieceStart,
     required double pieceEnd,
-    required bool first,
-    required bool last,
+    required bool isFirst,
+    required bool isLast,
     required Map<int, int> alters,
   }) {
-    final startsHere = first && (note.onset - pieceStart).abs() < _eps;
-    final before = !startsHere || note.tieStop;
+    final doesStartHere = isFirst && (note.onset - pieceStart).abs() < _eps;
+    final isTiedBefore = !doesStartHere || note.tieStop;
 
-    final after = !last || note.end > pieceEnd + _eps || note.tieStart;
+    final isTiedAfter = !isLast || note.end > pieceEnd + _eps || note.tieStart;
 
     var accidental = '';
 
-    if (startsHere) {
+    if (doesStartHere) {
       final currentAlter = alters[note.diatonic] ?? keyAlters[note.step] ?? 0;
 
       if (note.tieStop == false && currentAlter != note.alter) {
@@ -169,7 +169,7 @@ class MergedStaffBarModel {
       octave: note.octave,
       alter: note.alter,
       accidental: accidental,
-      tie: _tieBetween(before: before, after: after),
+      tie: _tieBetween(isTiedBefore: isTiedBefore, isTiedAfter: isTiedAfter),
       cross: note.cross,
     );
   }
@@ -182,16 +182,16 @@ class MergedStaffBarModel {
     _ => 'n',
   };
 
-  TieEnum _tieBetween({required bool before, required bool after}) {
-    if (before && after) {
+  TieEnum _tieBetween({required bool isTiedBefore, required bool isTiedAfter}) {
+    if (isTiedBefore && isTiedAfter) {
       return TieEnum.continued;
     }
 
-    if (before) {
+    if (isTiedBefore) {
       return TieEnum.stop;
     }
 
-    if (after) {
+    if (isTiedAfter) {
       return TieEnum.start;
     }
 

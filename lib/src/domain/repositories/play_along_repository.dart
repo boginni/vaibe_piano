@@ -10,8 +10,8 @@ abstract interface class PlayAlongRepository {
     SongEntity song, {
     required Set<String> parts,
     required PlayAlongHandsEnum hands,
-    required double from,
-    double? until,
+    required double fromQuarters,
+    double? untilQuarters,
     required void Function(PlayAlongStepEntity? step) onStep,
   });
 
@@ -21,8 +21,8 @@ abstract interface class PlayAlongRepository {
     SongEntity song, {
     required Set<String> parts,
     required PlayAlongHandsEnum hands,
-    required double from,
-    double? until,
+    required double fromQuarters,
+    double? untilQuarters,
   });
 
   int countLiveNotes();
@@ -37,7 +37,7 @@ abstract interface class PlayAlongRepository {
   });
 
   List<NoteHoldEntity> pedal({
-    required bool pressed,
+    required bool isPressed,
     required double quarters,
     required double window,
   });

@@ -12,8 +12,8 @@ void main() {
         '/a.mxl',
         songFixture(),
         const SheetSelectionEntity(from: 0, until: 8, parts: {'piano'}),
-        right: true,
-        left: true,
+        isRightHand: true,
+        isLeftHand: true,
         mode: mode,
         explain: true,
       );

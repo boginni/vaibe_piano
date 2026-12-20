@@ -28,9 +28,9 @@ class ShellFrameComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < panelsOverFrom;
+    final isNarrow = MediaQuery.sizeOf(context).width < panelsOverFrom;
 
-    if (narrow) {
+    if (isNarrow) {
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -39,11 +39,11 @@ class ShellFrameComponent extends StatelessWidget {
             listenable: Listenable.merge([shellStore, songStore]),
             builder: (context, child) {
               final hasSong = songStore.state is PlayAlongStoreSuccessState;
-              final anyOpen =
+              final isAnyOpen =
                   hasSong && shellStore.playbackPanelOpen ||
                   shellStore.practicePanelOpen;
 
-              if (anyOpen == false) {
+              if (isAnyOpen == false) {
                 return const SizedBox.shrink();
               }
 

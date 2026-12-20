@@ -59,7 +59,7 @@ class PlayAlongFingeringComponent extends StatelessWidget {
             const Divider(),
             CheckboxMenuButton(
               value: explain,
-              onChanged: (on) => onExplain(on ?? false),
+              onChanged: (isOn) => onExplain(isOn ?? false),
               closeOnActivate: false,
               child: Text(l10n.ask_for_a_short_explanation),
             ),
@@ -148,7 +148,7 @@ class PlayAlongFingeringComponent extends StatelessWidget {
 
   Future<void> _confirmClear(BuildContext context) async {
     final l10n = context.l10n;
-    final clear = await showDialog<bool>(
+    final shouldClear = await showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -168,7 +168,7 @@ class PlayAlongFingeringComponent extends StatelessWidget {
       },
     );
 
-    if (clear ?? false) {
+    if (shouldClear ?? false) {
       onClear();
     }
   }

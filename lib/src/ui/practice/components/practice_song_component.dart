@@ -60,7 +60,7 @@ class PracticeSongComponent extends StatelessWidget {
         final level = state.level;
 
         final attempts = scoringStore.attempts;
-        final live = level != null || view.mode == PracticeModeEnum.live;
+        final isLive = level != null || view.mode == PracticeModeEnum.live;
 
         final score = [
           ScoringLiveComponent(live: state.live, result: state.result),
@@ -102,12 +102,12 @@ class PracticeSongComponent extends StatelessWidget {
                     onRestartOnMistakes: onRestartOnMistakes,
                     onMode: onMode,
                   ),
-                  if (live) ...score,
+                  if (isLive) ...score,
                 ],
               ),
               parts,
             ],
-            if (live || attempts.isNotEmpty) ...[
+            if (isLive || attempts.isNotEmpty) ...[
               const Divider(),
               ShellPanelSectionComponent(
                 icon: Icons.leaderboard_outlined,

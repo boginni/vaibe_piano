@@ -8,5 +8,5 @@ abstract interface class SynthRepository {
 
   void releaseAll();
 
-  void setReverbAdded(bool added);
+  void setReverbAdded(bool isAdded);
 }

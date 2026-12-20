@@ -8,6 +8,6 @@ abstract interface class SelectionExportRepository {
   Future<Result<void>> copy(
     SongEntity song,
     SheetSelectionEntity selection, {
-    required SelectionExportEnum export,
+    required SelectionExportEnum exportFormat,
   });
 }

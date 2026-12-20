@@ -15,12 +15,12 @@ class PlayAlongStore extends ChangeNotifier
 
   PlayAlongStoreState get state => _state;
 
-  set state(PlayAlongStoreState value) {
-    if (identical(value, _state)) {
+  set state(PlayAlongStoreState newState) {
+    if (identical(newState, _state)) {
       return;
     }
 
-    _state = value;
+    _state = newState;
     notifyListeners();
   }
 

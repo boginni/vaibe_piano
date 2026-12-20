@@ -23,11 +23,11 @@ class _Tray implements TrayDatasource {
   void showIcon({
     required String iconAsset,
     required TrayMenuEntity menu,
-    required bool menuOnClick,
+    required bool doesClickOpenMenu,
     required void Function() onOpen,
     required void Function() onQuit,
   }) {
-    this.menuOnClick = menuOnClick;
+    menuOnClick = doesClickOpenMenu;
     this.onOpen = onOpen;
     this.onQuit = onQuit;
   }

@@ -58,7 +58,7 @@ class PreviewedSoundFontDatasource {
 
     return keys.loadSound(
       KeySampleModel.byKey(rendered, lowestKey: lowest),
-      letRing: preset.percussion,
+      shouldLetRing: preset.percussion,
     );
   }
 

@@ -78,9 +78,9 @@ class MetronomeController {
       countResult.failure.throwError();
     }
 
-    final started = countResult.success;
+    final hasStarted = countResult.success;
 
-    if (started) {
+    if (hasStarted) {
       store
         ..countingIn = null
         ..currentBeat = null;
@@ -90,7 +90,7 @@ class MetronomeController {
       }
     }
 
-    return started;
+    return hasStarted;
   }
 
   void stopCountIn() {
@@ -98,11 +98,11 @@ class MetronomeController {
       return;
     }
 
-    final running = store.running;
+    final isRunning = store.running;
 
     stop();
 
-    if (running) {
+    if (isRunning) {
       start();
     }
   }
@@ -163,8 +163,8 @@ class MetronomeController {
       ..currentBeat = null;
   }
 
-  void setSync(bool on) {
-    _keepSettings(store.settings.copyWith(syncWithSong: on));
+  void setSync(bool isOn) {
+    _keepSettings(store.settings.copyWith(syncWithSong: isOn));
     _stopOwnClock();
     store.currentBeat = null;
   }
@@ -213,8 +213,8 @@ class MetronomeController {
   void setRhythm(MetronomeRhythmEnum rhythm) =>
       _updateSettings(store.settings.copyWith(rhythm: rhythm));
 
-  void setAccent(bool accent) =>
-      _updateSettings(store.settings.copyWith(accent: accent));
+  void setAccent(bool hasAccent) =>
+      _updateSettings(store.settings.copyWith(accent: hasAccent));
 
   void setVolume(double volume) =>
       _updateSettings(store.settings.copyWith(volume: volume));

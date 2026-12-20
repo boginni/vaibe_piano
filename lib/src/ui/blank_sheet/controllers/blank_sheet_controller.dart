@@ -42,10 +42,13 @@ class BlankSheetController {
     clear();
   }
 
-  void setOptions({required bool notes, required bool dots}) {
+  void setOptions({
+    required bool shouldWriteNotes,
+    required bool shouldDrawDots,
+  }) {
     store
-      ..writeNotes = notes
-      ..drawDots = dots;
+      ..writeNotes = shouldWriteNotes
+      ..drawDots = shouldDrawDots;
   }
 
   void setTempo({required int bpm, required int beatsPerBar}) {
@@ -69,7 +72,7 @@ class BlankSheetController {
       ..exported = null
       ..failure = null;
 
-    cursor.update(quarters: 0, playing: false);
+    cursor.update(quarters: 0, isPlaying: false);
   }
 
   void _newPage() {
@@ -157,7 +160,7 @@ class BlankSheetController {
     store
       ..running = false
       ..paused = true;
-    cursor.update(playing: false);
+    cursor.update(isPlaying: false);
   }
 
   void _startCursor() {
@@ -167,7 +170,7 @@ class BlankSheetController {
       ..lastEnd = beat
       ..running = true
       ..started = true;
-    cursor.update(quarters: beat, playing: true);
+    cursor.update(quarters: beat, isPlaying: true);
   }
 
   void heard(List<HeardPitchEntity> pitches) {
@@ -227,7 +230,7 @@ class BlankSheetController {
 
     final quarters = cursor.quarters;
 
-    var added = false;
+    var isAdded = false;
 
     for (final pitch in pitches) {
       final cents = pitch.cents;
@@ -240,10 +243,10 @@ class BlankSheetController {
       }
 
       points.add(ScoreTracePointRecord(quarters: quarters, cents: cents));
-      added = true;
+      isAdded = true;
     }
 
-    if (added) {
+    if (isAdded) {
       store.traces.traces = [
         for (final noteDots in store.dots.entries)
           ScoreTraceEntity(
@@ -278,7 +281,7 @@ class BlankSheetController {
     if (isLongSilence) {
       _updateScore(writtenScore, score);
       store.running = false;
-      cursor.update(playing: false);
+      cursor.update(isPlaying: false);
 
       return;
     }

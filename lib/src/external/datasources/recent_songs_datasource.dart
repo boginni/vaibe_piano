@@ -20,8 +20,8 @@ class RecentSongsDatasource {
   Future<bool?> readOpen() =>
       preferences.getBool(PreferenceKeyEnum.songOpen.key);
 
-  Future<void> writeOpen(bool open) =>
-      preferences.setBool(PreferenceKeyEnum.songOpen.key, open);
+  Future<void> writeOpen(bool isOpen) =>
+      preferences.setBool(PreferenceKeyEnum.songOpen.key, isOpen);
 
   Future<void> write(List<Map<String, dynamic>> songs) =>
       preferences.setStringList(PreferenceKeyEnum.recentSongs.key, [

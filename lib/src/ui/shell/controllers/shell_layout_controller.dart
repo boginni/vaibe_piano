@@ -52,24 +52,24 @@ class ShellLayoutController {
       setView(store.view.copyWith(laneLabel: label));
 
   void toggleMetronome() {
-    final open = !store.metronomeOpen;
+    final isOpen = !store.metronomeOpen;
 
-    _shutOthers(opening: open);
-    store.metronomeOpen = open;
+    _shutOthers(isOpening: isOpen);
+    store.metronomeOpen = isOpen;
   }
 
   void toggleViewPanel() {
-    final open = !store.viewPanelOpen;
+    final isOpen = !store.viewPanelOpen;
 
-    _shutOthers(opening: open);
-    store.viewPanelOpen = open;
+    _shutOthers(isOpening: isOpen);
+    store.viewPanelOpen = isOpen;
   }
 
   void toggleSheetPanel() {
-    final open = !store.sheetPanelOpen;
+    final isOpen = !store.sheetPanelOpen;
 
-    _shutOthers(opening: open);
-    store.sheetPanelOpen = open;
+    _shutOthers(isOpening: isOpen);
+    store.sheetPanelOpen = isOpen;
   }
 
   Future<void> togglePracticePanel() => setView(
@@ -87,8 +87,8 @@ class ShellLayoutController {
   void togglePlaybackPanel() =>
       store.playbackPanelOpen = !store.playbackPanelOpen;
 
-  void _shutOthers({required bool opening}) {
-    if (opening && settingsController.settings.onePanel) {
+  void _shutOthers({required bool isOpening}) {
+    if (isOpening && settingsController.settings.onePanel) {
       store
         ..metronomeOpen = false
         ..viewPanelOpen = false
@@ -96,8 +96,8 @@ class ShellLayoutController {
     }
   }
 
-  Future<void> setOnePanel(bool on) async {
-    if (on) {
+  Future<void> setOnePanel(bool isOn) async {
+    if (isOn) {
       store
         ..sheetPanelOpen = store.sheetPanelOpen && !store.viewPanelOpen
         ..metronomeOpen =
@@ -106,6 +106,6 @@ class ShellLayoutController {
             !store.sheetPanelOpen;
     }
 
-    await settingsController.setOnePanel(on);
+    await settingsController.setOnePanel(isOn);
   }
 }

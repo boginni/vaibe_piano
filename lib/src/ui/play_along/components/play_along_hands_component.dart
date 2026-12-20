@@ -16,9 +16,9 @@ class PlayAlongHandsComponent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final left =
+    final isLeftHand =
         hands == PlayAlongHandsEnum.left || hands == PlayAlongHandsEnum.both;
-    final right =
+    final isRightHand =
         hands == PlayAlongHandsEnum.right || hands == PlayAlongHandsEnum.both;
 
     return Wrap(
@@ -28,19 +28,21 @@ class PlayAlongHandsComponent extends StatelessWidget {
         FilterChip(
           label: Text(l10n.left_hand),
           tooltip: l10n.wait_only_on_the_left_hands_notes,
-          selected: left,
-          onSelected: (on) => onHands(_handsOf(left: on, right: right)),
+          selected: isLeftHand,
+          onSelected: (isOn) =>
+              onHands(_handsOf(isLeftHand: isOn, isRightHand: isRightHand)),
         ),
         FilterChip(
           label: Text(l10n.right_hand),
           tooltip: l10n.wait_only_on_the_right_hands_notes,
-          selected: right,
-          onSelected: (on) => onHands(_handsOf(left: left, right: on)),
+          selected: isRightHand,
+          onSelected: (isOn) =>
+              onHands(_handsOf(isLeftHand: isLeftHand, isRightHand: isOn)),
         ),
         FilterChip(
           label: Text(l10n.either_hand),
           tooltip: l10n.go_on_when_one_hand_plays_its_notes,
-          selected: !left && !right,
+          selected: !isLeftHand && !isRightHand,
           onSelected: (_) => onHands(PlayAlongHandsEnum.either),
         ),
       ],
@@ -48,17 +50,17 @@ class PlayAlongHandsComponent extends StatelessWidget {
   }
 
   static PlayAlongHandsEnum _handsOf({
-    required bool left,
-    required bool right,
+    required bool isLeftHand,
+    required bool isRightHand,
   }) {
-    if (left && right) {
+    if (isLeftHand && isRightHand) {
       return PlayAlongHandsEnum.both;
     }
 
-    if (left) {
+    if (isLeftHand) {
       return PlayAlongHandsEnum.left;
     }
 
-    return right ? PlayAlongHandsEnum.right : PlayAlongHandsEnum.either;
+    return isRightHand ? PlayAlongHandsEnum.right : PlayAlongHandsEnum.either;
   }
 }

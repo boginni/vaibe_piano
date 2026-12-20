@@ -32,8 +32,8 @@ void main() {
     songFixture(),
     parts: {'piano'},
     hands: hands,
-    from: from,
-    until: until,
+    fromQuarters: from,
+    untilQuarters: until,
     onStep: (PlayAlongStepEntity? step) => reached.add(step?.quarters),
   );
 
@@ -232,7 +232,7 @@ void main() {
       ),
       parts: {'piano'},
       hands: PlayAlongHandsEnum.both,
-      from: 0,
+      fromQuarters: 0,
       onStep: (step) => reached.add(step?.quarters),
     );
 
@@ -253,7 +253,7 @@ void main() {
         songFixture(),
         parts: {'piano'},
         hands: PlayAlongHandsEnum.both,
-        from: 0,
+        fromQuarters: 0,
       );
       expect(first?.quarters, 0);
 
@@ -284,7 +284,7 @@ void main() {
         songFixture(),
         parts: {'piano'},
         hands: hands,
-        from: from,
+        fromQuarters: from,
       );
 
       return repository.countLiveNotes();
@@ -307,7 +307,7 @@ void main() {
         songFixture(),
         parts: {'piano'},
         hands: PlayAlongHandsEnum.both,
-        from: 0,
+        fromQuarters: 0,
       );
       repository.pass(1.5, window: 0.2);
       expect(repository.upcoming()?.quarters, 2);
@@ -372,7 +372,7 @@ void main() {
           ),
           parts: {'piano'},
           hands: PlayAlongHandsEnum.both,
-          from: 0,
+          fromQuarters: 0,
         );
     });
 
@@ -400,7 +400,7 @@ void main() {
         'then the first is in time', () {
       repository
         ..strike(69, quarters: 0, window: 0.2)
-        ..pedal(pressed: true, quarters: 0, window: 0.2)
+        ..pedal(isPressed: true, quarters: 0, window: 0.2)
         ..release(69, quarters: 0.1, window: 0.2)
         ..strike(69, quarters: 1, window: 0.2);
 
@@ -440,7 +440,7 @@ void main() {
           songFixture(),
           parts: {'piano'},
           hands: PlayAlongHandsEnum.both,
-          from: 0,
+          fromQuarters: 0,
         )
         ..strike(48, quarters: 0, window: 0.2);
     });
@@ -486,19 +486,19 @@ void main() {
           songFixture(),
           parts: {'piano'},
           hands: PlayAlongHandsEnum.both,
-          from: 0,
+          fromQuarters: 0,
         )
         ..strike(48, quarters: 0, window: 0.2)
-        ..pedal(pressed: true, quarters: 1, window: 0.2);
+        ..pedal(isPressed: true, quarters: 1, window: 0.2);
       expect(repository.heldPastEnd(4.6, window: 0.2), [inTime]);
     });
 
     test('when its key is let go with the pedal down '
         'then it goes on until the pedal comes up', () {
-      repository.pedal(pressed: true, quarters: 0, window: 0.2);
+      repository.pedal(isPressed: true, quarters: 0, window: 0.2);
 
       expect(repository.release(48, quarters: 0.1, window: 0.2), isEmpty);
-      expect(repository.pedal(pressed: false, quarters: 1.75, window: 0.2), [
+      expect(repository.pedal(isPressed: false, quarters: 1.75, window: 0.2), [
         early(0.5),
       ]);
     });

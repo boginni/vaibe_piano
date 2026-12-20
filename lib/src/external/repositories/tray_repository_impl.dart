@@ -34,7 +34,7 @@ class TrayRepositoryImpl implements TrayRepository {
       datasource.showIcon(
         iconAsset: iconAsset,
         menu: menu,
-        menuOnClick: isMacOS,
+        doesClickOpenMenu: isMacOS,
         onOpen: datasource.showWindow,
         onQuit: () {
           store.quitting = true;

@@ -15,8 +15,8 @@ class MidiShortcutsStore extends ChangeNotifier
 
   MidiShortcutsStoreState get state => _state;
 
-  set state(MidiShortcutsStoreState value) {
-    _state = value;
+  set state(MidiShortcutsStoreState newState) {
+    _state = newState;
     notifyListeners();
   }
 

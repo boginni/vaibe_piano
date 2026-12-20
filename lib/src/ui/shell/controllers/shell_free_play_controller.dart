@@ -49,8 +49,8 @@ class ShellFreePlayController {
 
     blankSheetController
       ..setOptions(
-        notes: store.view.blankSheetNotes,
-        dots: store.view.blankSheetDots,
+        shouldWriteNotes: store.view.blankSheetNotes,
+        shouldDrawDots: store.view.blankSheetDots,
       )
       ..open(
         store.view.instrumentView,
@@ -91,16 +91,19 @@ class ShellFreePlayController {
     open();
   }
 
-  Future<void> setBlankSheetNotes(bool on) async {
-    await layoutController.setView(store.view.copyWith(blankSheetNotes: on));
-    blankSheetController.setOptions(notes: on, dots: store.view.blankSheetDots);
+  Future<void> setBlankSheetNotes(bool isOn) async {
+    await layoutController.setView(store.view.copyWith(blankSheetNotes: isOn));
+    blankSheetController.setOptions(
+      shouldWriteNotes: isOn,
+      shouldDrawDots: store.view.blankSheetDots,
+    );
   }
 
-  Future<void> setBlankSheetDots(bool on) async {
-    await layoutController.setView(store.view.copyWith(blankSheetDots: on));
+  Future<void> setBlankSheetDots(bool isOn) async {
+    await layoutController.setView(store.view.copyWith(blankSheetDots: isOn));
     blankSheetController.setOptions(
-      notes: store.view.blankSheetNotes,
-      dots: on,
+      shouldWriteNotes: store.view.blankSheetNotes,
+      shouldDrawDots: isOn,
     );
   }
 }

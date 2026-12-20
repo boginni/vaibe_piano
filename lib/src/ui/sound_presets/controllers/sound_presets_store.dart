@@ -15,13 +15,13 @@ class SoundPresetsStore extends ChangeNotifier
 
   List<SoundPresetEntity> get recent => _recent;
 
-  set recent(List<SoundPresetEntity> value) {
-    _recent = value;
+  set recent(List<SoundPresetEntity> newRecent) {
+    _recent = newRecent;
     notifyListeners();
   }
 
-  set presets(List<SoundPresetEntity> value) {
-    _presets = value;
+  set presets(List<SoundPresetEntity> newPresets) {
+    _presets = newPresets;
     notifyListeners();
   }
 

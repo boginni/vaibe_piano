@@ -227,9 +227,9 @@ class SoundController {
     final selectResult = await soundRepository.selectSound(channel, newSound);
 
     final loadingSound = store.successState?.channels[channel]?.loadingSound;
-    final anotherSoundWasPicked = loadingSound != newSound;
+    final wasAnotherSoundPicked = loadingSound != newSound;
 
-    if (anotherSoundWasPicked) {
+    if (wasAnotherSoundPicked) {
       return;
     }
 
@@ -307,19 +307,19 @@ class SoundController {
     ]);
   }
 
-  void setMuted(SynthChannelEntity channel, {required bool muted}) {
-    if (muted) {
+  void setMuted(SynthChannelEntity channel, {required bool isMuted}) {
+    if (isMuted) {
       synthRepository.release(channel);
     }
 
     store.updateChannel(
       channel,
-      (channelState) => channelState.copyWith(muted: muted),
+      (channelState) => channelState.copyWith(muted: isMuted),
     );
   }
 
-  void setMatching(bool on) {
-    store.matching = on;
+  void setMatching(bool isOn) {
+    store.matching = isOn;
     unawaited(soundChoiceController.save());
   }
 
@@ -328,41 +328,42 @@ class SoundController {
   Future<void> matchPlayerToInstrument(SynthChannelEntity instrument) async {
     store.matched = instrument;
     await _copySound(
-      from: instrument,
-      to: store.successState?.playerChannel,
+      sourceChannel: instrument,
+      targetChannel: store.successState?.playerChannel,
     );
   }
 
   Future<void> matchInstrumentToPlayer(SynthChannelEntity instrument) async {
     store.matched = instrument;
     await _copySound(
-      from: store.successState?.playerChannel,
-      to: instrument,
+      sourceChannel: store.successState?.playerChannel,
+      targetChannel: instrument,
     );
   }
 
   Future<void> _copySound({
-    required SynthChannelEntity? from,
-    required SynthChannelEntity? to,
+    required SynthChannelEntity? sourceChannel,
+    required SynthChannelEntity? targetChannel,
   }) async {
-    final source = store.successState?.channels[from];
+    final source = store.successState?.channels[sourceChannel];
 
-    final target = store.successState?.channels[to];
+    final target = store.successState?.channels[targetChannel];
 
-    final hasNothingToCopy = to == null || source == null || target == null;
+    final hasNothingToCopy =
+        targetChannel == null || source == null || target == null;
 
     if (hasNothingToCopy) {
       return;
     }
 
     source.controls.forEach((control, controlValue) {
-      perform(to, ControlChangeEvent(control, controlValue));
+      perform(targetChannel, ControlChangeEvent(control, controlValue));
     });
 
-    _setPreset(to, source.preset);
+    _setPreset(targetChannel, source.preset);
 
     if (source.current != target.current) {
-      await _switchChannelSound(to, source.current);
+      await _switchChannelSound(targetChannel, source.current);
     }
   }
 
@@ -437,7 +438,7 @@ class SoundController {
   void setPitchBend(SynthChannelEntity channel, double amount) =>
       perform(channel, PitchBendEvent(amount));
 
-  void setReverbAdded(bool added) => synthRepository.setReverbAdded(added);
+  void setReverbAdded(bool isAdded) => synthRepository.setReverbAdded(isAdded);
 
   void performAsPlayer(MidiEvent event) {
     final successState = store.successState;

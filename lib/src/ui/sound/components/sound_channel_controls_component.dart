@@ -55,7 +55,7 @@ class SoundChannelControlsComponent extends StatelessWidget {
         final ready = state is SoundStoreSuccessState
             ? state.channels[channel]
             : null;
-        final enabled = this.enabled && ready != null;
+        final isEnabled = enabled && ready != null;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,7 +68,7 @@ class SoundChannelControlsComponent extends StatelessWidget {
                   presets: presetsStore.value,
                   recent: presetsStore.recent,
                   nameField: presetsStore.name,
-                  enabled: enabled,
+                  enabled: isEnabled,
                   onApply: onApplyPreset,
                   onOverwrite: onOverwritePreset,
                   onRestore: onRestorePreset,
@@ -92,8 +92,8 @@ class SoundChannelControlsComponent extends StatelessWidget {
             SoundControlsComponent(
               controls: ready?.controls ?? const {},
               pitchBend: ready?.pitchBend ?? 0,
-              onControl: enabled ? onControl : null,
-              onPitchBend: enabled ? onPitchBend : null,
+              onControl: isEnabled ? onControl : null,
+              onPitchBend: isEnabled ? onPitchBend : null,
             ),
           ],
         );

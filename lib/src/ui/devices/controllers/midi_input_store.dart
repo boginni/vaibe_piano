@@ -9,15 +9,15 @@ class MidiInputStore extends ChangeNotifier {
 
   MidiInputStatusEntity get status => _status;
 
-  set status(MidiInputStatusEntity value) {
-    _status = value;
+  set status(MidiInputStatusEntity newStatus) {
+    _status = newStatus;
     notifyListeners();
   }
 
   Failure? get failure => _failure;
 
-  set failure(Failure? value) {
-    _failure = value;
+  set failure(Failure? newFailure) {
+    _failure = newFailure;
     notifyListeners();
   }
 }

@@ -23,7 +23,7 @@ class SettingsInstrumentsComponent extends StatelessWidget {
   final PlayAlongStore songStore;
   final ValueChanged<bool> onMatch;
   final Widget soundMenu;
-  final Widget Function({required bool enabled}) soundControls;
+  final Widget Function({required bool isEnabled}) soundControls;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +50,7 @@ class SettingsInstrumentsComponent extends StatelessWidget {
               final song = songStore.state;
 
               final matched = soundStore.matched?.part;
-              final custom =
+              final isCustom =
                   !soundStore.matching || song is! PlayAlongStoreSuccessState;
 
               final name = switch (song) {
@@ -93,9 +93,9 @@ class SettingsInstrumentsComponent extends StatelessWidget {
                         child: Text(l10n.sounds_as_x(name)),
                       ),
                   ],
-                  if (custom) ...[const SizedBox(height: 12), soundMenu],
+                  if (isCustom) ...[const SizedBox(height: 12), soundMenu],
                   const SizedBox(height: 16),
-                  soundControls(enabled: custom),
+                  soundControls(isEnabled: isCustom),
                 ],
               );
             },

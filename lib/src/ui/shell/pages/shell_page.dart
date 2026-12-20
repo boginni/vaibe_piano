@@ -96,7 +96,7 @@ class _ShellPageState extends State<ShellPage> {
       return KeyEventResult.handled;
     }
 
-    final down = event is KeyDownEvent;
+    final isDown = event is KeyDownEvent;
     final physicalKey = event.physicalKey;
 
     if (HardwareKeyboard.instance.isControlPressed) {
@@ -111,7 +111,7 @@ class _ShellPageState extends State<ShellPage> {
       };
 
       if (zoom != null) {
-        if (down) {
+        if (isDown) {
           zoom();
         }
 
@@ -119,28 +119,31 @@ class _ShellPageState extends State<ShellPage> {
       }
     }
 
-    final plays = controller.settingsController.settings.computerKeyboard;
+    final doesKeyboardPlay =
+        controller.settingsController.settings.computerKeyboard;
 
-    if (plays && physicalKey == widget.computerKeyboard.pedal) {
-      controller.setPedal(pressed: down);
+    if (doesKeyboardPlay && physicalKey == widget.computerKeyboard.pedal) {
+      controller.setPedal(isPressed: isDown);
       return KeyEventResult.handled;
     }
 
     if (physicalKey == widget.computerKeyboard.metronome) {
-      if (down) {
+      if (isDown) {
         controller.metronomeController.toggleRunning();
       }
 
       return KeyEventResult.handled;
     }
 
-    final note = plays ? widget.computerKeyboard.noteOf(physicalKey) : null;
+    final note = doesKeyboardPlay
+        ? widget.computerKeyboard.noteOf(physicalKey)
+        : null;
 
     if (note == null) {
       return KeyEventResult.ignored;
     }
 
-    down ? controller.pressKey(note) : controller.releaseKey(note);
+    isDown ? controller.pressKey(note) : controller.releaseKey(note);
 
     return KeyEventResult.handled;
   }
@@ -237,8 +240,8 @@ class _ShellPageState extends State<ShellPage> {
             .noteNames(context);
 
         return Scaffold(
-          onDrawerChanged: (open) {
-            if (open == false) {
+          onDrawerChanged: (isOpen) {
+            if (isOpen == false) {
               controller.previewPlayer.stop();
             }
           },

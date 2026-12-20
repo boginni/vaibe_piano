@@ -170,11 +170,11 @@ class MusicXmlSongModel extends SongEntity {
             (measure.length / barLength - NoteLengthModel.eps).ceil(),
           ) *
           barLength;
-      final pickup = i == 0 && measure.length < room;
+      final isPickup = i == 0 && measure.length < room;
 
       measureSpans.add(
         MeasureSpanRecord(
-          start: barStart + (pickup ? room - measure.length : 0),
+          start: barStart + (isPickup ? room - measure.length : 0),
           end: barStart + room,
         ),
       );
@@ -283,9 +283,9 @@ class MusicXmlSongModel extends SongEntity {
       };
 
       if (perMinute != null && unit != null) {
-        final dotted = mark.getElement('beat-unit-dot') != null;
+        final isDotted = mark.getElement('beat-unit-dot') != null;
 
-        return perMinute * unit * (dotted ? 1.5 : 1);
+        return perMinute * unit * (isDotted ? 1.5 : 1);
       }
     }
 

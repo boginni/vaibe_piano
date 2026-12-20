@@ -67,11 +67,11 @@ class PlayAlongController {
   final PlayAlongSessionController sessionController;
   final PlayAlongFingeringController fingeringController;
 
-  /// Reopens the latest song when [reopenLast], as at a plain start.
+  /// Reopens the latest song when [shouldReopenLast], as at a plain start.
   Future<void> init({
     List<String>? letterNames,
     List<String>? solfegeNames,
-    bool reopenLast = true,
+    bool shouldReopenLast = true,
   }) async {
     viewController.update(
       (s) => s.copyWith(letterNames: letterNames, solfegeNames: solfegeNames),
@@ -80,7 +80,7 @@ class PlayAlongController {
 
     final lastSong = recentStore.songs.firstOrNull;
     final hasNothingToReopen =
-        reopenLast == false ||
+        shouldReopenLast == false ||
         lastSong == null ||
         store.state is! PlayAlongStoreInitialState;
 
@@ -286,7 +286,7 @@ class PlayAlongController {
     unawaited(keepPlace());
   }
 
-  Future<void> exportLoop(SelectionExportEnum export) async {
+  Future<void> exportLoop(SelectionExportEnum exportFormat) async {
     final state = store.state;
 
     if (state is! PlayAlongStoreSuccessState) {
@@ -300,7 +300,7 @@ class PlayAlongController {
         until: state.until,
         parts: state.parts,
       ),
-      export: export,
+      exportFormat: exportFormat,
     );
 
     if (result.isFailure) {

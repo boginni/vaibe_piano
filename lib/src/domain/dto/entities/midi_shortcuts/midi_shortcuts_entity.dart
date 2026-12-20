@@ -11,8 +11,8 @@ class MidiShortcutsEntity {
 
   MidiShortcutsEntity movingTrigger(
     MidiTriggerEntity trigger, {
-    required MidiShortcutSlotEntity to,
-  }) => _freeingTrigger(trigger)._givingSlot(to, trigger);
+    required MidiShortcutSlotEntity targetSlot,
+  }) => _freeingTrigger(trigger)._givingSlot(targetSlot, trigger);
 
   MidiShortcutsEntity clearing(MidiShortcutSlotEntity slot) =>
       _givingSlot(slot, null);

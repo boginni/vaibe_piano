@@ -8,8 +8,8 @@ class SandboxMessagesStore extends ChangeNotifier {
 
   List<SandboxMessageEntity> get messages => _messages;
 
-  set messages(List<SandboxMessageEntity> value) {
-    _messages = value;
+  set messages(List<SandboxMessageEntity> newMessages) {
+    _messages = newMessages;
     notifyListeners();
   }
 }

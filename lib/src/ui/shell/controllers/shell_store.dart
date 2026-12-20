@@ -15,36 +15,36 @@ class ShellStore extends ChangeNotifier {
 
   SettingsTabEnum get settingsTab => _settingsTab;
 
-  set settingsTab(SettingsTabEnum value) {
-    _settingsTab = value;
+  set settingsTab(SettingsTabEnum newSettingsTab) {
+    _settingsTab = newSettingsTab;
     notifyListeners();
   }
 
   ScreenViewEntity get view => _view;
 
-  set view(ScreenViewEntity value) {
-    _view = value;
+  set view(ScreenViewEntity newView) {
+    _view = newView;
     notifyListeners();
   }
 
   bool get viewPanelOpen => _viewPanelOpen;
 
-  set viewPanelOpen(bool value) {
-    _viewPanelOpen = value;
+  set viewPanelOpen(bool isViewPanelOpen) {
+    _viewPanelOpen = isViewPanelOpen;
     notifyListeners();
   }
 
   bool get sheetPanelOpen => _sheetPanelOpen;
 
-  set sheetPanelOpen(bool value) {
-    _sheetPanelOpen = value;
+  set sheetPanelOpen(bool isSheetPanelOpen) {
+    _sheetPanelOpen = isSheetPanelOpen;
     notifyListeners();
   }
 
   bool get metronomeOpen => _metronomeOpen;
 
-  set metronomeOpen(bool value) {
-    _metronomeOpen = value;
+  set metronomeOpen(bool isMetronomeOpen) {
+    _metronomeOpen = isMetronomeOpen;
     notifyListeners();
   }
 
@@ -52,8 +52,8 @@ class ShellStore extends ChangeNotifier {
 
   bool get playbackPanelOpen => _playbackPanelOpen;
 
-  set playbackPanelOpen(bool value) {
-    _playbackPanelOpen = value;
+  set playbackPanelOpen(bool isPlaybackPanelOpen) {
+    _playbackPanelOpen = isPlaybackPanelOpen;
     notifyListeners();
   }
 }

@@ -9,15 +9,15 @@ class LocalFilesStore extends ChangeNotifier {
 
   Map<LocalFolderEnum, String> get folders => _folders;
 
-  set folders(Map<LocalFolderEnum, String> value) {
-    _folders = value;
+  set folders(Map<LocalFolderEnum, String> newFolders) {
+    _folders = newFolders;
     notifyListeners();
   }
 
   Failure? get failure => _failure;
 
-  set failure(Failure? value) {
-    _failure = value;
+  set failure(Failure? newFailure) {
+    _failure = newFailure;
     notifyListeners();
   }
 }

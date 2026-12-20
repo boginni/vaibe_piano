@@ -9,8 +9,8 @@ class LevelsStore extends ChangeNotifier
 
   LevelsStoreState get state => _state;
 
-  set state(LevelsStoreState value) {
-    _state = value;
+  set state(LevelsStoreState newState) {
+    _state = newState;
     notifyListeners();
   }
 

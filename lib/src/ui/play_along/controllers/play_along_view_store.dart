@@ -10,8 +10,8 @@ class PlayAlongViewStore extends ChangeNotifier
 
   PlayAlongViewStoreState get state => _state;
 
-  set state(PlayAlongViewStoreState value) {
-    _state = value;
+  set state(PlayAlongViewStoreState newState) {
+    _state = newState;
     notifyListeners();
   }
 

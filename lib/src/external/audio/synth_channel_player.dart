@@ -46,10 +46,10 @@ class SynthChannelPlayer {
           keys.release(note);
         }
 
-      case SustainPedalEvent(:final pressed):
-        _pedalDown = pressed;
+      case SustainPedalEvent(pressed: final isPressed):
+        _pedalDown = isPressed;
 
-        if (pressed == false) {
+        if (isPressed == false) {
           _sustained.forEach(keys.release);
 
           _sustained.clear();
