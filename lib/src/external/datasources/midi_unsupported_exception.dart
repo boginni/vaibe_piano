@@ -1,5 +1,4 @@
-/// The browser has no Web MIDI at all: none has on iPhone and iPad, where
-/// every browser is Safari's engine.
+/// QUIRK: no browser on iPhone or iPad has Web MIDI.
 class MidiUnsupportedException implements Exception {
   const MidiUnsupportedException();
 

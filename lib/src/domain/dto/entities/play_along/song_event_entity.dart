@@ -11,7 +11,6 @@ class SongEventEntity {
   final String part;
   final MidiEvent event;
 
-  /// The hand of the note it starts.
   final NoteHandEnum hand;
 
   @override

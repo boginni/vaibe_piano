@@ -10,7 +10,6 @@ import 'sound_font_preview_header_component.dart';
 import 'sound_font_preview_loading_component.dart';
 import 'sound_font_preview_sounds_component.dart';
 
-/// A SoundFont before it is added: its name, size and sounds.
 class SoundFontPreviewDialogComponent extends StatelessWidget {
   const SoundFontPreviewDialogComponent({
     super.key,

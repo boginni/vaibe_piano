@@ -25,7 +25,6 @@ class MetronomeController {
     store.settings = result.success;
   }
 
-  /// While it follows the music, stopping it is letting go of the music.
   void toggleRunning() {
     if (store.following) {
       setSync(false);
@@ -62,9 +61,6 @@ class MetronomeController {
       ..countingIn = null;
   }
 
-  /// Counts the beats chosen, at the music's tempo, and completes when it is
-  /// time to start: at once when none are. False when stopped on the way. A
-  /// metronome running before goes on after it, from the same beat.
   Future<bool> countIn() async {
     if (store.settings.countIn == 0) {
       return true;
@@ -117,8 +113,6 @@ class MetronomeController {
   void previewRhythm(MetronomeRhythmEnum rhythm) =>
       _previewOption(rhythm, store.settings.copyWith(rhythm: rhythm));
 
-  /// A bar of it, up to the next one's first beat, nothing set. Asked again
-  /// it stops. There is one clock, so a metronome running goes on after it.
   void _previewOption(Enum option, MetronomeSettingsEntity settings) {
     if (store.countingIn != null) {
       return;
@@ -181,7 +175,6 @@ class MetronomeController {
     }
   }
 
-  /// The music went from one place to another, in beats.
   void musicMoved(double startQuarters, double endQuarters) {
     if (store.following == false) {
       return;

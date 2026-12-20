@@ -1,0 +1,5 @@
+.dart_tool/
+build/
+.env
+*.json.key
+service_account*.json

@@ -4,8 +4,6 @@ import '../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../stores/midi_device_scan_store.dart';
 import 'midi_datasource.dart';
 
-/// Says which MIDI devices there are: at once, then each time the system says
-/// one came or went, or every scanInterval where it can't.
 class MidiDeviceScanDatasource {
   const MidiDeviceScanDatasource(
     this.midi, {
@@ -18,7 +16,7 @@ class MidiDeviceScanDatasource {
   final MidiDeviceScanStore store;
   final Duration scanInterval;
 
-  /// A device plugged in announces itself several times over a moment.
+  /// QUIRK: a device plugged in announces itself several times over a moment.
   final Duration settleTime;
 
   void start({
@@ -73,7 +71,6 @@ class MidiDeviceScanDatasource {
     store.polling ??= Timer.periodic(scanInterval, (_) => _scanDevices());
   }
 
-  /// An error is told once, not at every scan that meets it again.
   Future<void> _scanDevices() async {
     final List<MidiDeviceEntity> devices;
 

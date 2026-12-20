@@ -1,6 +1,3 @@
-/// What a press is worth, half of its note at most, by how far it is, in seconds, from the note's start:
-/// in time, almost right up to the tolerance, or late while the note lasts.
-/// The same for every song and level: a 1/64 and a 1/16 note at 120 bpm.
 final class PrecisionEntity {
   const PrecisionEntity({this.toleranceSeconds = 0.125});
 

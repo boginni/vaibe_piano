@@ -18,7 +18,7 @@ class PlayAlongNoteEntity {
   final bool right;
   final bool left;
 
-  /// A drum's note: [note] is the General MIDI drum it sounds, not a key.
+  /// Whether [note] is a General MIDI drum, not a key.
   final bool percussion;
 
   NoteHandEnum get hand {

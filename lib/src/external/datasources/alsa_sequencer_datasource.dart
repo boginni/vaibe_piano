@@ -6,15 +6,12 @@ import '../../domain/dto/entities/devices/midi_device_entity.dart';
 import '../dto/models/alsa_sequencer_bindings_model.dart';
 import '../dto/models/alsa_sequencer_event_model.dart';
 
-/// The ALSA sequencer, through `libasound`, which every Linux desktop has: the
-/// MIDI devices and their messages, as bytes. Each call opens what it needs;
-/// one reading blocks its isolate (`AlsaSequencerReader`).
 class AlsaSequencerDatasource {
   const AlsaSequencerDatasource(this.bindings);
 
   final AlsaSequencerBindingsModel bindings;
 
-  /// `SND_SEQ_OPEN_INPUT`, `SND_SEQ_NONBLOCK`.
+  /// QUIRK: opened with `SND_SEQ_OPEN_INPUT` and `SND_SEQ_NONBLOCK`.
   Pointer<Void> openForInput() {
     final handle = calloc<Pointer<Void>>();
     final name = 'default'.toNativeUtf8();
@@ -38,9 +35,9 @@ class AlsaSequencerDatasource {
 
   void close(Pointer<Void> sequencer) => bindings.close(sequencer);
 
-  /// A port others write to (`SND_SEQ_PORT_CAP_WRITE`, `SUBS_WRITE`), of an
-  /// application (`MIDI_GENERIC`, `APPLICATION`), reading what comes from
-  /// each source, a `client:port`.
+  /// QUIRK: a writable application port (`SND_SEQ_PORT_CAP_WRITE`, `SUBS_WRITE`).
+  ///
+  /// It reads each of [sources], a `client:port`.
   void listenTo(Pointer<Void> sequencer, List<String> sources) {
     final portName = 'Input'.toNativeUtf8();
     final port = bindings.createSimplePort(
@@ -63,7 +60,7 @@ class AlsaSequencerDatasource {
     }
   }
 
-  /// `pollfd`s to wait on for input (`POLLIN`): 8 bytes each.
+  /// QUIRK: `pollfd`s waiting on `POLLIN`, 8 bytes each.
   Pointer<Uint8> pollDescriptors(Pointer<Void> sequencer) {
     final count = bindings.pollCount(sequencer, 1);
     final descriptors = calloc<Uint8>(8 * count);
@@ -82,8 +79,7 @@ class AlsaSequencerDatasource {
       bindings.poll(descriptors, bindings.pollCount(sequencer, 1), timeoutMs) >
       0;
 
-  /// The events waiting, read without blocking. An overrun (`-ENOSPC`) loses
-  /// some and goes on; nothing left is `-EAGAIN`.
+  /// QUIRK: reads without blocking; `-ENOSPC` lost some, `-EAGAIN` means none left.
   List<AlsaSequencerEventModel> readWaiting(Pointer<Void> sequencer) {
     final event = calloc<Pointer<Uint8>>();
     final events = <AlsaSequencerEventModel>[];
@@ -107,9 +103,10 @@ class AlsaSequencerDatasource {
     }
   }
 
-  /// `snd_seq_event_t`: the type at 0, the data from 16 (a note's channel,
-  /// note and velocity; a controller's channel, then its parameter at 20 and
-  /// value at 24).
+  /// QUIRK: a `snd_seq_event_t` holds the type at byte 0.
+  ///
+  /// QUIRK: the data starts at 16: a note's channel, note and velocity;
+  /// a controller's channel, its parameter at 20 and its value at 24.
   AlsaSequencerEventModel _eventAt(Pointer<Uint8> event) =>
       AlsaSequencerEventModel(
         type: event[0],
@@ -120,9 +117,7 @@ class AlsaSequencerDatasource {
         value: (event + 24).cast<Int32>().value,
       );
 
-  /// The ports of the sound cards' clients a program can read
-  /// (`SND_SEQ_PORT_CAP_READ`, `SUBS_READ`, not `NO_EXPORT`), as `aconnect -i`
-  /// lists them, without the sequencer's own and its software clients.
+  /// QUIRK: readable, exported ports of the sound cards, as `aconnect -i` lists.
   List<MidiDeviceEntity> listInputs() {
     final handle = calloc<Pointer<Void>>();
     final name = 'default'.toNativeUtf8();

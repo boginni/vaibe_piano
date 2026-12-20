@@ -25,7 +25,6 @@ class SettingsOutputComponent extends StatelessWidget {
   final Failure? failure;
   final VoidCallback? onOpen;
 
-  /// With null for the target, for everything.
   final void Function(AudioOutputTargetEnum? target, AudioOutputEntity? output)?
   onSelect;
 

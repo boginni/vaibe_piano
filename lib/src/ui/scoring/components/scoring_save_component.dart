@@ -6,8 +6,6 @@ import '../../app/extensions/failure_extensions.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../controllers/scoring_store.dart';
 
-/// Keeps the run that ended. Always there, disabled while there is none to
-/// keep, so nothing moves when the song ends.
 class ScoringSaveComponent extends StatelessWidget {
   const ScoringSaveComponent({
     super.key,

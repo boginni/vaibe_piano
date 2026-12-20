@@ -21,7 +21,6 @@ class MidiShortcutsController {
   final MidiShortcutRepository repository;
   final MidiShortcutsStore store;
 
-  /// How long after a sound button's program the others are its echoes.
   final Duration echoTime;
 
   Future<void> init() async {
@@ -34,7 +33,6 @@ class MidiShortcutsController {
     store.state = MidiShortcutsStoreState(shortcuts: result.success);
   }
 
-  /// Asked again, it stops waiting.
   void learn(MidiShortcutSlotEntity slot) =>
       store.state = MidiShortcutsStoreState(
         shortcuts: store.state.shortcuts,
@@ -50,7 +48,6 @@ class MidiShortcutsController {
   Future<void> clear(MidiShortcutSlotEntity slot) =>
       _changeShortcuts(store.state.shortcuts.clearing(slot));
 
-  /// With the sound heard now, waiting for its key.
   Future<void> addSound({SoundEntity? sound, String? preset}) async {
     final shortcuts = store.state.shortcuts;
     final id = shortcuts.sounds.fold(0, (id, s) => s.id >= id ? s.id + 1 : id);
@@ -74,7 +71,6 @@ class MidiShortcutsController {
   Future<void> removeSound(int id) =>
       _changeShortcuts(store.state.shortcuts.without(id));
 
-  /// Whether the event is a hot key's, and so is not to be played.
   bool handle(
     MidiEvent event,
     void Function(MidiShortcutSlotEntity) onShortcut,
@@ -137,9 +133,9 @@ class MidiShortcutsController {
     return slot != null;
   }
 
-  /// A piano may send a program for each of its parts when one sound button is
-  /// pressed. The first is the button's, the one learnt; another hot key's
-  /// right after it would take its sound away while it loads.
+  /// QUIRK: a piano's sound button may send a program per part.
+  ///
+  /// QUIRK: the first is the button's; a later hot key's would take its sound away.
   bool _isEcho(MidiTriggerEntity trigger) {
     final since = store.sinceProgram;
 
@@ -161,7 +157,7 @@ class MidiShortcutsController {
       ..sinceProgram.start();
   }
 
-  /// Some buttons send 127 then 0, others the same value at each press.
+  /// QUIRK: some buttons send 127 then 0, others one value each press.
   TriggerPressRecord? _controllerPress(
     int number,
     int controllerValue,
@@ -188,7 +184,6 @@ class MidiShortcutsController {
     );
   }
 
-  /// The bank last picked on the program's own channel.
   int _bankOn(int channel) =>
       (store.controllers[channel << 7 |
                   MidiReservedControllerEnum.bank.number] ??

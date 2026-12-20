@@ -174,8 +174,6 @@ class _ShellPageState extends State<ShellPage> {
     controller.previewPlayer.stop();
   }
 
-  /// Put up when a SoundFont is picked or given to the app; a second one
-  /// shows in the same dialog.
   Future<void> showSoundFontPreview() async {
     final soundFonts = controller.soundFontController;
 
@@ -204,7 +202,6 @@ class _ShellPageState extends State<ShellPage> {
     await soundFonts.closePreview();
   }
 
-  /// On a tab, or where it was left.
   Future<void> openSettings([SettingsTabEnum? tab]) async {
     controller.showSettingsTab(tab ?? controller.store.settingsTab);
 

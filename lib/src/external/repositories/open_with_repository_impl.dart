@@ -9,7 +9,6 @@ import '../../domain/repositories/open_with_repository.dart';
 import '../dto/models/opened_file_model.dart';
 import '../stores/open_with_watch_store.dart';
 
-/// Folders are never declared for the app, so none is opened.
 class OpenWithRepositoryImpl implements OpenWithRepository {
   const OpenWithRepositoryImpl(
     this.receiver,
@@ -23,13 +22,10 @@ class OpenWithRepositoryImpl implements OpenWithRepository {
   final OpenWithRegistration registration;
   final OpenWithWatchStore store;
 
-  /// Only a release build: a debug one would take the files from the app
-  /// installed.
+  /// QUIRK: a debug build would take the files from the installed app.
   final bool registersWithSystem;
   final Set<String> soundFontExtensions;
 
-  /// A file manager may send several: a song is opened one at a time, so the
-  /// first.
   @override
   Future<Result<OpenedFileEntity?>> launchFile() async {
     try {

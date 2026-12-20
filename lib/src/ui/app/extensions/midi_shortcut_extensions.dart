@@ -7,7 +7,7 @@ import '../../../domain/dto/entities/midi_shortcuts/midi_trigger_kind_enum.dart'
 import '../../../domain/dto/entities/note_name_entity.dart';
 
 extension MidiTriggerL10n on MidiTriggerEntity {
-  /// Keyboards count their sounds from 1, MIDI its programs from 0.
+  /// QUIRK: keyboards count their sounds from 1, MIDI its programs from 0.
   String label(BuildContext context, List<String> noteNames) => switch (kind) {
     MidiTriggerKindEnum.note => NoteNameEntity(number).named(noteNames),
     MidiTriggerKindEnum.controller => context.l10n.controller_x(number),

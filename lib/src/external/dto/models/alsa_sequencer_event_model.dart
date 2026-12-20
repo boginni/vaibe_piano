@@ -1,6 +1,4 @@
-/// An event read from the ALSA sequencer (`snd_seq_event_t`), as the MIDI
-/// message it stands for, packed as WinMM's short messages are: the status
-/// in the low byte, then the two data bytes.
+/// QUIRK: packed as WinMM's short messages: status low, then two data bytes.
 class AlsaSequencerEventModel {
   const AlsaSequencerEventModel({
     required this.type,
@@ -11,19 +9,17 @@ class AlsaSequencerEventModel {
     this.value = 0,
   });
 
-  /// `snd_seq_event_type_t`.
+  /// QUIRK: a `snd_seq_event_type_t`.
   final int type;
   final int channel;
   final int note;
   final int velocity;
 
-  /// A controller's number.
   final int parameter;
 
-  /// A controller's value, a program, or the pitch bend from -8192 to 8191.
+  /// The [AlsaSequencerEventModel]'s value; a pitch bend runs from -8192 to 8191.
   final int value;
 
-  /// Null for an event that is no MIDI message the app reads.
   int? get shortMessage {
     final status = channel & 0x0F;
 
@@ -37,8 +33,7 @@ class AlsaSequencerEventModel {
     };
   }
 
-  /// A port came or went (`SND_SEQ_EVENT_PORT_START`, `PORT_EXIT`), on the
-  /// announce port. Not clients: a client comes before its ports.
+  /// QUIRK: `SND_SEQ_EVENT_PORT_START` or `PORT_EXIT`; clients come before their ports.
   bool get isDeviceChange => type == 63 || type == 64;
 
   int _pitchBend(int status) {

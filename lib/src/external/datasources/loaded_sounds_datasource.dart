@@ -9,8 +9,6 @@ import '../stores/loaded_sounds_store.dart';
 import 'soloud_keys_datasource.dart';
 import 'soundfont_datasource.dart';
 
-/// A sound is loaded once however many channels play it, and freed when
-/// nothing needs it.
 class LoadedSoundsDatasource {
   const LoadedSoundsDatasource(
     this.keys,

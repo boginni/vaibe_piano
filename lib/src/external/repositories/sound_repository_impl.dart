@@ -89,7 +89,6 @@ class SoundRepositoryImpl implements SoundRepository {
     }
   }
 
-  /// The sounds already playing go on until their channels let go of them.
   @override
   Future<Result<DefaultSoundSettingsEntity>> closeSoundFont() async {
     try {
@@ -119,8 +118,6 @@ class SoundRepositoryImpl implements SoundRepository {
     }
   }
 
-  /// Read from a copy of the app's own, so that it stays when the file it was
-  /// picked from goes.
   @override
   Future<Result<OpenedSoundFontEntity>> openSoundFont(
     SoundFontEntity soundFont,
@@ -207,7 +204,6 @@ class SoundRepositoryImpl implements SoundRepository {
     }
   }
 
-  /// One at a time: a sound picked meanwhile waits for one at most.
   @override
   Future<Result<void>> preloadSounds(Set<SoundEntity> sounds) async {
     final wantedSounds = {

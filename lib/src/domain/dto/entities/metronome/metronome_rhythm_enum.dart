@@ -9,6 +9,6 @@ enum MetronomeRhythmEnum {
 
   final int ticksPerBeat;
 
-  /// Swing is a triplet without its middle note.
+  /// Returns whether [part] sounds: swing is a triplet without its middle.
   bool sounds(int part) => this != swing || part != 1;
 }

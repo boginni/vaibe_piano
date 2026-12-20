@@ -7,8 +7,7 @@ import '../../../domain/dto/entities/midi_shortcuts/sound_shortcut_entity.dart';
 class MidiShortcutsModel extends MidiShortcutsEntity {
   const MidiShortcutsModel({super.actions, super.sounds});
 
-  /// What was saved before any input could be a hot key has no 'actions': each
-  /// action held its note alone.
+  /// QUIRK: older saves have no 'actions': each action held its note alone.
   factory MidiShortcutsModel.fromJson(Map<String, dynamic> json) {
     final actions = json['actions'] as Map<String, dynamic>? ?? json;
     final sounds = (json['sounds'] as List<dynamic>? ?? const [])

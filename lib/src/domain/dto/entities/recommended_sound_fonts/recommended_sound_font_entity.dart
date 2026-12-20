@@ -1,4 +1,3 @@
-/// A place to get a SoundFont from, opened in the browser.
 class RecommendedSoundFontEntity {
   const RecommendedSoundFontEntity({
     required this.title,
@@ -12,7 +11,7 @@ class RecommendedSoundFontEntity {
   final String website;
   final String? icon;
 
-  /// By language code.
+  /// The [RecommendedSoundFontEntity]'s descriptions, by language code.
   final Map<String, String> descriptions;
   final String fallbackLanguage;
 

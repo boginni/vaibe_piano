@@ -13,7 +13,6 @@ class MetronomeClicksPerBeatComponent extends StatelessWidget {
 
   final int clicksPerSongBeat;
 
-  /// Only a song followed has beats to split.
   final bool enabled;
   final ValueChanged<int> onClicksPerSongBeat;
 

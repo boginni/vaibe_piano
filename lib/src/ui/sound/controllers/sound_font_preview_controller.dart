@@ -6,7 +6,6 @@ import '../../../domain/repositories/sound_font_preview_repository.dart';
 import '../../../domain/repositories/synth_repository.dart';
 import 'sound_font_preview_store.dart';
 
-/// A SoundFont shown before it is added, each sound heard while held.
 class SoundFontPreviewController {
   const SoundFontPreviewController(
     this.repository,
@@ -24,7 +23,6 @@ class SoundFontPreviewController {
   final List<int> chord;
   final double velocity;
 
-  /// In place of the one shown, if any.
   Future<void> open(SoundFontEntity soundFont) async {
     stopHearing();
     store.state = SoundFontPreviewStoreState.loading(soundFont);
@@ -46,8 +44,6 @@ class SoundFontPreviewController {
     store.state = SoundFontPreviewStoreState.success(openResult.success);
   }
 
-  /// Whether the page should put the dialog up: once for as long as a
-  /// preview is open.
   bool takeDialog() {
     if (store.state is SoundFontPreviewStoreInitialState || store.shown) {
       return false;
@@ -58,7 +54,6 @@ class SoundFontPreviewController {
     return true;
   }
 
-  /// Heard once ready, if it is still held.
   Future<void> startHearing(SoundEntity sound) async {
     stopHearing();
     store.hearing = sound;

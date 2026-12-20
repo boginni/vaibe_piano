@@ -23,7 +23,6 @@ class PianoKeyboardWidget extends StatelessWidget {
 
   final PianoStore store;
 
-  /// The keys drawn, sharing the width.
   final PianoSpanEntity span;
   final Set<int> pressedNotes;
   final Map<int, Color> noteColors;

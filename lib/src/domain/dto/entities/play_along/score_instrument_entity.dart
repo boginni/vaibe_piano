@@ -10,7 +10,6 @@ class ScoreInstrumentEntity {
   final String name;
   final int? program;
 
-  /// A drum part: it sounds on a drum kit and is drawn on no instrument.
   final bool percussion;
 
   @override

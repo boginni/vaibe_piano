@@ -23,37 +23,28 @@ class SettingsEntity {
 
   final NoteNamingEnum naming;
 
-  /// Whether the microphone listens, from the start.
   final bool microphone;
 
-  /// Whether the reverb is added under each note, the note kept at full
-  /// strength, instead of taking its place in part.
   final bool reverbAdded;
 
   final ThemeModeEnum themeMode;
 
   final LanguageEnum language;
 
-  /// Whether light is drawn where each note is played.
   final bool effects;
 
   final NoteEffectStyleEnum effectStyle;
 
   final NoteEffectPaceEnum effectPace;
 
-  /// Whether the computer's keys play notes.
   final bool computerKeyboard;
 
-  /// Whether opening a panel under the song bar shuts the others.
   final bool onePanel;
 
-  /// Whether it starts on the synth piano, the SoundFont left unread.
   final bool fastStart;
 
-  /// Whether closing the window asks first.
   final bool keepOpen;
 
-  /// Whether the hot keys' sounds are loaded ahead.
   final bool keepSoundsLoaded;
 
   SettingsEntity copyWith({

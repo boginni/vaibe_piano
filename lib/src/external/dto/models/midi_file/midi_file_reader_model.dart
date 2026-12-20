@@ -5,15 +5,12 @@ import '../records/held_midi_file_note_record.dart';
 import '../records/midi_file_content_record.dart';
 import '../records/midi_file_note_record.dart';
 
-/// A Standard MIDI File (format 0, 1 or 2) read in ticks, which the score
-/// needs: the notes paired from their note-ons and note-offs per track,
-/// channel and key, the first struck let go first.
 class MidiFileReaderModel {
   const MidiFileReaderModel(this.bytes);
 
   final Uint8List bytes;
 
-  /// 120 bpm, 4/4 and C major: what the MIDI standard assumes without them.
+  /// QUIRK: MIDI assumes 120 bpm, 4/4 and C major without them.
   static const _defaultMicrosecondsPerQuarter = 500000;
 
   MidiFileContentRecord get content {

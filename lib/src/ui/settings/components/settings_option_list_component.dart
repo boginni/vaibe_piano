@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../app/extensions/context_extensions.dart';
 import 'settings_section_component.dart';
 
-/// A choice of one, each option heard before it is picked.
 class SettingsOptionListComponent<T extends Enum> extends StatelessWidget {
   const SettingsOptionListComponent({
     super.key,
@@ -22,7 +21,6 @@ class SettingsOptionListComponent<T extends Enum> extends StatelessWidget {
   final Map<T, String> options;
   final T selected;
 
-  /// The one being heard, of this choice or of another.
   final Enum? previewing;
   final ValueChanged<T> onSelect;
   final ValueChanged<T> onPreview;

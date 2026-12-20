@@ -26,14 +26,12 @@ class SettingsMetronomeComponent extends StatelessWidget {
 
   final MetronomeSettingsEntity settings;
 
-  /// Whether a song sets its tempo and its bars.
   final bool following;
   final ValueChanged<int> onBeatsPerBar;
   final ValueChanged<MetronomeTickSoundEnum> onTickSound;
   final ValueChanged<MetronomeRhythmEnum> onRhythm;
   final ValueChanged<bool> onAccent;
 
-  /// The sound or the rhythm being heard, null for none.
   final Enum? previewing;
   final ValueChanged<MetronomeTickSoundEnum> onPreviewSound;
   final ValueChanged<MetronomeRhythmEnum> onPreviewRhythm;

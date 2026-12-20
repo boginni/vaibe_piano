@@ -1,9 +1,8 @@
 import 'package:sheet_music/sheet_music.dart';
 
-/// Where a drum is written on a percussion staff, read the way most scores
-/// write a drum kit (MuseScore's, music21's): a position and its head give the
-/// General MIDI drum it sounds. Anything else sounds as a snare, or a closed
-/// hi-hat with a cross head.
+/// QUIRK: read as MuseScore and music21 write a drum kit.
+///
+/// QUIRK: anything else sounds as a snare, or a closed hi-hat with a cross head.
 class DrumNotationModel {
   const DrumNotationModel(this.note);
 

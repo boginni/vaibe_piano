@@ -37,8 +37,6 @@ class PlayAlongTraceController {
     clear();
   }
 
-  /// The one of the pitches heard together that is being played: the
-  /// nearest to the note the sheet expects or to the median of the latest.
   HeardPitchEntity primary(List<HeardPitchEntity> pitches) {
     if (pitches.length < 2) {
       return pitches.single;
@@ -120,7 +118,6 @@ class PlayAlongTraceController {
   bool _isTracing(PlayAlongStoreSuccessState state) =>
       viewStore.state.trace && !state.listening;
 
-  /// A trace per note, so each goes on the staff that note is written on.
   List<ScoreTraceEntity> _dotsOf(PlayAlongStoreSuccessState state) => [
     for (final noteDots in traces.dots.entries)
       ScoreTraceEntity(

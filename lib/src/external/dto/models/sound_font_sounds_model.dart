@@ -5,7 +5,6 @@ import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/dto/entities/sound/sound_family_enum.dart';
 import 'sound_font_presets_model.dart';
 
-/// A SoundFont's presets as the sounds the player picks from, by sound id.
 final class SoundFontSoundsModel {
   const SoundFontSoundsModel({
     required this.presets,
@@ -76,8 +75,6 @@ final class SoundFontSoundsModel {
         : SoundFamilyEnum.bank;
   }
 
-  /// A drum part sounds on the first drum kit, the standard one in a
-  /// General MIDI SoundFont, whatever the font's numbering.
   SoundEntity? findSoundOf(ScoreInstrumentEntity instrument) {
     if (instrument.percussion) {
       final kit = presets.entries

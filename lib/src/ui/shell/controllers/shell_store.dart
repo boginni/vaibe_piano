@@ -11,8 +11,6 @@ class ShellStore extends ChangeNotifier {
   bool _playbackPanelOpen = true;
   SettingsTabEnum _settingsTab = SettingsTabEnum.general;
 
-  /// Whether the count-in heard leads to playback, not to what you play.
-  /// Read on the notes' path, so nothing listens.
   bool playbackDue = false;
 
   SettingsTabEnum get settingsTab => _settingsTab;

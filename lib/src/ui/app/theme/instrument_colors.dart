@@ -32,8 +32,6 @@ class InstrumentColors extends ThemeExtension<InstrumentColors> {
 
   Color of(int index) => colors[index % colors.length];
 
-  /// The instrument's color for a hand: a lighter tint for the right, a
-  /// deeper shade for the left, as is for a one-staff part.
   Color ofHand(int index, NoteHandEnum hand) {
     final color = HSLColor.fromColor(of(index));
     final shift = switch (hand) {

@@ -5,7 +5,6 @@ import '../../../domain/dto/entities/sound/sound_entity.dart';
 import '../../../domain/dto/entities/sound/sound_font_entity.dart';
 import '../../../domain/dto/entities/sound/sound_font_preview_entity.dart';
 
-/// A SoundFont shown before it is added; `initial` while none is.
 class SoundFontPreviewStore extends ChangeNotifier
     implements ValueListenable<SoundFontPreviewStoreState> {
   SoundFontPreviewStoreState _state = SoundFontPreviewStoreState.initial();
@@ -19,7 +18,6 @@ class SoundFontPreviewStore extends ChangeNotifier
     notifyListeners();
   }
 
-  /// Whether its dialog is up, so that a second file shows in it.
   bool get shown => _shown;
 
   set shown(bool value) {
@@ -27,7 +25,6 @@ class SoundFontPreviewStore extends ChangeNotifier
     notifyListeners();
   }
 
-  /// The sound held to be heard.
   SoundEntity? get hearing => _hearing;
 
   set hearing(SoundEntity? value) {
@@ -89,7 +86,6 @@ class SoundFontPreviewStoreSuccessState extends SoundFontPreviewStoreState {
 
   final SoundFontPreviewEntity preview;
 
-  /// A sound that couldn't be heard.
   final Failure? failure;
 
   SoundFontPreviewStoreSuccessState copyWith({required Failure? failure}) {

@@ -3,9 +3,9 @@ import 'package:music_synth/music_synth.dart';
 class SoundFontPresetsModel {
   const SoundFontPresetsModel(this.presets);
 
-  /// In the General MIDI fonts tried (FluidR3, GeneralUser GS, TimGM6mb) about
-  /// half the names of bank 0 name an instrument of their number's family; in
-  /// Jeux, an organ font numbered 0 to 127, one of 128.
+  /// MEASURED: in FluidR3, GeneralUser GS and TimGM6mb, half of bank 0 match.
+  ///
+  /// MEASURED: in Jeux, an organ font numbered 0 to 127, one of 128.
   static const double _generalMidiShare = 0.25;
 
   final List<SynthInstrumentEntity> presets;

@@ -32,7 +32,7 @@ class MicrophoneNoteListener {
 
   int get _hopBytes => windowBytes ~/ 2;
 
-  /// Several notes need a finer spectrum: twice the window, the same hop.
+  /// MEASURED: several notes need twice the window, at the same hop.
   int get _severalNotesWindowBytes => windowBytes * 2;
 
   void start({
@@ -106,7 +106,7 @@ class MicrophoneNoteListener {
       ..unheardBytes.clear();
   }
 
-  /// Lets go of what the other way of hearing still holds: it would be stuck.
+  /// Switches to [settings], letting go of notes the other tracker holds.
   void useSettings(PitchSettingsEntity settings) {
     final hopSeconds = _hopBytes / 2 / sampleRate;
 

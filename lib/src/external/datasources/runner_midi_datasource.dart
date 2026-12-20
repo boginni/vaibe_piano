@@ -5,10 +5,7 @@ import '../../domain/dto/entities/midi_event.dart';
 import '../dto/models/midi_event_model.dart';
 import 'midi_datasource.dart';
 
-/// MIDI read in the app's runner and sent over a platform channel as WinMM
-/// short messages: CoreMIDI on macOS and iOS (`CoreMidiInput.swift`, its
-/// callback can't go through FFI), Android's MIDI API on Android
-/// (`AndroidMidiInput.kt`).
+/// QUIRK: CoreMIDI's callback can't go through FFI, so the runner reads it.
 class RunnerMidiDatasource implements MidiDatasource {
   const RunnerMidiDatasource({
     this.methodChannel = const MethodChannel('vaibe_piano/midi'),

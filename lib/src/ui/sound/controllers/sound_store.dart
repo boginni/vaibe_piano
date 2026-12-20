@@ -16,7 +16,6 @@ class SoundStore extends ChangeNotifier
   bool _matching = false;
   SynthChannelEntity? _matched;
 
-  /// Waits here until the SoundFont it belongs to is open.
   SoundChoiceEntity? soundToRestore;
 
   bool _openingSoundFont = false;
@@ -28,7 +27,6 @@ class SoundStore extends ChangeNotifier
     _ => null,
   };
 
-  /// Read on the notes' path, for what follows the sound.
   SoundCharacterEntity characterOf(SynthChannelEntity channel) {
     final channelState = successState?.channels[channel];
 

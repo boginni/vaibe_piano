@@ -92,7 +92,6 @@ class SoundController {
     }
   }
 
-  /// Picked, not opened: it is shown before it is added.
   Future<SoundFontEntity?> pickSoundFont({required String label}) async {
     final pickResult = await soundRepository.pickSoundFontFile(label: label);
 
@@ -118,8 +117,6 @@ class SoundController {
     await _useSoundsOf(openResult.success);
   }
 
-  /// Only the synth piano is left: every channel goes back to the built-in
-  /// sound.
   Future<void> closeSoundFont() async {
     final successState = store.successState;
 

@@ -12,7 +12,7 @@ class NoteEffectsPainter extends CustomPainter {
 
   final NoteEffectsWidget widget;
 
-  /// Light adds up in the dark; on white it would not show.
+  /// QUIRK: light adds up in the dark; on white it wouldn't show.
   final BlendMode blend;
 
   @override

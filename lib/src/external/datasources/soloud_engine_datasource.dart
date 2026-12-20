@@ -37,8 +37,6 @@ class SoloudEngineDatasource {
     }
   }
 
-  /// Back to the output used before, or to the system's when that one is gone
-  /// too. Returns the one it plays on.
   Future<PlaybackDevice?> goBackTo(PlaybackDevice? previousOutput) async {
     if (previousOutput != null) {
       final backResult = await _tryOutput(previousOutput);

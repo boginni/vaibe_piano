@@ -15,7 +15,6 @@ class MicrophoneListeningStore {
   PitchFilterConfigEntity filterConfig = const PitchFilterConfigEntity();
   PitchReadingFilter filter = PitchReadingFilter();
 
-  /// Null while one note is heard at a time.
   MultiPitchConfigEntity? severalNotes;
 
   PitchNoteTracker? noteTracker;

@@ -1,7 +1,5 @@
 import 'bowed_strings_entity.dart';
 
-/// Where a note is played in first position on a bowed instrument: its
-/// string (0 the lowest) and its tape.
 final class ViolinPositionEntity {
   const ViolinPositionEntity(this.string, this.tape);
 

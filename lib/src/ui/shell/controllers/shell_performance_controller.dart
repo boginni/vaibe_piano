@@ -33,8 +33,6 @@ class ShellPerformanceController {
   final NoteEffectsController noteEffectsController;
   final MicrophoneInputController microphoneInputController;
 
-  /// A part left off the song view, or a drum, still sounds, but lights
-  /// nothing; its notes still end, so none lit before it was hidden stays lit.
   void performAll(List<SongEventEntity> events) {
     if (events.isEmpty) {
       return;

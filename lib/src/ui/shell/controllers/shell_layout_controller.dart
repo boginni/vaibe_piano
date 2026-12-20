@@ -76,7 +76,6 @@ class ShellLayoutController {
     store.view.copyWith(practicePanelOpen: !store.view.practicePanelOpen),
   );
 
-  /// Both side panels, as a tap beside them does where they cover the song.
   Future<void> closeSidePanels() async {
     store.playbackPanelOpen = false;
 
@@ -97,7 +96,6 @@ class ShellLayoutController {
     }
   }
 
-  /// With several open, the first in the bar stays.
   Future<void> setOnePanel(bool on) async {
     if (on) {
       store

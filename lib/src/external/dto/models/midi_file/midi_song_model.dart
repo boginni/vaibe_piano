@@ -11,11 +11,6 @@ import '../records/midi_file_note_record.dart';
 import 'midi_drum_position_model.dart';
 import 'midi_file_reader_model.dart';
 
-/// A MIDI file as a score, fitted to what `sheet_music` draws as MusicXML's
-/// are (`MergedStaffBarModel`): a part per track and channel, the notes
-/// rounded to sixteenths, the first tempo, time and key signatures, the
-/// pitches spelt in that key. A part reaching well across middle C is
-/// written on two staves, the right hand's above it; channel 10 is the drums.
 class MidiSongModel {
   const MidiSongModel(this.bytes, {required this.fileName});
 
@@ -26,8 +21,6 @@ class MidiSongModel {
   static const _middleC = 60;
   static const _percussionChannel = 9;
 
-  /// Below this share of its notes on one side of middle C, a part keeps one
-  /// staff.
   static const _twoStaffShare = 0.1;
 
   SongEntity get entity {
@@ -189,8 +182,6 @@ class MidiSongModel {
     );
   }
 
-  /// In a key with sharps a black key is the sharp of the note below; with
-  /// flats, the flat of the one above.
   static MusicXmlNoteModel _spelledNote(
     int noteNumber, {
     required int fifths,

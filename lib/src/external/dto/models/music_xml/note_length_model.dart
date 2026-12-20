@@ -70,6 +70,6 @@ class NoteLengthModel {
       )
       .type;
 
-  /// Rounded so that moments reached by different sums are the same.
+  /// QUIRK: rounded so moments reached by different float sums compare equal.
   double get rounded => (quarters / eps).roundToDouble() * eps;
 }

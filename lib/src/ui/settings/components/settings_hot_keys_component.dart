@@ -42,7 +42,6 @@ class SettingsHotKeysComponent extends StatelessWidget {
   final ValueChanged<SoundShortcutEntity> onChangeSound;
   final ValueChanged<int> onRemoveSound;
 
-  /// Whether their sounds are loaded ahead.
   final bool keepLoaded;
   final ValueChanged<bool> onKeepLoaded;
 

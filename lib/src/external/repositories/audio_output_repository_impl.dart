@@ -10,8 +10,6 @@ import '../datasources/soloud_engine_datasource.dart';
 import '../datasources/soloud_routes_datasource.dart';
 import '../dto/models/audio_output_model.dart';
 
-/// The engine plays on the player's own output, the quickest way out: what
-/// else has another device is sent there from the engine.
 class AudioOutputRepositoryImpl implements AudioOutputRepository {
   const AudioOutputRepositoryImpl(this.engine, this.routes, this.choice);
 
@@ -73,8 +71,6 @@ class AudioOutputRepositoryImpl implements AudioOutputRepository {
     }
   }
 
-  /// What can't be sent to its own device is heard with the rest, on the
-  /// engine's.
   @override
   Future<Result<void>> use(AudioOutputsEntity outputs) async {
     var usedOutputs = outputs;

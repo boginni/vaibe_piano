@@ -48,7 +48,6 @@ class BlankSheetController {
       ..drawDots = dots;
   }
 
-  /// Takes the tempo for the next sheet started, unless it has begun.
   void setTempo({required int bpm, required int beatsPerBar}) {
     final isSameTempo = bpm == store.bpm && beatsPerBar == store.beatsPerBar;
 
@@ -107,7 +106,6 @@ class BlankSheetController {
     steady: true,
   );
 
-  /// On the notes' path: only notes down, and the clock started.
   void noteOn(int note) {
     if (store.score == null || store.paused) {
       return;
@@ -143,8 +141,6 @@ class BlankSheetController {
     }
   }
 
-  /// Pausing writes the notes held where the cursor is and stops it; nothing
-  /// played reaches the sheet until it goes on, after the last note.
   void togglePause() {
     if (store.paused) {
       store.paused = false;
@@ -174,7 +170,6 @@ class BlankSheetController {
     cursor.update(quarters: beat, playing: true);
   }
 
-  /// What the microphone hears: kept for the export, and drawn.
   void heard(List<HeardPitchEntity> pitches) {
     if (store.paused) {
       return;

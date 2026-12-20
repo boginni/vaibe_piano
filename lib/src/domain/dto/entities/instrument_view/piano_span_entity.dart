@@ -1,7 +1,5 @@
 import 'piano_key_entity.dart';
 
-/// The keys a piano keyboard shows, from one white key to another: all 88,
-/// or, on a small screen, a span wide enough to play by touch.
 final class PianoSpanEntity {
   const PianoSpanEntity(this.lowest, this.highest);
 
@@ -12,7 +10,6 @@ final class PianoSpanEntity {
 
   static const middleC = 60;
 
-  /// White keys, centred on a note as far as the piano allows.
   factory PianoSpanEntity.around(int note, {required int whites}) {
     final whiteKeys = PianoKeyEntity.whiteNotes;
     final count = whites.clamp(1, whiteKeys.length);
@@ -40,8 +37,7 @@ final class PianoSpanEntity {
 
   bool contains(int note) => note >= lowest && note <= highest;
 
-  /// As many white keys, moved by some (left when negative), within the
-  /// piano.
+  /// Returns the span moved by [whites] white keys, left when negative.
   PianoSpanEntity movedBy(int whites) {
     final whiteKeys = PianoKeyEntity.whiteNotes;
     final count = whiteCount;
@@ -56,8 +52,6 @@ final class PianoSpanEntity {
     );
   }
 
-  /// The same span when it shows them all already; else as many keys, moved
-  /// as little as shows them, or centred on them when they don't fit.
   PianoSpanEntity following(Iterable<int> notes) {
     final onPiano = notes
         .where((note) => PianoKeyEntity(note).isOnPiano)

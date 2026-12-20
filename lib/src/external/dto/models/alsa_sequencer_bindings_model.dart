@@ -2,8 +2,6 @@ import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
 
-/// The ALSA sequencer's functions in `libasound`, and `poll` from the C
-/// library, looked up once.
 class AlsaSequencerBindingsModel {
   const AlsaSequencerBindingsModel({
     required this.open,
@@ -60,7 +58,7 @@ class AlsaSequencerBindingsModel {
   final Pointer<Utf8> Function(Pointer<Void>) portInfoName;
 }
 
-/// The functions of this computer's `libasound`. Throws an `ArgumentError` where `libasound` is missing.
+/// QUIRK: throws an `ArgumentError` where `libasound` is missing.
 AlsaSequencerBindingsModel alsaSequencerBindings() {
   final asound = DynamicLibrary.open('libasound.so.2');
   final libc = DynamicLibrary.process();

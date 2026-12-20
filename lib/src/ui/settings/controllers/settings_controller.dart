@@ -18,8 +18,7 @@ class SettingsController {
     _ => const SettingsEntity(),
   };
 
-  /// The splash loads them before the shell asks again: loading them twice
-  /// would flash the default theme.
+  /// Loads the settings unless [SettingsStore] has them, lest the theme flash.
   Future<void> init() async {
     if (store.state is SettingsStoreSuccessState) {
       return;

@@ -2,7 +2,6 @@ import 'package:sheet_music/sheet_music.dart';
 
 import '../../../../domain/dto/entities/play_along/song_entity.dart';
 
-/// A score with a finger written on the notes that have one.
 class FingeringScoreModel {
   const FingeringScoreModel(this.score, this.fingers);
 

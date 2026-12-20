@@ -84,8 +84,6 @@ class MicrophoneInputController {
     required void Function(MidiEvent event) onEvent,
     void Function(List<HeardPitchEntity> pitches)? onPitch,
 
-    /// Which of the pitches heard together the tuner shows; the strongest
-    /// without one.
     HeardPitchEntity Function(List<HeardPitchEntity> pitches)? primary,
   }) async {
     if (store.listening || store.starting) {
@@ -150,7 +148,6 @@ class MicrophoneInputController {
     }
   }
 
-  /// The notes held on a key, shown on the tuner beside what is heard.
   void showKeys(Iterable<int> notes) => tunerStore.keys = [
     for (final note in notes) HeardPitchEntity.ofNote(note),
   ];

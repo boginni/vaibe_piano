@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../app/extensions/context_extensions.dart';
 
-/// The SoundFont's name, where it is and, once read, what it holds.
 class SoundFontPreviewHeaderComponent extends StatelessWidget {
   const SoundFontPreviewHeaderComponent({
     super.key,

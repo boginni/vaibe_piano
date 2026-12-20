@@ -10,7 +10,6 @@ class ScoringController {
   final ScoreAttemptRepository repository;
   final ScoringStore store;
 
-  /// Shows the scores of the song open, or of none.
   Future<void> open(String? path) async {
     store.attempts = const [];
 

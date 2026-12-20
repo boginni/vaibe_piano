@@ -6,15 +6,13 @@ import 'this_platform_midi_datasource.dart'
     as this_platform;
 
 abstract interface class MidiDatasource {
-  /// Picked by a conditional import: WinMM's FFI can't be built for the web,
-  /// nor Web MIDI for the desktop.
+  /// QUIRK: a conditional import, as WinMM's FFI can't build for the web.
   static MidiDatasource forThisPlatform() => this_platform.midiDatasource();
 
   Future<List<MidiDeviceEntity>> listDevices();
 
   Stream<MidiEvent> events(String deviceId);
 
-  /// A tick each time a device may have come or gone, or null where devices
-  /// can only be polled.
+  /// Returns a tick per device change, null where [MidiDatasource] must poll.
   Stream<void>? deviceChanges();
 }

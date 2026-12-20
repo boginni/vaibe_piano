@@ -10,7 +10,6 @@ class BlankSheetStore extends ChangeNotifier {
   bool _running = false;
   bool _started = false;
 
-  /// Whether the cursor runs: from the first note to a silence.
   bool get running => _running;
 
   set running(bool value) {
@@ -22,7 +21,6 @@ class BlankSheetStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Whether anything was played since the sheet was cleared.
   bool get started => _started;
 
   set started(bool value) {
@@ -36,7 +34,6 @@ class BlankSheetStore extends ChangeNotifier {
 
   bool _paused = false;
 
-  /// Whether the player has stopped the sheet: it takes nothing played.
   bool get paused => _paused;
 
   set paused(bool value) {
@@ -51,7 +48,6 @@ class BlankSheetStore extends ChangeNotifier {
   String? _exported;
   Failure? _failure;
 
-  /// Where the last export was written.
   String? get exported => _exported;
 
   set exported(String? value) {
@@ -66,29 +62,23 @@ class BlankSheetStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// What follows is read on the notes' path and every frame, so it changes
-  /// without notifying: the sheet and the cursor repaint from their own.
+  /// The [ScoreEntity] drawn, changed without notifying: it's read every frame.
   ScoreEntity? score;
   InstrumentViewEnum instrument = InstrumentViewEnum.piano;
   int bpm = 120;
   int beatsPerBar = 4;
 
-  /// The length notes are rounded to, in quarters.
   double grid = 0.25;
   bool writeNotes = true;
   bool drawDots = true;
 
-  /// Notes held: when each was struck. Notes let go, not written yet.
   final Map<int, double> struck = {};
   final List<PlayedNoteEntity> ended = [];
   double lastEnd = 0;
 
-  /// Everything played since the sheet was cleared, for the export: the
-  /// notes, and each reading of the microphone.
   final List<PlayedNoteEntity> played = [];
   final List<HeardPitchesRecord> heard = [];
 
-  /// The pitches sounding, by the note nearest each: where and how far off.
   final traces = ScoreTraceStore();
   final Map<int, List<ScoreTracePointRecord>> dots = {};
 }

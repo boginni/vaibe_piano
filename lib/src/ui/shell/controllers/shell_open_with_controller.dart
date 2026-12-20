@@ -9,9 +9,6 @@ import '../../../domain/repositories/open_with_repository.dart';
 import 'shell_song_controller.dart';
 import 'shell_sound_font_controller.dart';
 
-/// A song file the system gives the app opens in place of the song open,
-/// which is let go of as when another is picked; a SoundFont is shown, to be
-/// added.
 class ShellOpenWithController {
   const ShellOpenWithController(
     this.repository, {

@@ -1,8 +1,5 @@
 import 'midi_trigger_kind_enum.dart';
 
-/// What a MIDI keyboard sends when something on it is pressed: a key, a
-/// pedal or button (a controller), or a sound button (a program change, told
-/// apart by its bank too).
 final class MidiTriggerEntity {
   const MidiTriggerEntity.note(this.number)
     : kind = MidiTriggerKindEnum.note,

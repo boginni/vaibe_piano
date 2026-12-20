@@ -111,7 +111,6 @@ class PlayAlongRunController {
     }
   }
 
-  /// To a bar's start: back to this one's, or the one's before when there.
   void moveByBar({required bool forward}) {
     final state = store.state;
 

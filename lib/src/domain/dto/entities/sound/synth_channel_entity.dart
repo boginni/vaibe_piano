@@ -7,7 +7,6 @@ final class SynthChannelEntity {
 
   static const input = SynthChannelEntity._('input', null);
 
-  /// Where a SoundFont not added yet is heard.
   static const preview = SynthChannelEntity._('preview', null);
 
   final String id;

@@ -166,25 +166,23 @@ class AppDependencies {
     _registerAll(_app);
   }
 
-  /// Lazy singletons are what holds something for the whole process: the
-  /// engine, its side outputs, the MIDI reader and the stores below.
+  /// Registers the datasources and repositories in [locator].
   ///
-  /// - `SettingsStore`: the theme and the language follow it, above every route.
-  /// - `SoundStore`, `SoundPresetsStore`: filled by the splash, used by the shell.
-  /// - `LoadedSoundsStore`: shared by the repository and what loads the sounds.
-  /// - `MicrophoneListeningStore`: shared by the repository and the listener.
-  /// - `SoundChoiceRepository`: holds the choice waiting to be saved.
-  /// - `SandboxMessagesController`: the emails and codes of the offline server.
-  /// - `AuthAdapter`: the session's stream and token refresh live in it.
-  /// - `OpenWithRepository`: holds the subscription to the files sent to the
-  ///   app while it runs.
-  /// - `PreviewedSoundFontStore`: the SoundFont shown before it is added and
-  ///   the sounds heard from it, shared by its repository and datasource.
-  /// - `TrayRepository`: the tray icon and the window's close listener are
-  ///   the process's, one of each.
+  /// Lazy singletons hold what lives as long as the process: the engine, its
+  /// side outputs, the MIDI reader, and these:
+  /// - [SettingsStore]: the theme and the language follow it, above every route.
+  /// - [SoundStore], [SoundPresetsStore]: filled by the splash, used by the shell.
+  /// - [LoadedSoundsStore]: shared by the repository and what loads the sounds.
+  /// - [MicrophoneListeningStore]: shared by the repository and the listener.
+  /// - [SoundChoiceRepository]: holds the choice waiting to be saved.
+  /// - [SandboxMessagesController]: the emails and codes of the offline server.
+  /// - [AuthAdapter]: the session's stream and token refresh live in it.
+  /// - [OpenWithRepository]: holds the subscription to the files sent while it runs.
+  /// - [PreviewedSoundFontStore]: the SoundFont shown before it is added.
+  /// - [TrayRepository]: the tray icon and the window's close listener.
   ///
-  /// The previews' synth is looked up when a song is played: the file picker it
-  /// needs is the one the previews' player is in.
+  /// [PreviewSynthDatasource] is looked up when a song is played: the file picker
+  /// it needs is the one the previews' player is in.
   static void _registerAll(GetIt locator) {
     locator.registerLazySingleton(HostPlatformDatasource.forThisPlatform);
     locator.registerLazySingleton(FileSystemDatasource.forThisPlatform);
@@ -554,9 +552,6 @@ class AppDependencies {
     );
   }
 
-  /// An offline auth server inside the app, until a real one exists. The
-  /// session is kept in memory, so the app always starts as a guest; the
-  /// accounts made are kept, to sign in to again.
   static AuthAdapter _sandboxAuth(GetIt locator) => createSandboxAuthAdapter(
     InMemoryAuthSessionDatasource(),
     SandboxAuthDatasource(

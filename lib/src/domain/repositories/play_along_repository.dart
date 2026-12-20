@@ -25,16 +25,11 @@ abstract interface class PlayAlongRepository {
     double? until,
   });
 
-  /// How many notes the live run started has, from its first to its last.
   int countLiveNotes();
 
-  /// How far from its time the note was struck, in quarter notes (late when
-  /// above 0), or null when no note waits for it, within the window of its
-  /// start or, later, while it lasts.
+  /// Returns how late [note] was struck, in quarters, or null if unexpected.
   double? strike(int note, {required double quarters, required double window});
 
-  /// The keys let go, or the pedal that held their notes: how each note played
-  /// was held.
   List<NoteHoldEntity> release(
     int note, {
     required double quarters,
@@ -47,19 +42,12 @@ abstract interface class PlayAlongRepository {
     required double window,
   });
 
-  /// The same for the notes still down once it is too late to let go of them:
-  /// late, or in time when the pedal holds them, as it can't be heard. Each is
-  /// given once.
   List<NoteHoldEntity> heldPastEnd(double quarters, {required double window});
 
-  /// The notes missed: both their window and the note itself have gone by.
   List<NoteStartRecord> pass(double quarters, {required double window});
 
   PlayAlongStepEntity? upcoming();
 
-  /// Which of the pitches heard together (MIDI numbers, strongest first) is
-  /// the one being played: the nearest to a note expected or to what was
-  /// played lately; the strongest when there is neither.
   int primaryPitch(
     List<double> pitches, {
     required Set<int> expectedNotes,

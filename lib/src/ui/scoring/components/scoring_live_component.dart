@@ -10,7 +10,6 @@ class ScoringLiveComponent extends StatelessWidget {
 
   final LiveScoreEntity live;
 
-  /// The run that ended, shown until the next one starts.
   final ScoreAttemptEntity? result;
 
   @override

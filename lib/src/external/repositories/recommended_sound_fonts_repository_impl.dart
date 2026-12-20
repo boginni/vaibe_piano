@@ -15,8 +15,6 @@ class RecommendedSoundFontsRepositoryImpl
 
   final RecommendedSoundFontsDatasource datasource;
 
-  /// No answer at all, or none in time, is being offline; an answer that is
-  /// an error, or a list that can't be read, is not.
   @override
   Future<Result<RecommendedSoundFontsEntity>> list() async {
     try {

@@ -8,8 +8,6 @@ import '../dto/models/key_sample_model.dart';
 import '../stores/previewed_sound_font_store.dart';
 import 'soloud_keys_datasource.dart';
 
-/// Reads a SoundFont where it is and renders only the keys a preview plays,
-/// so that hearing a sound is quick.
 class PreviewedSoundFontDatasource {
   const PreviewedSoundFontDatasource(
     this.fileSystem,

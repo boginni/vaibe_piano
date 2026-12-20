@@ -156,7 +156,6 @@ class SoundPresetsComponent extends StatelessWidget {
     }
   }
 
-  /// As it is called, and whether a built-in one was saved over.
   static String label(BuildContext context, SoundPresetEntity preset) =>
       preset.edited
       ? context.l10n.x_edited(name(context, preset))

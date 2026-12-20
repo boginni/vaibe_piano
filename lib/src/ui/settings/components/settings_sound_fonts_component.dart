@@ -7,8 +7,6 @@ import '../../app/extensions/failure_extensions.dart';
 import '../../sound/controllers/sound_store.dart';
 import 'settings_section_component.dart';
 
-/// The synth piano, always ticked, and at most one SoundFont beside it. The
-/// place of the progress bar is always kept, so that nothing moves.
 class SettingsSoundFontsComponent extends StatelessWidget {
   const SettingsSoundFontsComponent({
     super.key,

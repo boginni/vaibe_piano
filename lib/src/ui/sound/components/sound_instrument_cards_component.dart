@@ -35,7 +35,6 @@ class SoundInstrumentCardsComponent extends StatelessWidget {
   final Widget Function(SynthChannelEntity channel) soundMenu;
   final Widget Function(SynthChannelEntity channel, String title) soundControls;
 
-  /// The instruments the player chose not to see in the song view.
   final Set<String> hiddenParts;
   final void Function(String part, bool shown) onShowPart;
 

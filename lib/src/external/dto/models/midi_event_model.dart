@@ -7,7 +7,6 @@ class MidiEventModel {
   factory MidiEventModel.fromShortMessage(int message) =>
       MidiEventModel(_readShortMessage(message));
 
-  /// Null when the message is none the app plays.
   final MidiEvent? event;
 
   static const int _sustainController = 64;

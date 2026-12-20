@@ -42,7 +42,6 @@ class ShellSongController {
   final LevelsController levelsController;
   final PianoController pianoController;
 
-  /// What follows the song open: the instruments' sounds and its scores.
   Future<void> followSongOpen({bool keepSound = false}) async {
     await Future.wait([
       _useSongInstruments(keepSound: keepSound),
@@ -74,7 +73,6 @@ class ShellSongController {
     _followMutedParts();
   }
 
-  /// Off in playback, and off the song view too while that is chosen.
   void setMuted(SynthChannelEntity channel, {required bool muted}) {
     soundController.setMuted(channel, muted: muted);
     _followMutedParts();
@@ -133,7 +131,6 @@ class ShellSongController {
     unawaited(followSongOpen());
   }
 
-  /// The song holds still until it is counted in.
   void advance(Duration elapsed) {
     if (metronomeController.store.countingIn != null) {
       return;
@@ -171,9 +168,6 @@ class ShellSongController {
     }
   }
 
-  /// Playback starts once the count-in is over; asked again while it counts,
-  /// it doesn't start. With nothing to count it starts at once, not a moment
-  /// later.
   Future<void> toggleListening() async {
     if (metronomeController.store.countingIn != null) {
       metronomeController.stopCountIn();
@@ -198,7 +192,6 @@ class ShellSongController {
     }
   }
 
-  /// While you practise, the first note is yours, once counted in.
   Future<void> startOver() async {
     metronomeController.stopCountIn();
 
@@ -235,8 +228,6 @@ class ShellSongController {
     }
   }
 
-  /// Whether to start the song: it counted to the end, and nothing else was
-  /// opened or started meanwhile.
   Future<bool> _countIn(String path, {bool playback = false}) async {
     store.playbackDue = playback;
     final counted = await metronomeController.countIn();

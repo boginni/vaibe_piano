@@ -11,20 +11,14 @@ class LocalFilesDatasource {
     this.preferencesFile = 'shared_preferences.json',
   });
 
-  /// The path of the folder the app keeps its data in.
   final Future<String> Function() support;
   final FileSystemDatasource files;
   final HostPlatformDatasource host;
 
-  /// linux/CMakeLists.txt's APPLICATION_ID.
+  /// QUIRK: the APPLICATION_ID of linux/CMakeLists.txt.
   final String applicationId;
   final String preferencesFile;
 
-  /// On Linux, path_provider takes ~/.local/share/(app id), unless only the one
-  /// named after the program is there. That is where install.sh puts the app,
-  /// after deleting the folder, and with it everything saved. So the folder
-  /// with the app id is made, with what was saved copied to it. It appears
-  /// whole, by a rename: from then on it is the one read.
   Future<void> prepare() async {
     if (host.platform != HostPlatformEnum.linux) {
       return;
@@ -57,7 +51,6 @@ class LocalFilesDatasource {
     await files.rename(staging, ownFolder);
   }
 
-  /// Whether the app has folders of its own, which a browser doesn't.
   bool get hasFolders => files.isWritable;
 
   Future<String> data() => support();
@@ -65,11 +58,9 @@ class LocalFilesDatasource {
   Future<String> soundFonts() async =>
       files.join(await support(), 'soundfonts');
 
-  /// The path of the app's own copy of the file, made unless it is there, and
-  /// whether it was. One already in the folder is its own copy. It keeps the
-  /// date of the original, which tells later another file of the same name
-  /// from this one. Where files can't be written, as in a browser, the file
-  /// is its own copy.
+  /// Copies [path] into the app's folder unless it is there already.
+  ///
+  /// QUIRK: the copy keeps the original's date, telling apart files of one name.
   Future<KeptSoundFontRecord> keepSoundFont(String path) async {
     if (files.isWritable == false) {
       return KeptSoundFontRecord(path: path, isNewCopy: false);
@@ -129,7 +120,7 @@ class LocalFilesDatasource {
     return KeptSoundFontRecord(path: copy, isNewCopy: true);
   }
 
-  /// File systems keep the time to the second, or to two.
+  /// QUIRK: file systems keep the time to the second, or to two.
   static bool _sameTime(DateTime firstTime, DateTime secondTime) =>
       firstTime.difference(secondTime).abs() < const Duration(seconds: 3);
 }

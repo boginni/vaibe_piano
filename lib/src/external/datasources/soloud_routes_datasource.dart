@@ -6,7 +6,6 @@ import 'package:side_outputs/side_outputs.dart';
 import '../../domain/dto/entities/devices/audio_output_target_enum.dart';
 import '../stores/soloud_routes_store.dart';
 
-/// A mixing bus that can be heard on another device than the engine's.
 class RoutedBus {
   RoutedBus._(
     this._side,
@@ -21,12 +20,10 @@ class RoutedBus {
   final double engineVolume;
   bool _filtered = false;
 
-  /// The bus's own volume and the engine's come after its filters, so after
-  /// the tap.
+  /// QUIRK: SoLoud's volumes come after a bus's filters, so after the tap.
   void setVolume(double volume) => _side.setGain(_tap, volume * engineVolume);
 
-  /// A custom filter is the only way to a bus's samples, experimental since
-  /// SoLoud 5.3.
+  /// QUIRK: a custom filter is the only way to a bus's samples.
   void _sendTo(int? output) {
     if (_filtered == false && output != null) {
       _filtered = true;
@@ -47,8 +44,7 @@ class RoutedBus {
   }
 }
 
-/// SoLoud plays on one device. What must be heard elsewhere has its buses
-/// tapped and played on a device of its own (side_outputs), some 25 ms later.
+/// MEASURED: a tapped bus plays on its device some 25 ms later.
 class SoloudRoutesDatasource {
   const SoloudRoutesDatasource(
     this._side, {
@@ -60,7 +56,7 @@ class SoloudRoutesDatasource {
   final double engineVolume;
   final SoloudRoutesStore store;
 
-  /// Null once every tap is taken: the bus then stays on the engine's device.
+  /// Returns the [bus] routed, or null once every tap is taken.
   RoutedBus? add(Bus bus, AudioOutputTargetEnum target) {
     if (store.usedTaps == SideOutputs.taps) {
       return null;
@@ -82,7 +78,6 @@ class SoloudRoutesDatasource {
     return routed;
   }
 
-  /// To a device by its name, or with null back to the engine's.
   Future<void> send(AudioOutputTargetEnum target, String? device) async {
     final isAlreadySent =
         store.devices[target] == device &&

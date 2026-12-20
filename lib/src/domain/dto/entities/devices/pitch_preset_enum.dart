@@ -3,11 +3,11 @@ import 'pitch_settings_entity.dart';
 enum PitchPresetEnum {
   oneNote(PitchSettingsEntity()),
 
-  /// Soft and loud bows, with some noise in the tone.
+  /// MEASURED: tuned for soft and loud bows, with noise in the tone.
   violin(PitchSettingsEntity(minClarity: 0.75, gateDecibels: 25)),
   doubleStops(PitchSettingsEntity(gateDecibels: 25, maxNotes: 2)),
 
-  /// Breath in the tone, and slides and vibrato to steady.
+  /// MEASURED: tuned for breath in the tone, and slides and vibrato.
   voice(
     PitchSettingsEntity(
       minClarity: 0.7,
@@ -19,7 +19,7 @@ enum PitchPresetEnum {
     ),
   ),
 
-  /// Plucked notes fade from the start: they are followed further down.
+  /// MEASURED: plucked notes fade at once, so they are followed further down.
   guitar(
     PitchSettingsEntity(minClarity: 0.75, gateDecibels: 30, gateSeconds: 2),
   ),
@@ -36,7 +36,7 @@ enum PitchPresetEnum {
 
   final PitchSettingsEntity settings;
 
-  /// The one these settings are, null once changed by hand.
+  /// Returns the preset [settings] match, null for custom ones.
   static PitchPresetEnum? of(PitchSettingsEntity settings) =>
       values.where((preset) => preset.settings == settings).firstOrNull;
 }

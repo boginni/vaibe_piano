@@ -14,7 +14,6 @@ import 'settings_sound_page.dart';
 import 'settings_local_files_page.dart';
 import 'settings_about_page.dart';
 
-/// The computer's keys play on while it is open, to hear what is set.
 class ShellSettingsPage extends StatelessWidget {
   const ShellSettingsPage({
     super.key,

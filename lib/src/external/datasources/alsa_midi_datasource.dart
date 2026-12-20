@@ -9,14 +9,11 @@ import 'alsa_sequencer_datasource.dart';
 import 'alsa_sequencer_reader.dart';
 import 'midi_datasource.dart';
 
-/// MIDI on Linux, from the ALSA sequencer: the messages as bytes, as WinMM
-/// gives them, with their channel, and the devices from its announce port
-/// (System:Announce, 0:1), never polled.
+/// QUIRK: ALSA announces devices on port 0:1, so nothing is polled.
 class AlsaMidiDatasource implements MidiDatasource {
   const AlsaMidiDatasource(this.loadBindings);
 
-  /// Called when MIDI is first used, so a computer without `libasound` gets
-  /// a failure to list the devices, not a crash on start.
+  /// QUIRK: loaded on first use; a missing `libasound` fails only the listing.
   final AlsaSequencerBindingsModel Function() loadBindings;
 
   @override

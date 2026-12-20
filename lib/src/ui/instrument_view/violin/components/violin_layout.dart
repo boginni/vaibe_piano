@@ -30,8 +30,6 @@ class ViolinLayout {
 
   final Size size;
 
-  /// At the violin's scale whatever is drawn, so a larger instrument looks
-  /// larger.
   double get _scale => math.max(
     0,
     math.min(

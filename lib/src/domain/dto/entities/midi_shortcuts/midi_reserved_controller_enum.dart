@@ -1,5 +1,3 @@
-/// The controllers a keyboard sends by itself, with a sound button or while a
-/// slider moves: never a hot key.
 enum MidiReservedControllerEnum {
   bank(0),
   dataEntry(6),
@@ -23,7 +21,7 @@ enum MidiReservedControllerEnum {
     for (final controller in values) controller.number,
   };
 
-  /// From 120 on, they are orders to the channel.
+  /// QUIRK: from 120 on, MIDI controllers are channel mode messages.
   static bool isReserved(int number) =>
       number >= 120 || _numbers.contains(number);
 }

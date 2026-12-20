@@ -15,8 +15,6 @@ class AppAuthSettings extends AuthViewSettings {
         navigator: const AppAuthNavigator(),
       );
 
-  /// For a page that waits on an email: the sandbox sends none, so it is
-  /// shown on the page itself.
   AppAuthSettings.withEmail(
     SandboxMessagesController messages,
     SandboxMessageKindEnum kind,

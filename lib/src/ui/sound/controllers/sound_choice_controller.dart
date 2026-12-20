@@ -4,7 +4,6 @@ import '../../../domain/repositories/sound_choice_repository.dart';
 import '../../../domain/repositories/synth_repository.dart';
 import 'sound_store.dart';
 
-/// Keeps what the player sounds like, for the next time the app opens.
 class SoundChoiceController {
   const SoundChoiceController(
     this.soundChoiceRepository,
@@ -16,8 +15,6 @@ class SoundChoiceController {
   final SynthRepository synthRepository;
   final SoundStore store;
 
-  /// The controls at once; the sound once the SoundFont it belongs to is
-  /// open (`SoundStore.soundToRestore`).
   Future<void> restore() async {
     final savedSoundResult = await soundChoiceRepository.read();
 

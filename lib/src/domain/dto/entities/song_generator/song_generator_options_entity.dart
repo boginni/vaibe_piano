@@ -13,26 +13,24 @@ class SongGeneratorOptionsEntity {
     this.accidentals = false,
   });
 
-  /// The same options always give the same song, so an exercise can be
-  /// repeated, or given to a friend, by its options alone.
   final int seed;
 
-  /// A staff each, top first.
+  /// A [ClefEnum] per staff, top first.
   final List<ClefEnum> clefs;
 
-  /// Flats below zero.
+  /// The key of the [SongGeneratorOptionsEntity]: sharps, flats below zero.
   final int sharps;
 
   final int beatsPerBar;
   final double bpm;
 
-  /// In quarter notes.
+  /// The [SongGeneratorOptionsEntity]'s shortest note, in quarter notes.
   final double shortestNote;
 
-  /// Between a note and the next on its staff, in steps of the scale.
+  /// The widest leap on one of the [clefs]' staves, in scale steps.
   final int widestLeap;
 
-  /// On each staff.
+  /// The notes at once on each of the [clefs]' staves.
   final int notesAtOnce;
 
   final bool accidentals;

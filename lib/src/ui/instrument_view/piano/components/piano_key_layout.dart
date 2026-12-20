@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../domain/dto/entities/instrument_view/piano_key_entity.dart';
 import '../../../../domain/dto/entities/instrument_view/piano_span_entity.dart';
 
-/// Where each key of the span is: its white keys share the width.
 class PianoKeyLayout {
   PianoKeyLayout(
     this.size, {

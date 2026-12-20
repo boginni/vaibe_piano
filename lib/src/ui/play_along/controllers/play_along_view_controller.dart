@@ -37,8 +37,6 @@ class PlayAlongViewController {
     );
   }
 
-  /// Shows or hides one of the song's instruments in the song view; it
-  /// still plays.
   void showPart(String part, {required bool shown}) => update(
     (s) => s.copyWith(
       hiddenParts: shown
@@ -49,7 +47,6 @@ class PlayAlongViewController {
 
   void setHideMuted(bool on) => update((s) => s.copyWith(hideMuted: on));
 
-  /// Follows the instruments switched off in playback.
   void setMutedParts(Set<String> parts) {
     final view = viewStore.state;
 
@@ -164,7 +161,6 @@ class PlayAlongViewController {
     hiddenParts: const {},
   );
 
-  /// A song opened afresh: its parts share names with the last one's.
   void showAllParts() =>
       viewStore.state = viewStore.state.copyWith(hiddenParts: const {});
 

@@ -36,7 +36,6 @@ class SoundMenuComponent extends StatelessWidget {
   final SoundFontEntity? soundFont;
   final ValueChanged<SoundFontEntity>? onUseSoundFont;
 
-  /// What it is called with no sound current, and the way back to none.
   final String? unset;
   final VoidCallback? onUnset;
 

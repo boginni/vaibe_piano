@@ -36,7 +36,6 @@ final class HeldNotesStoreState {
 
   final Map<int, String> parts;
 
-  /// The hand of each note the song holds, when it is one.
   final Map<int, NoteHandEnum> hands;
   final bool pedalDown;
 

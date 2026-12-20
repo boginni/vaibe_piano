@@ -1,0 +1,1 @@
+enum VariationDirectionEnum { simpler, harder }

@@ -7,29 +7,24 @@ import '../../../domain/dto/entities/settings/note_effect_pace_enum.dart';
 import '../../../domain/dto/entities/sound/sound_character_entity.dart';
 import 'note_effect_enum.dart';
 
-/// The effects under way. Written on the notes' path: adding one wakes the
-/// layer that draws them, which sleeps while there are none.
 class NoteEffectsStore extends ChangeNotifier {
   static const most = 32;
 
   final Stopwatch clock = Stopwatch();
   final List<NoteEffectItemStore> effects = [];
 
-  /// The shaders free for a new effect, [most] of each style, made once they
-  /// load. Each effect draws with one of its own: on the web a frame's draws
-  /// read their shader's values once it is rendered, so a shared one drew
-  /// every note with the last note's time.
+  /// The free [FragmentShader]s for new effects, each effect taking its own.
+  ///
+  /// QUIRK: on the web, a shared one drew every note with the last note's time.
   Map<NoteEffectEnum, List<FragmentShader>> _freeShaders = const {};
   bool _enabled = true;
 
-  /// The style picked, drawn for every note but a wrong one.
   NoteEffectEnum style = NoteEffectEnum.glow;
 
   NoteEffectPaceEnum pace = NoteEffectPaceEnum.together;
 
   double get now => clock.elapsedMicroseconds / 1e6;
 
-  /// False until they are loaded: nothing is drawn.
   bool get hasShaders => _freeShaders.isNotEmpty;
 
   void useShaders(Map<NoteEffectEnum, List<FragmentShader>> shaders) {
@@ -37,14 +32,12 @@ class NoteEffectsStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A shader for a new effect of [effect], none once all are drawing.
   FragmentShader? takeShader(NoteEffectEnum effect) {
     final free = _freeShaders[effect];
 
     return free == null || free.isEmpty ? null : free.removeLast();
   }
 
-  /// Ends the effects that are over, freeing their shaders.
   void removeOver(double now) => effects.removeWhere((effect) {
     final isOver = effect.over(now);
 
@@ -104,19 +97,15 @@ class NoteEffectItemStore {
 
   final NoteEffectEnum effect;
 
-  /// Its own, set to its values as it is drawn; none before they load.
   final FragmentShader? shader;
   final int note;
 
-  /// The song's instrument that played it, null for the player.
   final String? part;
 
-  /// Drawn as the style's left-hand sibling when [NoteHandEnum.left].
   final NoteHandEnum hand;
   final double strength;
   final double start;
 
-  /// What its channel sounded like as it was struck.
   final SoundCharacterEntity sound;
   double? end;
 

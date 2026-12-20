@@ -32,8 +32,6 @@ class NoteLanesComponent extends StatelessWidget {
   final MicrophoneInputStore microphoneStore;
   final MicrophoneTunerStore tunerStore;
 
-  /// The bowed instrument whose strings are the lanes; the piano's keys when
-  /// null.
   final BowedStringsEntity? strings;
 
   bool get violin => strings != null;

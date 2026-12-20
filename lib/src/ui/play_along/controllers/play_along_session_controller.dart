@@ -24,8 +24,6 @@ class PlayAlongSessionController {
   final PlayAlongSessionStore session;
   final PlayAlongTraceController traceController;
 
-  /// What was played since the song opened, with the song's notes of the
-  /// player's parts over that time.
   Future<void> exportSession() async {
     final state = store.state;
 

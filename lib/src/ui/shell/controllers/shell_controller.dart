@@ -118,12 +118,9 @@ class ShellController {
   final ShellSoundFontController soundFontController;
   final ShellTrayController trayController;
 
-  /// The computer keyboard and the mouse don't say how hard a key is struck.
+  /// The velocity of [play]'s notes from the mouse and computer keyboard.
   final double pointerVelocity;
 
-  /// What loads without being waited for never holds up playing. A song the
-  /// app was started to open is opened in place of the latest one; a
-  /// SoundFont is shown once the app is ready.
   Future<void> init({
     required List<String> letterNames,
     required List<String> solfegeNames,
@@ -272,7 +269,6 @@ class ShellController {
     performanceController.releaseAll();
   }
 
-  /// The effect is drawn once the song has judged the note.
   void play(MidiEvent event, {bool sound = true}) {
     performanceController.performAsPlayer(event, sound: sound);
 
@@ -299,8 +295,6 @@ class ShellController {
     _ => false,
   };
 
-  /// Until it is counted in, the song takes nothing: the pause before each try
-  /// is kept. On the last beat counted, the first note may come.
   void _passToSong(MidiEvent event, {required bool blank}) {
     switch (event) {
       case NoteOnEvent(:final note) when blank:
@@ -411,7 +405,6 @@ class ShellController {
     await settingsController.setComputerKeyboard(on);
   }
 
-  /// The recommended SoundFonts are asked for only once Sound is shown.
   void showSettingsTab(SettingsTabEnum tab) {
     leaveSettingsTab();
     store.settingsTab = tab;
@@ -421,13 +414,11 @@ class ShellController {
     }
   }
 
-  /// What was being tried or waited for there stops.
   void leaveSettingsTab() {
     metronomeController.stopPreview();
     midiShortcutsController.stopLearning();
   }
 
-  /// For one target, or for everything with null.
   Future<void> selectOutput(
     AudioOutputEntity? output, {
     AudioOutputTargetEnum? target,

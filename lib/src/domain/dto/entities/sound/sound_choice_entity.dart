@@ -14,14 +14,10 @@ class SoundChoiceEntity {
   final String soundName;
   final Map<SoundControlEnum, double> controls;
 
-  /// The preset the controls started from.
   final String? preset;
 
-  /// Whether it follows the instrument played of the song open.
   final bool matching;
 
-  /// The sound among those of the SoundFont, which may have changed since:
-  /// its place in it when the name there still fits, else its name.
   SoundEntity? findIn(List<SoundEntity> sounds) {
     final named = sounds.where((s) => s.name == soundName);
 

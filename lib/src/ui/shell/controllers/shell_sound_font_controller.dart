@@ -3,8 +3,6 @@ import '../../sound/controllers/sound_controller.dart';
 import '../../sound/controllers/sound_font_preview_controller.dart';
 import 'shell_hot_keys_controller.dart';
 
-/// One SoundFont at a time beside the synth piano, which is always there. A
-/// new one, picked or given to the app, is shown before it is added.
 class ShellSoundFontController {
   const ShellSoundFontController({
     required this.soundController,
@@ -27,7 +25,6 @@ class ShellSoundFontController {
   Future<void> preview(SoundFontEntity soundFont) =>
       previewController.open(soundFont);
 
-  /// The one shown is let go of first, so that two aren't read at once.
   Future<void> add() async {
     final soundFont = previewController.store.soundFont;
 

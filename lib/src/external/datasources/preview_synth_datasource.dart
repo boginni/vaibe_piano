@@ -8,8 +8,6 @@ import 'package:platform_io/platform_io.dart';
 import '../stores/preview_synth_store.dart';
 import 'sound_font_file_datasource.dart';
 
-/// The synth previews are heard on: the player's SoundFont, read at the first
-/// preview, or the built-in synth when there is none or it can't be read.
 class PreviewSynthDatasource {
   const PreviewSynthDatasource(
     this.soundFontFile,

@@ -160,10 +160,10 @@ class SoloudKeysChannel {
   double _reverb = 0;
   bool _reverbAdded = false;
 
-  /// SoLoud's freeverb crossfades: its dry is 1 - wet, so a note starts
-  /// quieter the more reverb there is and swells as the room fills. Added,
-  /// the wet is lowered and the bus raised to match, so the note keeps its
-  /// full strength with the same reverb under it.
+  /// QUIRK: SoLoud's freeverb crossfades, its dry being 1 - wet.
+  ///
+  /// QUIRK: so a note starts quieter as the reverb grows. Added, the wet is
+  /// lowered and the bus raised to match, keeping the note's strength.
   static ReverbMixRecord reverbMix(
     double wet, {
     required bool added,
@@ -313,7 +313,6 @@ class SoloudKeysDatasource {
     }
   }
 
-  /// The target is where the channel is heard, set when it is first asked for.
   SoloudKeysChannel channel(
     String name, {
     AudioOutputTargetEnum target = AudioOutputTargetEnum.mySound,

@@ -1,4 +1,3 @@
-/// The words on the tray icon, in the player's language.
 class TrayMenuEntity {
   const TrayMenuEntity({
     required this.tooltip,

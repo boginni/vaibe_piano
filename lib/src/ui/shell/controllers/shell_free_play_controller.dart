@@ -61,7 +61,6 @@ class ShellFreePlayController {
 
   void clear() => open();
 
-  /// What the microphone hears: the song's, or the blank sheet's while shown.
   void heard(List<HeardPitchEntity> pitches) {
     playAlongController.traceController.heard(pitches);
 

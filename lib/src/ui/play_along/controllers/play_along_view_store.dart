@@ -75,14 +75,10 @@ final class PlayAlongViewStoreState {
 
   final Set<PlayAlongHandsEnum> hiddenHands;
 
-  /// The song's instruments the player chose not to see; they still play.
   final Set<String> hiddenParts;
 
-  /// Whether the instruments switched off in playback are left off the song
-  /// view too.
   final bool hideMuted;
 
-  /// The instruments switched off in playback, as the sound has them.
   final Set<String> mutedParts;
 
   final bool fingeringExplanation;

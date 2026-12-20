@@ -25,7 +25,6 @@ class PitchSettingsEntity {
 
   final int median;
 
-  /// Notes heard at once; 1 keeps the single-note detection above.
   final int maxNotes;
   final double minStrength;
 

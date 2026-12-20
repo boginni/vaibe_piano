@@ -16,8 +16,7 @@ class RecentSongsDatasource {
       jsonDecode(songJson) as Map<String, dynamic>,
   ];
 
-  /// Whether the latest song was still open when the app last quit; null
-  /// before this was kept, read as open.
+  /// QUIRK: null when saved before this was kept, read as open.
   Future<bool?> readOpen() =>
       preferences.getBool(PreferenceKeyEnum.songOpen.key);
 

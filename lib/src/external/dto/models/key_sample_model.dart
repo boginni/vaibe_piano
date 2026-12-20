@@ -29,9 +29,9 @@ class KeySampleModel extends KeySampleRecord {
     return samples;
   }
 
-  /// The SoundFont's release is an exponential fall of 80 dB, a 20 dB fall
-  /// after a quarter of it; SoLoud's fade is linear, 20 dB down at 90% of it,
-  /// so the fade lasts 0.28 of the release.
+  /// MEASURED: a SoundFont release falls 80 dB, SoLoud's fade linearly.
+  ///
+  /// MEASURED: so the fade lasts 0.28 of the release.
   static Duration? _fadeOf(double? releaseSeconds) => releaseSeconds == null
       ? null
       : Duration(microseconds: (releaseSeconds * 0.28 * 1e6).round());

@@ -19,7 +19,6 @@ class AudioOutputMenuComponent extends StatelessWidget {
 
   final AudioOutputEntity? selected;
 
-  /// What it is called when none is selected.
   final String unset;
 
   final VoidCallback? onOpen;

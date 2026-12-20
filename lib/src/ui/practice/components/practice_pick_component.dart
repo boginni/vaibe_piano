@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../app/extensions/context_extensions.dart';
 import '../../play_along/controllers/play_along_store.dart';
 
-/// What to practise: there with a song or a level open too, to change it.
 class PracticePickComponent extends StatelessWidget {
   const PracticePickComponent({
     super.key,

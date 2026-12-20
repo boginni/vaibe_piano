@@ -3,7 +3,6 @@ import '../../../domain/repositories/browser_repository.dart';
 import '../../../domain/repositories/recommended_sound_fonts_repository.dart';
 import 'recommended_sound_fonts_store.dart';
 
-/// Where to get SoundFonts, each opened in the browser.
 class RecommendedSoundFontsController {
   const RecommendedSoundFontsController(
     this.repository,
@@ -15,8 +14,6 @@ class RecommendedSoundFontsController {
   final BrowserRepository browserRepository;
   final RecommendedSoundFontsStore store;
 
-  /// Once shown, the list stays for the session; after a failure, it is
-  /// asked for again.
   Future<void> load() async {
     if (store.state is RecommendedSoundFontsStoreSuccessState ||
         store.state is RecommendedSoundFontsStoreLoadingState) {

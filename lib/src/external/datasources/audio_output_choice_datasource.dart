@@ -11,7 +11,6 @@ class AudioOutputChoiceDatasource {
       ? PreferenceKeyEnum.audioOutput.key
       : '${PreferenceKeyEnum.audioOutput.key}_$target';
 
-  /// The output chosen for everything, or for one target.
   Future<String?> read([String? target]) =>
       preferences.getString(_keyOf(target));
 

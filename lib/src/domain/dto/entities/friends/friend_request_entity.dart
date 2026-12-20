@@ -10,7 +10,6 @@ class FriendRequestEntity {
 
   final String id;
 
-  /// The other one, whoever asked.
   final PlayerEntity player;
 
   final DateTime sentAt;

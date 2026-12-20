@@ -5,6 +5,5 @@ class ScorePageEntity {
 
   final List<LibraryScoreEntity> scores;
 
-  /// Asks for the page after this one; null on the last.
   final String? next;
 }

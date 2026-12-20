@@ -4,8 +4,6 @@ import 'package:flutter/scheduler.dart';
 import '../controllers/note_effects_store.dart';
 import 'note_effects_painter.dart';
 
-/// Draws the effects over an instrument, each where its note is played. It
-/// may paint past its bounds, as the light of a key does.
 class NoteEffectsWidget extends StatefulWidget {
   const NoteEffectsWidget({
     super.key,
@@ -17,12 +15,10 @@ class NoteEffectsWidget extends StatefulWidget {
 
   final NoteEffectsStore store;
 
-  /// Where a note is, in the size given; null when it isn't on the
-  /// instrument.
+  /// The place of a note in a [Size], null off the instrument.
   final Offset? Function(int note, Size size) place;
   final Color Function(NoteEffectItemStore entry) color;
 
-  /// The side of the square an effect is drawn in.
   final double extent;
 
   @override

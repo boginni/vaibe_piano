@@ -8,7 +8,7 @@ import 'levels_failure_component.dart';
 import 'levels_list_component.dart';
 import 'levels_loading_component.dart';
 
-/// The tiles' ink needs a Material inside the dialog's clip.
+/// QUIRK: the tiles' ink needs a Material inside the dialog's clip.
 class LevelsDialogComponent extends StatelessWidget {
   const LevelsDialogComponent({
     super.key,
@@ -20,7 +20,6 @@ class LevelsDialogComponent extends StatelessWidget {
 
   final LevelsStore store;
 
-  /// The one open, if any.
   final LevelEntity? current;
   final ValueChanged<LevelEntity> onOpen;
   final Widget Function(LevelEntity level) preview;

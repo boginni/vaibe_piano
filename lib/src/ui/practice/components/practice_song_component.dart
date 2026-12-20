@@ -16,8 +16,6 @@ import '../../scoring/controllers/scoring_store.dart';
 import '../../shell/components/shell_panel_section_component.dart';
 import 'practice_level_component.dart';
 
-/// What matters most first: how the song is practised and how it goes, then
-/// who plays what, then the scores kept.
 class PracticeSongComponent extends StatelessWidget {
   const PracticeSongComponent({
     super.key,

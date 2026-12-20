@@ -2,9 +2,6 @@ import 'package:app_assets/app_assets.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-/// The list in the repository on GitHub, so that editing it there reaches
-/// players without a release; a debug build reads the app's own copy, so
-/// that an edit can be seen before it is pushed.
 class RecommendedSoundFontsDatasource {
   const RecommendedSoundFontsDatasource(
     this.client,
@@ -22,8 +19,6 @@ class RecommendedSoundFontsDatasource {
   final String url;
   final Duration timeout;
 
-  /// Throws a `ClientException` or a `TimeoutException` when the repository
-  /// can't be reached, a `StateError` when it answers with an error.
   Future<String> read() async {
     if (readsLocalCopy) {
       return bundle.loadString(AppAssetsRecommendations.soundFonts);

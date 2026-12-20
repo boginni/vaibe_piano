@@ -20,8 +20,7 @@ class PlayAlongRepositoryImpl implements PlayAlongRepository {
 
   final PlayAlongProgressStore store;
 
-  /// How far from its end, in quarter notes, a note is let go in time, or half
-  /// of a shorter note.
+  /// The [PlayAlongRepositoryImpl]'s release margin, in quarter notes.
   final double freeGap;
 
   @override

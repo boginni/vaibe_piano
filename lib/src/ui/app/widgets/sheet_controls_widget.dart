@@ -3,10 +3,6 @@ import 'package:flutter/material.dart';
 
 import 'sheet_note_widget.dart';
 
-/// The buttons over a sheet that is written on as one plays: pause, export
-/// what was played, open the exports' folder, clear. Always the same four in
-/// the same place, disabled when they can't act; a line under them says what
-/// happened, without moving them.
 class SheetControlsWidget extends StatelessWidget {
   const SheetControlsWidget({
     super.key,
@@ -21,19 +17,14 @@ class SheetControlsWidget extends StatelessWidget {
     this.failed = false,
   });
 
-  /// Left empty above a sheet, scrolling with it, so its first line can be
-  /// moved out from under the buttons.
   static const clearance = 72.0;
 
   final bool paused;
 
-  /// Whether anything was played to export or clear.
   final bool played;
   final VoidCallback onPause;
   final VoidCallback onExport;
 
-  /// Null where there is no file manager (a phone): the button stays,
-  /// disabled.
   final VoidCallback? onOpenExports;
   final VoidCallback onClear;
   final String clearTooltip;

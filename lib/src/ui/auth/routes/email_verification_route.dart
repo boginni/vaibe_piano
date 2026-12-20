@@ -30,7 +30,6 @@ class EmailVerificationRoute extends AppRoute {
 
   late final store = EmailVerificationStore();
 
-  /// Opened from the email's link, there is nothing left to offer.
   bool get isWaitingForEmail => code == null;
 
   @override

@@ -25,8 +25,6 @@ class AudioOutputController {
     store.failure = null;
   }
 
-  /// What was chosen before, as far as its devices are there. The rest stays
-  /// kept, for when they are plugged in again.
   Future<void> restore() async {
     final result = await repository.kept();
 
@@ -53,7 +51,7 @@ class AudioOutputController {
     }
   }
 
-  /// For one target, or for everything with null.
+  /// Selects [output] for [target], or for everything when [target] is null.
   Future<void> select(
     AudioOutputEntity? output, {
     AudioOutputTargetEnum? target,

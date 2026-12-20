@@ -11,9 +11,9 @@ import 'midi_access_denied_exception.dart';
 import 'midi_datasource.dart';
 import 'midi_unsupported_exception.dart';
 
-/// The browser's Web MIDI. Access is asked each time: the browser asks the
-/// player once and remembers the answer. A message is packed as WinMM packs
-/// a short one, status first, so both are read alike.
+/// QUIRK: the browser asks the player once and remembers the answer.
+///
+/// QUIRK: a message is packed as WinMM packs a short one, status first.
 class WebMidiDatasource implements MidiDatasource {
   const WebMidiDatasource();
 

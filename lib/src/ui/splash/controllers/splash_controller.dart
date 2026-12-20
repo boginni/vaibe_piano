@@ -21,12 +21,8 @@ class SplashController {
   final SettingsController settingsController;
   final SoundController soundController;
 
-  /// A sound that loads at once would make the greeting a flash.
   final Duration shortest;
 
-  /// What is saved is read only once it is where it stays. Started to open
-  /// a file ("Open with"), the app always starts quickly: the song comes
-  /// first, the SoundFont after.
   Future<void> init() async {
     store.dayPart = DayPartEnum.at(DateTime.now());
 

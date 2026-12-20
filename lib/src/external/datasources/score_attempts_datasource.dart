@@ -9,7 +9,6 @@ class ScoreAttemptsDatasource {
 
   final SharedPreferencesAsync preferences;
 
-  /// Every song's attempts, by its path.
   Future<Map<String, List<Map<String, dynamic>>>> read() async {
     final savedJson = await preferences.getString(
       PreferenceKeyEnum.scoreAttempts.key,

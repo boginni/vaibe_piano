@@ -34,7 +34,7 @@ class PlayAlongPlaybackController {
   final PlayAlongScoringController scoringController;
   final PlayAlongRunController runController;
 
-  /// How hard the app strikes what it plays, from 0 to 1.
+  /// The velocity, 0 to 1, of the notes [PlayAlongPlaybackController] plays.
   final double playbackVelocity;
 
   void listen() {
@@ -76,8 +76,6 @@ class PlayAlongPlaybackController {
     return const [];
   }
 
-  /// Pausing stops playback and holds the cursor; nothing played reaches the
-  /// song until it goes on. What sounds is let go.
   List<SongEventEntity> togglePause() {
     if (session.paused) {
       session.paused = false;

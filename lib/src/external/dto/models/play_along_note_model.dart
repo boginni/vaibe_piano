@@ -88,8 +88,6 @@ class PlayAlongNoteModel extends PlayAlongNoteEntity {
     return songNotes..sort((a, b) => a.start.compareTo(b.start));
   }
 
-  /// When each note ends, by when it starts and its key.
-  /// A key struck again must be let go before: its note ends there at most.
   static Map<NoteStartRecord, double> endsByNote(
     List<PlayAlongNoteEntity> notes,
     PlayAlongHandsEnum hands,

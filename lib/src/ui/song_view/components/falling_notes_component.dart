@@ -37,8 +37,6 @@ class FallingNotesComponent extends StatelessWidget {
   final NoteTrailStore trail;
   final PlayAlongCursorStore cursor;
 
-  /// The bowed instrument whose strings are the lanes; the piano's keys when
-  /// null.
   final BowedStringsEntity? strings;
 
   bool get violin => strings != null;
@@ -46,10 +44,8 @@ class FallingNotesComponent extends StatelessWidget {
   final LaneLabelEnum label;
   final PlayAlongStoreSuccessState? song;
 
-  /// The piano's keys shown at a width: the lanes are theirs.
   final PianoSpanEntity Function(double width) pianoSpan;
 
-  /// The song's instruments left off the song view.
   final Set<String> hiddenParts;
 
   double get _aheadHere => violin ? ahead / 2 : ahead;

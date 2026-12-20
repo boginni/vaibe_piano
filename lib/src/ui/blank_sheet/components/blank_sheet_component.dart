@@ -27,7 +27,6 @@ class BlankSheetComponent extends StatelessWidget {
   final BlankSheetCursorStore cursor;
   final ScoreViewController scoreView;
 
-  /// Shown over the sheet until something is played on it.
   final Widget status;
   final ValueChanged<Duration> onAdvance;
   final VoidCallback onClear;

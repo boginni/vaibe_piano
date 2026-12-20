@@ -37,8 +37,6 @@ class FallingNotesWidget extends StatefulWidget {
   final bool Function()? idle;
   final double markerWidth;
 
-  /// A marker's label sits on this, ringed in the note's color, so it reads
-  /// whatever that color is.
   final Color badge;
   final Color onBadge;
 

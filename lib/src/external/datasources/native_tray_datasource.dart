@@ -8,8 +8,6 @@ import '../../domain/dto/entities/app/tray_menu_entity.dart';
 import '../stores/native_tray_store.dart';
 import 'tray_datasource.dart';
 
-/// macOS, Windows and Linux, through nativeapi (tray_manager,
-/// window_manager).
 class NativeTrayDatasource implements TrayDatasource {
   const NativeTrayDatasource({required this.store});
 

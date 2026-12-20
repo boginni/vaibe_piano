@@ -1,7 +1,6 @@
 import '../../domain/dto/entities/app/tray_menu_entity.dart';
 import 'tray_datasource.dart';
 
-/// Phones, tablets and the web: no tray, and the system ends the app.
 class NoTrayDatasource implements TrayDatasource {
   const NoTrayDatasource();
 

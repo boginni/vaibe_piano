@@ -1,8 +1,6 @@
 import 'audio_output_entity.dart';
 import 'audio_output_target_enum.dart';
 
-/// Where each thing is heard: on the output chosen for everything (null: the
-/// system's default) unless it has its own.
 final class AudioOutputsEntity {
   const AudioOutputsEntity({this.everything, this.own = const {}});
 
@@ -12,7 +10,6 @@ final class AudioOutputsEntity {
   AudioOutputEntity? of(AudioOutputTargetEnum target) =>
       own[target] ?? everything;
 
-  /// With null for the target, for everything: each one's own is dropped.
   // REFACTOR: null means every target; a second method, choosingForAll,
   // would say it.
   AudioOutputsEntity choosing(

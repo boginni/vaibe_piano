@@ -1,8 +1,5 @@
 import 'midi_file_note_record.dart';
 
-/// What a score needs of a MIDI file: its first tempo, time and key
-/// signatures (the later ones are dropped, as MusicXML's are), the tracks'
-/// names and every note.
 final class MidiFileContentRecord {
   const MidiFileContentRecord({
     required this.ticksPerQuarter,

@@ -43,10 +43,8 @@ class SongPlaceEntity {
   final bool accompaniment;
   final bool restartOnMistakes;
 
-  /// The instruments switched off in the playback panel.
   final Set<String> mutedParts;
 
-  /// Everything kept but where the cursor is.
   bool hasSameSettingsAs(SongPlaceEntity otherPlace) =>
       otherPlace.loopStart == loopStart &&
       otherPlace.loopEnd == loopEnd &&

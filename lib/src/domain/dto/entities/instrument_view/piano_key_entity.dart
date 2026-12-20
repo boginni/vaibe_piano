@@ -15,7 +15,6 @@ class PianoKeyEntity {
     (index) => lowest + index,
   ).where((note) => PianoKeyEntity(note).isBlack == false).toList();
 
-  /// A black key's neighbours: the white key under it and the one over it.
   int get whiteAtOrBelow => isBlack ? note - 1 : note;
 
   int get whiteAtOrAbove => isBlack ? note + 1 : note;

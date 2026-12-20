@@ -1,8 +1,5 @@
 import 'package:platform_io/platform_io.dart';
 
-/// Files go in "Vaibe Piano exports", where they are easy to find and to
-/// hand on: in the home folder on a computer, in the app's documents on a
-/// phone or tablet (on iOS, the Files app shows them).
 class SessionExportDatasource {
   const SessionExportDatasource(
     this.host,

@@ -67,8 +67,7 @@ class PlayAlongController {
   final PlayAlongSessionController sessionController;
   final PlayAlongFingeringController fingeringController;
 
-  /// Without [reopenLast], as when the app was started to open a file, the
-  /// latest song stays closed.
+  /// Reopens the latest song when [reopenLast], as at a plain start.
   Future<void> init({
     List<String>? letterNames,
     List<String>? solfegeNames,
@@ -129,7 +128,6 @@ class PlayAlongController {
   Future<void> load(String path) =>
       _openSong(path, () => songRepository.load(path));
 
-  /// A level is played live, both hands at its own speed, from the start.
   Future<void> openLevel(LevelEntity level) => _openSong(
     level.path,
     () => songRepository.loadLevel(level),
@@ -342,8 +340,6 @@ class PlayAlongController {
     playAlongRepository.notePlayed(note);
   }
 
-  /// Neither the step's nor the step's just played: a late or repeated note
-  /// of that moment is no mistake.
   bool _isWrongNote(PlayAlongStoreSuccessState state, int note) {
     final step = state.step;
 
@@ -352,7 +348,7 @@ class PlayAlongController {
         state.justPlayed.contains(note) == false;
   }
 
-  /// Whether the song went back, for a mistake, to be tried again.
+  /// Releases [note], returning whether the song went back for a mistake.
   bool noteReleased(int note) {
     if (session.struck.remove(note) case final start?) {
       // BUG: a loop that comes round while the note is held leaves its end

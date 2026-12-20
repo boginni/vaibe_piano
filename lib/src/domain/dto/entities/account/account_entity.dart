@@ -11,7 +11,6 @@ class AccountEntity {
   final String email;
   final String displayName;
 
-  /// Using the app without an account: nothing to sign in with yet.
   final bool isGuest;
 
   final bool isEmailVerified;

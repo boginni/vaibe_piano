@@ -6,21 +6,16 @@ import 'package:ffi/ffi.dart';
 import '../dto/models/alsa_sequencer_bindings_model.dart';
 import 'alsa_sequencer_datasource.dart';
 
-/// Reads the sequencer in an isolate of its own, waiting on it as a poll,
-/// and sends each MIDI message on as a short message (an `int`), or, from the
-/// announce port, `true` for each device come or gone. It sends its own port
-/// first, to be told to stop; an error stops it, sent on.
+/// QUIRK: it sends its own port first, to be told to stop.
 class AlsaSequencerReader {
   const AlsaSequencerReader({required this.sources, this.announce = false});
 
-  /// Each a `client:port`.
+  /// The [AlsaSequencerReader]'s sources, each a `client:port`.
   final List<String> sources;
 
-  /// Whether it reads the announce port's device changes, not messages.
   final bool announce;
 
-  /// How long a wait lasts before it looks whether to stop, in ms. Input
-  /// ends the wait at once.
+  /// MEASURED: how long a wait lasts before checking whether to stop.
   int get stopCheckMs => 100;
 
   Future<void> read(SendPort messagePort) async {

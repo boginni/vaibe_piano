@@ -54,13 +54,11 @@ class SongViewComponent extends StatelessWidget {
   final VoidCallback onCloseSong;
   final List<String> noteNames;
 
-  /// What shows the notes played without a song, when it is the blank sheet.
   final Widget blankSheet;
 
   final Widget songControls;
   final PianoSpanEntity Function(double width) pianoSpan;
 
-  /// The song's instruments left off the falling notes, as off the sheet.
   final Set<String> hiddenParts;
   final double violinLanesWidth;
 

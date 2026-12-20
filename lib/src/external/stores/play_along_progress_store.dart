@@ -11,14 +11,10 @@ class PlayAlongProgressStore {
   int waitedStep = 0;
   final Set<int> struckNotes = {};
 
-  /// Live: the notes judged, by when they start and their key.
   final Set<NoteStartRecord> judgedNotes = {};
 
-  /// Every step before this one is judged.
   int firstUnjudgedStep = 0;
 
-  /// The first step whose window hasn't gone by. Those before it, from
-  /// firstUnjudgedStep on, have notes that still last and can be played late.
   int firstDueStep = 0;
 
   Map<NoteStartRecord, double> noteEnds = const {};
@@ -27,7 +23,6 @@ class PlayAlongProgressStore {
   final Set<int> notesHeldByPedal = {};
   bool isPedalDown = false;
 
-  /// The notes the pedal held until their key was struck again, not scored yet.
   int restruckNotes = 0;
 
   double endOf(NoteStartRecord note) => noteEnds[note] ?? note.start;

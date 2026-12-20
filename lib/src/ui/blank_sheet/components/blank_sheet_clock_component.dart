@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-/// Ticks only while the blank sheet runs, so a sheet at rest asks for no
-/// frames.
 class BlankSheetClockComponent extends StatefulWidget {
   const BlankSheetClockComponent({
     super.key,

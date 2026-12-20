@@ -10,7 +10,6 @@ class PlayAlongSessionStore extends ChangeNotifier {
   String? _exported;
   Failure? _failure;
 
-  /// Whether the player has paused practice: the song takes nothing played.
   bool get paused => _paused;
 
   set paused(bool value) {
@@ -33,7 +32,6 @@ class PlayAlongSessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Where the last export was written.
   String? get exported => _exported;
 
   set exported(String? value) {
@@ -48,8 +46,6 @@ class PlayAlongSessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Written on the notes' path, so they change without notifying: the notes
-  /// held, when each was struck; the notes let go; each microphone reading.
   final Map<int, double> struck = {};
   final List<PlayedNoteEntity> played = [];
   final List<HeardPitchesRecord> heard = [];

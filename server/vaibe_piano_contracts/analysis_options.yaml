@@ -1,0 +1,42 @@
+include: package:lints/recommended.yaml
+formatter:
+  trailing_commas: preserve
+
+linter:
+  rules:
+    prefer_relative_imports: true
+    prefer_single_quotes: true
+    require_trailing_commas: true
+    prefer_final_locals: true
+    unawaited_futures: true
+    avoid_print: true
+
+plugins:
+  architecture_lints:
+    path: ../../../feature_support_lib/packages/architecture_lints
+    diagnostics:
+      avoid_mutable_fields: true
+      avoid_private_repository_methods: true
+      avoid_implementation_types: true
+      avoid_constructor_logic: true
+      enum_names: true
+      avoid_records: true
+      avoid_comments: true
+      max_lines: true
+      name_what_it_is: true
+      avoid_one_letter_names: true
+      blank_line_after_brace: true
+      blank_line_after_variables: true
+      blank_line_before_control_flow: true
+      blank_line_before_last_return: true
+      private_method_says_what: true
+      class_says_what: true
+      avoid_static_classes: true
+      max_two_plain_checks: true
+      avoid_if_wrapping_if: true
+      avoid_nested_ternary: true
+      plain_collection_elements: true
+      avoid_map_entry_pattern: true
+      blank_line_around_collection_for: true
+      doc_comment_shape: true
+      avoid_negated_if: true

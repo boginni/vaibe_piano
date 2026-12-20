@@ -3,9 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 
-/// The notes sounding side by side, each as wide as its share of their
-/// strengths, the first in the tuner's color; an empty track in silence, so
-/// the card keeps its size.
 class MicrophoneTunerSharesPainter extends CustomPainter {
   const MicrophoneTunerSharesPainter({
     required this.pitches,

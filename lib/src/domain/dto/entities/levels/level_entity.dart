@@ -24,16 +24,12 @@ class LevelEntity {
 
   final LevelInstrumentEnum instrument;
 
-  /// What the level's scores and fingering are kept under, as a song file's
-  /// are under its path.
   String get path => 'level:$id';
 
   static const _fileScheme = 'level-file:';
 
-  /// Where its song is read from to be heard without opening it.
   String get filePath => '$_fileScheme$file';
 
-  /// The level's file a path is for, null when it is any other file's.
   static String? fileOf(String path) =>
       path.startsWith(_fileScheme) ? path.substring(_fileScheme.length) : null;
 

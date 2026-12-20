@@ -20,7 +20,6 @@ class RecommendedSoundFontModel extends RecommendedSoundFontEntity {
         ),
       );
 
-  /// `soundfonts.json` of `app_assets`.
   static List<RecommendedSoundFontEntity> listFromJson(String text) => [
     for (final soundFont
         in (jsonDecode(text) as Map<String, dynamic>)['soundFonts'] as List)

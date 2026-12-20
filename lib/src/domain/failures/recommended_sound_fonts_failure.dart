@@ -9,7 +9,6 @@ class RecommendedSoundFontsFailure extends Failure {
 
   final Object error;
 
-  /// The repository couldn't be reached: no internet, most likely.
   final bool isOffline;
 
   @override

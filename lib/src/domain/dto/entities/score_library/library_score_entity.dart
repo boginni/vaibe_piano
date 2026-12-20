@@ -12,14 +12,11 @@ class LibraryScoreEntity {
 
   final String id;
 
-  /// The song's, as if its file had been opened from the disk: practice on
-  /// either is practice on the same song.
   final String songId;
 
   final String title;
   final String composer;
 
-  /// Why it may be given out, shown with the score.
   final String license;
 
   final List<String> instruments;

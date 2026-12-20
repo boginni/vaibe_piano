@@ -1,8 +1,7 @@
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
-/// The native objects behind the tray icon, kept so they aren't freed while
-/// shown, and the window's close listener.
+/// QUIRK: the native objects are kept so they aren't freed while shown.
 class NativeTrayStore {
   TrayIcon? icon;
   Image? image;

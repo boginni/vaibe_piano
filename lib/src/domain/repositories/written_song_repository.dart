@@ -4,10 +4,7 @@ import '../dto/entities/play_along/song_entity.dart';
 import '../dto/entities/song_writing/written_song_entity.dart';
 import '../dto/entities/song_writing/written_song_summary_entity.dart';
 
-/// Keeps the songs the player writes. Putting notes on the sheet is
-/// SheetWritingRepository's.
 abstract interface class WrittenSongRepository {
-  /// Latest first.
   Future<Result<List<WrittenSongSummaryEntity>>> songs();
 
   Future<Result<WrittenSongEntity>> open(String id);
@@ -18,6 +15,5 @@ abstract interface class WrittenSongRepository {
 
   Future<Result<void>> delete(String id);
 
-  /// The path of a file any copy of the app opens.
   Future<Result<String>> export(String id);
 }

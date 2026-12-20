@@ -16,7 +16,6 @@ class RecommendedSoundFontsStore extends ChangeNotifier
     notifyListeners();
   }
 
-  /// A website that couldn't be opened.
   Failure? get browserFailure => _browserFailure;
 
   set browserFailure(Failure? value) {

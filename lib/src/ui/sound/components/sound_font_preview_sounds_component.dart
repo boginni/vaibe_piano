@@ -6,7 +6,6 @@ import '../../app/extensions/context_extensions.dart';
 import '../../app/extensions/sound_extensions.dart';
 import 'records/sound_group_record.dart';
 
-/// The SoundFont's sounds by family, each heard while it is held.
 class SoundFontPreviewSoundsComponent extends StatelessWidget {
   const SoundFontPreviewSoundsComponent({
     super.key,

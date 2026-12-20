@@ -3,8 +3,6 @@ import '../../../domain/dto/entities/blank_sheet/played_session_entity.dart';
 import '../../../domain/dto/entities/devices/heard_pitch_entity.dart';
 import '../../../domain/dto/entities/note_name_entity.dart';
 
-/// The session as plain English text, in letters, to read or paste into a
-/// chat.
 class PlayedSessionTextModel {
   const PlayedSessionTextModel(this.session);
 

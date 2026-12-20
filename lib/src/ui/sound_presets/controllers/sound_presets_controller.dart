@@ -14,7 +14,7 @@ class SoundPresetsController {
 
   void startNaming() => store.name.clear();
 
-  /// The id of the preset saved, null when it was given no name.
+  /// Saves [controls] as a preset, returning its id, or null unnamed.
   Future<String?> save(Map<SoundControlEnum, double> controls) async {
     final name = store.name.text.trim();
 

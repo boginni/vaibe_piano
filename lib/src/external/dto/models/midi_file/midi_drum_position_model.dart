@@ -1,9 +1,5 @@
 import '../music_xml/music_xml_note_model.dart';
 
-/// Where a General MIDI drum is written on a percussion staff: the reverse
-/// of `DrumNotationModel`, so it sounds again as the drum it was. A drum it
-/// has no place for is written as a snare, or with a cross head as a closed
-/// hi-hat for a cymbal.
 class MidiDrumPositionModel {
   const MidiDrumPositionModel(this.key);
 

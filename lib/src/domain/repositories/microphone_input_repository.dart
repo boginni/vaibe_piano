@@ -12,7 +12,6 @@ abstract interface class MicrophoneInputRepository {
     MicrophoneEntity? device,
     required void Function(MidiEvent event) onEvent,
 
-    /// Every pitch heard in a window, strongest first; empty in silence.
     required void Function(List<HeardPitchEntity> pitches) onPitch,
     required void Function(Failure failure) onFailure,
   });

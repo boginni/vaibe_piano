@@ -26,15 +26,11 @@ class ScoreAttemptEntity {
   final int firstBar;
   final int lastBar;
 
-  /// Whether the song was played from its first note to its last.
   final bool whole;
 
-  /// The notes let go before their written end, and after it.
   final int letGoEarly;
   final int letGoLate;
 
-  /// Whether none of the others does as well: only runs of the whole song
-  /// compare, as fast or faster, with the same hands.
   bool isBestOf(Iterable<ScoreAttemptEntity> otherAttempts) =>
       whole &&
       score > 0 &&

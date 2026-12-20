@@ -31,8 +31,6 @@ class ShellNoteEffectsComponent extends StatelessWidget {
 
   final Widget child;
 
-  /// The far end of a key, where the falling notes land, or the place on the
-  /// string that is stopped.
   Offset? _placeOf(int note, Size size) {
     final strings = view.strings;
 

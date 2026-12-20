@@ -23,8 +23,6 @@ class _SplashPageState extends State<SplashPage> {
     });
   }
 
-  /// A sound that didn't load is told by the shell, where another can be
-  /// chosen.
   Future<void> init() async {
     try {
       await widget.controller.init();

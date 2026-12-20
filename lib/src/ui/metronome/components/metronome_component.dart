@@ -25,7 +25,6 @@ class MetronomeComponent extends StatelessWidget {
     required this.onOpenSettings,
   });
 
-  /// As heard: the song's tempo while following it.
   final MetronomeSettingsEntity settings;
   final bool on;
   final bool following;

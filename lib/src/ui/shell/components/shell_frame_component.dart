@@ -3,10 +3,6 @@ import 'package:flutter/material.dart';
 import '../../play_along/controllers/play_along_store.dart';
 import '../controllers/shell_store.dart';
 
-/// The song and instrument between the playback panel and the practice
-/// panel: beside them on a wide screen, under them on a narrow one (a phone
-/// held sideways), where taking their width would leave the song too little:
-/// there, as a drawer, a tap beside an open one closes it.
 class ShellFrameComponent extends StatelessWidget {
   const ShellFrameComponent({
     super.key,
@@ -21,7 +17,6 @@ class ShellFrameComponent extends StatelessWidget {
 
   final ShellStore shellStore;
 
-  /// The playback panel shows only with a song.
   final PlayAlongStore songStore;
   final VoidCallback onCloseSidePanels;
 
@@ -29,7 +24,6 @@ class ShellFrameComponent extends StatelessWidget {
   final Widget center;
   final Widget practicePanel;
 
-  /// Narrower than this, the panels open over the song.
   final double panelsOverFrom;
 
   @override

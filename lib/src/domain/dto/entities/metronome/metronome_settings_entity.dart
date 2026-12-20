@@ -29,20 +29,15 @@ class MetronomeSettingsEntity {
   final MetronomeTickSoundEnum tickSound;
   final MetronomeRhythmEnum rhythm;
 
-  /// Whether the first beat of a bar stands out.
   final bool accent;
   final double volume;
 
-  /// Whether the song open sets the tempo, and its cursor the clicks.
   final bool syncWithSong;
 
-  /// While it follows a song: at 4, each sixteenth note has a beat of its own.
   final int clicksPerSongBeat;
 
-  /// The beats counted before a song starts.
   final int countIn;
 
-  /// The drum kit's hi-hat plays eighths at least.
   int get ticksPerBeat => tickSound == MetronomeTickSoundEnum.drumKit
       ? math.max(2, rhythm.ticksPerBeat)
       : rhythm.ticksPerBeat;
@@ -66,7 +61,6 @@ class MetronomeSettingsEntity {
         countIn: countIn,
       );
 
-  /// Each click a full beat, the bar as long as it was.
   MetronomeSettingsEntity get withClicksAsBeats => at(
     bpm: bpm * clicksPerSongBeat,
     beatsPerBar: beatsPerBar * clicksPerSongBeat,

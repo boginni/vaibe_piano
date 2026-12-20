@@ -25,8 +25,6 @@ class SoundFontPreviewRepositoryImpl implements SoundFontPreviewRepository {
   final PreviewedSoundFontStore store;
   final SynthChannelEntity channel;
 
-  /// Its sounds as the menu would show them, without the synth piano, which
-  /// isn't the SoundFont's.
   @override
   Future<Result<SoundFontPreviewEntity>> open(SoundFontEntity soundFont) async {
     keys.channel(channel.id, target: channel.output).clearSound();

@@ -5,8 +5,6 @@ import '../../../../domain/dto/entities/instrument_view/piano_span_entity.dart';
 import 'piano_key_layout.dart';
 import 'piano_span_strip_painter.dart';
 
-/// All 88 keys, small, with the ones shown below framed: a touch or a drag
-/// shows the keys around it, the arrows move them an octave.
 class PianoSpanStripWidget extends StatelessWidget {
   const PianoSpanStripWidget({
     super.key,

@@ -6,7 +6,6 @@ import '../../app/extensions/settings_tab_extensions.dart';
 import '../controllers/settings_tab_enum.dart';
 import 'settings_navigation_component.dart';
 
-/// One size for every tab, so that nothing moves from one to another.
 class SettingsDialogComponent extends StatelessWidget {
   const SettingsDialogComponent({
     super.key,
@@ -16,7 +15,6 @@ class SettingsDialogComponent extends StatelessWidget {
     this.fillsScreenBelow = const Size(900, 600),
   });
 
-  /// On a screen smaller either way, it takes the whole screen.
   final Size fillsScreenBelow;
 
   final SettingsTabEnum tab;

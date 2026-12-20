@@ -5,7 +5,6 @@ import '../../domain/dto/entities/midi_event.dart';
 import '../../domain/dto/entities/sound/sound_control_enum.dart';
 import '../datasources/soloud_keys_datasource.dart';
 
-/// One channel's keys down, pedal and controls: the rules of what sounds.
 class SynthChannelPlayer {
   SynthChannelPlayer(this.keys);
 

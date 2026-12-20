@@ -9,7 +9,6 @@ import '../../../../domain/dto/entities/play_along/song_entity.dart';
 import '../play_along_note_model.dart';
 import 'song_format.dart';
 
-/// Lets a song be heard from its file, without opening it as a score.
 class SongFormatReader implements SongReader {
   const SongFormatReader(this.readFile, this.formats, this.background);
 

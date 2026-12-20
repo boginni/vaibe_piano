@@ -15,7 +15,6 @@ class MicrophoneTunerComponent extends StatelessWidget {
     this.inTune = 5,
   });
 
-  /// Every note sounding; the first is shown large, the others under it.
   final List<HeardPitchEntity> pitches;
   final List<String> noteNames;
 

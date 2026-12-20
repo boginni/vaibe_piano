@@ -118,13 +118,10 @@ class PlayAlongStoreSuccessState extends PlayAlongStoreState {
 
   final LiveScoreEntity live;
 
-  /// The level being played, null for a song of the player's own.
   final LevelEntity? level;
 
-  /// How the last live run went, until the next one starts.
   final ScoreAttemptEntity? result;
 
-  /// A level counts only played whole and at its own speed.
   bool get canSaveResult {
     final result = this.result;
 
@@ -152,7 +149,6 @@ class PlayAlongStoreSuccessState extends PlayAlongStoreState {
     return end;
   }
 
-  /// Where the music stops from there: at the loop's end, or the song's.
   double stopAfter(double quarters) =>
       loopEnd != null && quarters < until ? until : end;
 

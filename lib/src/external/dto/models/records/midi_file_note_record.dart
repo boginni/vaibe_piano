@@ -14,6 +14,5 @@ final class MidiFileNoteRecord {
   final int startTick;
   final int endTick;
 
-  /// The channel's program when the note started.
   final int program;
 }

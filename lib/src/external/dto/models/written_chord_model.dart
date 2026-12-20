@@ -6,7 +6,6 @@ import 'records/note_value_record.dart';
 import 'records/spelled_pitch_record.dart';
 import 'records/written_piece_record.dart';
 
-/// The notes played, as they are written on a staff.
 class WrittenChordModel {
   const WrittenChordModel({
     required this.staff,
@@ -23,7 +22,6 @@ class WrittenChordModel {
   static const part = 'played';
   static const sameTime = 1e-6;
 
-  /// Note values in quarters, longest first, with their type and dots.
   static const _values = <NoteValueRecord>[
     NoteValueRecord(quarters: 4, type: 'whole', dots: 0),
     NoteValueRecord(quarters: 3, type: 'half', dots: 1),
@@ -37,7 +35,6 @@ class WrittenChordModel {
     NoteValueRecord(quarters: 0.125, type: '32nd', dots: 0),
   ];
 
-  /// Each pitch class as a step of C major and its alteration, sharps up.
   static const _spelling = <SpelledPitchRecord>[
     SpelledPitchRecord(diatonic: 0, alter: 0),
     SpelledPitchRecord(diatonic: 0, alter: 1),

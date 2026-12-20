@@ -39,12 +39,11 @@ class PlayAlongScoringController {
     _ => null,
   };
 
-  /// Quarter notes a second, as fast as the cursor runs.
+  /// The quarter notes a second the [cursor] runs.
   double get _pace => (cursor.timing?.bpm ?? 0) / 60 * cursor.speed;
 
   double _toleranceQuarters() => _precision.toleranceSeconds * _pace;
 
-  /// Letting go while paused is no fault.
   double get _releasedAt => session.paused ? double.infinity : cursor.quarters;
 
   void pedal({required bool pressed}) => _scoreHeld(
@@ -75,7 +74,6 @@ class PlayAlongScoringController {
     );
   }
 
-  /// Before the first note nothing counts, right or wrong.
   void strike(PlayAlongStoreSuccessState state, int note) {
     final off = playAlongRepository.strike(
       note,
@@ -152,7 +150,6 @@ class PlayAlongScoringController {
     );
   }
 
-  /// The run is over: what was left unplayed is missed, and it is scored.
   ScoreAttemptEntity? finishRun() {
     judgePassed(double.infinity);
 

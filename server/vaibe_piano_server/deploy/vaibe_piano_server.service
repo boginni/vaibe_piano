@@ -1,0 +1,16 @@
+[Unit]
+Description=Vaibe Piano server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=vaibe
+EnvironmentFile=/etc/vaibe_piano_server/env
+ExecStart=/opt/vaibe_piano_server/vaibe_piano_server
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -62,6 +62,7 @@ analyzer:
     - macos/**
     - linux/**
     - packages/**
+    - server/**
 
 linter:
   rules:

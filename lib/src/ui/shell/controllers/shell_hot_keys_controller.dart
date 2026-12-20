@@ -67,7 +67,6 @@ class ShellHotKeysController {
     MidiShortcutEnum.metronome => metronomeController.toggleRunning(),
   };
 
-  /// A level has no loop.
   void _unlessLevel(void Function() act) {
     if (playAlongController.store.state case PlayAlongStoreSuccessState(
       level: null,
@@ -104,8 +103,6 @@ class ShellHotKeysController {
     await loading;
   }
 
-  /// The hot keys' sounds, loaded ahead when the player wants them to change
-  /// at once.
   Future<void> preloadSounds() async {
     final state = soundController.store.state;
 

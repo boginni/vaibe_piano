@@ -8,7 +8,6 @@ import '../../app/extensions/context_extensions.dart';
 import '../routes/auth_action_route.dart';
 import 'sandbox_messages_store.dart';
 
-/// The latest email of a kind the offline auth server would have sent.
 class AppSandboxMessageComponent extends StatelessWidget {
   const AppSandboxMessageComponent({
     super.key,
@@ -19,7 +18,7 @@ class AppSandboxMessageComponent extends StatelessWidget {
   final SandboxMessagesStore store;
   final SandboxMessageKindEnum kind;
 
-  /// Pushed, not replaced: two links share one path and need two pages.
+  /// QUIRK: pushed, not replaced: two links share one path.
   void _openLink(BuildContext context, SandboxMessageEntity message) {
     final AppRoute link = AuthActionRoute(
       isEmailVerification:
