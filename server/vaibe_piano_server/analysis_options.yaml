@@ -13,7 +13,7 @@ linter:
 
 plugins:
   architecture_lints:
-    path: ../../../feature_support_lib/packages/architecture_lints
+    path: ../../../support_lib/packages/architecture_lints
     diagnostics:
       avoid_mutable_fields: true
       avoid_private_repository_methods: true

@@ -33,8 +33,8 @@ jobs:
           path: feature_lib
       - uses: actions/checkout@v4
         with:
-          repository: boginni/feature_support_lib
-          path: feature_support_lib
+          repository: boginni/support_lib
+          path: support_lib
 
       - name: Get Flutter
         run: |

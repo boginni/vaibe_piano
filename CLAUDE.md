@@ -78,7 +78,7 @@ Vaibe Piano is a desktop virtual piano.
   shown, to be added, and the song stays. Started that way, the app always starts quickly
   (`SplashController`) and opens that file in place of the song left open; while
   it runs, no second copy starts: the file goes to it, and opens as a recent song
-  does, letting go of the one open. All of it is `feature_support_lib`'s
+  does, letting go of the one open. All of it is `support_lib`'s
   `feature_open_with` (its README): the runners' side is its plugin
   (`OpenWithReceiver`; the runners only call
   `feature_open_with_handle_command_line` on Linux, single instance in release
@@ -122,7 +122,7 @@ comments and prompts:
 ```bash
 flutter pub get                 # also generates app_l10n's git-ignored *.g.dart
 flutter analyze                 # clean today
-dart analyze                    # the same, plus our own linters (../feature_support_lib)
+dart analyze                    # the same, plus our own linters (../support_lib)
 flutter test                    # 531 tests, all passing today
 flutter run -d linux
 flutter build web               # or flutter run -d chrome
@@ -142,7 +142,7 @@ flutter build web && firebase deploy --only hosting --project vaibe-piano
 Releases: `.github/workflows/build.yml`, started by hand (Actions > Build > Run
 workflow), builds Linux, Windows, macOS and Android; run on a `v` tag, it
 publishes them as a GitHub release, which the landing page's `releases.json`
-links to. It checks out `music_lib`, `feature_lib` and `feature_support_lib` at
+links to. It checks out `music_lib`, `feature_lib` and `support_lib` at
 their default branches, so push those first. The Android APK is signed with the
 `ANDROID_KEYSTORE_*` secrets, or a key made for the run without them.
 
@@ -201,7 +201,7 @@ test/src/                          mirrors lib/src/
 - `external` implements domain contracts and is the only layer touching SDKs and I/O:
   the ALSA sequencer (`libasound`), WinMM (`win32`), `flutter_soloud`, `music_synth`'s samplers, files.
   Static or singleton SDK calls (`SoLoud.instance`) go behind a class.
-- `dart:io` is imported by `feature_support_lib`'s `platform_io` alone
+- `dart:io` is imported by `support_lib`'s `platform_io` alone
   (`avoid_dart_io`): datasources receive its `FileSystemDatasource`,
   `ProcessDatasource`, `HostPlatformDatasource` and `BackgroundWorkDatasource`,
   which work on the web too. What can't be built for every platform (WinMM's FFI,
@@ -895,7 +895,7 @@ Layout per feature: `ui/<feature>/<feature>_route.dart`, `controllers/`, `pages/
   `SongFormatReader` turns any `SongFormat` file into notes, so a new format can be
   previewed too; `PreviewSynthDatasource` plays them on the chosen SoundFont, else the
   built-in synth. Closing the drawer or the dialog stops it.
-- The file dialog is `feature_support_lib`'s `CustomFilePicker`, drawn by the app
+- The file dialog is `support_lib`'s `CustomFilePicker`, drawn by the app
   (registered in `AppDependencies` with `MediaFilePickerPlugin`), for songs and
   SoundFonts; its texts are in `picker_texts_extensions.dart`.
 - Where practice was left (`SongPlaceRepository`): per song file, the step waited on,
@@ -980,7 +980,7 @@ logic and the session, `AuthAdapter`) and `sandbox_auth_adapter`.
   `dart:io`), `error_handler_with_result` (`Result<T>`, the `Failure` hierarchy),
   `custom_go_router` (typed routes), `feature_file_picker`,
   `feature_custom_file_picker` and `architecture_lints` (a path under `plugins:` in
-  `analysis_options.yaml`, not a dependency) come the same way from `../feature_support_lib`;
+  `analysis_options.yaml`, not a dependency) come the same way from `../support_lib`;
   change them there.
 - What stays here: the live player (`SoloudKeysDatasource`: voices, sustain,
   effects, latency) and the microphone capture (`record`). `music_synth`'s

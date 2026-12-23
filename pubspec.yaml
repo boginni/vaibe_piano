@@ -30,10 +30,10 @@ dependencies:
     path: packages/side_outputs
 
   custom_go_router:
-    path: ../feature_support_lib/packages/custom_go_router
+    path: ../support_lib/packages/custom_go_router
 
   error_handler_with_result:
-    path: ../feature_support_lib/packages/error_handler_with_result
+    path: ../support_lib/packages/error_handler_with_result
 
   sheet_music:
     path: ../music_lib/packages/sheet_music
@@ -49,14 +49,14 @@ dependencies:
     path: ../music_lib/packages/media_file_picker
 
   platform_io:
-    path: ../feature_support_lib/packages/platform_io
+    path: ../support_lib/packages/platform_io
 
   feature_file_picker:
-    path: ../feature_support_lib/packages/feature_file_picker
+    path: ../support_lib/packages/feature_file_picker
   feature_custom_file_picker:
-    path: ../feature_support_lib/packages/feature_custom_file_picker
+    path: ../support_lib/packages/feature_custom_file_picker
   feature_open_with:
-    path: ../feature_support_lib/packages/feature_open_with
+    path: ../support_lib/packages/feature_open_with
 
   feature_auth:
     path: ../feature_lib/packages/feature_auth

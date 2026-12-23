@@ -1,6 +1,6 @@
 # Lint implementation: vaibe_piano
 
-Checked against `feature_support_lib` at `8f8b434` (architecture_lints, CHANGELOG "Unreleased").
+Checked against `support_lib` at `8f8b434` (architecture_lints, CHANGELOG "Unreleased").
 
 ## Result: nothing to change in the app
 

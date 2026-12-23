@@ -59,8 +59,8 @@ jobs:
           path: feature_lib
       - uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/feature_support_lib
-          path: feature_support_lib
+          repository: ${{ github.repository_owner }}/support_lib
+          path: support_lib
 
       - uses: actions/setup-java@v5
         if: matrix.name == 'android'
