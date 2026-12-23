@@ -64,3 +64,6 @@ firebase.json
 secrets/*
 google-services.json
 GoogleService-Info.plist
+
+# Secrets: kept in secrets/ and in the app's encrypted store, never in git
+secrets/
